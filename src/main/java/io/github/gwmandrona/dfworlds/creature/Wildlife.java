@@ -79,6 +79,11 @@ public final class Wildlife {
 		return region != null && read(level, region).isAgitated(level.getGameTime());
 	}
 
+	/** Makes every region of the level forget what was done to it. */
+	public static void calmEverywhere(ServerLevel level) {
+		level.removeAttached(AGITATION);
+	}
+
 	private static Agitation read(ServerLevel level, Region region) {
 		Saved saved = level.getAttachedOrElse(AGITATION, Map.of()).get(Integer.toString(region.id()));
 		return saved == null ? new Agitation(0, level.getGameTime()) : new Agitation(saved.level(), saved.updatedAt());

@@ -188,6 +188,8 @@ public class CreatureGameTest {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		BlockPos savage = middleOf(lookup, world, true);
 		BlockPos calm = middleOf(lookup, world, false);
+		// The test server keeps its world between runs.
+		Wildlife.calmEverywhere(helper.getLevel());
 		Wildlife.disturb(helper.getLevel(), savage, 90, player);
 		helper.assertFalse(Wildlife.isAgitated(helper.getLevel(), savage), "Agitated too early");
 		Wildlife.disturb(helper.getLevel(), savage, 20, player);

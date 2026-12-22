@@ -70,7 +70,17 @@ public final class MobRoles {
 		return roleA != null && roleB != null && Allegiance.areEnemies(
 			new Allegiance.Member(roleA, civilizationOf(a)),
 			new Allegiance.Member(roleB, civilizationOf(b)),
-			CreatureModule.diplomacy());
+			ExportedWorld.get().relations());
+	}
+
+	/** True if the two belong to different peoples that are not enemies, so neither should start a fight. */
+	public static boolean areAtPeace(LivingEntity a, LivingEntity b) {
+		Role roleA = of(a);
+		Role roleB = of(b);
+		return roleA != null && roleB != null
+			&& roleA.kind() == Role.Kind.CIVILIZED && roleB.kind() == Role.Kind.CIVILIZED
+			&& civilizationOf(a) != Allegiance.NO_CIV && civilizationOf(b) != Allegiance.NO_CIV
+			&& !areEnemies(a, b);
 	}
 
 	private static double heightOf(String race) {

@@ -2,7 +2,7 @@
 
 Status: roles, allegiance, squad morale, hunting, skills and bodies for named figures are built. The build order at the end shows what is left.
 
-Items marked **first** belong to the first build. Two parts of them are still open: villagers do not remember crimes yet, and grazing animals do not flee or get agitated yet.
+Items marked **first** belong to the first build. One part is still open: villagers do not remember crimes yet.
 
 ## Ground rules
 
@@ -28,7 +28,7 @@ Items marked **first** belong to the first build. Two parts of them are still op
 | Witch | Night troll | Solitary, lairs in the wild, hunts at night. |
 | Vex | Bogeyman | In evil regions at night, a pack hunts lone travelers until dawn or until they get indoors. |
 | Wolf, polar bear | Large predator | Hunts prey animals. Attacks people who are alone or hurt, and avoids groups. **first** |
-| Cow, sheep, pig, deer-like animals | Grazing wildlife or livestock | Wild ones flee from people. In savage regions, heavy tree cutting or fishing makes wildlife *agitated*, so it attacks. **first** |
+| Cow, sheep, pig, deer-like animals | Grazing wildlife or livestock | Wild ones flee from people. In savage regions, heavy tree cutting makes wildlife *agitated*, so predators attack. **first** |
 | Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. |
 | Blaze, magma cube | Fire imp, magma dweller | Lives by the deep magma. |
 | Warden | Forgotten beast | One named beast per cavern, from the export where it has one. |
@@ -45,6 +45,14 @@ Each role belongs to a side. From most to least important:
 2. Goblins are hostile to every other civilized people, unless the export says the two civilizations are at peace.
 3. Other civilizations are hostile only while the export says they are at war.
 4. The player is a neutral outsider. Attacking citizens or stealing makes that civilization hostile, and helping it raises standing.
+
+Peace holds both ways: goblins at peace with a town's civilization leave its people alone unless they are attacked first. Wars come from the export and do not change during play yet.
+
+## Wildlife
+
+Cows, sheep, pigs and goats run from people unless they are livestock, meaning they first appeared within 48 blocks of an inhabited site. A person who sneaks or holds the animal's food can come close, and feeding it tames it for good.
+
+Each region of a savage area keeps count of the logs players cut there. At 100 logs its wildlife is agitated, and predators attack people whatever the odds. It calms by 50 a day. Grazers have no attack in Minecraft, so they keep fleeing.
 
 ## Morale
 
@@ -73,8 +81,8 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 
 1. Done: roles, allegiance, squads and morale.
 2. Done: skills with saving, and a `/df skills` command.
-3. Predators are done. Next: fleeing wild animals and agitation in savage regions.
-4. Crime and standing, then yielding: badly hurt people may surrender, and sparing them counts.
+3. Done: predators, wild animals that flee, and agitation in savage regions.
+4. Next: crime and standing, then yielding: badly hurt people may surrender, and sparing them counts.
 5. Kobold thieves, necromancers, bogeymen and mummies.
 6. Megabeasts and forgotten beasts from the export.
 7. Companions who follow, fight and build their own skills.

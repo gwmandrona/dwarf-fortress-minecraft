@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,6 +14,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+	/** Vanilla pillagers and their kin attack every villager. This keeps the peace the export describes, except in self-defense. */
+	@Inject(method = "canAttack", at = @At("RETURN"), cancellable = true)
+	private void dfworlds$keepPeace(LivingEntity target, CallbackInfoReturnable<Boolean> result) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		if (result.getReturnValue() && self.level() instanceof ServerLevel level && CreatureModule.isDfLevel(level)
+				&& self.getLastHurtByMob() != target && MobRoles.areAtPeace(self, target)) {
+			result.setReturnValue(false);
+		}
+	}
+
+
 	/** Skilled ambushers are noticed from a shorter distance while they sneak. */
 	@Inject(method = "getVisibilityPercent", at = @At("RETURN"), cancellable = true)
 	private void dfworlds$hideAmbusher(ServerLevel level, Entity watcher, CallbackInfoReturnable<Double> result) {

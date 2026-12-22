@@ -9,6 +9,10 @@ import java.util.*;
  * every lookup of an event's participants goes through the helpers here.
  */
 public final class History {
+	/** Order in time. Ids alone are not always in order within a year. */
+	public static final Comparator<HistoricalEvent> ORDER = Comparator.comparingInt(HistoricalEvent::year)
+		.thenComparingInt(HistoricalEvent::seconds72).thenComparingInt(HistoricalEvent::id);
+
 	static final String[] VICTIM = {"hfid", "victim_hf"};
 	static final String[] SLAYER = {"slayer_hfid", "slayer_hf"};
 	static final String[] SITE = {"site_id", "site"};
@@ -25,7 +29,7 @@ public final class History {
 		this.world = world;
 		ownersKnown = world.sites().stream().anyMatch(s -> s.ownerId() >= 0);
 		world.events().stream()
-			.sorted(Comparator.comparingInt(HistoricalEvent::year).thenComparingInt(HistoricalEvent::id))
+			.sorted(ORDER)
 			.forEach(this::index);
 	}
 

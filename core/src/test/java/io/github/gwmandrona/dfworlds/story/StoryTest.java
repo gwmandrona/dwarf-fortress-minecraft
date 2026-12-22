@@ -106,7 +106,7 @@ class StoryTest {
 		assertEquals("In the year 5, the Union of Oaks founded Ashford.", story.getFirst());
 		assertTrue(story.contains("In the year 80, Tekkud the Fiery laid waste to Ashford."));
 		assertTrue(new Teller(history).storyOf(burned, 99).contains(
-			"In the year 80, Tekkud the Fiery the dragon killed Urist the Old in Ashford."));
+			"In the year 80, the dragon Tekkud the Fiery killed Urist the Old in Ashford."));
 	}
 
 	@Test

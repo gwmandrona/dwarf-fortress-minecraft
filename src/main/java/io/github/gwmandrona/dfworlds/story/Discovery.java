@@ -75,7 +75,7 @@ final class Discovery {
 		journal.visitedSites().forEach(id -> lines.add("- " + Names.title(story.history().siteName(id))));
 		lines.add("What I have learned:");
 		journal.knownEvents().stream().map(story.world()::event).filter(java.util.Objects::nonNull)
-			.sorted(java.util.Comparator.comparingInt(HistoricalEvent::year).thenComparingInt(HistoricalEvent::id))
+			.sorted(History.ORDER)
 			.forEach(e -> teller.tell(e).ifPresent(lines::add));
 		lines.add("What came after:");
 		data.deeds().forEach(d -> lines.add(d.tell(story.history())));

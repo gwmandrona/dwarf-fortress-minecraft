@@ -8,7 +8,7 @@ public final class Teller {
 	private static final Map<String, String> CAUSES = Map.ofEntries(
 			Map.entry("old age", "died of old age"), Map.entry("struck", "was struck down"),
 			Map.entry("struck down", "was struck down"), Map.entry("shot", "was shot"),
-			Map.entry("dragonfire", "burned in dragonfire"), Map.entry("burned", "burned to death"),
+			Map.entry("dragonfire", "burned in dragonfire"), Map.entry("burned in dragon fire", "burned in dragonfire"), Map.entry("burned", "burned to death"),
 			Map.entry("drown", "drowned"), Map.entry("drowned", "drowned"), Map.entry("thirst", "died of thirst"),
 			Map.entry("hunger", "starved"), Map.entry("bled", "bled to death"), Map.entry("murdered", "was murdered"),
 			Map.entry("suffocated", "suffocated"), Map.entry("infection", "died of an infection"));
@@ -51,8 +51,8 @@ public final class Teller {
 		String cause = CAUSES.getOrDefault(History.text(e, "cause").toLowerCase(Locale.ROOT), "died");
 		String place = History.id(e, History.SITE) >= 0 ? " in " + history.siteName(History.id(e, History.SITE)) : "";
 		if (slayer < 0) return victim + " " + cause + place;
-		String race = history.figure(slayer).map(f -> " the " + Names.race(f.race())).orElse("");
-		return history.figureName(slayer) + race + " killed " + victim + place;
+		String race = history.figure(slayer).map(f -> "the " + Names.race(f.race()) + " ").orElse("");
+		return race + history.figureName(slayer) + " killed " + victim + place;
 	}
 
 	private String structure(HistoricalEvent e, String site) {
@@ -82,7 +82,7 @@ public final class Teller {
 		return history.eventsAt(site.id()).stream().filter(e -> tell(e).isPresent())
 				.sorted(Comparator.comparingInt(Teller::weight).reversed().thenComparing(Comparator.comparingInt(HistoricalEvent::year).reversed()))
 				.limit(limit)
-				.sorted(Comparator.comparingInt(HistoricalEvent::year).thenComparingInt(HistoricalEvent::id)).toList();
+				.sorted(History.ORDER).toList();
 	}
 
 	private static int weight(HistoricalEvent e) {

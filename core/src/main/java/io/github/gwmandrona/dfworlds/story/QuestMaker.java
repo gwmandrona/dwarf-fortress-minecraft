@@ -50,7 +50,7 @@ public final class QuestMaker {
 					? name + " killed " + g.relation() + ", " + history.figureName(g.victimId()) + "."
 					: name + " has killed " + count(kills.size()) + " that we know of.";
 			return new Quest(Quest.Kind.SLAY_BEAST, beast.id(), siteId(beast), g.figure().id(), g.siteId(),
-					50 + 5 * Math.min(kills.size(), 20), "Slay " + name + " the " + race,
+					50 + 5 * Math.min(kills.size(), 20), "Slay the " + race + " " + name,
 					Names.sentences(loss + " " + where(siteId(beast)) + " Will you end this?"));
 		});
 	}
@@ -74,21 +74,27 @@ public final class QuestMaker {
 	private Optional<Quest> recovery(Artifact artifact, Set<Integer> slain) {
 		String name = Names.within(artifact.name());
 		if (name.isEmpty()) return Optional.empty();
-		Optional<HistoricalFigure> thief = history.figure(artifact.holderId()).filter(HistoricalFigure::isAlive).filter(Beasts::isBeast)
+		Optional<HistoricalFigure> thief = history.figure(artifact.holderId()).filter(HistoricalFigure::isAlive).filter(this::isOutlaw)
 				.filter(f -> !slain.contains(f.id()));
-		Optional<Site> ruin = history.site(artifact.siteId()).filter(s -> SiteFate.of(history, s).kind().ruined());
+		Optional<Site> ruin = history.site(artifact.siteId()).filter(s -> SiteFate.of(history, s).kind() != SiteFate.Kind.STANDING);
 		if (thief.isEmpty() && ruin.isEmpty()) return Optional.empty();
 		Optional<Giver> giver = history.eventsAbout(artifact).stream()
 				.map(e -> leaderOf(History.id(e, History.SITE))).flatMap(Optional::stream).findFirst()
 				.or(() -> ruin.or(() -> thief.flatMap(history::homeOf)).flatMap(this::nearestTown));
 		int place = thief.map(this::siteId).orElseGet(() -> ruin.map(Site::id).orElse(-1));
 		String fate = thief.map(f -> history.figureName(f.id()) + " took it.")
-				.orElseGet(() -> "It was left behind when " + history.siteName(place) + " fell.");
+				.orElseGet(() -> SiteFate.of(history, ruin.orElseThrow()).kind().ruined()
+					? "It was left behind when " + history.siteName(place) + " fell." : "It was carried off long ago.");
 		String thing = !artifact.itemSubtype().isBlank() ? artifact.itemSubtype()
 			: !artifact.itemType().isBlank() ? artifact.itemType() : "treasure";
 		return giver.map(g -> new Quest(Quest.Kind.RECOVER_ARTIFACT, artifact.id(), place, g.figure().id(), g.siteId(),
 				thief.isPresent() ? 60 : 35, "Recover " + name,
 				Names.sentences(name + " is " + Names.withArticle(thing.toLowerCase(Locale.ROOT)) + " our people still sing about. " + fate + " " + where(place))));
+	}
+
+	/** Beasts keep what they take, and so do bandits, who live in camps. */
+	private boolean isOutlaw(HistoricalFigure figure) {
+		return Beasts.isBeast(figure) || history.homeOf(figure).filter(s -> s.type().equalsIgnoreCase("camp")).isPresent();
 	}
 
 	private record Giver(HistoricalFigure figure, int siteId, String relation, int victimId) {}

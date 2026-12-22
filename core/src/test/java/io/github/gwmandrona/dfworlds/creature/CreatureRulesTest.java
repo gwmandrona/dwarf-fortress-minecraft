@@ -53,6 +53,18 @@ class CreatureRulesTest {
 	}
 
 	@Test
+	void banditsFightEveryoneOutsideTheirGang() {
+		Member bandit = new Member(Role.BANDIT, 50);
+		assertEnemies(true, bandit, DWARF, PEACE);
+		assertEnemies(true, bandit, GOBLIN, PEACE);
+		assertEnemies(true, bandit, new Member(Role.BANDIT, 51), PEACE);
+		assertEnemies(true, bandit, new Member(Role.CITIZEN, Allegiance.NO_CIV), PEACE);
+		assertEnemies(false, bandit, new Member(Role.BANDIT, 50), WAR);
+		assertEnemies(false, bandit, WOLF, PEACE);
+		assertTrue(Morale.shouldSurrender(Role.BANDIT, 1, 0.1));
+	}
+
+	@Test
 	void otherPeoplesFightOnlyAtWar() {
 		assertEnemies(false, DWARF, HUMAN, UNKNOWN);
 		assertEnemies(true, DWARF, HUMAN, WAR);

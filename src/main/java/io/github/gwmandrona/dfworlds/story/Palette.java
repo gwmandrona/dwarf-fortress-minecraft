@@ -63,6 +63,8 @@ public record Palette(Block foundation, Block floor, Block wall, Block corner, B
 			case RUBBLE -> rubble.defaultBlockState();
 			case SCORCHED -> Blocks.BASALT.defaultBlockState();
 			case OVERGROWN -> overgrown.defaultBlockState();
+			case CLOTH -> Blocks.WOOL.brown().defaultBlockState();
+			case CAMPFIRE -> Blocks.CAMPFIRE.defaultBlockState();
 			case LAMP -> Blocks.SHROOMLIGHT.defaultBlockState();
 			case STEP_NORTH -> step(Direction.NORTH);
 			case STEP_EAST -> step(Direction.EAST);

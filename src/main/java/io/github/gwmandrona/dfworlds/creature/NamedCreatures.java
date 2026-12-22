@@ -10,10 +10,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Gives people and beasts from the exported history a body in Minecraft. */
 public final class NamedCreatures {
@@ -48,6 +51,35 @@ public final class NamedCreatures {
 		}
 		mob.addTag(FIGURE_TAG + figure.id());
 		mob.setCustomName(Component.literal(capitalized(figure.name())));
+		mob.setPersistenceRequired();
+		return level.addFreshEntity(mob) ? mob : null;
+	}
+
+	/**
+	 * Spawns an armed outlaw who attacks everyone outside the gang, players included. Killing one is no crime.
+	 *
+	 * @param figure the named bandit, or null for an ordinary gang member
+	 * @param gangId the gang's entity id in the export
+	 * @param race   creature id, such as HUMAN
+	 * @return the bandit, or null if Minecraft refuses the spawn
+	 */
+	public static Mob spawnBandit(ServerLevel level, BlockPos pos, HistoricalFigure figure, int gangId, String race) {
+		// Leaders fight up close, and about a third of the others shoot.
+		boolean shoots = figure == null && level.getRandom().nextInt(3) == 0;
+		EntityType<? extends Mob> type = shoots ? EntityTypes.PILLAGER : EntityTypes.VINDICATOR;
+		Mob mob = type.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
+		if (mob == null) {
+			return null;
+		}
+		mob.setAttached(CreatureData.ROLE, Role.BANDIT);
+		MobRoles.joinCivilization(mob, gangId, race);
+		mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(shoots ? Items.CROSSBOW : figure == null ? Items.STONE_AXE : Items.IRON_AXE));
+		if (figure == null) {
+			mob.setCustomName(Component.literal("Bandit"));
+		} else {
+			mob.addTag(FIGURE_TAG + figure.id());
+			mob.setCustomName(Component.literal(capitalized(figure.name())));
+		}
 		mob.setPersistenceRequired();
 		return level.addFreshEntity(mob) ? mob : null;
 	}

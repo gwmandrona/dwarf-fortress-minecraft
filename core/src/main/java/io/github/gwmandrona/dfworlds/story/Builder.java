@@ -9,7 +9,7 @@ import java.util.*;
  */
 public final class Builder {
 	public enum Part { AIR, LADDER, FOUNDATION, FLOOR, WALL, CORNER, WINDOW, ROOF, DOOR, LIGHT, BED, TABLE, SHELF, ALTAR, GRAVE,
-		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP,
+		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP, CLOTH, CAMPFIRE,
 		/** A stair block that rises towards the named side. */
 		STEP_NORTH, STEP_EAST, STEP_SOUTH, STEP_WEST }
 
@@ -30,6 +30,10 @@ public final class Builder {
 	public static void build(Plot plot, SiteFate.Kind fate, long seed, Sink sink) {
 		if (plot.use() == Use.DEN) {
 			den(plot.width() / 2, sink);
+			return;
+		}
+		if (plot.use() == Use.TENT || plot.use() == Use.FIRE) {
+			camp(plot, sink);
 			return;
 		}
 		int hx = plot.width() / 2, hz = plot.depth() / 2, top = plot.storeys() * STOREY;
@@ -89,6 +93,29 @@ public final class Builder {
 		}
 	}
 
+	/** A fire, or a tent open at both ends. */
+	private static void camp(Plot plot, Sink sink) {
+		int hx = plot.width() / 2, hz = plot.depth() / 2;
+		for (int x = -hx; x <= hx; x++) {
+			for (int z = -hz; z <= hz; z++) {
+				sink.set(x, 0, z, Part.FOUNDATION);
+				for (int y = 1; y <= 3; y++) {
+					// The cloth leans in from both sides and meets above the middle.
+					sink.set(x, y, z, plot.use() == Use.TENT && Math.abs(x) + y == 3 ? Part.CLOTH : Part.AIR);
+				}
+			}
+		}
+		if (plot.use() == Use.FIRE) sink.set(0, 1, 0, Part.CAMPFIRE);
+	}
+
+	/** Where the barrels of a tavern or market stand. Other buildings have none. */
+	public static List<int[]> barrels(Plot plot) {
+		if (plot.use() != Use.TAVERN && plot.use() != Use.MARKET) return List.of();
+		List<int[]> places = new ArrayList<>();
+		for (int z = -plot.depth() / 2 + 2; z < plot.depth() / 2 - 1; z += 2) places.add(new int[] {-plot.width() / 2 + 1, 1, z});
+		return places;
+	}
+
 	/** A ladder up the back corner, through the floor above. */
 	private static void ladder(int hx, int hz, int y, Sink sink) {
 		for (int rung = y - STOREY + 1; rung <= y; rung++) sink.set(-hx + 1, rung, -hz + 1, Part.LADDER);
@@ -102,7 +129,7 @@ public final class Builder {
 			case HOME -> { sink.set(hx - 1, 1, -hz + 2, Part.BED); sink.set(-hx + 1, 1, hz - 1, Part.TABLE); }
 			case TEMPLE -> sink.set(0, 1, -hz + 2, Part.ALTAR);
 			case LIBRARY -> { for (int z = -hz + 2; z < hz - 1; z += 2) for (int y = 1; y < 3; y++) sink.set(-hx + 1, y, z, Part.SHELF); }
-			case TAVERN, MARKET -> { for (int z = -hz + 2; z < hz - 1; z += 2) sink.set(-hx + 1, 1, z, Part.BARREL); sink.set(2, 1, 0, Part.TABLE); }
+			case TAVERN, MARKET -> { for (int[] at : barrels(plot)) sink.set(at[0], at[1], at[2], Part.BARREL); sink.set(2, 1, 0, Part.TABLE); }
 			case TOMB -> { for (int z = -hz + 2; z < hz - 1; z += 2) sink.set(-hx + 2, 1, z, Part.GRAVE); }
 			default -> sink.set(0, 1, -hz + 2, Part.TABLE);
 		}

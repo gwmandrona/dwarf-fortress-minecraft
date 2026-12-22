@@ -10,9 +10,8 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 /** Brings a site to life the first time a player comes near: its people, its beasts and its lost treasures. */
 final class Inhabitants {
@@ -53,8 +52,22 @@ final class Inhabitants {
 			// Beasts are too big for a house, so they wait outside the door.
 			BlockPos pos = Beasts.isBeast(figure) && home.plot().use() != TownPlan.Use.DEN
 				? surface(story, home.at(0, 0, home.plot().depth() / 2 + 3)) : home.at(0, 1, 0);
-			NamedCreatures.spawn(level, pos, figure);
+			if (Outlaws.isBandit(story.history(), figure)) {
+				NamedCreatures.spawnBandit(level, pos, figure, place.site().ownerId(), figure.race());
+			} else {
+				Stores.employ(level, NamedCreatures.spawn(level, pos, figure), figure);
+			}
 		}
+		if (Outlaws.isCamp(place.site()) && place.plan().fate().kind() == SiteFate.Kind.STANDING) {
+			String race = Goods.peopleOf(story.history(), place.site());
+			for (StoryLevel.PlacedPlot tent : plots) {
+				// Named bandits have their own tents. Nobody sits in the fire.
+				if (tent.plot().use() == TownPlan.Use.TENT && tent.plot().ownerId() < 0) {
+					NamedCreatures.spawnBandit(level, tent.at(0, 1, 0), null, place.site().ownerId(), race);
+				}
+			}
+		}
+		Stores.fill(level, story, place);
 		for (Artifact artifact : story.world().artifacts()) {
 			if (artifact.siteId() == site && place.plan().fate().kind() != SiteFate.Kind.STANDING && artifact.holderId() < 0
 				&& !artifact.name().isBlank()) {
@@ -68,13 +81,11 @@ final class Inhabitants {
 	}
 
 	private static void hide(ServerLevel level, BlockPos pos, Artifact artifact, History history) {
-		if (!level.getBlockState(pos).is(Blocks.CHEST)) level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
-		if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-			for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-				if (chest.getItem(slot).isEmpty()) {
-					chest.setItem(slot, Relics.create(artifact, history));
-					return;
-				}
+		Container chest = Stores.chest(level, pos);
+		for (int slot = 0; chest != null && slot < chest.getContainerSize(); slot++) {
+			if (chest.getItem(slot).isEmpty()) {
+				chest.setItem(slot, Relics.create(artifact, history));
+				return;
 			}
 		}
 	}

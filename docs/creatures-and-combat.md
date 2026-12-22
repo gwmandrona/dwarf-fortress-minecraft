@@ -78,6 +78,10 @@ Crimes count only if one of the civilization's people sees them. The victim of a
 
 A goblin who is alone runs when badly hurt. If you still bring it down to a fifth of its health, it drops its weapon and surrenders. Use it with an empty hand to let it go. It never fights again.
 
+## Bandits
+
+Bandits are illagers who attack players and everyone outside their gang, goblins included. They run and surrender like goblins, and killing one is no crime. `NamedCreatures.spawnBandit` makes them; the towns code decides who and where.
+
 ## Skills
 
 Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary) and its experience curve: 500 for the first level, then 100 more for each level after.

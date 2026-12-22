@@ -78,7 +78,7 @@ public final class StoryModule {
 	}
 
 	private static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
-		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1));
+		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor));
 	}
 
 	/** Answers what a player said to someone. Ignores anyone who is not a named person within reach. */

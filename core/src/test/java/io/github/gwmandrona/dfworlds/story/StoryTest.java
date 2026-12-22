@@ -5,10 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.gwmandrona.dfworlds.model.*;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -203,20 +207,7 @@ class StoryTest {
 					blocks.put(List.of(x, y, z), part);
 					if (part == Builder.Part.DOOR) blocks.put(List.of(x, y + 1, z), part);
 				});
-				java.util.Set<List<Integer>> seen = new java.util.HashSet<>();
-				java.util.ArrayDeque<List<Integer>> next = new java.util.ArrayDeque<>(List.of(List.of(-2, drop + 1, -2)));
-				while (!next.isEmpty()) {
-					List<Integer> at = next.poll();
-					if (!seen.add(at)) continue;
-					for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-						for (int dy = -1; dy <= 1; dy++) {
-							int x = at.get(0) + d[0], y = at.get(1) + dy, z = at.get(2) + d[1];
-							// Above the gate's floor there is open air that the halls do not write.
-							boolean room = free(blocks, x, y, z, drop) && free(blocks, x, y + 1, z, drop);
-							if (room && !free(blocks, x, y - 1, z, drop)) next.add(List.of(x, y, z));
-						}
-					}
-				}
+				Set<List<Integer>> seen = walk(blocks, drop);
 				for (TownPlan.Plot plot : plan.plots()) {
 					if (plot.use() == TownPlan.Use.GATE) continue;
 					assertTrue(seen.contains(List.of(plot.x(), 1, plot.z())), kind + ", drop " + drop + ": no way to " + plot);
@@ -226,10 +217,66 @@ class StoryTest {
 		}
 	}
 
+	private static Set<List<Integer>> walk(Map<List<Integer>, Builder.Part> blocks, int drop) {
+		Set<List<Integer>> seen = new HashSet<>();
+		ArrayDeque<List<Integer>> next = new ArrayDeque<>(List.of(List.of(-2, drop + 1, -2)));
+		while (!next.isEmpty()) {
+			List<Integer> at = next.poll();
+			if (!seen.add(at)) continue;
+			for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+				for (int dy = -1; dy <= 1; dy++) {
+					int x = at.get(0) + d[0], y = at.get(1) + dy, z = at.get(2) + d[1];
+					// Above the gate's floor there is open air that the halls do not write.
+					boolean room = free(blocks, x, y, z, drop) && free(blocks, x, y + 1, z, drop);
+					// Climbing or dropping a step takes room above the lower of the two.
+					boolean headroom = dy == 0 || free(blocks, dy > 0 ? at.get(0) : x, at.get(1) + (dy > 0 ? 2 : 1), dy > 0 ? at.get(2) : z, drop);
+					if (room && headroom && !free(blocks, x, y - 1, z, drop)) next.add(List.of(x, y, z));
+				}
+			}
+		}
+		return seen;
+	}
+
+	@Test
+	void aStairLeadsFromTheHallsToDryCavernFloor() {
+		Site fortress = site(TOWN, "fortress", "deephold", 1, CIV);
+		TownPlan plan = TownPlan.of(history, residents, fortress);
+		int hallY = 70;
+		for (int side : new int[] {1, -1}) {
+			for (int depth = 40; depth < 53; depth++) {
+				int floor = hallY - depth;
+				// The cavern starts some way out on one side of the halls, and slopes a little.
+				DeepStair.CavernFloor cavern = (x, z) -> z * side > plan.radius() + 20 ? OptionalInt.of(floor - Math.floorMod(x, 2)) : OptionalInt.empty();
+				DeepStair way = DeepStair.find(plan, 0, 0, hallY, (x, z) -> 100, cavern).orElseThrow();
+				assertEquals(side, way.side());
+				assertEquals(depth, way.drop());
+				Map<List<Integer>, Builder.Part> blocks = new HashMap<>();
+				Builder.Sink sink = (x, y, z, part) -> {
+					blocks.put(List.of(x, y, z), part);
+					if (part == Builder.Part.DOOR || part == Builder.Part.IRON_DOOR) blocks.put(List.of(x, y + 1, z), part);
+				};
+				Halls.carve(plan, 30, sink);
+				Halls.descend(plan, way, sink);
+				Set<List<Integer>> seen = walk(blocks, 30);
+				List<Integer> edge = List.of(way.x(), 1 - depth, way.z(plan) + side * DeepStair.PLATFORM);
+				assertTrue(seen.contains(edge), "No way down to " + edge + " by " + way);
+				assertTrue(seen.contains(List.of(way.x() + DeepStair.PLATFORM, 1 - depth, way.z(plan))), "Only one way out of " + way);
+				assertTrue(blocks.containsValue(Builder.Part.IRON_DOOR));
+			}
+		}
+		assertTrue(DeepStair.find(plan, 0, 0, hallY, (x, z) -> 100, (x, z) -> OptionalInt.empty()).isEmpty());
+		// A pocket too small to be worth the climb.
+		assertTrue(DeepStair.find(plan, 0, 0, hallY, (x, z) -> 100,
+			(x, z) -> Math.floorMod(x, 64) < 16 && Math.floorMod(z, 64) < 16 ? OptionalInt.of(0) : OptionalInt.empty()).isEmpty());
+		// The hillside is too low for a tunnel.
+		assertTrue(DeepStair.find(plan, 0, 0, hallY, (x, z) -> 74, (x, z) -> OptionalInt.of(0)).isEmpty());
+	}
+
 	private static boolean free(Map<List<Integer>, Builder.Part> blocks, int x, int y, int z, int drop) {
 		Builder.Part part = blocks.get(List.of(x, y, z));
 		return part == null ? y > drop && Math.max(Math.abs(x), Math.abs(z)) <= 2
-			: part == Builder.Part.AIR || part == Builder.Part.DOOR || part == Builder.Part.LIGHT;
+			: part == Builder.Part.AIR || part == Builder.Part.DOOR || part == Builder.Part.LIGHT
+				|| part == Builder.Part.IRON_DOOR || part == Builder.Part.BUTTON_NORTH || part == Builder.Part.BUTTON_SOUTH;
 	}
 
 	@Test

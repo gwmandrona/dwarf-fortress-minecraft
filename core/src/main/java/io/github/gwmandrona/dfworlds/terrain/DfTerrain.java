@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 
 /**
  * The whole landscape as a pure function of position: any column can be asked for in any order, from any thread, and
@@ -360,6 +361,12 @@ public final class DfTerrain implements SurfaceHeight {
 	public String biomeAt(int blockX, int blockY, int blockZ, Column column) {
 		String cave = blockY < column.groundY() - 12 ? underground.biomeAt(blockX, blockY, blockZ, column) : null;
 		return cave == null ? column.biome() : cave;
+	}
+
+	/** The block to stand on in the first cavern layer, or empty where that layer is closed, too low to walk in or under water. */
+	public OptionalInt cavernFloor(int blockX, int blockZ) {
+		Underground.Cavern cavern = underground.cavern(0, blockX, blockZ, column(blockX, blockZ).groundY());
+		return cavern.open() && cavern.floor() >= Underground.waterLevel(0) ? OptionalInt.of(cavern.floor()) : OptionalInt.empty();
 	}
 
 	private static int clampTile(double position, int size) {

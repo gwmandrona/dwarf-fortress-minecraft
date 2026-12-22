@@ -7,6 +7,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Towns and ruins** stand at their real map positions, with their real names. A title appears on arrival, with how the place fared.
 - **Ruins show their ending.** A sacked town has breached walls, one a beast destroyed is roofless and scorched, and an abandoned one is overgrown.
 - **Dwarf fortresses are underground.** A gate on the surface has a stair down to a great hall, with passages to homes, temples and taverns. Dwarves in hillocks still live above ground.
+- **The halls lead on to the caverns.** One passage runs out to an iron gate, which a button opens from either side. Behind it a long stair winds down to dry floor in the first cavern. In a ruin the gate stands open. A fortress with no cavern near it has no such stair.
 - **Engravings** sit in the east wall of each building. Right-click one to learn something that happened there.
 - **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade. What they sell depends on their job in Dwarf Fortress.
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
@@ -32,7 +33,7 @@ Code without Minecraft classes is in `core/.../story`, and the game side is in `
 1. `History` finds events by place, person and artifact. `Teller` puts them into sentences, and leaves out events whose people the export does not name.
 2. `SiteFate` works out what became of a place, and `Residents` who still lives there.
 3. `TownPlan` lays out streets and buildings, always the same way for the same site. `Builder` raises one building and wears it down.
-   `Halls` carves the underground ones.
+   `Halls` carves the underground ones, and `DeepStair` finds where a stair can reach the caverns.
 4. `TownPlacer` writes the buildings one chunk at a time while the world generates.
 5. `Inhabitants` brings a site to life the first time a player comes near.
    `Outlaws` says who is a bandit, `Goods` chooses what lies in shops and hoards, and `Stores` puts it there.

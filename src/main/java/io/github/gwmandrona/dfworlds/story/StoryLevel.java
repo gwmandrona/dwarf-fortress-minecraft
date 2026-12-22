@@ -21,9 +21,10 @@ public final class StoryLevel {
 
 	/**
 	 * A town plan at its place in the world. {@code hallY} is the floor of its underground halls and {@code gateY} the
-	 * floor of the gate above them. Neither means anything for a town on the surface.
+	 * floor of the gate above them. Neither means anything for a town on the surface. {@code wayDown} leads on to the caverns.
 	 */
-	public record PlacedSite(Site site, TownPlan plan, int centerX, int centerZ, int hallY, int gateY) {
+	public record PlacedSite(Site site, TownPlan plan, int centerX, int centerZ, int hallY, int gateY,
+			Optional<DeepStair> wayDown) {
 		public boolean contains(int x, int z) {
 			return distance(x, z) <= plan.radius() + OUTSKIRTS;
 		}
@@ -44,6 +45,7 @@ public final class StoryLevel {
 	private final DfWorld world;
 	private final SurfaceHeight ground;
 	private final SurfaceHeight dry;
+	private final DeepStair.CavernFloor cavern;
 	private final History history;
 	private final Residents residents;
 	private final QuestMaker questMaker;
@@ -56,8 +58,10 @@ public final class StoryLevel {
 	/**
 	 * @param ground the highest solid block, which can be under water
 	 * @param dry    the highest block of ground or water
+	 * @param cavern the floor of the first cavern, where there is one
 	 */
-	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry) {
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) {
+		this.cavern = cavern;
 		this.world = world;
 		this.ground = ground;
 		this.dry = dry;
@@ -72,23 +76,33 @@ public final class StoryLevel {
 			places.add(place);
 			if (place.plan().underground()) {
 				forChunks(place.centerX(), place.centerZ(), place.plan().radius(), place.plan().radius(),
-					chunk -> hallsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>()).add(place));
+					chunk -> addHalls(chunk, place));
+				place.wayDown().ifPresent(way -> {
+					// From the edge of the halls to the far side of the platform.
+					int reachZ = way.length() / 2 + 8, z = place.centerZ() + way.side() * (place.plan().radius() + reachZ - 4);
+					forChunks(place.centerX() + way.x(), z, 8, reachZ, chunk -> addHalls(chunk, place));
+				});
 			}
 			place.plan().plots().forEach(plot -> index(place, plot));
 		}
 	}
 
+	private void addHalls(long chunk, PlacedSite place) {
+		List<PlacedSite> here = hallsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>());
+		if (!here.contains(place)) here.add(place);
+	}
+
 	private PlacedSite place(Site site, int x, int z) {
 		TownPlan plan = TownPlan.of(history, residents, site);
 		int gate = dry.at(x, z);
-		if (!plan.underground()) return new PlacedSite(site, plan, x, z, gate, gate);
+		if (!plan.underground()) return new PlacedSite(site, plan, x, z, gate, gate, Optional.empty());
 		int lowest = gate;
 		for (int dx = -plan.radius(); dx <= plan.radius(); dx += 8) {
 			for (int dz = -plan.radius(); dz <= plan.radius(); dz += 8) lowest = Math.min(lowest, ground.at(x + dx, z + dz));
 		}
 		// On a steep mountainside, some rooms may show on the slope. The alternative is a stair nobody wants to climb.
 		int hall = Math.max(lowest - Halls.DEPTH - 8, gate - LONGEST_STAIR);
-		return new PlacedSite(site, plan, x, z, hall, gate);
+		return new PlacedSite(site, plan, x, z, hall, gate, DeepStair.find(plan, x, z, hall, ground, cavern));
 	}
 
 	private void index(PlacedSite place, TownPlan.Plot plot) {

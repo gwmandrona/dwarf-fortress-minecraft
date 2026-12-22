@@ -17,6 +17,17 @@ class SampleStoryTest {
 		History history = new History(new ExportLibrary(empty).load(ExportLibrary.SAMPLE));
 		Residents residents = new Residents(history);
 		List<Quest> quests = new QuestMaker(history, residents).open(List.of());
+		for (Site site : history.world().sites()) {
+			List<Goods.Stack> hoard = Goods.hoard(history, site);
+			boolean lived = SiteFate.of(history, site).kind() == SiteFate.Kind.STANDING && !Outlaws.isCamp(site);
+			assertTrue(lived == hoard.isEmpty(), "Hoard in " + site.name() + ": " + hoard);
+			assertTrue(hoard.stream().allMatch(s -> s.count() > 0 && s.count() <= 64), hoard.toString());
+			if (!hoard.isEmpty()) System.out.println("Hoard " + site.name() + " " + hoard);
+		}
+		assertTrue(quests.stream().noneMatch(q -> Outlaws.isCamp(history.site(q.giverSiteId()).orElseThrow())), "A bandit gives a quest");
+		// The dragon keeps something of someone it killed.
+		assertTrue(history.world().sites().stream().filter(s -> s.type().equals("lair"))
+			.anyMatch(s -> Goods.hoard(history, s).stream().anyMatch(i -> i.lore().contains("killed"))));
 		for (Quest.Kind kind : List.of(Quest.Kind.SLAY_BEAST, Quest.Kind.RECOVER_ARTIFACT)) {
 			assertTrue(quests.stream().anyMatch(q -> q.kind() == kind), "No " + kind);
 		}

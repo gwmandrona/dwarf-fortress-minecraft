@@ -59,7 +59,7 @@ public final class StoryModule {
 			StoryLevel story = storyOf(reader.level()).orElse(null);
 			HistoricalFigure figure = story == null ? null : story.world().figure(Inhabitants.figureId(entity));
 			// Using someone who has surrendered lets them go, which the creature code handles.
-			if (figure == null || Beasts.isBeast(figure)
+			if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)
 				|| entity instanceof LivingEntity living && Surrender.hasSurrendered(living)) return InteractionResult.PASS;
 			new Conversation(reader.level(), story, reader).talk(figure);
 			return InteractionResult.SUCCESS;

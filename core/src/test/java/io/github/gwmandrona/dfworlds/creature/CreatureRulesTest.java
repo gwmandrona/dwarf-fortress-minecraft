@@ -107,6 +107,8 @@ class CreatureRulesTest {
 		assertFalse(Morale.shouldSurrender(Role.GOBLIN, 1, 0.3));
 		assertFalse(Morale.shouldSurrender(Role.TROLL, 1, 0.1));
 		assertFalse(Morale.shouldSurrender(Role.PREDATOR, 1, 0.1));
+		// Otherwise beating up a villager and letting it go would earn standing.
+		assertFalse(Morale.shouldSurrender(Role.CITIZEN, 1, 0.1));
 	}
 
 	@Test

@@ -28,8 +28,8 @@ public final class Morale {
 		return alive <= 1 && healthShare <= LONE_FLEE_HEALTH;
 	}
 
-	/** Running comes first. Giving up is for those who are alone and nearly dead. */
+	/** Running comes first. Giving up is for goblins who are alone and nearly dead. */
 	public static boolean shouldSurrender(Role role, int alive, double healthShare) {
-		return role.losesNerve() && role.kind() == Role.Kind.CIVILIZED && alive <= 1 && healthShare <= SURRENDER_HEALTH;
+		return role == Role.GOBLIN && alive <= 1 && healthShare <= SURRENDER_HEALTH;
 	}
 }

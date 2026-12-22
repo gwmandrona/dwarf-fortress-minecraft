@@ -1,0 +1,135 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import io.github.gwmandrona.dfworlds.story.TownPlan.*;
+import java.util.*;
+
+/**
+ * Raises one plot block by block, then lets its fate wear it down. It speaks in parts such as WALL and
+ * ROOF, not Minecraft blocks, so each people can have its own materials and this can be tested alone.
+ */
+public final class Builder {
+	public enum Part { AIR, LADDER, FOUNDATION, FLOOR, WALL, CORNER, WINDOW, ROOF, DOOR, LIGHT, BED, TABLE, SHELF, ALTAR, GRAVE,
+		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP,
+		/** A stair block that rises towards the named side. */
+		STEP_NORTH, STEP_EAST, STEP_SOUTH, STEP_WEST }
+
+	@FunctionalInterface
+	public interface Sink {
+		/**
+		 * Coordinates are relative to the plot's centre; y 0 is the floor.
+		 * A later call for the same place replaces an earlier one. DOOR is the lower half, and BED is the foot,
+		 * with the head one block north.
+		 */
+		void set(int x, int y, int z, Part part);
+	}
+
+	public static final int STOREY = 4;
+
+	private Builder() {}
+
+	public static void build(Plot plot, SiteFate.Kind fate, long seed, Sink sink) {
+		if (plot.use() == Use.DEN) {
+			den(plot.width() / 2, sink);
+			return;
+		}
+		int hx = plot.width() / 2, hz = plot.depth() / 2, top = plot.storeys() * STOREY;
+		Wear wear = new Wear(fate, seed, top);
+		for (int x = -hx; x <= hx; x++) {
+			for (int z = -hz; z <= hz; z++) {
+				boolean edgeX = Math.abs(x) == hx, edgeZ = Math.abs(z) == hz;
+				boolean corner = edgeX && edgeZ, edge = edgeX || edgeZ;
+				sink.set(x, -1, z, Part.FOUNDATION);
+				for (int y = 0; y <= top; y++) {
+					int level = y % STOREY;
+					Part part;
+					if (y == top) part = Part.ROOF;
+					else if (corner) part = Part.CORNER;
+					else if (level == 0) part = Part.FLOOR;
+					else if (edge) part = level == 2 && (x + z) % 3 == 0 ? Part.WINDOW : Part.WALL;
+					else part = Part.AIR;
+					sink.set(x, y, z, wear.apply(x, y, z, part));
+				}
+			}
+		}
+		if (pitched(plot)) {
+			for (int step = 1; step <= roofHeight(plot); step++) {
+				for (int x = -hx + step; x <= hx - step; x++) {
+					for (int z = -hz + step; z <= hz - step; z++) {
+						// Each layer is a ring one block further in, and the last one closes the ridge.
+						boolean rim = Math.abs(x) == hx - step || Math.abs(z) == hz - step;
+						if (rim) sink.set(x, top + step, z, wear.apply(x, top + step, z, Part.ROOF));
+					}
+				}
+			}
+		}
+		// The door is in the middle of the south wall. In a ruin it is a gap, so there is always a way in.
+		sink.set(0, 1, hz, fate.ruined() ? Part.AIR : Part.DOOR);
+		if (fate.ruined()) sink.set(0, 2, hz, Part.AIR);
+		if (!fate.ruined()) for (int floor = 1; floor < plot.storeys(); floor++) ladder(hx, hz, floor * STOREY, sink);
+		furnish(plot, hx, hz, 3, fate, sink);
+	}
+
+	private static boolean pitched(Plot plot) {
+		return plot.use() == Use.HOME || plot.use() == Use.TAVERN;
+	}
+
+	/** Blocks the roof rises above the top of the walls. */
+	public static int roofHeight(Plot plot) {
+		return pitched(plot) ? Math.min(plot.width(), plot.depth()) / 2 : 0;
+	}
+
+	/** A broken ring of stones that marks a lair, open to the south. */
+	private static void den(int radius, Sink sink) {
+		for (int x = -radius; x <= radius; x++) {
+			for (int z = -radius; z <= radius; z++) {
+				long distance = Math.round(Math.sqrt(x * x + z * z));
+				if (distance != radius || Math.abs(x) < 2 && z > 0) continue;
+				for (int y = 0; y <= Math.floorMod(x * 7 + z * 3, 4); y++) sink.set(x, y, z, Part.RUBBLE);
+			}
+		}
+	}
+
+	/** A ladder up the back corner, through the floor above. */
+	private static void ladder(int hx, int hz, int y, Sink sink) {
+		for (int rung = y - STOREY + 1; rung <= y; rung++) sink.set(-hx + 1, rung, -hz + 1, Part.LADDER);
+	}
+
+	static void furnish(Plot plot, int hx, int hz, int lightY, SiteFate.Kind fate, Sink sink) {
+		sink.set(hx, 2, 0, Part.ENGRAVING);
+		if (fate.ruined()) return;
+		sink.set(0, lightY, 0, Part.LIGHT);
+		switch (plot.use()) {
+			case HOME -> { sink.set(hx - 1, 1, -hz + 2, Part.BED); sink.set(-hx + 1, 1, hz - 1, Part.TABLE); }
+			case TEMPLE -> sink.set(0, 1, -hz + 2, Part.ALTAR);
+			case LIBRARY -> { for (int z = -hz + 2; z < hz - 1; z += 2) for (int y = 1; y < 3; y++) sink.set(-hx + 1, y, z, Part.SHELF); }
+			case TAVERN, MARKET -> { for (int z = -hz + 2; z < hz - 1; z += 2) sink.set(-hx + 1, 1, z, Part.BARREL); sink.set(2, 1, 0, Part.TABLE); }
+			case TOMB -> { for (int z = -hz + 2; z < hz - 1; z += 2) sink.set(-hx + 2, 1, z, Part.GRAVE); }
+			default -> sink.set(0, 1, -hz + 2, Part.TABLE);
+		}
+	}
+
+	/** Each fate leaves its own marks, so a player can tell what happened by looking. */
+	record Wear(SiteFate.Kind fate, long seed, int top) {
+		Part apply(int x, int y, int z, Part part) {
+			if (!fate.ruined() || part == Part.AIR || (y == 0 && part == Part.FLOOR && chance(x, y, z, 1) > 0.2)) return part;
+			double roll = chance(x, y, z, 2);
+			double height = (double) y / top;
+			return switch (fate) {
+				// Fire and claws: no roof, blackened stumps.
+				case RAVAGED -> part == Part.ROOF || roll < height * 1.1 ? Part.AIR : roll < 0.75 ? Part.SCORCHED : part;
+				// Siege: one side breached, the rest mostly standing.
+				case SACKED -> chance(x / 3, 0, z / 3, 3) < 0.3 && y > 0 ? (y == 1 ? Part.RUBBLE : Part.AIR)
+						: roll < height * 0.35 ? Part.AIR : part;
+				// Time: whole walls, sagging roof, plants everywhere.
+				default -> part == Part.ROOF && roll < 0.35 || part == Part.WINDOW ? Part.AIR : roll < 0.5 ? Part.OVERGROWN : part;
+			};
+		}
+
+		double chance(int x, int y, int z, int salt) {
+			long h = seed ^ (x * 73428767L) ^ (y * 912931L << 7) ^ (z * 42317861L << 3) ^ (salt * 0x9E3779B97F4A7C15L);
+			h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
+			h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
+			return ((h ^ (h >>> 31)) >>> 11) * 0x1.0p-53;
+		}
+	}
+}

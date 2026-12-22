@@ -1,0 +1,96 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import io.github.gwmandrona.dfworlds.model.*;
+import java.util.*;
+
+/**
+ * A street plan for a site. The export names a site's important buildings but not where they stood,
+ * so positions are made up here, always the same way for the same site.
+ *
+ * @param underground true if every plot but the gate is a room carved by {@link Halls}
+ * @param radius blocks from the centre to the edge of the outermost plot
+ */
+public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean underground, int radius) {
+	/** Distance between plot centres. Leaves a street of at least three blocks between buildings. */
+	static final int CELL = 16;
+	static final int MAX_WIDTH = 13;
+	/** Dwarves live inside the rock in these. Their hillocks are above ground. */
+	private static final Set<String> UNDERGROUND = Set.of("fortress", "mountain halls");
+
+	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE }
+
+	/** Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up. */
+	public record Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId) {}
+
+	public static TownPlan of(History history, Residents residents, Site site) {
+		SiteFate fate = SiteFate.of(history, site);
+		Random random = new Random(site.id() * 0x9E3779B97F4A7C15L);
+		if (fate.kind() == SiteFate.Kind.WILD) {
+			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, 11, 11, 1, -1)), false, 6);
+		}
+		boolean underground = UNDERGROUND.contains(site.type().toLowerCase(Locale.ROOT));
+		List<Plot> plots = new ArrayList<>();
+		if (underground) plots.add(new Plot(Use.GATE, "The Gate of " + Names.title(site.name()), 0, 0, 11, 11, 1, -1));
+		Iterator<int[]> cells = cells(random, rings(site)).iterator();
+		for (Structure s : site.structures()) {
+			int[] cell = cells.next();
+			Use use = use(s.type());
+			plots.add(new Plot(use, Names.title(s.name()), cell[0], cell[1], 13, 13, use == Use.TOWER ? 4 : 2, -1));
+			if (plots.size() > 12 || !cells.hasNext()) break;
+		}
+		List<HistoricalFigure> people = residents.of(site.id());
+		int homes = homes(site.type()) + Math.min(people.size() / 3, 12);
+		for (int i = 0; i < homes && cells.hasNext(); i++) {
+			int[] cell = cells.next();
+			int owner = i < people.size() ? people.get(i).id() : -1;
+			plots.add(new Plot(Use.HOME, owner < 0 ? "" : "Home of " + history.figureName(owner), cell[0], cell[1],
+					7 + 2 * random.nextInt(2), 7 + 2 * random.nextInt(3), 1 + random.nextInt(2), owner));
+		}
+		int radius = plots.stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) + MAX_WIDTH / 2).max().orElse(0);
+		TownPlan plan = new TownPlan(site.id(), fate, List.copyOf(plots), underground, radius);
+		return underground ? new TownPlan(site.id(), fate, plan.plots(), true, Halls.reach(plan)) : plan;
+	}
+
+	/** How many rings of plots fit in the site's own bounds. Small sites still get two, to look like a place. */
+	private static int rings(Site site) {
+		if (site.bounds() == null) return 2;
+		int chunks = 1 + Math.min(site.bounds().maxX() - site.bounds().minX(), site.bounds().maxY() - site.bounds().minY());
+		return Math.clamp((chunks * 16 / 2 - MAX_WIDTH / 2) / CELL, 2, 4);
+	}
+
+	/** Free cells around an open square at the centre, nearest first, with neighbours at equal distance shuffled. */
+	private static List<int[]> cells(Random random, int rings) {
+		List<int[]> cells = new ArrayList<>();
+		for (int ring = 1; ring <= rings; ring++) {
+			List<int[]> thisRing = new ArrayList<>();
+			for (int x = -ring; x <= ring; x++) {
+				for (int z = -ring; z <= ring; z++) {
+					if (Math.max(Math.abs(x), Math.abs(z)) == ring) thisRing.add(new int[] {x * CELL, z * CELL});
+				}
+			}
+			Collections.shuffle(thisRing, random);
+			cells.addAll(thisRing);
+		}
+		return cells;
+	}
+
+	private static int homes(String type) {
+		return switch (type.toLowerCase(Locale.ROOT)) {
+			case "town", "city", "dark fortress" -> 28;
+			case "fortress", "mountain halls", "forest retreat" -> 16;
+			case "hamlet", "hillocks" -> 8;
+			default -> 4;
+		};
+	}
+
+	private static Use use(String type) {
+		String t = type == null ? "" : type.toLowerCase(Locale.ROOT).replace('_', ' ');
+		if (t.contains("temple") || t.contains("shrine")) return Use.TEMPLE;
+		if (t.contains("tavern") || t.contains("inn")) return Use.TAVERN;
+		if (t.contains("library")) return Use.LIBRARY;
+		if (t.contains("tomb") || t.contains("catacomb") || t.contains("dungeon")) return Use.TOMB;
+		if (t.contains("market") || t.contains("counting")) return Use.MARKET;
+		if (t.contains("tower") || t.contains("spire")) return Use.TOWER;
+		return Use.HALL;
+	}
+}

@@ -29,6 +29,9 @@ public final class Allegiance {
 		if (undeadA || undeadB) {
 			return undeadA != undeadB;
 		}
+		if (a.role().kind() == Role.Kind.THIEF || b.role().kind() == Role.Kind.THIEF) {
+			return a.role() == Role.GUARD || b.role() == Role.GUARD;
+		}
 		boolean beastA = a.role().kind() == Role.Kind.BEAST;
 		boolean beastB = b.role().kind() == Role.Kind.BEAST;
 		if (beastA || beastB) {

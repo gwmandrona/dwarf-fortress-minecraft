@@ -30,6 +30,7 @@ public final class MobRoles {
 		Map.entry(EntityTypes.STRAY, Role.UNDEAD),
 		Map.entry(EntityTypes.BOGGED, Role.UNDEAD),
 		Map.entry(EntityTypes.WITHER_SKELETON, Role.UNDEAD),
+		Map.entry(EntityTypes.EVOKER, Role.UNDEAD),
 		Map.entry(EntityTypes.WOLF, Role.PREDATOR),
 		Map.entry(EntityTypes.POLAR_BEAR, Role.PREDATOR),
 		Map.entry(EntityTypes.COW, Role.GRAZER),
@@ -58,9 +59,13 @@ public final class MobRoles {
 	 */
 	public static void joinCivilization(Mob mob, int civId, String race) {
 		mob.setAttached(CreatureData.CIVILIZATION, civId);
+		setHeight(mob, heightOf(race));
+	}
+
+	static void setHeight(Mob mob, double height) {
 		AttributeInstance scale = mob.getAttribute(Attributes.SCALE);
 		if (scale != null) {
-			scale.setBaseValue(heightOf(race));
+			scale.setBaseValue(height);
 		}
 	}
 

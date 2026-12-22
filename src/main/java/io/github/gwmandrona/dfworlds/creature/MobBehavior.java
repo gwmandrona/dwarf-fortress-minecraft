@@ -60,6 +60,9 @@ final class MobBehavior {
 			access.dfworlds$goals().addGoal(0, new WaitAfterSurrenderGoal(mob));
 			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
 		}
+		if (role == Role.KOBOLD) {
+			access.dfworlds$goals().addGoal(1, new StealAndRunGoal(mob));
+		}
 		// Citizens and grazers have no attack of their own, so a target would do nothing for them.
 		if (role.isGoblinSide() || role == Role.GUARD || role == Role.UNDEAD || role == Role.BEAST || role == Role.PREDATOR) {
 			access.dfworlds$targets().addGoal(3, new NearestAttackableTargetGoal<>(mob, LivingEntity.class, 10, true, false,

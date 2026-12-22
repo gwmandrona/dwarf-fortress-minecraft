@@ -68,6 +68,15 @@ class CreatureRulesTest {
 	}
 
 	@Test
+	void onlyGuardsAndUndeadChaseKobolds() {
+		Member kobold = new Member(Role.KOBOLD, Allegiance.NO_CIV);
+		assertEnemies(true, kobold, new Member(Role.GUARD, 1), PEACE);
+		assertEnemies(true, kobold, ZOMBIE, PEACE);
+		assertEnemies(false, kobold, DWARF, UNKNOWN);
+		assertEnemies(false, kobold, GOBLIN, UNKNOWN);
+	}
+
+	@Test
 	void squadsBreakWhenMostAreDead() {
 		assertFalse(Morale.shouldFlee(Role.GOBLIN, 6, 3, 1));
 		assertTrue(Morale.shouldFlee(Role.GOBLIN, 6, 2, 1));

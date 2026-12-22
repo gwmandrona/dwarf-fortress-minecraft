@@ -10,9 +10,11 @@ public enum Role {
 	/** A megabeast or other named monster, hostile to every people. */
 	BEAST(Kind.BEAST, false),
 	PREDATOR(Kind.PREDATOR, true),
-	GRAZER(Kind.GRAZER, true);
+	GRAZER(Kind.GRAZER, true),
+	/** A thief. It has its own way of running, so {@link Morale} does not apply. */
+	KOBOLD(Kind.THIEF, false);
 
-	public enum Kind { CIVILIZED, UNDEAD, BEAST, PREDATOR, GRAZER }
+	public enum Kind { CIVILIZED, UNDEAD, BEAST, PREDATOR, GRAZER, THIEF }
 
 	private final Kind kind;
 	private final boolean losesNerve;

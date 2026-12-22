@@ -20,11 +20,11 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Pillager | Goblin bowman | Hostile to other peoples. Fights in squads, and runs when most of the squad is dead. **first** |
 | Vindicator | Goblin axe fighter | As above, in melee. Fights undead too. **first** |
 | Ravager | Troll | Siege brute that stays with goblins. Does not lose its nerve. **first** |
-| Piglin (scaled down) | Kobold | Sneaks up, steals an item, and runs. Fights only when cornered. |
+| Piglin (scaled down) | Kobold | Sneaks up from behind, steals from your backpack, and runs. Never fights. |
 | Zombie, skeleton | Animated dead | Attacks every living thing, never flees. Common in evil regions and near necromancer towers. **first** |
 | Zombie villager | Infected ghoul | Animated dead that spreads its condition. |
 | Husk | Mummy | Stays in its tomb until disturbed, then curses the trespasser with bad luck. |
-| Evoker | Necromancer | Raises nearby corpses as zombies in place of summoning vexes. |
+| Evoker | Necromancer | Whoever dies near it gets up again, and its spell calls skeletons in place of vexes. |
 | Witch | Night troll | Solitary, lairs in the wild, hunts at night. |
 | Vex | Bogeyman | In evil regions at night, a pack hunts lone travelers until dawn or until they get indoors. |
 | Wolf, polar bear | Large predator | Hunts prey animals. Attacks people who are alone or hurt, and avoids groups. **first** |
@@ -78,6 +78,12 @@ Crimes count only if one of the civilization's people sees them. The victim of a
 
 A goblin who is alone runs when badly hurt. If you still bring it down to a fifth of its health, it drops its weapon and surrenders. Use it with an empty hand to let it go. It never fights again.
 
+## Thieves and the night
+
+- **Kobolds** come to players who are outside at night, away from towns, in lands that are not evil. They take up to eight of one item from the backpack, never from the hotbar or armor. Look at one within 8 blocks and it runs off. Killing it always returns the loot.
+- **Necromancers** are evokers. A person who dies within 24 blocks of one rises two seconds later, players included. Each keeps up to about six servants. A figure from the export who has learned a secret appears as a necromancer only inside a tower, and like anyone else elsewhere.
+- **Bogeymen** are packs of three to five vexes. They hunt a player who is alone outside at night in evil lands, away from towns, at most once a night. They vanish at dawn or once the player is under a roof.
+
 ## Skills
 
 Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary) and its experience curve: 500 for the first level, then 100 more for each level after.
@@ -99,7 +105,7 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 2. Done: skills with saving, and a `/df skills` command.
 3. Done: predators, wild animals that flee, and agitation in savage regions.
 4. Done: crime, standing and surrender.
-5. Next: kobold thieves, necromancers, bogeymen and mummies.
+5. Done: kobold thieves, necromancers and bogeymen. Next: mummies.
 6. Megabeasts and forgotten beasts from the export.
 7. Companions who follow, fight and build their own skills.
 

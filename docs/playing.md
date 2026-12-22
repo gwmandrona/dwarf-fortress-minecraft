@@ -24,7 +24,7 @@ Create a new world. These settings are a good start:
 | Setting | Choose | Why |
 | --- | --- | --- |
 | World size | Smaller, or Small | See the sizes below. Bigger worlds also take longer to export and load. |
-| History | Medium | Wars, ruins, artifacts and family lines need time to build up. With a very short history there is little to find. |
+| History | 100 to 250 years | Wars, ruins, artifacts and family lines need time to build up. With a very short history there is little to find. |
 | Number of civilizations | Medium or higher | More towns, and more wars and trade between them. |
 | Number of sites | Medium or higher | More places to visit. |
 | Number of beasts | Medium or higher | More lairs, attacks and quests. |

@@ -8,6 +8,8 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 	public enum Kind {
 		/** Subject is a figure. */
 		SLEW,
+		/** Subject is a figure who died without a player's help. */
+		DIED,
 		/** Subject is an artifact. */
 		RETURNED,
 		/** Subject is a site. */
@@ -16,11 +18,12 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 
 	public String tell(History history) {
 		String site = history.siteName(siteId);
-		return "In the year " + year + ", " + player + switch (kind) {
-			case SLEW -> " slew " + history.figureName(subjectId) + (siteId >= 0 ? " in " + site : "");
-			case RETURNED -> " brought " + history.artifact(subjectId).map(a -> Names.within(a.name()))
+		return "In the year " + year + ", " + switch (kind) {
+			case DIED -> history.figureName(subjectId) + " died" + (siteId >= 0 ? " in " + site : "");
+			case SLEW -> player + " slew " + history.figureName(subjectId) + (siteId >= 0 ? " in " + site : "");
+			case RETURNED -> player + " brought " + history.artifact(subjectId).map(a -> Names.within(a.name()))
 					.filter(n -> !n.isEmpty()).orElse("a lost treasure") + " home to " + site;
-			case RECLAIMED -> " reclaimed the ruins of " + history.siteName(subjectId);
+			case RECLAIMED -> player + " reclaimed the ruins of " + history.siteName(subjectId);
 		} + ".";
 	}
 }

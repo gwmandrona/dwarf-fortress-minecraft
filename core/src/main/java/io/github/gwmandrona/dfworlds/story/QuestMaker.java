@@ -21,7 +21,7 @@ public final class QuestMaker {
 		Set<Integer> slain = new HashSet<>();
 		Set<Integer> returned = new HashSet<>();
 		for (Deed deed : deeds) {
-			if (deed.kind() == Deed.Kind.SLEW) slain.add(deed.subjectId());
+			if (deed.kind() == Deed.Kind.SLEW || deed.kind() == Deed.Kind.DIED) slain.add(deed.subjectId());
 			if (deed.kind() == Deed.Kind.RETURNED) returned.add(deed.subjectId());
 		}
 		List<Quest> quests = new ArrayList<>();

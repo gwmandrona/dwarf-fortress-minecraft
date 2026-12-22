@@ -26,7 +26,10 @@ public final class Builder {
 	private Builder() {}
 
 	public static void build(Plot plot, SiteFate.Kind fate, long seed, Sink sink) {
-		if (plot.use() == Use.DEN) return; // The cave itself is terrain; its owner and hoard are placed separately.
+		if (plot.use() == Use.DEN) {
+			den(plot.width() / 2, sink);
+			return;
+		}
 		int hx = plot.width() / 2, hz = plot.depth() / 2, top = plot.storeys() * STOREY;
 		Wear wear = new Wear(fate, seed, top);
 		for (int x = -hx; x <= hx; x++) {
@@ -51,6 +54,17 @@ public final class Builder {
 		if (fate.ruined()) sink.set(0, 2, hz, Part.AIR);
 		if (!fate.ruined()) for (int floor = 1; floor < plot.storeys(); floor++) ladder(hx, hz, floor * STOREY, sink);
 		furnish(plot, hx, hz, fate, sink);
+	}
+
+	/** A broken ring of stones that marks a lair, open to the south. */
+	private static void den(int radius, Sink sink) {
+		for (int x = -radius; x <= radius; x++) {
+			for (int z = -radius; z <= radius; z++) {
+				long distance = Math.round(Math.sqrt(x * x + z * z));
+				if (distance != radius || Math.abs(x) < 2 && z > 0) continue;
+				for (int y = 0; y <= Math.floorMod(x * 7 + z * 3, 4); y++) sink.set(x, y, z, Part.RUBBLE);
+			}
+		}
 	}
 
 	/** A ladder up the back corner, through the floor above. */

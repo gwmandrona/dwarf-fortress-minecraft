@@ -1,0 +1,67 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.chunk.ChunkAccess;
+
+/** Writes the part of every building that falls inside one chunk, so chunks can generate in any order. */
+public final class TownPlacer {
+	/** Open space kept above roofs, where hills or trees would otherwise poke through. */
+	private static final int HEADROOM = 6;
+
+	private TownPlacer() {}
+
+	public static void decorate(ChunkAccess chunk, StoryLevel level) {
+		for (StoryLevel.PlacedPlot placed : level.plotsIn(chunk.getPos())) {
+			place(new ChunkWriter(chunk), level, placed);
+		}
+	}
+
+	private static void place(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed) {
+		TownPlan.Plot plot = placed.plot();
+		Palette palette = Palette.of(level, placed.place());
+		if (plot.use() != TownPlan.Use.DEN) prepareGround(out, level, placed, palette);
+		long seed = placed.place().site().id() * 31L + plot.x() * 1_009L + plot.z();
+		Builder.build(plot, placed.place().plan().fate().kind(), seed, (x, y, z, part) -> {
+			BlockPos pos = placed.at(x, y, z);
+			BlockState state = palette.state(part);
+			if (part == Builder.Part.DOOR) {
+				out.set(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+			} else if (part == Builder.Part.BED) {
+				out.set(pos.north(), state.setValue(BedBlock.PART, BedPart.HEAD));
+			}
+			out.set(pos, state);
+		});
+	}
+
+	private static void prepareGround(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed, Palette palette) {
+		TownPlan.Plot plot = placed.plot();
+		int roof = placed.floorY() + plot.storeys() * Builder.STOREY;
+		for (int dx = -plot.width() / 2; dx <= plot.width() / 2; dx++) {
+			for (int dz = -plot.depth() / 2; dz <= plot.depth() / 2; dz++) {
+				int x = placed.x() + dx, z = placed.z() + dz;
+				if (!out.covers(x, z)) continue;
+				int ground = level.ground().at(x, z);
+				for (int y = ground; y < placed.floorY(); y++) out.set(new BlockPos(x, y, z), palette.foundation().defaultBlockState());
+				for (int y = roof + 1; y <= Math.max(roof, ground) + HEADROOM; y++) out.set(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+			}
+		}
+	}
+
+	private record ChunkWriter(ChunkAccess chunk) {
+		boolean covers(int x, int z) {
+			ChunkPos pos = chunk.getPos();
+			return x >> 4 == pos.x() && z >> 4 == pos.z();
+		}
+
+		void set(BlockPos pos, BlockState state) {
+			if (covers(pos.getX(), pos.getZ()) && !chunk.isOutsideBuildHeight(pos)) chunk.setBlockState(pos, state);
+		}
+	}
+}

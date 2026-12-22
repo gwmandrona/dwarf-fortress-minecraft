@@ -74,11 +74,15 @@ public final class Teller {
 
 	/** The best-remembered moments of a place, in order of time. */
 	public List<String> storyOf(Site site, int limit) {
+		return memories(site, limit).stream().map(e -> tell(e).orElseThrow()).toList();
+	}
+
+	/** The events behind {@link #storyOf}. Every one of them can be told. */
+	public List<HistoricalEvent> memories(Site site, int limit) {
 		return history.eventsAt(site.id()).stream().filter(e -> tell(e).isPresent())
 				.sorted(Comparator.comparingInt(Teller::weight).reversed().thenComparing(Comparator.comparingInt(HistoricalEvent::year).reversed()))
 				.limit(limit)
-				.sorted(Comparator.comparingInt(HistoricalEvent::year).thenComparingInt(HistoricalEvent::id))
-				.map(e -> tell(e).orElseThrow()).toList();
+				.sorted(Comparator.comparingInt(HistoricalEvent::year).thenComparingInt(HistoricalEvent::id)).toList();
 	}
 
 	private static int weight(HistoricalEvent e) {

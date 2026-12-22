@@ -49,7 +49,7 @@ final class StoryCommands {
 		}
 		player.sendSystemMessage(Component.literal(Names.title(place.site().name()) + ", " + Names.withArticle(place.site().type()))
 			.withStyle(ChatFormatting.GOLD));
-		player.sendSystemMessage(Component.literal(place.plan().fate().describe(story.history())));
+		player.sendSystemMessage(Component.literal(Discovery.standing(player.level(), story, place)));
 		new Teller(story.history()).storyOf(place.site(), 6).forEach(line -> player.sendSystemMessage(Component.literal(line)));
 	}
 

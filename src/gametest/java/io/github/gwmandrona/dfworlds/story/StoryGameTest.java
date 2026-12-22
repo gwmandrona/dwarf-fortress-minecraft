@@ -21,11 +21,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
@@ -145,6 +148,16 @@ public class StoryGameTest {
 			check(journal.finished().contains("recover_artifact/" + CROWN), "No thanks for the crown");
 			check(story.questMaker().open(data.deeds()).isEmpty(), "Finished quests are still offered");
 			check(!Discovery.journal(level, story, player).isEmpty(), "No journal");
+
+			StoryLevel.PlacedSite ruin = story.place(RUIN).orElseThrow();
+			BlockPos bell = new BlockPos(ruin.centerX(), ground + 1, ruin.centerZ());
+			check(Reclaiming.ring(level, story, player, bell) && data.reclaimed(RUIN).isEmpty(), "Reclaimed without beds");
+			for (int i = 0; i < Reclaiming.BEDS_NEEDED; i++) {
+				level.setBlockAndUpdate(bell.offset(i - 3, 0, 3), Blocks.BED.red().defaultBlockState().setValue(BedBlock.PART, BedPart.HEAD));
+			}
+			Reclaiming.ring(level, story, player, bell);
+			check(data.reclaimed(RUIN).isPresent(), "Six beds and a bell did not reclaim the ruin");
+			check(level.getEntitiesOfClass(Villager.class, new AABB(bell).inflate(3)).size() >= Reclaiming.BEDS_NEEDED, "No settlers came");
 
 			var saved = StoryData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
 			StoryData loaded = StoryData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();

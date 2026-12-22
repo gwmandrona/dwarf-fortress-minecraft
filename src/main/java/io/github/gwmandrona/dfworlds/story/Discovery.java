@@ -31,10 +31,17 @@ final class Discovery {
 		int id = place == null ? -1 : place.site().id();
 		Integer before = lastSite.put(player.getUUID(), id);
 		if (place == null || before != null && before == id) return;
-		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(place.plan().fate().describe(story.history()))));
+		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(standing(level, story, place))));
 		player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(Names.title(place.site().name())).withStyle(ChatFormatting.GOLD)));
 		StoryData data = StoryData.of(level);
 		if (data.journal(player.getUUID()).visitedSites().add(id)) data.setDirty();
+	}
+
+	/** How the place fares now, counting what players have done. */
+	static String standing(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		return StoryData.of(level).reclaimed(place.site().id())
+			.map(d -> "Reclaimed by " + d.player() + " in the year " + d.year() + ".")
+			.orElseGet(() -> place.plan().fate().describe(story.history()));
 	}
 
 	void forget(UUID player) {

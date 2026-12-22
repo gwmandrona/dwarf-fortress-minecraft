@@ -9,6 +9,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Engravings** sit in the east wall of each building. Right-click one to learn something that happened there.
 - **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade.
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
+- **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin.
 - **Deeds are remembered.** Kills and returned artifacts join the history, and a finished quest is not offered again.
 
 | Command | What it does |
@@ -26,8 +27,8 @@ Code without Minecraft classes is in `core/.../story`, and the game side is in `
 3. `TownPlan` lays out streets and buildings, always the same way for the same site. `Builder` raises one building and wears it down.
 4. `TownPlacer` writes the buildings one chunk at a time while the world generates.
 5. `Inhabitants` brings a site to life the first time a player comes near.
-6. `QuestMaker` finds quests. `Conversation` offers and rewards them. `StoryData` saves deeds and journals by id.
+6. `QuestMaker` finds quests. `Conversation` offers and rewards them. `Reclaiming` resettles ruins. `StoryData` saves deeds and journals by id.
 
 ## What is made up
 
-The export does not say where buildings stood, so street plans are invented. Named buildings, their owners and all events are real.
+The export does not say where buildings stood, so street plans are invented. The names, people and events come from the export.

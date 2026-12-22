@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
@@ -87,6 +88,11 @@ public final class StoryData extends SavedData {
 
 	public boolean isGone(int figureId) {
 		return deeds.stream().anyMatch(d -> d.subjectId() == figureId && (d.kind() == Deed.Kind.SLEW || d.kind() == Deed.Kind.DIED));
+	}
+
+	/** Who brought this ruin back, if anyone has. */
+	public Optional<Deed> reclaimed(int siteId) {
+		return deeds.stream().filter(d -> d.kind() == Deed.Kind.RECLAIMED && d.subjectId() == siteId).findFirst();
 	}
 
 	/** True the first time only. */

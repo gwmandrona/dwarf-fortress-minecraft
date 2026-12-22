@@ -17,6 +17,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
 
 /** Towns, history and quests. Called once when the mod starts. */
 public final class StoryModule {
@@ -51,6 +52,10 @@ public final class StoryModule {
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (!(player instanceof ServerPlayer reader) || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()) return InteractionResult.PASS;
 			boolean read = storyOf(reader.level()).map(s -> discovery.read(reader.level(), s, reader, hit.getBlockPos())).orElse(false);
+			if (!read && level.getBlockState(hit.getBlockPos()).is(Blocks.BELL)) {
+				// The bell still rings as usual.
+				storyOf(reader.level()).ifPresent(s -> Reclaiming.ring(reader.level(), s, reader, hit.getBlockPos()));
+			}
 			return read ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		});
 	}

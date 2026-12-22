@@ -5,7 +5,11 @@
 	"name": "Dwarf Fortress in Minecraft tests",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-gametest": ["io.github.gwmandrona.dfworlds.test.LoadingGameTest", "io.github.gwmandrona.dfworlds.test.TerrainGameTest"]
+		"fabric-gametest": [
+			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
+			"io.github.gwmandrona.dfworlds.test.TerrainGameTest",
+			"io.github.gwmandrona.dfworlds.test.CreatureGameTest"
+		]
 	},
 	"depends": {
 		"dfworlds": "*"

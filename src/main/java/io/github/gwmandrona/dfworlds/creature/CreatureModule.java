@@ -1,10 +1,34 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import java.util.Objects;
+import java.util.function.Predicate;
+import net.minecraft.server.level.ServerLevel;
+
 /** Creatures, NPCs and combat. Called once when the mod starts. */
 public final class CreatureModule {
+	private static Predicate<ServerLevel> dfLevels = ExportTerrain::isExport;
+
 	private CreatureModule() {
 	}
 
 	public static void init() {
+		CreatureData.init();
+		MobBehavior.init();
+		Wildlife.init();
+		Standing.init();
+		Crime.init();
+		Surrender.init();
+		PlayerSkills.init();
+		CreatureCommands.init();
+	}
+
+	/** Creature behavior and skills work only in levels this accepts: by default, those made from an export. */
+	public static void setDfLevels(Predicate<ServerLevel> test) {
+		dfLevels = Objects.requireNonNull(test);
+	}
+
+	public static boolean isDfLevel(ServerLevel level) {
+		return dfLevels.test(level);
 	}
 }

@@ -1,0 +1,149 @@
+package io.github.gwmandrona.dfworlds.creature;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.gwmandrona.dfworlds.creature.Allegiance.Diplomacy;
+import io.github.gwmandrona.dfworlds.creature.Allegiance.Member;
+import io.github.gwmandrona.dfworlds.creature.Allegiance.Relation;
+import org.junit.jupiter.api.Test;
+
+class CreatureRulesTest {
+	private static final Diplomacy UNKNOWN = (a, b) -> Relation.UNKNOWN;
+	private static final Diplomacy WAR = (a, b) -> Relation.WAR;
+	private static final Diplomacy PEACE = (a, b) -> Relation.PEACE;
+
+	private static final Member DWARF = new Member(Role.CITIZEN, 1);
+	private static final Member HUMAN = new Member(Role.CITIZEN, 2);
+	private static final Member GOBLIN = new Member(Role.GOBLIN, 3);
+	private static final Member TROLL = new Member(Role.TROLL, 3);
+	private static final Member ZOMBIE = new Member(Role.UNDEAD, Allegiance.NO_CIV);
+	private static final Member WOLF = new Member(Role.PREDATOR, Allegiance.NO_CIV);
+
+	private static void assertEnemies(boolean expected, Member a, Member b, Diplomacy diplomacy) {
+		assertEquals(expected, Allegiance.areEnemies(a, b, diplomacy));
+		assertEquals(expected, Allegiance.areEnemies(b, a, diplomacy));
+	}
+
+	@Test
+	void undeadFightAllTheLivingButNotEachOther() {
+		assertEnemies(true, ZOMBIE, DWARF, PEACE);
+		assertEnemies(true, ZOMBIE, GOBLIN, PEACE);
+		assertEnemies(true, ZOMBIE, WOLF, PEACE);
+		assertEnemies(false, ZOMBIE, ZOMBIE, WAR);
+	}
+
+	@Test
+	void beastsFightEveryPeopleButNotWildlife() {
+		Member beast = new Member(Role.BEAST, Allegiance.NO_CIV);
+		assertEnemies(true, beast, DWARF, PEACE);
+		assertEnemies(true, beast, GOBLIN, PEACE);
+		assertEnemies(true, beast, ZOMBIE, PEACE);
+		assertEnemies(false, beast, WOLF, WAR);
+		assertEnemies(false, beast, beast, WAR);
+	}
+
+	@Test
+	void goblinsFightOtherPeoplesUnlessAtPeace() {
+		assertEnemies(true, GOBLIN, DWARF, UNKNOWN);
+		assertEnemies(true, TROLL, HUMAN, UNKNOWN);
+		assertEnemies(false, GOBLIN, DWARF, PEACE);
+		assertEnemies(false, GOBLIN, TROLL, UNKNOWN);
+	}
+
+	@Test
+	void otherPeoplesFightOnlyAtWar() {
+		assertEnemies(false, DWARF, HUMAN, UNKNOWN);
+		assertEnemies(true, DWARF, HUMAN, WAR);
+		assertEnemies(false, DWARF, new Member(Role.CITIZEN, 1), WAR);
+	}
+
+	@Test
+	void creaturesWithoutACivilizationFallBackToTheirPeople() {
+		Member strayGoblin = new Member(Role.GOBLIN, Allegiance.NO_CIV);
+		Member strayDwarf = new Member(Role.CITIZEN, Allegiance.NO_CIV);
+		assertEnemies(true, strayGoblin, strayDwarf, PEACE);
+		assertEnemies(false, strayGoblin, GOBLIN, WAR);
+	}
+
+	@Test
+	void squadsBreakWhenMostAreDead() {
+		assertFalse(Morale.shouldFlee(Role.GOBLIN, 6, 3, 1));
+		assertTrue(Morale.shouldFlee(Role.GOBLIN, 6, 2, 1));
+		assertFalse(Morale.shouldFlee(Role.TROLL, 6, 1, 0.1));
+		assertFalse(Morale.shouldFlee(Role.UNDEAD, 6, 1, 0.1));
+	}
+
+	@Test
+	void loneFightersRunOnlyWhenBadlyHurt() {
+		assertFalse(Morale.shouldFlee(Role.GOBLIN, 1, 1, 0.8));
+		assertTrue(Morale.shouldFlee(Role.GOBLIN, 1, 1, 0.3));
+	}
+
+	@Test
+	void predatorsPreferTheLoneAndTheHurt() {
+		assertTrue(Hunting.willAttackPerson(1, 1, 1, false));
+		assertFalse(Hunting.willAttackPerson(4, 3, 1, false));
+		assertTrue(Hunting.willAttackPerson(4, 3, 0.4, false));
+		assertFalse(Hunting.willAttackPerson(1, 3, 0.4, false));
+		assertTrue(Hunting.willAttackPerson(1, 3, 1, true));
+	}
+
+	@Test
+	void agitationBuildsAndFades() {
+		Agitation region = new Agitation(0, 0);
+		region.disturb(120, 0);
+		assertTrue(region.isAgitated(0));
+		assertEquals(70, region.levelAt(24_000), 1e-9);
+		assertFalse(region.isAgitated(24_000));
+		assertEquals(0, region.levelAt(240_000), 1e-9);
+	}
+
+	@Test
+	void onlyLoneAndNearlyDeadFightersSurrender() {
+		assertTrue(Morale.shouldSurrender(Role.GOBLIN, 1, 0.1));
+		assertFalse(Morale.shouldSurrender(Role.GOBLIN, 2, 0.1));
+		assertFalse(Morale.shouldSurrender(Role.GOBLIN, 1, 0.3));
+		assertFalse(Morale.shouldSurrender(Role.TROLL, 1, 0.1));
+		assertFalse(Morale.shouldSurrender(Role.PREDATOR, 1, 0.1));
+		// Otherwise beating up a villager and letting it go would earn standing.
+		assertFalse(Morale.shouldSurrender(Role.CITIZEN, 1, 0.1));
+	}
+
+	@Test
+	void standingStaysInBoundsAndHasRanks() {
+		Reputation reputation = Reputation.EMPTY;
+		assertEquals(Reputation.Rank.STRANGER, reputation.rank(1));
+		reputation = reputation.change(1, Reputation.Deed.ASSAULT.change()).change(1, Reputation.Deed.MURDER.change());
+		assertEquals(Reputation.Rank.ENEMY, reputation.rank(1));
+		assertEquals(Reputation.Rank.STRANGER, reputation.rank(2));
+		assertEquals(Reputation.Rank.DISTRUSTED, reputation.change(1, 1).rank(1));
+		assertEquals(-100, reputation.change(1, -1000).score(1));
+		assertEquals(Reputation.Rank.HONORED, reputation.change(1, 1000).rank(1));
+	}
+
+	@Test
+	void levelsFollowTheDwarfFortressCurve() {
+		int[] expected = {0, 500, 1_100, 1_800, 2_600, 3_500, 4_500, 5_600, 6_800, 8_100, 9_500,
+			11_000, 12_600, 14_300, 16_100, 18_000, 20_000, 22_100, 24_300, 26_600, 29_000};
+		for (int level = 0; level < expected.length; level++) {
+			assertEquals(expected[level], SkillLevels.experienceFor(level));
+			assertEquals(level, SkillLevels.levelAt(expected[level]));
+		}
+		assertEquals(0, SkillLevels.levelAt(499));
+		assertEquals("Legendary", SkillLevels.nameOf(15));
+		assertEquals("Legendary+5", SkillLevels.nameOf(20));
+	}
+
+	@Test
+	void practiceRaisesOneSkillAndBonusStopsAtLegendary() {
+		SkillSheet sheet = SkillSheet.EMPTY.practice(Skill.AXEMAN, 500);
+		assertEquals(1, sheet.level(Skill.AXEMAN));
+		assertEquals(0, sheet.level(Skill.SWORDSMAN));
+		assertEquals(0, SkillSheet.EMPTY.bonus(Skill.AXEMAN));
+		assertEquals(0.25, Skill.AXEMAN.bonus(15), 1e-9);
+		assertEquals(0.25, Skill.AXEMAN.bonus(20), 1e-9);
+		assertEquals(sheet, new SkillSheet(sheet.asMap()));
+	}
+}

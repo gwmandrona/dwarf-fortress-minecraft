@@ -208,6 +208,18 @@ class StoryTest {
 					if (part == Builder.Part.DOOR) blocks.put(List.of(x, y + 1, z), part);
 				});
 				Set<List<Integer>> seen = walk(blocks, drop);
+				// From the gate's floor, the only way into the stairwell is where the steps begin.
+				for (int x = -2; x <= 2; x++) {
+					for (int z = -2; z <= 2; z++) {
+						boolean edge = Math.max(Math.abs(x), Math.abs(z)) == 2;
+						if (!edge || x == -2 && z == -2) continue;
+						for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+							int fromX = x + d[0], fromZ = z + d[1];
+							if (Math.max(Math.abs(fromX), Math.abs(fromZ)) == 2) continue;
+							assertEquals(Builder.Part.WALL, blocks.get(List.of(fromX, drop + 1, fromZ)), "Open edge at " + fromX + ", " + fromZ);
+						}
+					}
+				}
 				for (TownPlan.Plot plot : plan.plots()) {
 					if (plot.use() == TownPlan.Use.GATE) continue;
 					assertTrue(seen.contains(List.of(plot.x(), 1, plot.z())), kind + ", drop " + drop + ": no way to " + plot);

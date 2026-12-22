@@ -186,6 +186,9 @@ public final class Halls {
 					}
 					sink.set(x, drop, z, Part.FLOOR);
 				}
+				// A low wall around the stairwell, open only at the corner where the steps begin.
+				boolean way = ring > 1 && x <= -2 && z <= -2 || ring == 2 && !(x == -2 && z == -1);
+				if (!way) sink.set(x, drop + 1, z, Part.WALL);
 			}
 		}
 		winding(drop, sink);

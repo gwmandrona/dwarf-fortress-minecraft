@@ -49,7 +49,7 @@ public final class StoryData extends SavedData {
 		Codec.STRING.fieldOf("player").forGetter(Deed::player)
 	).apply(i, Deed::new));
 
-	private static final Codec<StoryData> CODEC = RecordCodecBuilder.create(i -> i.group(
+	static final Codec<StoryData> CODEC = RecordCodecBuilder.create(i -> i.group(
 		DEED.listOf().optionalFieldOf("deeds", List.of()).forGetter(d -> d.deeds),
 		Codec.INT.listOf().optionalFieldOf("populated", List.of()).forGetter(d -> List.copyOf(d.populated)),
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Journal.CODEC).optionalFieldOf("journals", Map.of()).forGetter(d -> d.journals)

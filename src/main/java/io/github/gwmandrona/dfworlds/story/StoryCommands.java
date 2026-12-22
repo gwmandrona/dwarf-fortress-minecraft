@@ -1,0 +1,77 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.List;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+/** /df story, quests, journal and accept. */
+final class StoryCommands {
+	@FunctionalInterface
+	private interface Action {
+		void run(StoryLevel story, ServerPlayer player) throws CommandSyntaxException;
+	}
+
+	private StoryCommands() {}
+
+	static void init() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(Commands.literal("df")
+			.then(Commands.literal("story").executes(c -> run(c, StoryCommands::story)))
+			.then(Commands.literal("quests").executes(c -> run(c, StoryCommands::quests)))
+			.then(Commands.literal("journal").executes(c -> run(c, StoryCommands::journal)))
+			.then(Commands.literal("accept").then(Commands.argument("quest", StringArgument.greedyString()).executes(c -> run(c,
+				(story, player) -> new Conversation(player.level(), story, player).accept(StringArgument.getString(c, "quest"))))))));
+	}
+
+	private static int run(CommandContext<CommandSourceStack> context, Action action) throws CommandSyntaxException {
+		ServerPlayer player = context.getSource().getPlayerOrException();
+		StoryLevel story = StoryModule.storyOf(player.level()).orElse(null);
+		if (story == null) {
+			context.getSource().sendFailure(Component.literal("This world was not made from a Dwarf Fortress export."));
+			return 0;
+		}
+		action.run(story, player);
+		return 1;
+	}
+
+	private static void story(StoryLevel story, ServerPlayer player) {
+		StoryLevel.PlacedSite place = story.placeAt(player.getBlockX(), player.getBlockZ()).orElse(null);
+		if (place == null) {
+			player.sendSystemMessage(Component.literal("Nothing worth remembering happened here."));
+			return;
+		}
+		player.sendSystemMessage(Component.literal(Names.title(place.site().name()) + ", " + Names.withArticle(place.site().type()))
+			.withStyle(ChatFormatting.GOLD));
+		player.sendSystemMessage(Component.literal(place.plan().fate().describe(story.history())));
+		new Teller(story.history()).storyOf(place.site(), 6).forEach(line -> player.sendSystemMessage(Component.literal(line)));
+	}
+
+	private static void quests(StoryLevel story, ServerPlayer player) {
+		List<String> accepted = List.copyOf(StoryData.of(player.level()).journal(player.getUUID()).accepted());
+		if (accepted.isEmpty()) {
+			player.sendSystemMessage(Component.literal("You have made no promises. Talk to people in the towns."));
+			return;
+		}
+		Conversation conversation = new Conversation(player.level(), story, player);
+		List<Deed> deeds = StoryData.of(player.level()).deeds();
+		for (String key : accepted) {
+			story.quest(key).ifPresent(quest -> {
+				boolean done = deeds.stream().anyMatch(d -> d.subjectId() == quest.targetId() && d.kind() == Deed.Kind.SLEW);
+				String next = done ? "Return to " + story.history().siteName(quest.giverSiteId()) + "." : conversation.direction(quest);
+				player.sendSystemMessage(Component.literal(quest.title() + ". " + next));
+			});
+		}
+	}
+
+	private static void journal(StoryLevel story, ServerPlayer player) {
+		ItemStack book = Discovery.journal(player.level(), story, player);
+		if (!player.addItem(book)) player.spawnAtLocation(player.level(), book);
+	}
+}

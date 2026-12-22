@@ -1,4 +1,4 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 /** When a fighter gives up and runs. */
 public final class Morale {

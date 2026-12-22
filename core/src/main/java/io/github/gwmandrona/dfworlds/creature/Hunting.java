@@ -1,4 +1,4 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 /** Large predators pick on people who are alone or hurt. */
 public final class Hunting {

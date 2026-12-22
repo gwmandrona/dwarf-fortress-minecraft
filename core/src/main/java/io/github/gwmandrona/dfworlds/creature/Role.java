@@ -1,4 +1,4 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 /** What a vanilla mob stands for in a Dwarf Fortress world. */
 public enum Role {

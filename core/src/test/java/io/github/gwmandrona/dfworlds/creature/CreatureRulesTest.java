@@ -1,12 +1,12 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.gwmandrona.dwarffortress.creature.Allegiance.Diplomacy;
-import io.github.gwmandrona.dwarffortress.creature.Allegiance.Member;
-import io.github.gwmandrona.dwarffortress.creature.Allegiance.Relation;
+import io.github.gwmandrona.dfworlds.creature.Allegiance.Diplomacy;
+import io.github.gwmandrona.dfworlds.creature.Allegiance.Member;
+import io.github.gwmandrona.dfworlds.creature.Allegiance.Relation;
 import org.junit.jupiter.api.Test;
 
 class CreatureRulesTest {

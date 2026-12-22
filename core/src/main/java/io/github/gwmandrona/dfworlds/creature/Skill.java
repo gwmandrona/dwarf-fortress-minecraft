@@ -1,4 +1,4 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 /** A skill that improves with use, and what it gives at Legendary. */
 public enum Skill {

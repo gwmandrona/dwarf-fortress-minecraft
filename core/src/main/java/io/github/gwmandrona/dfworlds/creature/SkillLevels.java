@@ -1,4 +1,4 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 /** Dwarf Fortress skill levels: 500 experience for the first, then 100 more for each one after. */
 public final class SkillLevels {

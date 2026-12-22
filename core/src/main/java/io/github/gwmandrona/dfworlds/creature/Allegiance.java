@@ -1,4 +1,4 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 /** Decides which creatures treat each other as enemies on sight. */
 public final class Allegiance {

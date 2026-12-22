@@ -1,4 +1,4 @@
-package io.github.gwmandrona.dwarffortress.creature;
+package io.github.gwmandrona.dfworlds.creature;
 
 /** How angry the wildlife of one savage region is. It fades with time. */
 public final class Agitation {

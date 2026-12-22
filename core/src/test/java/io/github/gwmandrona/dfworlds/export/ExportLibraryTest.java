@@ -1,11 +1,13 @@
 package io.github.gwmandrona.dfworlds.export;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.RockLayers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -68,5 +70,49 @@ class ExportLibraryTest {
 		ExportLibrary library = new ExportLibrary(folder);
 		UncheckedIOException error = assertThrows(UncheckedIOException.class, () -> library.load(library.defaultName()));
 		assertTrue(error.getMessage().contains("legends.xml: the file is cut off"), error.getMessage());
+	}
+
+	private Path addGeology(String prefix) throws IOException {
+		Path file = folder.resolve(prefix + "-geology.csv");
+		try (InputStream in = getClass().getResourceAsStream("/geology/" + SAMPLE + "-geology.csv")) {
+			Files.copy(in, file);
+		}
+		return file;
+	}
+
+	@Test
+	void readsRockLayersWhenTheyAreThere() throws IOException {
+		copySample(folder, "region1-00200-01-01", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
+		ExportLibrary without = new ExportLibrary(folder);
+		assertFalse(without.hasGeology(without.defaultName()));
+		assertTrue(without.load(without.defaultName()).geology().isEmpty());
+
+		addGeology("region1-00200-01-01");
+		ExportLibrary with = new ExportLibrary(folder);
+		assertTrue(with.hasGeology(with.defaultName()));
+		RockLayers rock = with.load(with.defaultName()).geology().orElseThrow();
+		RockLayers.Layer limestone = rock.profiles().getFirst().get(1);
+		assertEquals("LIMESTONE", limestone.stone());
+		assertEquals(20, limestone.thickness());
+		assertEquals(new RockLayers.Vein("LAPIS LAZULI", "CLUSTER_SMALL", -1, 50), limestone.veins().get(2));
+		assertTrue(rock.profiles().getFirst().getFirst().isSoil());
+		assertEquals(33 * 33, rock.profileOfTile().size());
+	}
+
+	@Test
+	void rockLayersAloneAreNoExport() throws IOException {
+		addGeology("region1-00200-01-01");
+		assertEquals(List.of("sample"), new ExportLibrary(folder).names());
+	}
+
+	@Test
+	void saysWhenTheRockLayersAreCutOff() throws IOException {
+		copySample(folder, "region1-00200-01-01", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
+		Path file = addGeology("region1-00200-01-01");
+		List<String> lines = Files.readAllLines(file);
+		Files.write(file, lines.subList(0, lines.size() - 1));
+		ExportLibrary library = new ExportLibrary(folder);
+		UncheckedIOException error = assertThrows(UncheckedIOException.class, () -> library.load(library.defaultName()));
+		assertTrue(error.getMessage().contains("geology.csv: the file is cut off"), error.getMessage());
 	}
 }

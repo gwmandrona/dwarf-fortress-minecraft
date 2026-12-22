@@ -1,7 +1,10 @@
 package io.github.gwmandrona.dfworlds.terrain;
 
+import io.github.gwmandrona.dfworlds.geo.WorldScale;
+
 /**
- * Made-up rock, because the export says nothing about geology. It follows Dwarf Fortress's own layer rules: sedimentary
+ * The rock and its ores. They come from the export if the player ran the mod's DFHack script, see {@link RealRock}.
+ * Otherwise they are made up, because DFHack's own export says nothing about geology. Made-up rock follows Dwarf Fortress's own layer rules: sedimentary
  * rock usually lies on top, volcanic areas have extrusive rock there instead, metamorphic rock lies in the middle and
  * the deepest layer is always intrusive. Ores appear in the kinds of rock where Dwarf Fortress puts them.
  */
@@ -18,30 +21,53 @@ final class Geology {
 	/** Provinces of rock are about this many world tiles across. */
 	private static final double PROVINCE = 5;
 
+	/** How far, in blocks, the border between two exported profiles strays from the edge of a tile. */
+	private static final double BORDER_BEND = 90;
+
 	private final TerrainInput in;
+	private final WorldScale scale;
 	private final double blocksPerTile;
+	/** Per profile, with null for one without rock. Null if the export has no rock layers. */
+	private final RealRock[] real;
 	private final Noise provinces;
 	private final Noise folds;
 	private final Noise strata;
 	private final Noise veins;
 
-	Geology(TerrainInput in, int blocksPerTile, long seed) {
+	Geology(TerrainInput in, WorldScale scale, long seed) {
 		this.in = in;
-		this.blocksPerTile = blocksPerTile;
+		this.scale = scale;
+		blocksPerTile = scale.blocksPerTile();
+		real = in.rock == null ? null : in.rock.profiles().stream().map(RealRock::of).toArray(RealRock[]::new);
 		provinces = new Noise(seed);
 		folds = new Noise(seed + 101);
 		strata = new Noise(seed + 102);
 		veins = new Noise(seed + 103);
 	}
 
-	/** The parts of a column's rock that do not depend on height. */
-	record Rocks(int province, Kind top, int topBottomY, int middleBottomY, double fold) {
+	/**
+	 * The parts of a column's rock that do not depend on height. With real rock only the last two matter.
+	 *
+	 * @param surface the height that the exported layers are counted down from
+	 */
+	record Rocks(int province, Kind top, int topBottomY, int middleBottomY, double fold, RealRock real, double surface) {
 		Kind kind(int y) {
 			return y > topBottomY ? top : y > middleBottomY ? Kind.METAMORPHIC : Kind.INTRUSIVE;
 		}
+
+		double depth(int y) {
+			return (surface - y) / (surface - Underground.MAGMA_SEA_FLOOR);
+		}
 	}
 
-	Rocks rocks(int blockX, int blockZ, int tile) {
+	Rocks rocks(int blockX, int blockZ, int tile, int groundY) {
+		RealRock exported = realRock(blockX, blockZ);
+		if (exported != null) {
+			// Layers rise under mountains, but less than the ground does.
+			double surface = DfTerrain.SEA_LEVEL + 0.6 * (groundY - DfTerrain.SEA_LEVEL)
+				+ 10 * folds.fbm(blockX / 220.0, blockZ / 220.0 + 90, 2);
+			return new Rocks(0, Kind.INTRUSIVE, 0, 0, 0, exported, surface);
+		}
 		double u = blockX / blocksPerTile / PROVINCE + 0.15 * folds.at(blockX / 130.0, blockZ / 130.0);
 		double v = blockZ / blocksPerTile / PROVINCE + 0.15 * folds.at(blockX / 130.0 + 70, blockZ / 130.0);
 		int cellX = (int) Math.floor(u);
@@ -64,10 +90,25 @@ final class Geology {
 		return new Rocks(province, top,
 			(int) (8 + 26 * folds.fbm(blockX / 300.0, blockZ / 300.0, 2)),
 			(int) (-95 + 26 * folds.fbm(blockX / 340.0 + 50, blockZ / 340.0, 2)),
-			14 * folds.fbm(blockX / 220.0, blockZ / 220.0 + 90, 2));
+			14 * folds.fbm(blockX / 220.0, blockZ / 220.0 + 90, 2), null, 0);
+	}
+
+	private RealRock realRock(int blockX, int blockZ) {
+		if (real == null) {
+			return null;
+		}
+		int x = blockX + (int) (BORDER_BEND * folds.fbm(blockX / 150.0 + 30, blockZ / 150.0, 3));
+		int z = blockZ + (int) (BORDER_BEND * folds.fbm(blockX / 150.0, blockZ / 150.0 + 60, 3));
+		int tileX = Math.clamp((int) Math.floor(scale.tileX(x)), 0, in.width - 1);
+		int tileY = Math.clamp((int) Math.floor(scale.tileY(z)), 0, in.height - 1);
+		int profile = in.rock.profileOfTile().get(in.index(tileX, tileY));
+		return profile >= 0 && profile < real.length ? real[profile] : null;
 	}
 
 	Block rockAt(Rocks rocks, int y) {
+		if (rocks.real != null) {
+			return rocks.real.rock(rocks.depth(y));
+		}
 		Block[] choices = switch (rocks.kind(y)) {
 			case SEDIMENTARY -> SEDIMENTARY;
 			case EXTRUSIVE -> EXTRUSIVE;
@@ -95,11 +136,17 @@ final class Geology {
 		if (dx * dx + dy * dy * 1.6 + dz * dz > radius * radius) {
 			return rock;
 		}
-		return ore(rocks.kind(y), rock, ((h >> 42) & 1023) / 1024.0);
+		double roll = ((h >> 42) & 1023) / 1024.0;
+		return rocks.real != null ? rocks.real.vein(rocks.depth(y), roll) : ore(rocks.kind(y), rock, roll);
+	}
+
+	/** Whether ore in this rock looks right as deepslate ore. */
+	static boolean isDeep(Block rock) {
+		return rock == Block.SLATE || rock == Block.GABBRO || rock == Block.BASALT;
 	}
 
 	private static Block ore(Kind kind, Block rock, double roll) {
-		boolean deep = rock == Block.SLATE || rock == Block.GABBRO || rock == Block.BASALT;
+		boolean deep = isDeep(rock);
 		return switch (kind) {
 			// Coal, limonite and magnetite; malachite; lapis lazuli; cinnabar.
 			case SEDIMENTARY -> roll < 0.4 ? Block.COAL_ORE : roll < 0.72 ? Block.IRON_ORE : roll < 0.84 ? Block.COPPER_ORE

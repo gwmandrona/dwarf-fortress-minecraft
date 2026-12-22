@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.test;
 
+import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
@@ -95,6 +96,24 @@ public class TerrainGameTest {
 		var saved = ChunkGenerator.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, registries), generator).getOrThrow();
 		check(saved.getAsJsonObject().get("export").getAsString().equals(((DfChunkGenerator) generator).exportName()),
 			"the export name is not saved: " + saved);
+		helper.succeed();
+	}
+
+	/** Otherwise adding rock layers to an export later would change the rock in half of a save. */
+	@GameTest
+	public void savesRememberWhichRockTheyUse(GameTestHelper helper) {
+		var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
+		for (boolean realRock : new boolean[] {false, true}) {
+			JsonObject settings = new JsonObject();
+			settings.addProperty("type", "dfworlds:export");
+			settings.addProperty("export", "sample");
+			if (realRock) {
+				settings.addProperty("real_rock", true);
+			}
+			ChunkGenerator generator = ChunkGenerator.CODEC.parse(ops, settings).getOrThrow();
+			var saved = ChunkGenerator.CODEC.encodeStart(ops, generator).getOrThrow();
+			check(saved.equals(settings), saved + " instead of " + settings);
+		}
 		helper.succeed();
 	}
 

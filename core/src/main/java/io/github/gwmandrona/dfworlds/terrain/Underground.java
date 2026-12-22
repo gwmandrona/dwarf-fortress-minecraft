@@ -12,7 +12,7 @@ final class Underground {
 	private static final String[] CAVE_BIOME = {
 		"minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:dripstone_caves"};
 	private static final int MAGMA_SEA_TOP = -206;
-	private static final int MAGMA_SEA_FLOOR = -244;
+	static final int MAGMA_SEA_FLOOR = -244;
 	/** One winding passage at most per square of this size, for each pair of levels. */
 	private static final int PASSAGE_CELL = 320;
 	private static final double PASSAGE_BEND = 9;
@@ -33,7 +33,7 @@ final class Underground {
 	Underground(TerrainInput in, WorldScale scale, long seed) {
 		this.in = in;
 		this.scale = scale;
-		geology = new Geology(in, scale.blocksPerTile(), seed);
+		geology = new Geology(in, scale, seed);
 		chambers = new Noise(seed + 201);
 		tunnels = new Noise(seed + 202);
 		shape = new Noise(seed + 203);
@@ -112,7 +112,7 @@ final class Underground {
 
 	void fill(int x, int z, Column column, int tile, double craterDistance, Block[] out, ColumnSource surface) {
 		int ground = column.groundY();
-		Geology.Rocks rocks = geology.rocks(x, z, tile);
+		Geology.Rocks rocks = geology.rocks(x, z, tile, ground);
 		for (int y = DfTerrain.MIN_Y; y <= ground; y++) {
 			Block block;
 			if (y < DfTerrain.MIN_Y + 1 + (places.hash(x, y, z) & 3)) {

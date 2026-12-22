@@ -58,6 +58,16 @@ Then export it:
 1. Choose **Start Playing**, pick the world, and choose **Legends**. You can't open Legends while a fortress or adventurer is active in that world, so a fresh world is easiest.
 2. Click **Export XML**, with DFHack's option for the extra export left on. Wait until it finishes.
 
+### Optional: bring the real rock along
+
+DFHack's export says nothing about what lies underground, so the mod makes up rock and ores. To get the layers and ores of your own world instead, use the mod's small script. Do it before you create the Minecraft world, because a save keeps the rock it started with.
+
+1. Download [dfworlds-geology.lua](../dfhack/dfworlds-geology.lua).
+2. In your Dwarf Fortress folder, open `dfhack-config` and put the file in its `scripts` folder. Make that folder if it isn't there.
+3. While still in Legends, open DFHack's command window with **Ctrl+Shift+D**, type `dfworlds-geology` and press Enter.
+
+It only reads the world. The script has been tested against a stand-in for the game, but not yet in Dwarf Fortress itself. If it shows an error, skip this step and the rest still works.
+
 ## 3. Load it
 
 The export puts several files in your Dwarf Fortress folder. Their names start with the save's name and the date in the world. The mod needs three of them:
@@ -67,9 +77,10 @@ The export puts several files in your Dwarf Fortress folder. Their names start w
 | `…-world_map.csv` | Height, biome, rivers, roads and volcanoes for each tile |
 | `…-legends.xml` | Sites, people, artifacts and history, from the game |
 | `…-legends_plus.xml` | More detail on the same, from DFHack |
+| `…-geology.csv` | Optional. Rock layers and ores, from the mod's script |
 
 1. In the `dfworlds` folder, next to `mods`, make a folder with any name you like, such as `My World`.
-2. Copy the three files into it without renaming them. The mod reads the current year from the names.
+2. Copy the files into it without renaming them. The mod reads the current year from the names.
 3. Restart Minecraft and run `/dfworld` to check it. If a file is missing or incomplete, the command says which one.
 
 If you have several worlds in the folder, the mod uses the one you exported last.

@@ -44,11 +44,13 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 public final class DfChunkGenerator extends ChunkGenerator {
 	/**
 	 * The export's name is saved with the world, so a save keeps its land when newer exports appear. The world preset
-	 * leaves it out, which picks the newest export at that moment.
+	 * leaves it out, which picks the newest export at that moment. Whether the export had rock layers then is saved too, so
+	 * that adding them later does not change the rock in half of the world.
 	 */
 	static final MapCodec<DfChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		RegistryOps.retrieveGetter(Registries.BIOME),
-		Codec.STRING.optionalFieldOf("export", "").forGetter(generator -> generator.exportName)
+		Codec.STRING.optionalFieldOf("export", "").forGetter(generator -> generator.exportName),
+		Codec.BOOL.optionalFieldOf("real_rock", false).forGetter(generator -> generator.realRock)
 	).apply(i, DfChunkGenerator::create));
 
 	private static final BlockState[] STATES = new BlockState[Block.values().length];
@@ -63,14 +65,20 @@ public final class DfChunkGenerator extends ChunkGenerator {
 	}
 
 	private final String exportName;
+	private final boolean realRock;
 
-	private DfChunkGenerator(HolderGetter<Biome> biomes, String exportName) {
-		super(new DfBiomeSource(biomes, exportName), DfChunkGenerator::features);
+	private DfChunkGenerator(HolderGetter<Biome> biomes, String exportName, boolean realRock) {
+		super(new DfBiomeSource(biomes, exportName, realRock), DfChunkGenerator::features);
 		this.exportName = exportName;
+		this.realRock = realRock;
 	}
 
-	private static DfChunkGenerator create(HolderGetter<Biome> biomes, String exportName) {
-		return new DfChunkGenerator(biomes, exportName.isEmpty() ? DfWorldsMod.library().defaultName() : exportName);
+	private static DfChunkGenerator create(HolderGetter<Biome> biomes, String exportName, boolean realRock) {
+		if (!exportName.isEmpty()) {
+			return new DfChunkGenerator(biomes, exportName, realRock);
+		}
+		String newest = DfWorldsMod.library().defaultName();
+		return new DfChunkGenerator(biomes, newest, DfWorldsMod.library().hasGeology(newest));
 	}
 
 	/** Keeps a biome's plants and drops what the terrain already has its own version of: ores, lakes and springs. */
@@ -91,7 +99,7 @@ public final class DfChunkGenerator extends ChunkGenerator {
 
 	/** The export this land is made from. Loads it the first time. */
 	public ExportTerrain export() {
-		return ExportTerrain.load(exportName);
+		return ExportTerrain.load(exportName, realRock);
 	}
 
 	public String exportName() {

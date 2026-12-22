@@ -22,14 +22,17 @@ import net.minecraft.world.level.biome.NoiseBiomeResolver;
 final class DfBiomeSource extends BiomeSource {
 	static final MapCodec<DfBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		RegistryOps.retrieveGetter(Registries.BIOME),
-		Codec.STRING.fieldOf("export").forGetter(source -> source.export)
+		Codec.STRING.fieldOf("export").forGetter(source -> source.export),
+		Codec.BOOL.optionalFieldOf("real_rock", false).forGetter(source -> source.realRock)
 	).apply(i, DfBiomeSource::new));
 
 	private final String export;
+	private final boolean realRock;
 	private final Map<String, Holder<Biome>> biomes = new HashMap<>();
 
-	DfBiomeSource(HolderGetter<Biome> registry, String export) {
+	DfBiomeSource(HolderGetter<Biome> registry, String export, boolean realRock) {
 		this.export = export;
+		this.realRock = realRock;
 		for (String id : BiomeMapper.ALL) {
 			biomes.put(id, registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse(id))));
 		}
@@ -47,7 +50,7 @@ final class DfBiomeSource extends BiomeSource {
 
 	@Override
 	public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
-		DfTerrain terrain = ExportTerrain.load(export).terrain();
+		DfTerrain terrain = ExportTerrain.load(export, realRock).terrain();
 		// Biomes are asked for one height at a time, so remember the last column.
 		ThreadLocal<Last> last = ThreadLocal.withInitial(Last::new);
 		return (quartX, quartY, quartZ) -> {

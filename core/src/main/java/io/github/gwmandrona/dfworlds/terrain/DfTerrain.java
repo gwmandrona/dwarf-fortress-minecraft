@@ -49,7 +49,20 @@ public final class DfTerrain implements SurfaceHeight {
 	private final int[] craterLava;
 
 	public DfTerrain(DfWorld world, long seed) {
-		this(TerrainInput.from(world), WorldScale.of(world), seed);
+		this(world, seed, true);
+	}
+
+	/** @param realRock whether to use the rock layers in the export, if it has them */
+	public DfTerrain(DfWorld world, long seed, boolean realRock) {
+		this(input(world, realRock), WorldScale.of(world), seed);
+	}
+
+	private static TerrainInput input(DfWorld world, boolean realRock) {
+		TerrainInput in = TerrainInput.from(world);
+		if (!realRock) {
+			in.rock = null;
+		}
+		return in;
 	}
 
 	DfTerrain(TerrainInput in, WorldScale scale, long seed) {

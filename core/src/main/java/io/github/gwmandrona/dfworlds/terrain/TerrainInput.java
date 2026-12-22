@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.RockLayers;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.UndergroundRegion;
 import io.github.gwmandrona.dfworlds.model.WorldConstruction;
@@ -39,6 +40,9 @@ public final class TerrainInput {
 	/** Which tiles have cavern layer 1, 2, 3. A null entry means the export did not say, so it is everywhere. */
 	public final boolean[][] cavern = new boolean[3][];
 
+	/** The exported rock, or null to make some up. */
+	RockLayers rock;
+
 	/** Built-up places, which get gentler ground. */
 	final List<Site> builtSites = new ArrayList<>();
 
@@ -59,6 +63,7 @@ public final class TerrainInput {
 
 	public static TerrainInput from(DfWorld world) {
 		TerrainInput in = new TerrainInput(world.width(), world.height());
+		in.rock = world.geology().orElse(null);
 		for (int i = 0; i < in.biome.length; i++) {
 			WorldTile tile = world.tiles().get(i);
 			in.biome[i] = tile.biome().ordinal();

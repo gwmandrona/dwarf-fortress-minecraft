@@ -74,8 +74,9 @@ final class Hydrology {
 								seen[j] = true;
 								queue.add(j);
 							}
-						} else if (!in.isOcean(j)) {
-							lowest = Math.min(lowest, ground[j]);
+						} else {
+							// A lake that touches the sea stands level with it.
+							lowest = Math.min(lowest, in.isOcean(j) ? DfTerrain.SEA_LEVEL : ground[j]);
 						}
 					}
 				}

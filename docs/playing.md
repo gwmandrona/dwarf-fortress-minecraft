@@ -60,3 +60,10 @@ The export puts several files in your Dwarf Fortress folder. Their names start w
 3. Restart Minecraft and run `/dfworld` to check it. If a file is missing or incomplete, the command says which one.
 
 If you have several worlds in the folder, the mod uses the one you exported last.
+
+## 4. Create the Minecraft world
+
+1. Choose **Singleplayer**, **Create New World**, and open the **World** tab.
+2. Click **World Type** until it says **Dwarf Fortress**, then create the world.
+
+You start beside a town if the export has a living one. `/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder in `dfworlds`. The Minecraft seed does not change the land.

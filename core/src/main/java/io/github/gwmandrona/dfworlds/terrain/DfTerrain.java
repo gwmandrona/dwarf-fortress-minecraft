@@ -6,12 +6,14 @@ import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.model.WorldTile;
 import io.github.gwmandrona.dfworlds.terrain.BiomeTraits.Climate;
 import io.github.gwmandrona.dfworlds.terrain.BiomeTraits.Kind;
 import io.github.gwmandrona.dfworlds.terrain.Column.Feature;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The whole landscape as a pure function of position: any column can be asked for in any order, from any thread, and
@@ -147,6 +149,48 @@ public final class DfTerrain implements SurfaceHeight {
 			(int) Math.round((v - scale.tileY(0)) * blocksPerTile)};
 	}
 
+	/** A dry spot for new players: beside a town that still has an owner, or else the land nearest the middle of the map. */
+	public int[] startingPoint(DfWorld world) {
+		for (String type : new String[] {"town", "hamlet", "hillocks", "forest retreat", "fortress"}) {
+			for (Site site : world.sites()) {
+				if (!site.type().equals(type) || site.ownerId() < 0) {
+					continue;
+				}
+				WorldScale.Area area = scale.areaOf(site);
+				int middleX = (area.minX() + area.maxX()) / 2;
+				int middleZ = (area.minZ() + area.maxZ()) / 2;
+				int[][] sides = {{area.minX() - 12, middleZ}, {area.maxX() + 12, middleZ}, {middleX, area.minZ() - 12}, {middleX, area.maxZ() + 12}};
+				for (int[] side : sides) {
+					Feature feature = column(side[0], side[1]).feature();
+					if (feature == Feature.LAND || feature == Feature.ROAD) {
+						return side;
+					}
+				}
+			}
+		}
+		int[] best = {0, 0};
+		double nearest = Double.MAX_VALUE;
+		for (int i = 0; i < in.biome.length; i++) {
+			double distance = Math.hypot(i % in.width - in.width / 2, i / in.width - in.height / 2);
+			Kind kind = BiomeTraits.kind(in.biomeAt(i));
+			if (distance < nearest && kind != Kind.OCEAN && kind != Kind.LAKE && kind != Kind.MOUNTAIN) {
+				nearest = distance;
+				best = centreOf(new Coord(i % in.width, i / in.width));
+			}
+		}
+		return best;
+	}
+
+	/** One line on what the export says about a place, for debugging and the curious. */
+	public String describe(DfWorld world, int blockX, int blockZ) {
+		Column column = column(blockX, blockZ);
+		WorldTile tile = world.tile(column.tileX(), column.tileY());
+		return "%s at world tile %d, %d: %s, elevation %d, savagery %d, evilness %d%s".formatted(
+			world.englishName().isEmpty() ? world.name() : world.englishName(), tile.x(), tile.y(),
+			tile.biome().name().toLowerCase(Locale.ROOT).replace('_', ' '), tile.elevation(), tile.savagery(), tile.evilness(),
+			column.feature() == Feature.LAND ? "" : ", " + column.feature().name().toLowerCase(Locale.ROOT));
+	}
+
 	/** The surface at a block column. */
 	public Column column(int blockX, int blockZ) {
 		double rawU = scale.tileX(blockX);
@@ -201,7 +245,10 @@ public final class DfTerrain implements SurfaceHeight {
 				land = i;
 			}
 			if (in.isLake(i)) {
-				lake += w;
+				// Rounder than the plain weight, so that a lake of one tile is not a diamond.
+				double sx = Noise.smooth((k & 1) == 0 ? 1 - fx : fx, 0, 1);
+				double sy = Noise.smooth((k >> 1) == 0 ? 1 - fy : fy, 0, 1);
+				lake += sx * sy;
 				if (w > lakeBest) {
 					lakeBest = w;
 					lakeLevel = water.lakeLevel[i];
@@ -248,7 +295,9 @@ public final class DfTerrain implements SurfaceHeight {
 		PathNetwork.Hit river = rivers.nearest(
 			u + 0.05 * coast.at(rawU * 3 + 70, rawV * 3), v + 0.05 * coast.at(rawU * 3, rawV * 3 + 70));
 		if (feature != Feature.LAKE && river.found()) {
-			int level = (int) Math.floor(river.level);
+			// Near the coast a river comes down to the sea before it gets there.
+			double tide = SEA_LEVEL + 200 * Noise.smooth(0.5 - ocean, 0.04, 0.4);
+			int level = (int) Math.floor(Math.min(river.level, tide));
 			double beyond = river.distance - river.halfWidth;
 			if (beyond <= 0) {
 				double across = 1 - river.distance / river.halfWidth;
@@ -259,7 +308,7 @@ public final class DfTerrain implements SurfaceHeight {
 				// Valley sides: at least level + 1 beside the water, easing into the hills around it.
 				double valley = Noise.clamp(12 + Math.abs(height - level) * 1.8, 12, blocksPerTile * 0.35);
 				double t = Noise.smooth(beyond, 2, valley);
-				height = Noise.lerp(t, level + 1.01, height);
+				height = Math.max(Noise.lerp(t, level + 1.01, height), Math.floor(Math.min(river.bankLevel, tide)) + 1);
 			}
 		}
 

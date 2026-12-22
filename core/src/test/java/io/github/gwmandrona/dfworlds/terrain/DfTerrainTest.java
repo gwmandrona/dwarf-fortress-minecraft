@@ -1,14 +1,17 @@
 package io.github.gwmandrona.dfworlds.terrain;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
 import io.github.gwmandrona.dfworlds.terrain.Column.Feature;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -70,26 +73,37 @@ class DfTerrainTest {
 	/** Water with lower open ground beside it would flood the land once Minecraft updates it. */
 	@Test
 	void waterStaysBetweenItsBanks() {
+		assertNoLeaks(TERRAIN, WORLD);
+	}
+
+	@Test
+	void waterStaysBetweenItsBanksInTheSampleWorld() {
+		DfWorld sample = new ExportLibrary(Path.of("no-exports-here")).load(ExportLibrary.SAMPLE);
+		assertNoLeaks(new DfTerrain(sample, 5), sample);
+	}
+
+	private static void assertNoLeaks(DfTerrain terrain, DfWorld world) {
 		List<String> leaks = new ArrayList<>();
 		int wet = 0;
-		int reach = TERRAIN.scale().blockX(WORLD.width() - 6);
+		int reach = terrain.scale().blockX(world.width() - 2);
 		for (int z = -reach; z < reach; z += 7) {
 			for (int x = -reach; x < reach; x++) {
-				Column here = TERRAIN.column(x, z);
+				Column here = terrain.column(x, z);
 				if (here.feature() != Feature.RIVER && here.feature() != Feature.LAKE) {
 					continue;
 				}
 				wet++;
 				for (int[] side : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-					Column next = TERRAIN.column(x + side[0], z + side[1]);
-					if (!next.isWater() && next.groundY() < here.waterY()) {
+					Column next = terrain.column(x + side[0], z + side[1]);
+					boolean leak = next.isWater() ? here.waterY() - next.waterY() > 4 : next.groundY() < here.waterY();
+					if (leak) {
 						leaks.add(x + "," + z + " " + here + " beside " + next);
 					}
 				}
 			}
 		}
 		assertTrue(wet > 1000);
-		assertTrue(leaks.size() <= wet / 500, leaks.size() + " of " + wet + ", such as " + leaks.stream().limit(5).toList());
+		assertTrue(leaks.isEmpty(), leaks.size() + " of " + wet + ", such as " + leaks.stream().limit(5).toList());
 	}
 
 	@Test
@@ -179,7 +193,7 @@ class DfTerrainTest {
 			again.fill(j * 31, j * 17, again.column(j * 31, j * 17), b);
 			TERRAIN.fill(i * 31, i * 17, TERRAIN.column(i * 31, i * 17), a);
 			again.fill(i * 31, i * 17, again.column(i * 31, i * 17), b);
-			org.junit.jupiter.api.Assertions.assertArrayEquals(a, b);
+			assertArrayEquals(a, b);
 		}
 	}
 

@@ -2,9 +2,23 @@ package io.github.gwmandrona.dfworlds.terrain;
 
 import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.terrain.BiomeTraits.Climate;
+import java.util.List;
+import java.util.stream.Stream;
 
 /** DF biome, savagery and alignment to a vanilla Minecraft biome. */
 final class BiomeMapper {
+	/** Every biome the terrain can use. */
+	static final List<String> ALL = Stream.of(
+		"badlands", "bamboo_jungle", "beach", "birch_forest", "cherry_grove", "dark_forest",
+		"deep_frozen_ocean", "deep_lukewarm_ocean", "deep_ocean", "desert", "dripstone_caves",
+		"eroded_badlands", "flower_forest", "forest", "frozen_ocean", "frozen_peaks", "frozen_river",
+		"grove", "ice_spikes", "jagged_peaks", "jungle", "lush_caves", "mangrove_swamp", "meadow", "ocean",
+		"old_growth_birch_forest", "old_growth_pine_taiga", "old_growth_spruce_taiga", "pale_garden",
+		"plains", "river", "savanna", "snowy_beach", "snowy_plains", "snowy_slopes", "snowy_taiga",
+		"sparse_jungle", "stony_peaks", "sunflower_plains", "swamp", "taiga", "warm_ocean",
+		"windswept_forest", "windswept_hills", "windswept_savanna")
+		.map(id -> "minecraft:" + id).toList();
+
 	private BiomeMapper() {
 	}
 

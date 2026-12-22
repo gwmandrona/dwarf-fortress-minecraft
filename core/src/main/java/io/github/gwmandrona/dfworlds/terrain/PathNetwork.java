@@ -12,6 +12,8 @@ final class PathNetwork {
 		double distance = Double.MAX_VALUE;
 		double level;
 		double halfWidth;
+		/** Highest water within two blocks of the bank, which can belong to another arm than the nearest one. */
+		double bankLevel = Double.NEGATIVE_INFINITY;
 
 		boolean found() {
 			return distance != Double.MAX_VALUE;
@@ -169,9 +171,14 @@ final class PathNetwork {
 					double ex = s[k] + t * dx - u;
 					double ey = s[k + 1] + t * dy - v;
 					double d = ex * ex + ey * ey;
+					double level = Noise.lerp(t, s[k + 4], s[k + 5]);
+					double reach = (s[k + 6] + 2) / blocksPerTile;
+					if (d < reach * reach) {
+						hit.bankLevel = Math.max(hit.bankLevel, Math.max(s[k + 4], s[k + 5]));
+					}
 					if (d < best) {
 						best = d;
-						hit.level = Noise.lerp(t, s[k + 4], s[k + 5]);
+						hit.level = level;
 						hit.halfWidth = s[k + 6];
 					}
 				}

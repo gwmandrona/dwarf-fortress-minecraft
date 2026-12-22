@@ -3,19 +3,24 @@ package io.github.gwmandrona.dfworlds.living;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.util.*;
 
 /** Makes new names out of the export's own, so newcomers sound like their people. */
 final class NameMaker {
 	private final Map<String, List<String>> firsts = new HashMap<>();
 	private final Map<String, List<String>> lasts = new HashMap<>();
+	private final List<String> beastFirsts = new ArrayList<>();
+	private final List<String> beastLasts = new ArrayList<>();
 	private final List<String> thingFirsts = new ArrayList<>();
 	private final List<String> thingLasts = new ArrayList<>();
 
 	NameMaker(DfWorld export) {
 		for (HistoricalFigure figure : export.figures()) {
-			if (!figure.deity() && !figure.force()) split(figure.name(), firsts.computeIfAbsent(figure.race(), k -> new ArrayList<>()),
-				lasts.computeIfAbsent(figure.race(), k -> new ArrayList<>()), true);
+			if (figure.deity() || figure.force()) continue;
+			// There are too few beasts of each kind to name another one after them.
+			if (Beasts.isBeast(figure)) split(figure.name(), beastFirsts, beastLasts, true);
+			else split(figure.name(), firsts.computeIfAbsent(figure.race(), k -> new ArrayList<>()), lasts.computeIfAbsent(figure.race(), k -> new ArrayList<>()), true);
 		}
 		for (Artifact artifact : export.artifacts()) split(artifact.name(), thingFirsts, thingLasts, false);
 	}
@@ -31,6 +36,13 @@ final class NameMaker {
 	/** Empty if the export names nobody of this race. */
 	Optional<String> person(String race, Random random) {
 		return join(firsts.getOrDefault(race, List.of()), lasts.getOrDefault(race, List.of()), random);
+	}
+
+	/** Beasts keep their kind of byname, but can have a first name from anywhere, so two of them rarely share both. */
+	Optional<String> beast(Random random) {
+		List<String> any = new ArrayList<>(beastFirsts);
+		new TreeMap<>(firsts).values().forEach(any::addAll);
+		return beastLasts.isEmpty() ? Optional.empty() : join(any, beastLasts, random);
 	}
 
 	Optional<String> thing(Random random) {

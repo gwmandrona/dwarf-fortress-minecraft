@@ -1,5 +1,9 @@
 {
 	"generator.dfworlds.dwarf_fortress": "Dwarf Fortress",
 	"journal.dfworlds.no_world": "This world was not made from a Dwarf Fortress export.",
-	"key.dfworlds.journal": "Open Journal"
+	"key.dfworlds.journal": "Open Journal",
+	"gamerule.dfworlds.season_minutes": "Minutes of play per Dwarf Fortress season",
+	"gamerule.dfworlds.season_minutes.description": "How fast history moves on. 0 stops it.",
+	"gamerule.dfworlds.change_seen_towns": "Wars can damage towns you have seen",
+	"gamerule.dfworlds.change_seen_towns.description": "Buildings you changed, and everything you built, are never damaged."
 }

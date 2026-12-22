@@ -119,6 +119,24 @@ public final class StoryData extends SavedData {
 		return first;
 	}
 
+	boolean isPopulated(int siteId) {
+		return populated.contains(siteId);
+	}
+
+	/** Every quest a player has open. */
+	Set<String> promised() {
+		Set<String> keys = new LinkedHashSet<>();
+		journals.values().forEach(j -> keys.addAll(j.accepted()));
+		return keys;
+	}
+
+	/** Every quest a player has open or has finished. */
+	Set<String> remembered() {
+		Set<String> keys = promised();
+		journals.values().forEach(j -> keys.addAll(j.finished()));
+		return keys;
+	}
+
 	/** Call {@link #setDirty()} after changing it. */
 	public Journal journal(UUID player) {
 		return journals.computeIfAbsent(player, k -> new Journal(Set.of(), Set.of(), Set.of(), Set.of()));

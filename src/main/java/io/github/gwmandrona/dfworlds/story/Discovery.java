@@ -1,10 +1,12 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -49,7 +51,14 @@ final class Discovery {
 					: data.has(Deed.Kind.BECAME_VILLAGE, site) ? Settlement.VILLAGE : Settlement.HAMLET;
 				return "A " + size.title() + ", reclaimed by " + d.player() + " in the year " + d.year() + ".";
 			})
-			.orElseGet(() -> place.plan().fate().describe(story.history()));
+			.orElseGet(() -> conqueror(story, place).orElseGet(() -> place.plan().fate().describe(story.history())));
+	}
+
+	/** Says who rules here if the town changed hands since the export. */
+	private static Optional<String> conqueror(StoryLevel story, StoryLevel.PlacedSite place) {
+		int before = story.built().world().site(place.site().id()).ownerId(), now = place.site().ownerId();
+		return place.plan().fate().kind() == SiteFate.Kind.STANDING && before >= 0 && now != before
+			? Optional.of("Now in the hands of " + story.history().entityName(now) + ".") : Optional.empty();
 	}
 
 	void forget(UUID player) {
@@ -90,6 +99,8 @@ final class Discovery {
 		journal.visitedSites().forEach(id -> lines.add("- " + Names.title(story.history().siteName(id))));
 		lines.add("What I have learned:");
 		journal.knownEvents().stream().map(story.world()::event).filter(java.util.Objects::nonNull)
+			// What players did comes later in the book.
+			.filter(e -> !e.fields().has(Events.PLAYER))
 			.sorted(History.ORDER)
 			.forEach(e -> teller.tell(e).ifPresent(lines::add));
 		lines.add("What came after:");

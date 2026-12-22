@@ -1,0 +1,130 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.List;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.phys.AABB;
+
+/** Lets history go on in a real server, and looks for its traces. */
+public class LivingGameTest {
+	private static void check(boolean condition, String message) {
+		if (!condition) throw new IllegalStateException(message);
+	}
+
+	private static ServerLevel export(GameTestHelper helper) {
+		return helper.getLevel().getServer().getLevel(
+			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+	}
+
+	/** Its own copy of the story, high above the land, so it does not disturb the other tests. */
+	private static StoryLevel copy(DfWorld world) {
+		return new StoryLevel(world, (x, z) -> 200, (x, z) -> 200, (x, z) -> OptionalInt.empty());
+	}
+
+	private static void raise(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		int reach = place.plan().radius() + 16;
+		for (int cx = place.centerX() - reach >> 4; cx <= place.centerX() + reach >> 4; cx++) {
+			for (int cz = place.centerZ() - reach >> 4; cz <= place.centerZ() + reach >> 4; cz++) {
+				level.setChunkForced(cx, cz, true);
+				TownPlacer.decorate(level.getChunk(cx, cz), story);
+			}
+		}
+	}
+
+	private static Set<Integer> bodies(ServerLevel level, StoryLevel.PlacedSite place) {
+		AABB area = new AABB(new BlockPos(place.centerX(), 200, place.centerZ())).inflate(place.plan().radius() + 30, 400, place.plan().radius() + 30);
+		return level.getEntitiesOfClass(Mob.class, area, m -> !m.isRemoved()).stream().map(Inhabitants::figureId).filter(id -> id >= 0).collect(Collectors.toSet());
+	}
+
+	@GameTest(maxTicks = 600)
+	public void aFallenTownShowsItButKeepsWhatPlayersChanged(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		StoryLevel story = copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
+		StoryLevel.PlacedSite town = story.places().stream().filter(p -> p.site().type().equals("hamlet")
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
+		raise(level, story, town);
+		List<StoryLevel.PlacedPlot> homes = story.plotsOf(town.site().id());
+		StoryLevel.PlacedPlot changed = homes.get(0), plain = homes.get(1), furnished = homes.get(2);
+		level.setBlockAndUpdate(changed.at(0, 1, 0), Blocks.JUKEBOX.defaultBlockState());
+		level.setBlockAndUpdate(furnished.at(1, 1, 0), Blocks.CHEST.defaultBlockState());
+
+		Aftermath.show(level, story, town, SiteFate.Kind.STANDING, SiteFate.Kind.RAVAGED);
+		check(level.getBlockState(plain.at(0, 1, plain.plot().depth() / 2)).isAir(), "The fallen home still has a door");
+		check(level.getBlockState(plain.at(0, plain.plot().storeys() * Builder.STOREY, 0)).isAir(), "The fallen home still has a roof");
+		for (StoryLevel.PlacedPlot kept : List.of(changed, furnished)) {
+			check(level.getBlockState(kept.at(0, 1, kept.plot().depth() / 2)).getBlock() instanceof DoorBlock, "A home a player changed was damaged");
+			check(!level.getBlockState(kept.at(0, kept.plot().storeys() * Builder.STOREY, 0)).isAir(), "The roof of a player's home is gone");
+		}
+		check(level.getBlockState(changed.at(0, 1, 0)).is(Blocks.JUKEBOX), "The player's jukebox is gone");
+
+		Aftermath.show(level, story, town, SiteFate.Kind.RAVAGED, SiteFate.Kind.STANDING);
+		check(level.getBlockState(plain.at(0, 1, plain.plot().depth() / 2)).getBlock() instanceof DoorBlock, "Settlers did not repair the home");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 1200)
+	public void historyGoesOnAndIsSaved(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		level.getDataStorage().set(LivingData.TYPE, new LivingData());
+		StoryLevel exported = copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
+		LivingWorld living = new LivingWorld(level, exported);
+		StoryLevel.PlacedSite town = exported.places().stream().filter(p -> p.site().type().equals("hillocks")
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
+		raise(level, exported, town);
+		Set<Integer> leftOver = bodies(level, town);
+		living.upkeep().visit(level, living.story(), town);
+		int site = town.site().id();
+		helper.runAfterDelay(60, () -> {
+			for (HistoricalFigure person : exported.residents().of(site)) {
+				if (!StoryData.of(level).isGone(person.id())) check(bodies(level, town).contains(person.id()), person.name() + " is not at home");
+			}
+			living.passNow(160);
+			StoryLevel now = living.story();
+			check(now.year() == exported.year() + 40, "It is the year " + now.year());
+			check(living.since().stream().anyMatch(e -> e.type().equals(Events.WAR)), "Forty years without a war");
+			check(now.places().size() == exported.places().size() && now.plotsOf(site).size() == exported.plotsOf(site).size(), "The layout changed");
+
+			LivingData data = LivingData.of(level);
+			var saved = LivingData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+			LivingData loaded = LivingData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+			level.getDataStorage().set(LivingData.TYPE, loaded);
+			StoryLevel again = new LivingWorld(level, exported).story();
+			check(again.world().figures().toString().equals(now.world().figures().toString()), "People changed while the world was saved");
+			check(again.world().sites().toString().equals(now.world().sites().toString()), "Towns changed while the world was saved");
+			check(again.world().events().toString().equals(now.world().events().toString()), "History changed while the world was saved");
+			level.getDataStorage().set(LivingData.TYPE, data);
+		});
+		// Upkeep only clears people away on some ticks, so keep coming back as a player would.
+		for (int delay = 80; delay < 300; delay++) {
+			helper.runAfterDelay(delay, () -> living.upkeep().visit(level, living.story(), living.story().place(site).orElseThrow()));
+		}
+		helper.runAfterDelay(320, () -> {
+			DfWorld now = living.story().world();
+			Set<Integer> there = bodies(level, town);
+			there.removeAll(leftOver);
+			for (int id : there) check(now.figure(id).isAlive(), now.figure(id).name() + " died but is still here");
+			List<HistoricalFigure> residents = living.story().residents().of(site);
+			check(residents.stream().allMatch(f -> there.contains(f.id()) || leftOver.contains(f.id())), "Newcomers have not moved in: " + residents.size() + " but " + there);
+			check(residents.stream().anyMatch(f -> exported.world().figure(f.id()) == null), "Nobody new in forty years");
+			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			helper.succeed();
+		});
+	}
+}

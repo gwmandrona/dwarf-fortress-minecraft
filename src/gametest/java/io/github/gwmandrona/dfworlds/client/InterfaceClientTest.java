@@ -21,6 +21,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -102,7 +103,17 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			picture(context, "talk-story");
 			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "the story taught nothing");
+			game.getServer().runOnServer(server -> server.getCommands().performPrefixedCommand(
+				player(server).createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS), "df pass 4"));
+			known = game.getServer().computeOnServer(server -> known(server));
 			context.getInput().pressKey(InputConstants.KEY_2);
+			context.waitTicks(10);
+			picture(context, "talk-news");
+			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "a year brought no news");
+			context.getInput().pressKey(InputConstants.KEY_3);
+			context.waitTicks(10);
+			picture(context, "talk-wish");
+			context.getInput().pressKey(InputConstants.KEY_4);
 			context.waitForScreen(MerchantScreen.class);
 		}
 	}

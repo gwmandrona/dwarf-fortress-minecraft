@@ -133,7 +133,7 @@ public final class Chronicler {
 			if (!realms.containsKey(war.aggressorId()) || !realms.containsKey(war.defenderId())) continue;
 			int seasons = (present.year() - Math.max(war.startYear(), exportYear)) * 4;
 			if (chance(Math.min(0.12, seasons * 0.005))) {
-				happen(PEACE, "source", war.defenderId(), "destination", war.aggressorId(), "site_id", -1);
+				happen(PEACE, "source", war.defenderId(), "destination", war.aggressorId(), "site_id", realms.get(war.defenderId()).getFirst().id());
 			} else {
 				if (chance(0.2)) march(realms, war.aggressorId(), war.defenderId());
 				if (chance(0.1)) march(realms, war.defenderId(), war.aggressorId());
@@ -175,7 +175,7 @@ public final class Chronicler {
 		if (target(realms.get(realm.id()), realms.get(enemy)).isEmpty() || strength(realms.get(realm.id())) * 3 < strength(realms.get(enemy))) return;
 		if (!chance(0.008 * Ambitions.aggression(realm))) return;
 		String name = names.thing(random).map(n -> "the war of " + n).orElse("");
-		happen(WAR, "name", name, "aggressor_ent_id", realm.id(), "defender_ent_id", enemy, "site_id", -1,
+		happen(WAR, "name", name, "aggressor_ent_id", realm.id(), "defender_ent_id", enemy, "site_id", realms.get(enemy).getFirst().id(),
 			"reason", ambition.kind().name(), "target", ambition.targetId());
 	}
 
@@ -302,7 +302,7 @@ public final class Chronicler {
 	private void arrive() {
 		List<Site> empty = present.sites().stream().filter(s -> List.of("lair", "cave", "labyrinth").contains(s.type().toLowerCase(Locale.ROOT))
 			&& present.livingAt(s.id()).isEmpty() && s.ownerId() < 0 && !shield.sites().contains(s.id())).toList();
-		any(empty).ifPresent(lair -> any(beastRaces).ifPresent(race -> names.person(race, random).ifPresent(name -> {
+		any(empty).ifPresent(lair -> any(beastRaces).ifPresent(race -> names.beast(random).ifPresent(name -> {
 			int id = present.nextFigure();
 			happen(FIGURE, "hfid", id, "name", name, "race", race, "sex", -1, "birth_year", -1, "job", "standard", "site_id", lair.id(), "civ_id", -1);
 			happen(MOVED, "hfid", id, "state", "settled", "reason", "lair", "site_id", lair.id());

@@ -20,7 +20,8 @@ public final class Teller {
 	/** Empty for events that are too dull or too poorly recorded to tell. */
 	public Optional<String> tell(HistoricalEvent e) {
 		String site = history.siteName(History.id(e, History.SITE));
-		String sentence = switch (e.type()) {
+		String player = History.text(e, "player");
+		String sentence = !player.isEmpty() ? byPlayer(e, player, site) : switch (e.type()) {
 			case "hf died" -> death(e);
 			case "created site" -> entity(e, "civ_id", "site_civ_id") + " founded " + site;
 			case "reclaim site" -> entity(e, "civ_id", "site_civ_id") + " reclaimed the ruins of " + site;
@@ -54,11 +55,51 @@ public final class Teller {
 			case "artifact recovered" -> alone(e, "hist_figure_id", " recovered " + artifact(e) + place(e));
 			case "artifact possessed" -> alone(e, "hist_figure_id", " claimed " + artifact(e) + place(e));
 			case "artifact stored" -> alone(e, "hist_figure_id", " laid " + artifact(e) + " to rest" + place(e));
+			case "war declared" -> entity(e, "aggressor_ent_id") + " went to war with " + entity(e, "defender_ent_id") + grievance(e);
+			case "peace accepted" -> peace(e);
+			case "add hf entity link" -> office(e);
+			case "change hf state" -> History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
 			default -> "";
 		};
 		if (sentence.isEmpty()) return Optional.empty();
 		return Optional.of("In the year " + e.year() + ", " + sentence + ".");
 	}
+
+	private String byPlayer(HistoricalEvent e, String player, String site) {
+		return switch (e.type()) {
+			case "hf died" -> player + " slew " + figure(e, History.VICTIM) + place(e);
+			case "reclaim site" -> player + " reclaimed the ruins of " + site;
+			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
+			default -> "";
+		};
+	}
+
+	/** Why a war began, if the reason names something. */
+	private String grievance(HistoricalEvent e) {
+		int target = e.fields().getInt("target");
+		return switch (History.text(e, "reason")) {
+			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";
+			case "PUNISH" -> " to avenge a town they had lost";
+			case "CONQUER" -> ", wanting " + history.siteName(target) + " for themselves";
+			default -> "";
+		};
+	}
+
+	/** Exported peace events do not always say who made peace. */
+	private String peace(HistoricalEvent e) {
+		return history.entity(e.fields().getInt("source")).isEmpty() || history.entity(e.fields().getInt("destination")).isEmpty() ? ""
+			: entity(e, "source") + " made peace with " + entity(e, "destination");
+	}
+
+	private String office(HistoricalEvent e) {
+		Entity group = history.world().entity(History.id(e, "civ_id", "civ"));
+		HistoricalFigure holder = history.world().figure(History.id(e, "hfid", "histfig"));
+		if (group == null || holder == null || !History.text(e, "link").equals("position")) return "";
+		return group.positions().stream().filter(p -> p.id() == e.fields().getInt("position_id")).findFirst().map(p -> p.titleFor(holder.sex()))
+			.filter(title -> !title.isBlank()).map(title -> history.figureName(holder.id()) + " became " + title + " of " + history.entityName(group.id())).orElse("");
+	}
+
+	private String race(HistoricalEvent e) { return history.figure(History.id(e, "hfid")).map(f -> Names.race(f.race())).orElse("creature"); }
 
 	/** Something one person did or went through. Not worth telling if the export does not say who. */
 	private String alone(HistoricalEvent e, String who, String what) {
@@ -136,13 +177,14 @@ public final class Teller {
 				.sorted(History.ORDER).toList();
 	}
 
-	private static int weight(HistoricalEvent e) {
+	/** How much an event matters to those who tell of it, up to 10. */
+	public static int weight(HistoricalEvent e) {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site" -> 10;
-			case "created site", "reclaim site", "site died", "site abandoned" -> 8;
+			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
 			case "artifact created", "artifact lost", "hf attacked site", "changed creature type", "insurrection started" -> 7;
-			case "site taken over", "attacked site", "hf abducted", "hf revived", "hf does interaction" -> 6;
-			case "new site leader", "razed structure", "hf profaned structure" -> 5;
+			case "site taken over", "attacked site", "change hf state", "hf abducted", "hf revived", "hf does interaction" -> 6;
+			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "hf convicted", "hf reunion", "artifact found", "artifact recovered", "artifact possessed" -> 4;
 			case "competition", "artifact stored", "hf wounded" -> 2;

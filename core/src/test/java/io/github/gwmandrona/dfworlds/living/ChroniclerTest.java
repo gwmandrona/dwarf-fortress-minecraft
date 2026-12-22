@@ -108,7 +108,7 @@ class ChroniclerTest {
 			new Deed(Deed.Kind.RECLAIMED, ruin.id(), ruin.id(), 125, "Alex")));
 		DfWorld after = chronicler.history().world();
 		assertFalse(after.figure(dragon.id()).isAlive());
-		assertEquals(SiteFate.Kind.STANDING, SiteFate.of(chronicler.history(), ruin).kind());
+		assertEquals(SiteFate.Kind.STANDING, SiteFate.of(chronicler.history(), after.site(ruin.id())).kind());
 		Entity realm = after.entities().stream().filter(e -> e.type().equals("civilization") && e.race().equals("DWARF")).findFirst().orElseThrow();
 		int heir = realm.assignments().getFirst().figureId();
 		assertTrue(heir >= 0 && heir != ruler.id() && after.figure(heir).isAlive(), "No new ruler");

@@ -1,10 +1,15 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.model.Artifact;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
+import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -21,15 +26,21 @@ import net.minecraft.world.level.block.Blocks;
 
 /** Towns, history and quests. Called once when the mod starts. */
 public final class StoryModule {
+	static final Function<ServerLevel, Optional<StoryLevel>> EXPORTS = level ->
+		ExportTerrain.of(level).map(export -> storyOf(export.world(), export.terrain()));
 	private static final Map<ServerLevel, Optional<StoryLevel>> LEVELS = new WeakHashMap<>();
-	// Terrain knows which levels came from an export. Until it says so, there are none.
-	private static Function<ServerLevel, Optional<StoryLevel>> source = level -> Optional.empty();
+	/** Shared by the world generation threads and the levels, so both see the same towns. */
+	private static final Map<DfWorld, StoryLevel> STORIES = new ConcurrentHashMap<>();
+	private static Function<ServerLevel, Optional<StoryLevel>> source = EXPORTS;
 
 	private StoryModule() {
 	}
 
 	public static void init() {
 		StoryCommands.init();
+		ChunkDecorator.register((chunk, world, ground) -> {
+			if (ground instanceof DfTerrain terrain) TownPlacer.decorate(chunk, storyOf(world, terrain));
+		});
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % 20 != 0) return;
@@ -61,9 +72,13 @@ public final class StoryModule {
 		});
 	}
 
-	/** Says which levels were made from an export. The answer is asked for once per level. */
-	public static synchronized void setSource(Function<ServerLevel, Optional<StoryLevel>> newSource) {
-		source = newSource;
+	private static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
+		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1));
+	}
+
+	/** For tests that tell a story in a level without an export. Null goes back to exports. */
+	static synchronized void setSource(Function<ServerLevel, Optional<StoryLevel>> newSource) {
+		source = newSource == null ? EXPORTS : newSource;
 		LEVELS.clear();
 	}
 

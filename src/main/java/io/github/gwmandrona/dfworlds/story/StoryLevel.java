@@ -43,7 +43,7 @@ public final class StoryLevel {
 
 	private final DfWorld world;
 	private final SurfaceHeight ground;
-	private final int seaLevel;
+	private final SurfaceHeight dry;
 	private final History history;
 	private final Residents residents;
 	private final QuestMaker questMaker;
@@ -53,10 +53,14 @@ public final class StoryLevel {
 	private final Map<Long, List<PlacedSite>> hallsByChunk = new HashMap<>();
 	private final Map<Integer, List<PlacedPlot>> plotsBySite = new HashMap<>();
 
-	public StoryLevel(DfWorld world, SurfaceHeight ground, int seaLevel) {
+	/**
+	 * @param ground the highest solid block, which can be under water
+	 * @param dry    the highest block of ground or water
+	 */
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry) {
 		this.world = world;
 		this.ground = ground;
-		this.seaLevel = seaLevel;
+		this.dry = dry;
 		history = new History(world);
 		residents = new Residents(history);
 		questMaker = new QuestMaker(history, residents);
@@ -76,7 +80,7 @@ public final class StoryLevel {
 
 	private PlacedSite place(Site site, int x, int z) {
 		TownPlan plan = TownPlan.of(history, residents, site);
-		int gate = Math.max(ground.at(x, z), seaLevel);
+		int gate = dry.at(x, z);
 		if (!plan.underground()) return new PlacedSite(site, plan, x, z, gate, gate);
 		int lowest = gate;
 		for (int dx = -plan.radius(); dx <= plan.radius(); dx += 8) {
@@ -89,8 +93,10 @@ public final class StoryLevel {
 
 	private void index(PlacedSite place, TownPlan.Plot plot) {
 		int x = place.centerX() + plot.x(), z = place.centerZ() + plot.z();
-		// Buildings on the shore stand on piers rather than under water.
-		PlacedPlot placed = new PlacedPlot(place, plot, x, carved(place, plot) ? place.hallY() : Math.max(ground.at(x, z), seaLevel), z);
+		boolean spare = plot.use() == TownPlan.Use.HOME && plot.ownerId() < 0;
+		if (spare && !carved(place, plot) && dry.at(x, z) > ground.at(x, z)) return;
+		// Buildings that history needs stand on piers when they would be in water.
+		PlacedPlot placed = new PlacedPlot(place, plot, x, carved(place, plot) ? place.hallY() : dry.at(x, z), z);
 		plotsBySite.computeIfAbsent(place.site().id(), k -> new ArrayList<>()).add(placed);
 		if (carved(place, plot)) return;
 		forChunks(x, z, plot.width() / 2, plot.depth() / 2,

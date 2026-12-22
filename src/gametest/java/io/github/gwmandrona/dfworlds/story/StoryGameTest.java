@@ -17,7 +17,10 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -92,6 +95,42 @@ public class StoryGameTest {
 			.orElseThrow(() -> new IllegalStateException("Figure " + figure + " is not at site " + site));
 	}
 
+	/** Generates every settlement of the sample export with the real terrain, and looks for its doors and people. */
+	@GameTest(maxTicks = 1200)
+	public void townsStandOnTheGeneratedLand(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel().getServer().getLevel(
+			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+		StoryLevel story = StoryModule.storyOf(level).orElseThrow();
+		int living = 0;
+		for (StoryLevel.PlacedSite place : story.places()) {
+			for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) {
+				TownPlan.Plot plot = placed.plot();
+				if (plot.use() == TownPlan.Use.DEN) continue;
+				BlockPos door = placed.at(0, 1, plot.depth() / 2);
+				boolean ruined = place.plan().fate().kind().ruined();
+				check(ruined ? level.getBlockState(door).isAir() : level.getBlockState(door).getBlock() instanceof DoorBlock,
+					"No way into " + placed + " but " + level.getBlockState(door));
+				check(level.getBlockState(placed.at(0, 0, 0)).isSolid(), "No floor in " + placed);
+				check(level.getBlockState(placed.at(1, 1, 1)).getFluidState().isEmpty(), "Water in " + placed);
+			}
+			if (!place.plan().fate().kind().ruined() && !story.residents().of(place.site().id()).isEmpty()) living++;
+		}
+		check(living > 5, "Only " + living + " living towns");
+
+		StoryLevel.PlacedSite town = story.places().stream().filter(p -> p.site().type().equals("town")).findFirst().orElseThrow();
+		int reach = town.plan().radius();
+		for (int cx = town.centerX() - reach >> 4; cx <= town.centerX() + reach >> 4; cx++) {
+			for (int cz = town.centerZ() - reach >> 4; cz <= town.centerZ() + reach >> 4; cz++) level.setChunkForced(cx, cz, true);
+		}
+		Inhabitants.populate(level, story, town);
+		helper.runAfterDelay(100, () -> {
+			for (HistoricalFigure person : story.residents().of(town.site().id())) {
+				if (!StoryData.of(level).isGone(person.id())) find(level, story, town.site().id(), person.id());
+			}
+			helper.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 400)
 	public void historyCanBePlayed(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -99,10 +138,10 @@ public class StoryGameTest {
 		WorldScale.Area area = WorldScale.of(world).areaOf(world.site(TOWN));
 		level.getChunk(area.minX() >> 4, area.minZ() >> 4);
 		int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, area.minX(), area.minZ()) - 1;
-		StoryLevel story = new StoryLevel(world, (x, z) -> ground, level.getMinY());
+		StoryLevel story = new StoryLevel(world, (x, z) -> ground, (x, z) -> ground);
 		// The test world stays on disk between runs, so forget what earlier ones did.
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());
-		StoryModule.setSource(l -> l == level ? Optional.of(story) : Optional.empty());
+		StoryModule.setSource(l -> l == level ? Optional.of(story) : StoryModule.EXPORTS.apply(l));
 		for (int site : new int[] {TOWN, LAIR, RUIN, FORTRESS}) raise(level, story, site);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 
@@ -163,6 +202,8 @@ public class StoryGameTest {
 
 			StoryLevel.PlacedSite ruin = story.place(RUIN).orElseThrow();
 			BlockPos bell = new BlockPos(ruin.centerX(), ground + 1, ruin.centerZ());
+			// Beds from an earlier run are still in the saved test world.
+			for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-5, 0, -4), bell.offset(5, 0, 4))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 			check(Reclaiming.ring(level, story, player, bell) && data.reclaimed(RUIN).isEmpty(), "Reclaimed without beds");
 			for (int i = 0; i < Reclaiming.BEDS_NEEDED; i++) {
 				level.setBlockAndUpdate(bell.offset(i - 3, 0, 3), Blocks.BED.red().defaultBlockState().setValue(BedBlock.PART, BedPart.HEAD));
@@ -191,7 +232,7 @@ public class StoryGameTest {
 			StoryData loaded = StoryData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
 			check(loaded.deeds().equals(data.deeds()), "Deeds did not survive saving");
 			check(loaded.journal(player.getUUID()).equals(journal), "Journal did not survive saving");
-			StoryModule.setSource(l -> Optional.empty());
+			StoryModule.setSource(null);
 			helper.succeed();
 		});
 	}

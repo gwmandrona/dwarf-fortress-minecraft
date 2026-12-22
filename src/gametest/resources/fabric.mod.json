@@ -8,6 +8,7 @@
 		"fabric-gametest": [
 			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
 			"io.github.gwmandrona.dfworlds.test.CreatureGameTest",
+			"io.github.gwmandrona.dfworlds.test.TerrainGameTest",
 			"io.github.gwmandrona.dfworlds.story.StoryGameTest"
 		]
 	},

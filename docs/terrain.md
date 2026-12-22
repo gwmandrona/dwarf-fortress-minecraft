@@ -10,6 +10,7 @@ The export gives one value per world tile, and a tile is 256 blocks wide. Everyt
 | Which tiles have each cavern layer | Exported |
 | Cavern shapes, cavern lakes, giant mushrooms, passages down | Generated |
 | Rock layers and ores | Generated, because the export has nothing about geology. They follow Dwarf Fortress's rules: sedimentary or volcanic rock on top, metamorphic below it, intrusive at the bottom, and ores in the rock they belong to |
+| Good and evil land | Exported per tile. The plants and soil that show it are generated, except in deserts and on peaks |
 | Climate | Worked out from the biome, because the export has no temperature |
 
 ## Heights

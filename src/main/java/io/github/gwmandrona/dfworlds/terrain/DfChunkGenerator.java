@@ -24,6 +24,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -54,8 +55,10 @@ public final class DfChunkGenerator extends ChunkGenerator {
 
 	static {
 		for (Block block : Block.values()) {
-			STATES[block.ordinal()] = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(block.id))
+			BlockState state = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(block.id))
 				.orElseThrow(() -> new IllegalStateException("Minecraft has no block " + block.id)).defaultBlockState();
+			// Leaves placed by the terrain are too far from Minecraft's idea of a tree, and would wither.
+			STATES[block.ordinal()] = state.trySetValue(BlockStateProperties.PERSISTENT, true);
 		}
 	}
 
@@ -146,7 +149,7 @@ public final class DfChunkGenerator extends ChunkGenerator {
 					Column column = terrain.column(startX + x, startZ + z);
 					terrain.fill(startX + x, startZ + z, column, blocks);
 					water[z * 16 + x] = column.feature() == Column.Feature.RIVER ? column.waterY() : Column.DRY;
-					int top = Math.min(maxY, column.surfaceY());
+					int top = Math.min(maxY, terrain.highestBlock(column));
 					for (int y = minY; y <= top; y++) {
 						Block block = blocks[y - DfTerrain.MIN_Y];
 						if (block != Block.AIR) {

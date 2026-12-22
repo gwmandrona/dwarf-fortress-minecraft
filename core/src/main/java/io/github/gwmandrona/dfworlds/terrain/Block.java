@@ -14,6 +14,8 @@ public enum Block {
 	MOSS("moss_block"), MYCELIUM("mycelium"), CRIMSON_NYLIUM("crimson_nylium"),
 	MUSHROOM_STEM("mushroom_stem"), RED_CAP("red_mushroom_block"), BROWN_CAP("brown_mushroom_block"),
 	CRIMSON_STEM("crimson_stem"), WART_CAP("nether_wart_block"), GLOWING_CAP("shroomlight"),
+	SOUL_SOIL("soul_soil"), DEAD_WOOD("dark_oak_log"), TENDRILS("crimson_roots"), EYEBALLS("open_eyeblossom"),
+	FEATHER_WOOD("birch_log"), FEATHER_LEAVES("flowering_azalea_leaves"), SUN_FLOWER("torchflower"), BUBBLE_BULB("blue_orchid"),
 	COAL_ORE("coal_ore"), IRON_ORE("iron_ore"), COPPER_ORE("copper_ore"), GOLD_ORE("gold_ore"),
 	REDSTONE_ORE("redstone_ore"), LAPIS_ORE("lapis_ore"), EMERALD_ORE("emerald_ore"),
 	DEEP_IRON_ORE("deepslate_iron_ore"), DEEP_COPPER_ORE("deepslate_copper_ore"), DEEP_GOLD_ORE("deepslate_gold_ore"),

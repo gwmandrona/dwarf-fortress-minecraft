@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -12,6 +13,8 @@ import net.minecraft.world.item.Items;
 
 /** What a named person says to a player: thanks for a promise kept, a plea for help, or a story. */
 final class Conversation {
+	private static final int QUEST_STANDING = 10;
+
 	private final ServerLevel level;
 	private final StoryLevel story;
 	private final ServerPlayer player;
@@ -28,6 +31,10 @@ final class Conversation {
 
 	void talk(HistoricalFigure speaker) {
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+		if (Standing.isEnemy(player, civilizationOf(home))) {
+			say(speaker, "I have nothing to say to an enemy of my people.");
+			return;
+		}
 		for (String key : java.util.List.copyOf(journal.accepted())) {
 			Quest quest = story.quest(key).orElse(null);
 			// Anyone from the same town can pass on the thanks, in case the one who asked has died.
@@ -61,11 +68,17 @@ final class Conversation {
 		journal.accepted().remove(quest.key());
 		journal.finished().add(quest.key());
 		data.setDirty();
+		Standing.change(player, civilizationOf(quest.giverSiteId()), QUEST_STANDING);
 		player.giveExperiencePoints(quest.renown() * 4);
 		ItemStack reward = new ItemStack(Items.EMERALD, Math.min(64, quest.renown() / 4));
 		if (!player.addItem(reward)) player.spawnAtLocation(level, reward);
 		say(speaker, "It is done, then. They will carve your name beside the old ones, " + player.getGameProfile().name() + ".");
 		return true;
+	}
+
+	/** The people of a site: whoever holds it now, else whoever founded it. */
+	private int civilizationOf(int siteId) {
+		return story.history().site(siteId).map(s -> s.ownerId() >= 0 ? s.ownerId() : s.civId()).orElse(-1);
 	}
 
 	private ItemStack heldRelic(int artifactId) {

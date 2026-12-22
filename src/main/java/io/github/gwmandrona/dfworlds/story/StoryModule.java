@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -57,7 +58,8 @@ public final class StoryModule {
 			if (!(player instanceof ServerPlayer reader) || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()) return InteractionResult.PASS;
 			StoryLevel story = storyOf(reader.level()).orElse(null);
 			HistoricalFigure figure = story == null ? null : story.world().figure(Inhabitants.figureId(entity));
-			if (figure == null || Beasts.isBeast(figure)) return InteractionResult.PASS;
+			// Using someone who has surrendered lets them go, which the creature code handles.
+			if (figure == null || Beasts.isBeast(figure) || Surrender.hasSurrendered(entity)) return InteractionResult.PASS;
 			new Conversation(reader.level(), story, reader).talk(figure);
 			return InteractionResult.SUCCESS;
 		});

@@ -101,6 +101,27 @@ class CreatureRulesTest {
 	}
 
 	@Test
+	void onlyLoneAndNearlyDeadFightersSurrender() {
+		assertTrue(Morale.shouldSurrender(Role.GOBLIN, 1, 0.1));
+		assertFalse(Morale.shouldSurrender(Role.GOBLIN, 2, 0.1));
+		assertFalse(Morale.shouldSurrender(Role.GOBLIN, 1, 0.3));
+		assertFalse(Morale.shouldSurrender(Role.TROLL, 1, 0.1));
+		assertFalse(Morale.shouldSurrender(Role.PREDATOR, 1, 0.1));
+	}
+
+	@Test
+	void standingStaysInBoundsAndHasRanks() {
+		Reputation reputation = Reputation.EMPTY;
+		assertEquals(Reputation.Rank.STRANGER, reputation.rank(1));
+		reputation = reputation.change(1, Reputation.Deed.ASSAULT.change()).change(1, Reputation.Deed.MURDER.change());
+		assertEquals(Reputation.Rank.ENEMY, reputation.rank(1));
+		assertEquals(Reputation.Rank.STRANGER, reputation.rank(2));
+		assertEquals(Reputation.Rank.DISTRUSTED, reputation.change(1, 1).rank(1));
+		assertEquals(-100, reputation.change(1, -1000).score(1));
+		assertEquals(Reputation.Rank.HONORED, reputation.change(1, 1000).rank(1));
+	}
+
+	@Test
 	void levelsFollowTheDwarfFortressCurve() {
 		int[] expected = {0, 500, 1_100, 1_800, 2_600, 3_500, 4_500, 5_600, 6_800, 8_100, 9_500,
 			11_000, 12_600, 14_300, 16_100, 18_000, 20_000, 22_100, 24_300, 26_600, 29_000};

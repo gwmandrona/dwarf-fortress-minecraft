@@ -1,7 +1,11 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.geo.WorldLookup;
+import io.github.gwmandrona.dfworlds.model.Entity;
+import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class MobRoles {
 	private static final Map<EntityType<?>, Role> ROLES = Map.ofEntries(
 		Map.entry(EntityTypes.VILLAGER, Role.CITIZEN),
+		Map.entry(EntityTypes.IRON_GOLEM, Role.GUARD),
 		Map.entry(EntityTypes.PILLAGER, Role.GOBLIN),
 		Map.entry(EntityTypes.VINDICATOR, Role.GOBLIN),
 		Map.entry(EntityTypes.RAVAGER, Role.TROLL),
@@ -59,6 +64,22 @@ public final class MobRoles {
 		}
 	}
 
+	/** Townspeople and guards who belong to nobody yet join the civilization whose site they are in. */
+	static void joinLocalCivilization(Mob mob) {
+		if (mob.hasAttached(CreatureData.CIVILIZATION)) {
+			return;
+		}
+		WorldLookup lookup = ExportedWorld.of((ServerLevel) mob.level()).lookup();
+		Site site = lookup.nearestSite(mob.getBlockX(), mob.getBlockZ());
+		if (site == null || lookup.distanceTo(site, mob.getBlockX(), mob.getBlockZ()) > 0) {
+			return;
+		}
+		Entity civilization = lookup.civilizationOf(site);
+		if (civilization != null) {
+			joinCivilization(mob, civilization.id(), civilization.race());
+		}
+	}
+
 	public static int civilizationOf(LivingEntity entity) {
 		return entity.getAttachedOrElse(CreatureData.CIVILIZATION, Allegiance.NO_CIV);
 	}
@@ -70,7 +91,7 @@ public final class MobRoles {
 		return roleA != null && roleB != null && Allegiance.areEnemies(
 			new Allegiance.Member(roleA, civilizationOf(a)),
 			new Allegiance.Member(roleB, civilizationOf(b)),
-			ExportedWorld.get().relations());
+			ExportedWorld.of((ServerLevel) a.level()).relations());
 	}
 
 	/** True if the two belong to different peoples that are not enemies, so neither should start a fight. */

@@ -54,7 +54,7 @@ public final class Wildlife {
 
 	/** Upsets the region's wildlife if the place is savage. A felled log counts as 1. */
 	public static void disturb(ServerLevel level, BlockPos pos, double amount, ServerPlayer culprit) {
-		WorldLookup lookup = ExportedWorld.get().lookup();
+		WorldLookup lookup = ExportedWorld.of(level).lookup();
 		Region region = lookup.regionAt(pos.getX(), pos.getZ());
 		if (region == null || !lookup.tileAt(pos.getX(), pos.getZ()).isSavage()) {
 			return;
@@ -75,7 +75,7 @@ public final class Wildlife {
 		if (!level.hasAttached(AGITATION)) {
 			return false;
 		}
-		Region region = ExportedWorld.get().lookup().regionAt(pos.getX(), pos.getZ());
+		Region region = ExportedWorld.of(level).lookup().regionAt(pos.getX(), pos.getZ());
 		return region != null && read(level, region).isAgitated(level.getGameTime());
 	}
 
@@ -111,7 +111,7 @@ public final class Wildlife {
 				other -> other.getType() == animal.getType() && !other.isBaby() && Boolean.FALSE.equals(other.getAttached(WILD))).isEmpty()) {
 			return true;
 		}
-		WorldLookup lookup = ExportedWorld.get().lookup();
+		WorldLookup lookup = ExportedWorld.of((ServerLevel) animal.level()).lookup();
 		Site site = lookup.nearestSite(animal.getBlockX(), animal.getBlockZ());
 		return site != null && lookup.civilizationOf(site) != null
 			&& lookup.distanceTo(site, animal.getBlockX(), animal.getBlockZ()) <= LIVESTOCK_RANGE;

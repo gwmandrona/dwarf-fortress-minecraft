@@ -1,24 +1,43 @@
 package io.github.gwmandrona.dfworlds.test;
 
+import com.mojang.authlib.GameProfile;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.Wildlife;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
+import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -33,12 +52,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Checks the behavior on real mobs in a running server. */
 public class CreatureGameTest {
 	private static void prepare(GameTestHelper helper) {
-		CreatureModule.setDfLevels(level -> true);
+		CreatureModule.setDfLevels(level -> level == helper.getLevel() || ExportTerrain.isExport(level));
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
 				helper.setBlock(x, 0, z, Blocks.STONE);
@@ -171,10 +191,7 @@ public class CreatureGameTest {
 	public void wildCowsRunFromPeople(GameTestHelper helper) {
 		prepare(helper);
 		Cow cow = helper.spawn(EntityTypes.COW, 3, 1, 3);
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		player.setGameMode(GameType.SURVIVAL);
-		Vec3 spot = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
-		player.teleportTo(spot.x, spot.y, spot.z);
+		ServerPlayer player = survivor(helper, 1.5, 1.5);
 		double before = cow.distanceTo(player);
 		helper.assertTrue(Wildlife.isWild(cow), "The cow is not wild");
 		helper.succeedWhen(() -> helper.assertTrue(cow.distanceTo(player) > before + 2, "The cow did not run"));
@@ -185,7 +202,7 @@ public class CreatureGameTest {
 		prepare(helper);
 		DfWorld world = DfWorldsMod.world();
 		WorldLookup lookup = new WorldLookup(world);
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = survivor(helper, 1.5, 1.5);
 		BlockPos savage = middleOf(lookup, world, true);
 		BlockPos calm = middleOf(lookup, world, false);
 		// The test server keeps its world between runs.
@@ -199,6 +216,130 @@ public class CreatureGameTest {
 			helper.assertFalse(Wildlife.isAgitated(helper.getLevel(), calm), "The calm region was agitated");
 		}
 		helper.succeed();
+	}
+
+	/** Joins a real survival player. The test framework's own mock player is always in creative mode, and mobs ignore those. */
+	private static ServerPlayer survivor(GameTestHelper helper, double x, double z) {
+		MinecraftServer server = helper.getLevel().getServer();
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "survivor"), false);
+		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		server.getPlayerList().placeNewPlayer(connection, player, cookie);
+		player.setGameMode(GameType.SURVIVAL);
+		Vec3 spot = helper.absoluteVec(new Vec3(x, 1, z));
+		player.teleportTo(spot.x, spot.y, spot.z);
+		return player;
+	}
+
+	@GameTest(maxTicks = 200)
+	public void townsRememberMurderAndSendGuards(GameTestHelper helper) {
+		prepare(helper);
+		int humans = civilization("HUMAN");
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		Villager victim = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 3, 1, 2);
+		Villager witness = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 5, 1, 5);
+		MobRoles.joinCivilization(victim, humans, "HUMAN");
+		MobRoles.joinCivilization(witness, humans, "HUMAN");
+		victim.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1);
+		helper.assertValueEqual(-10, Standing.of(player, humans), "standing after an assault");
+		victim.setInvulnerableTime(0);
+		victim.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 100);
+		helper.assertTrue(Standing.isEnemy(player, humans), "Murder went unpunished");
+		Mob guard = helper.spawn(EntityTypes.IRON_GOLEM, 6, 1, 2);
+		MobRoles.joinCivilization(guard, humans, "HUMAN");
+		helper.succeedWhen(() -> helper.assertTrue(guard.getTarget() == player, "The guard ignores a murderer"));
+	}
+
+	@GameTest
+	public void unseenMurderStaysSecret(GameTestHelper helper) {
+		prepare(helper);
+		int civ = 54_321;
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		Villager victim = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 3, 1, 2);
+		MobRoles.joinCivilization(victim, civ, "HUMAN");
+		victim.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 100);
+		helper.assertFalse(victim.isAlive(), "The victim survived");
+		helper.assertValueEqual(0, Standing.of(player, civ), "standing");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void takingFromAnOwnedChestIsTheft(GameTestHelper helper) {
+		prepare(helper);
+		int civ = 54_322;
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		Villager witness = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 5, 1, 5);
+		MobRoles.joinCivilization(witness, civ, "HUMAN");
+		BlockPos pos = new BlockPos(3, 1, 3);
+		helper.setBlock(pos, Blocks.CHEST);
+		ChestBlockEntity chest = (ChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+		chest.setItem(0, new ItemStack(Items.BREAD, 3));
+		Crime.markOwned(chest, civ);
+		player.openMenu(chest);
+		helper.runAfterDelay(3, player::closeContainer);
+		helper.runAfterDelay(6, () -> {
+			helper.assertValueEqual(0, Standing.of(player, civ), "standing after only looking");
+			player.openMenu(chest);
+		});
+		helper.runAfterDelay(9, () -> {
+			chest.removeItem(0, 1);
+			player.closeContainer();
+		});
+		helper.runAfterDelay(12, () -> {
+			helper.assertValueEqual(-15, Standing.of(player, civ), "standing after a theft");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void beatenGoblinSurrendersAndCanBeSpared(GameTestHelper helper) {
+		prepare(helper);
+		int civ = 54_323;
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		Mob goblin = helper.spawn(EntityTypes.VINDICATOR, 4, 1, 2);
+		MobRoles.joinCivilization(goblin, civ, "GOBLIN");
+		goblin.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+		goblin.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), goblin.getMaxHealth() * 0.9F);
+		helper.assertTrue(goblin.isAlive() && Surrender.hasSurrendered(goblin), "The goblin did not surrender");
+		helper.assertTrue(goblin.getMainHandItem().isEmpty(), "The goblin kept its axe");
+		helper.runAfterDelay(60, () -> {
+			helper.assertTrue(goblin.getTarget() == null, "The goblin fights on");
+			UseEntityCallback.EVENT.invoker().interact(player, helper.getLevel(), InteractionHand.MAIN_HAND, goblin, null);
+			helper.assertValueEqual(10, Standing.of(player, civ), "standing after sparing it");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void wolvesHuntALonePlayer(GameTestHelper helper) {
+		prepare(helper);
+		ServerPlayer player = survivor(helper, 6.5, 6.5);
+		Mob wolf = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
+		helper.succeedWhen(() -> helper.assertTrue(wolf.getTarget() == player, "The wolf ignores a lone player"));
+	}
+
+	/** In a level made from an export, townspeople belong to the civilization that holds the town. */
+	@GameTest(maxTicks = 400)
+	public void villagersInAnExportedTownJoinItsCivilization(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel().getServer().getLevel(
+			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+		ExportTerrain export = ExportTerrain.of(level).orElseThrow();
+		WorldLookup lookup = new WorldLookup(export.world());
+		Site fortress = export.world().sites().stream().filter(site -> site.type().equals("fortress")).findFirst().orElseThrow();
+		WorldScale.Area area = lookup.scale().areaOf(fortress);
+		int x = (area.minX() + area.maxX()) / 2;
+		int z = (area.minZ() + area.maxZ()) / 2;
+		BlockPos pos = new BlockPos(x, export.terrain().column(x, z).groundY() + 1, z);
+		level.setChunkForced(x >> 4, z >> 4, true);
+		level.getChunk(pos);
+		Villager villager = EntityTypes.VILLAGER.spawn(level, pos, EntitySpawnReason.EVENT);
+		helper.succeedWhen(() -> {
+			helper.assertValueEqual(lookup.civilizationOf(fortress).id(), MobRoles.civilizationOf(villager), "civilization");
+			helper.assertTrue(villager.getScale() < 1, "The dwarf is not short");
+			villager.discard();
+			level.setChunkForced(x >> 4, z >> 4, false);
+		});
 	}
 
 	private static BlockPos middleOf(WorldLookup lookup, DfWorld world, boolean savage) {
@@ -215,8 +356,7 @@ public class CreatureGameTest {
 	@GameTest
 	public void practiceMakesTheWeaponHitHarder(GameTestHelper helper) {
 		prepare(helper);
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		player.setGameMode(GameType.SURVIVAL);
+		ServerPlayer player = survivor(helper, 6.5, 6.5);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 		double[] untrained = new double[1];
 		helper.runAfterDelay(5, () -> {
@@ -234,8 +374,7 @@ public class CreatureGameTest {
 	@GameTest
 	public void hittingAnEnemyTeachesTheWeapon(GameTestHelper helper) {
 		prepare(helper);
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		player.setGameMode(GameType.SURVIVAL);
+		ServerPlayer player = survivor(helper, 6.5, 6.5);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
 		LivingEntity zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 2, 1, 2);
 		player.attack(zombie);

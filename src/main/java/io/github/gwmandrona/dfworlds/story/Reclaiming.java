@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,7 @@ import net.minecraft.world.phys.AABB;
 final class Reclaiming {
 	static final int BEDS_NEEDED = Settlement.HAMLET.people();
 	private static final int MAX_SETTLERS = 10;
+	private static final int RECLAIM_STANDING = 25;
 
 	private Reclaiming() {}
 
@@ -37,6 +39,7 @@ final class Reclaiming {
 			player.getGameProfile().name());
 		data.add(deed);
 		data.markGrown(place.site().id(), level.getGameTime() / 24_000);
+		Standing.change(player, place.site().civId(), RECLAIM_STANDING);
 		settle(level, story, place, bell, Math.min(beds, MAX_SETTLERS));
 		announce(level, story, deed);
 		return true;

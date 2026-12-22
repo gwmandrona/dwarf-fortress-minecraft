@@ -3,27 +3,22 @@ package io.github.gwmandrona.dfworlds.creature;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerLevel;
 
-/** The export behind the current game, with the lookups that creatures need. */
+/** The export a level was made from, with the lookups that creatures need. */
 record ExportedWorld(DfWorld world, WorldLookup lookup, CivRelations relations) {
-	private static ExportedWorld current;
+	private static final Map<ServerLevel, ExportedWorld> BY_LEVEL = new WeakHashMap<>();
 
-	static void init() {
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> forget());
-	}
-
-	/** Chosen once per game, because mobs ask many times a second and finding the export reads the disk. */
-	static synchronized ExportedWorld get() {
-		if (current == null) {
-			DfWorld world = DfWorldsMod.world();
+	/** Kept for each level, because mobs ask many times a second. */
+	static synchronized ExportedWorld of(ServerLevel level) {
+		return BY_LEVEL.computeIfAbsent(level, key -> {
+			// Only tests turn creature behavior on in a level that was not made from an export.
+			DfWorld world = ExportTerrain.of(key).map(ExportTerrain::world).orElseGet(DfWorldsMod::world);
 			WorldLookup lookup = new WorldLookup(world);
-			current = new ExportedWorld(world, lookup, new CivRelations(world, lookup));
-		}
-		return current;
-	}
-
-	private static synchronized void forget() {
-		current = null;
+			return new ExportedWorld(world, lookup, new CivRelations(world, lookup));
+		});
 	}
 }

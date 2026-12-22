@@ -11,6 +11,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade.
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
 - **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. After that, up to three more come each day you are there while beds are free. At 12 people it becomes a village, and at 24 a town.
+- **Your standing matters.** Finishing a quest or reclaiming a ruin raises it with the people concerned. Enemies of a people get no quests from them.
 - **Deeds are remembered.** Kills and returned artifacts join the history, and a finished quest is not offered again.
 
 | Command | What it does |

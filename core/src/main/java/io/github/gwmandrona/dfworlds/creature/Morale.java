@@ -7,6 +7,9 @@ public final class Morale {
 	/** A lone fighter runs at or below this share of its health. */
 	static final double LONE_FLEE_HEALTH = 0.35;
 
+	/** Below this share of its health, a lone fighter who was caught gives up. */
+	static final double SURRENDER_HEALTH = 0.2;
+
 	private Morale() {
 	}
 
@@ -23,5 +26,10 @@ public final class Morale {
 			return true;
 		}
 		return alive <= 1 && healthShare <= LONE_FLEE_HEALTH;
+	}
+
+	/** Running comes first. Giving up is for those who are alone and nearly dead. */
+	public static boolean shouldSurrender(Role role, int alive, double healthShare) {
+		return role.losesNerve() && role.kind() == Role.Kind.CIVILIZED && alive <= 1 && healthShare <= SURRENDER_HEALTH;
 	}
 }

@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature;
 /** What a vanilla mob stands for in a Dwarf Fortress world. */
 public enum Role {
 	CITIZEN(Kind.CIVILIZED, true),
+	GUARD(Kind.CIVILIZED, false),
 	GOBLIN(Kind.CIVILIZED, true),
 	TROLL(Kind.CIVILIZED, false),
 	UNDEAD(Kind.UNDEAD, false),
@@ -25,7 +26,7 @@ public enum Role {
 		return kind;
 	}
 
-	/** Whether {@link Morale} applies. Undead, trolls and beasts fight to the end. */
+	/** Whether {@link Morale} applies. Guards, undead, trolls and beasts fight to the end. */
 	public boolean losesNerve() {
 		return losesNerve;
 	}

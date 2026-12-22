@@ -52,6 +52,10 @@ public final class NamedCreatures {
 		return level.addFreshEntity(mob) ? mob : null;
 	}
 
+	static boolean isNamedFigure(Mob mob) {
+		return mob.entityTags().stream().anyMatch(tag -> tag.startsWith(FIGURE_TAG));
+	}
+
 	private static Body bodyFor(String race) {
 		if (CITIZENS.contains(race)) {
 			return new Body(EntityTypes.VILLAGER, Role.CITIZEN, 1, 0, 0);
@@ -85,7 +89,7 @@ public final class NamedCreatures {
 	}
 
 	/** The export writes names in lower case. */
-	private static String capitalized(String name) {
+	static String capitalized(String name) {
 		StringBuilder text = new StringBuilder(name);
 		for (int i = 0; i < text.length(); i++) {
 			if (i == 0 || text.charAt(i - 1) == ' ') {

@@ -56,12 +56,12 @@ final class MobBehavior {
 			Wildlife.addGoals(animal);
 		}
 		MobAccessor access = (MobAccessor) mob;
-		if (role.losesNerve() && role.isGoblinSide()) {
+		if (role == Role.GOBLIN || role == Role.BANDIT) {
 			access.dfworlds$goals().addGoal(0, new WaitAfterSurrenderGoal(mob));
 			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
 		}
 		// Citizens and grazers have no attack of their own, so a target would do nothing for them.
-		if (role.isGoblinSide() || role == Role.GUARD || role == Role.UNDEAD || role == Role.BEAST || role == Role.PREDATOR) {
+		if (role.isGoblinSide() || role == Role.BANDIT || role == Role.GUARD || role == Role.UNDEAD || role == Role.BEAST || role == Role.PREDATOR) {
 			access.dfworlds$targets().addGoal(3, new NearestAttackableTargetGoal<>(mob, LivingEntity.class, 10, true, false,
 				(target, level) -> target != mob && !hasLostNerve(mob) && MobRoles.areEnemies(mob, target)));
 		}

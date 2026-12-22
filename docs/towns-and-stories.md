@@ -8,10 +8,13 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Ruins show their ending.** A sacked town has breached walls, one a beast destroyed is roofless and scorched, and an abandoned one is overgrown.
 - **Dwarf fortresses are underground.** A gate on the surface has a stair down to a great hall, with passages to homes, temples and taverns. Dwarves in hillocks still live above ground.
 - **Engravings** sit in the east wall of each building. Right-click one to learn something that happened there.
-- **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade.
+- **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade. What they sell depends on their job in Dwarf Fortress.
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
 - **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. After that, up to three more come each day you are there while beds are free. At 12 people it becomes a village, and at 24 a town.
 - **Your standing matters.** Finishing a quest or reclaiming a ruin raises it with the people concerned. Enemies of a people get no quests from them.
+- **Bandit camps fight back.** A camp has tents around a fire, its named leader and a gang. They attack everyone else, and killing one is no crime.
+- **Shops and taverns are stocked** with what each people makes or drinks. A shopkeeper trades with you. Taking things from the barrels is theft if one of the townspeople sees it. An iron golem guards each living town.
+- **Treasure tells a story.** Lairs, tombs, ruins and camps hold a chest of wealth. The more a beast has killed, the richer it is, and some items belonged to a named victim, with a line on how they died.
 - **Deeds are remembered.** Kills and returned artifacts join the history, and a finished quest is not offered again.
 
 | Command | What it does |
@@ -26,14 +29,15 @@ The journal screen, on **J**, shows the same and more. See [interface.md](interf
 
 Code without Minecraft classes is in `core/.../story`, and the game side is in `src/main/java/.../story`.
 
-1. `History` finds events by place, person and artifact. `Teller` puts them into sentences.
+1. `History` finds events by place, person and artifact. `Teller` puts them into sentences, and leaves out events whose people the export does not name.
 2. `SiteFate` works out what became of a place, and `Residents` who still lives there.
 3. `TownPlan` lays out streets and buildings, always the same way for the same site. `Builder` raises one building and wears it down.
    `Halls` carves the underground ones.
 4. `TownPlacer` writes the buildings one chunk at a time while the world generates.
 5. `Inhabitants` brings a site to life the first time a player comes near.
+   `Outlaws` says who is a bandit, `Goods` chooses what lies in shops and hoards, and `Stores` puts it there.
 6. `QuestMaker` finds quests. `Conversation` offers and rewards them. `Reclaiming` resettles ruins. `StoryData` saves deeds and journals by id.
 
 ## What is made up
 
-The export does not say where buildings stood, so street plans are invented. The names, people and events come from the export.
+The export does not say where buildings stood, so street plans are invented. So are shop goods, shopkeepers, unnamed bandits and what a hoard contains. The names, people and events come from the export, including the owners of the keepsakes in hoards.

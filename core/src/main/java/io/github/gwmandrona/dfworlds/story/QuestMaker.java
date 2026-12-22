@@ -74,7 +74,7 @@ public final class QuestMaker {
 	private Optional<Quest> recovery(Artifact artifact, Set<Integer> slain) {
 		String name = Names.within(artifact.name());
 		if (name.isEmpty()) return Optional.empty();
-		Optional<HistoricalFigure> thief = history.figure(artifact.holderId()).filter(HistoricalFigure::isAlive).filter(this::isOutlaw)
+		Optional<HistoricalFigure> thief = history.figure(artifact.holderId()).filter(HistoricalFigure::isAlive).filter(f -> Beasts.isBeast(f) || Outlaws.isBandit(history, f))
 				.filter(f -> !slain.contains(f.id()));
 		Optional<Site> ruin = history.site(artifact.siteId()).filter(s -> SiteFate.of(history, s).kind() != SiteFate.Kind.STANDING);
 		if (thief.isEmpty() && ruin.isEmpty()) return Optional.empty();
@@ -90,11 +90,6 @@ public final class QuestMaker {
 		return giver.map(g -> new Quest(Quest.Kind.RECOVER_ARTIFACT, artifact.id(), place, g.figure().id(), g.siteId(),
 				thief.isPresent() ? 60 : 35, "Recover " + name,
 				Names.sentences(name + " is " + Names.withArticle(thing.toLowerCase(Locale.ROOT)) + " our people still sing about. " + fate + " " + where(place))));
-	}
-
-	/** Beasts keep what they take, and so do bandits, who live in camps. */
-	private boolean isOutlaw(HistoricalFigure figure) {
-		return Beasts.isBeast(figure) || history.homeOf(figure).filter(s -> s.type().equalsIgnoreCase("camp")).isPresent();
 	}
 
 	private record Giver(HistoricalFigure figure, int siteId, String relation, int victimId) {}
@@ -117,11 +112,13 @@ public final class QuestMaker {
 	}
 
 	private Optional<Giver> leaderOf(int siteId) {
+		// Bandits have troubles too, but nobody should solve them.
+		if (history.site(siteId).filter(Outlaws::isCamp).isPresent()) return Optional.empty();
 		return residents.of(siteId).stream().findFirst().map(f -> new Giver(f, siteId, "", -1));
 	}
 
 	private Optional<Giver> nearestTown(Site from) {
-		return history.world().sites().stream().filter(s -> !residents.of(s.id()).isEmpty())
+		return history.world().sites().stream().filter(s -> leaderOf(s.id()).isPresent())
 				.min(Comparator.comparingInt((Site s) -> Math.max(Math.abs(s.coord().x() - from.coord().x()), Math.abs(s.coord().y() - from.coord().y())))
 						.thenComparingInt(Site::id))
 				.flatMap(s -> leaderOf(s.id()));

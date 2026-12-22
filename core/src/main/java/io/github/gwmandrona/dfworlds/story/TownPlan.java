@@ -17,7 +17,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 	/** Dwarves live inside the rock in these. Their hillocks are above ground. */
 	private static final Set<String> UNDERGROUND = Set.of("fortress", "mountain halls");
 
-	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE }
+	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE, TENT, FIRE }
 
 	/** Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up. */
 	public record Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId) {}
@@ -28,6 +28,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		if (fate.kind() == SiteFate.Kind.WILD) {
 			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, 11, 11, 1, -1)), false, 6);
 		}
+		if (Outlaws.isCamp(site)) return camp(history, residents, site, fate);
 		boolean underground = UNDERGROUND.contains(site.type().toLowerCase(Locale.ROOT));
 		List<Plot> plots = new ArrayList<>();
 		if (underground) plots.add(new Plot(Use.GATE, "The Gate of " + Names.title(site.name()), 0, 0, 11, 11, 1, -1));
@@ -49,6 +50,18 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		int radius = plots.stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) + MAX_WIDTH / 2).max().orElse(0);
 		TownPlan plan = new TownPlan(site.id(), fate, List.copyOf(plots), underground, radius);
 		return underground ? new TownPlan(site.id(), fate, plan.plots(), true, Halls.reach(plan)) : plan;
+	}
+
+	/** Tents around a fire. */
+	private static TownPlan camp(History history, Residents residents, Site site, SiteFate fate) {
+		List<Plot> plots = new ArrayList<>();
+		plots.add(new Plot(Use.FIRE, "", 0, 0, 3, 3, 1, -1));
+		List<HistoricalFigure> people = residents.of(site.id());
+		int[][] spots = {{0, -9}, {9, 0}, {-9, 0}, {9, -9}, {-9, -9}};
+		for (int i = 0; i < spots.length; i++) {
+			plots.add(new Plot(Use.TENT, "", spots[i][0], spots[i][1], 5, 5, 1, i < people.size() ? people.get(i).id() : -1));
+		}
+		return new TownPlan(site.id(), fate, List.copyOf(plots), false, 12);
 	}
 
 	/** How many rings of plots fit in the site's own bounds. Small sites still get two, to look like a place. */

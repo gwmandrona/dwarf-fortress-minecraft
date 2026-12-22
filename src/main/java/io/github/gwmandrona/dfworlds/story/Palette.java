@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The materials each people builds with. */
@@ -62,6 +63,15 @@ public record Palette(Block foundation, Block floor, Block wall, Block corner, B
 			case RUBBLE -> rubble.defaultBlockState();
 			case SCORCHED -> Blocks.BASALT.defaultBlockState();
 			case OVERGROWN -> overgrown.defaultBlockState();
+			case LAMP -> Blocks.SHROOMLIGHT.defaultBlockState();
+			case STEP_NORTH -> step(Direction.NORTH);
+			case STEP_EAST -> step(Direction.EAST);
+			case STEP_SOUTH -> step(Direction.SOUTH);
+			case STEP_WEST -> step(Direction.WEST);
 		};
+	}
+
+	private static BlockState step(Direction rises) {
+		return Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, rises);
 	}
 }

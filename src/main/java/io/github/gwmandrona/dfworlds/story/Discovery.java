@@ -40,7 +40,13 @@ final class Discovery {
 	/** How the place fares now, counting what players have done. */
 	static String standing(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		return StoryData.of(level).reclaimed(place.site().id())
-			.map(d -> "Reclaimed by " + d.player() + " in the year " + d.year() + ".")
+			.map(d -> {
+				StoryData data = StoryData.of(level);
+				int site = place.site().id();
+				Settlement size = data.has(Deed.Kind.BECAME_TOWN, site) ? Settlement.TOWN
+					: data.has(Deed.Kind.BECAME_VILLAGE, site) ? Settlement.VILLAGE : Settlement.HAMLET;
+				return "A " + size.title() + ", reclaimed by " + d.player() + " in the year " + d.year() + ".";
+			})
 			.orElseGet(() -> place.plan().fate().describe(story.history()));
 	}
 

@@ -21,6 +21,23 @@ public final class TownPlacer {
 		for (StoryLevel.PlacedPlot placed : level.plotsIn(chunk.getPos())) {
 			place(new ChunkWriter(chunk), level, placed);
 		}
+		// After the gate, because the stair goes through its floor.
+		for (StoryLevel.PlacedSite site : level.hallsIn(chunk.getPos())) {
+			ChunkWriter out = new ChunkWriter(chunk);
+			Palette palette = Palette.of(level, site);
+			Halls.carve(site.plan(), site.gateY() - site.hallY(), (x, y, z, part) ->
+				put(out, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part));
+		}
+	}
+
+	private static void put(ChunkWriter out, Palette palette, BlockPos pos, Builder.Part part) {
+		BlockState state = palette.state(part);
+		if (part == Builder.Part.DOOR) {
+			out.set(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+		} else if (part == Builder.Part.BED) {
+			out.set(pos.north(), state.setValue(BedBlock.PART, BedPart.HEAD));
+		}
+		out.set(pos, state);
 	}
 
 	private static void place(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed) {
@@ -28,16 +45,7 @@ public final class TownPlacer {
 		Palette palette = Palette.of(level, placed.place());
 		if (plot.use() != TownPlan.Use.DEN) prepareGround(out, level, placed, palette);
 		long seed = placed.place().site().id() * 31L + plot.x() * 1_009L + plot.z();
-		Builder.build(plot, placed.place().plan().fate().kind(), seed, (x, y, z, part) -> {
-			BlockPos pos = placed.at(x, y, z);
-			BlockState state = palette.state(part);
-			if (part == Builder.Part.DOOR) {
-				out.set(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
-			} else if (part == Builder.Part.BED) {
-				out.set(pos.north(), state.setValue(BedBlock.PART, BedPart.HEAD));
-			}
-			out.set(pos, state);
-		});
+		Builder.build(plot, placed.place().plan().fate().kind(), seed, (x, y, z, part) -> put(out, palette, placed.at(x, y, z), part));
 	}
 
 	private static void prepareGround(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed, Palette palette) {

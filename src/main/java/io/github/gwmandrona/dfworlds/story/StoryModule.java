@@ -36,6 +36,7 @@ public final class StoryModule {
 			storyOf(level).ifPresent(story -> level.players().forEach(player -> {
 				Inhabitants.wakeNearbySites(level, story, player);
 				discovery.checkArrival(level, story, player);
+				Reclaiming.grow(level, story, player);
 			}));
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> discovery.forget(handler.player.getUUID()));

@@ -27,6 +27,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -34,7 +35,7 @@ import net.minecraft.world.phys.AABB;
 
 /** Plays one small history through in a real server: a town, a dragon's lair and a burned hamlet with a lost crown. */
 public class StoryGameTest {
-	private static final int TOWN = 1, LAIR = 2, RUIN = 3, DRAGON = 100, KING = 101, HEIR = 102, CROWN = 200;
+	private static final int TOWN = 1, LAIR = 2, RUIN = 3, FORTRESS = 4, DRAGON = 100, KING = 101, HEIR = 102, CROWN = 200;
 
 	private static HistoricalFigure figure(int id, String name, String race, int death, int home, String link, int linked) {
 		return new HistoricalFigure(id, name, race, "DEFAULT", -1, 1, death, "standard", false, false, List.of(), List.of(),
@@ -57,7 +58,7 @@ public class StoryGameTest {
 		w.currentYear = 125;
 		w.tiles = IntStream.range(0, 18).mapToObj(i -> new WorldTile(i % 6, i / 6, Biome.GRASSLAND_TEMPERATE,
 			50, 50, 120, false, false, false, 0, WorldTile.Peak.NONE, 0)).toList();
-		w.sites = List.of(site(TOWN, "hamlet", "oakhall", 1, 10), site(LAIR, "lair", "the scorched maw", 4, -1),
+		w.sites = List.of(site(TOWN, "hamlet", "oakhall", 1, 10), site(FORTRESS, "fortress", "deephold", 2, 10), site(LAIR, "lair", "the scorched maw", 4, -1),
 			site(RUIN, "hamlet", "ashford", 5, -1));
 		w.figures = List.of(figure(DRAGON, "tekkud the fiery", "DRAGON", -1, LAIR, "", -1),
 			figure(KING, "urist the old", "DWARF", 80, -1, "child", HEIR), figure(HEIR, "fikod the heir", "DWARF", -1, TOWN, "father", KING));
@@ -102,7 +103,7 @@ public class StoryGameTest {
 		// The test world stays on disk between runs, so forget what earlier ones did.
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());
 		StoryModule.setSource(l -> l == level ? Optional.of(story) : Optional.empty());
-		for (int site : new int[] {TOWN, LAIR, RUIN}) raise(level, story, site);
+		for (int site : new int[] {TOWN, LAIR, RUIN, FORTRESS}) raise(level, story, site);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 
 		// Entities join the level's lookup a moment after their chunk is ready.
@@ -114,6 +115,17 @@ public class StoryGameTest {
 				check(level.getBlockState(door.above()).getBlock() instanceof DoorBlock, "Half a door at " + door);
 				check(level.getBlockState(door.north()).isAir(), "Blocked doorway at " + door);
 				check(level.getBlockState(home.at(plot.width() / 2, 2, 0)).is(Blocks.CHISELED_STONE_BRICKS), "No engraving");
+			}
+
+			StoryLevel.PlacedSite fortress = story.place(FORTRESS).orElseThrow();
+			check(fortress.hallY() < ground - 10, "The halls are not underground");
+			check(level.getBlockState(new BlockPos(fortress.centerX() - 1, fortress.gateY(), fortress.centerZ() - 2)).getBlock() instanceof StairBlock,
+				"No stair in the gate's floor");
+			for (StoryLevel.PlacedPlot room : story.plotsOf(FORTRESS)) {
+				if (room.plot().use() == TownPlan.Use.GATE) continue;
+				check(level.getBlockState(room.at(0, 1, room.plot().depth() / 2)).getBlock() instanceof DoorBlock, "No door to " + room);
+				check(level.getBlockState(room.at(0, 1, 0)).isAir(), "Not carved: " + room);
+				check(level.getBlockState(new BlockPos(room.x(), ground, room.z())).getBlock() != Blocks.AIR, "The ground above a room is gone");
 			}
 
 			Discovery discovery = new Discovery();
@@ -158,6 +170,22 @@ public class StoryGameTest {
 			Reclaiming.ring(level, story, player, bell);
 			check(data.reclaimed(RUIN).isPresent(), "Six beds and a bell did not reclaim the ruin");
 			check(level.getEntitiesOfClass(Villager.class, new AABB(bell).inflate(3)).size() >= Reclaiming.BEDS_NEEDED, "No settlers came");
+
+			// A day later, with more beds, more settlers move in.
+			for (int i = 0; i < 8; i++) {
+				level.setBlockAndUpdate(bell.offset(i - 4, 0, -3), Blocks.BED.red().defaultBlockState().setValue(BedBlock.PART, BedPart.HEAD));
+			}
+			player.snapTo(ruin.centerX(), ground + 1, ruin.centerZ());
+			AABB hamlet = new AABB(bell).inflate(60);
+			int before = level.getEntitiesOfClass(Villager.class, hamlet).size();
+			Reclaiming.grow(level, story, player);
+			check(level.getEntitiesOfClass(Villager.class, hamlet).size() == before, "Settlers came twice in one day");
+			data.markGrown(RUIN, -1);
+			Reclaiming.grow(level, story, player);
+			check(level.getEntitiesOfClass(Villager.class, hamlet).size() == before + 3, "The hamlet did not grow");
+			data.markGrown(RUIN, -1);
+			Reclaiming.grow(level, story, player);
+			check(data.has(Deed.Kind.BECAME_VILLAGE, RUIN), "Twelve people did not make a village");
 
 			var saved = StoryData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
 			StoryData loaded = StoryData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();

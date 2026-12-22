@@ -7,14 +7,17 @@ import java.util.*;
  * A street plan for a site. The export names a site's important buildings but not where they stood,
  * so positions are made up here, always the same way for the same site.
  *
+ * @param underground true if every plot but the gate is a room carved by {@link Halls}
  * @param radius blocks from the centre to the edge of the outermost plot
  */
-public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, int radius) {
+public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean underground, int radius) {
 	/** Distance between plot centres. Leaves a street of at least three blocks between buildings. */
 	static final int CELL = 16;
 	static final int MAX_WIDTH = 13;
+	/** Dwarves live inside the rock in these. Their hillocks are above ground. */
+	private static final Set<String> UNDERGROUND = Set.of("fortress", "mountain halls");
 
-	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN }
+	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE }
 
 	/** Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up. */
 	public record Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId) {}
@@ -23,15 +26,17 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, int radius) 
 		SiteFate fate = SiteFate.of(history, site);
 		Random random = new Random(site.id() * 0x9E3779B97F4A7C15L);
 		if (fate.kind() == SiteFate.Kind.WILD) {
-			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, 11, 11, 1, -1)), 6);
+			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, 11, 11, 1, -1)), false, 6);
 		}
+		boolean underground = UNDERGROUND.contains(site.type().toLowerCase(Locale.ROOT));
 		List<Plot> plots = new ArrayList<>();
+		if (underground) plots.add(new Plot(Use.GATE, "The Gate of " + Names.title(site.name()), 0, 0, 11, 11, 1, -1));
 		Iterator<int[]> cells = cells(random, rings(site)).iterator();
 		for (Structure s : site.structures()) {
 			int[] cell = cells.next();
 			Use use = use(s.type());
 			plots.add(new Plot(use, Names.title(s.name()), cell[0], cell[1], 13, 13, use == Use.TOWER ? 4 : 2, -1));
-			if (plots.size() == 12 || !cells.hasNext()) break;
+			if (plots.size() > 12 || !cells.hasNext()) break;
 		}
 		List<HistoricalFigure> people = residents.of(site.id());
 		int homes = homes(site.type()) + Math.min(people.size() / 3, 12);
@@ -42,7 +47,8 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, int radius) 
 					7 + 2 * random.nextInt(2), 7 + 2 * random.nextInt(3), 1 + random.nextInt(2), owner));
 		}
 		int radius = plots.stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) + MAX_WIDTH / 2).max().orElse(0);
-		return new TownPlan(site.id(), fate, List.copyOf(plots), radius);
+		TownPlan plan = new TownPlan(site.id(), fate, List.copyOf(plots), underground, radius);
+		return underground ? new TownPlan(site.id(), fate, plan.plots(), true, Halls.reach(plan)) : plan;
 	}
 
 	/** How many rings of plots fit in the site's own bounds. Small sites still get two, to look like a place. */

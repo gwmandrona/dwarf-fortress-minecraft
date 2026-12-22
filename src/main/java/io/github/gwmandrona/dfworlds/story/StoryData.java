@@ -53,7 +53,9 @@ public final class StoryData extends SavedData {
 	static final Codec<StoryData> CODEC = RecordCodecBuilder.create(i -> i.group(
 		DEED.listOf().optionalFieldOf("deeds", List.of()).forGetter(d -> d.deeds),
 		Codec.INT.listOf().optionalFieldOf("populated", List.of()).forGetter(d -> List.copyOf(d.populated)),
-		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Journal.CODEC).optionalFieldOf("journals", Map.of()).forGetter(d -> d.journals)
+		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Journal.CODEC).optionalFieldOf("journals", Map.of()).forGetter(d -> d.journals),
+		Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Codec.LONG).optionalFieldOf("grown", Map.of())
+			.forGetter(d -> d.lastGrown)
 	).apply(i, StoryData::new));
 
 	static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -62,15 +64,18 @@ public final class StoryData extends SavedData {
 	private final List<Deed> deeds;
 	private final Set<Integer> populated;
 	private final Map<UUID, Journal> journals;
+	/** Site id to the last day settlers were counted there. */
+	private final Map<Integer, Long> lastGrown;
 
 	StoryData() {
-		this(List.of(), List.of(), Map.of());
+		this(List.of(), List.of(), Map.of(), Map.of());
 	}
 
-	private StoryData(List<Deed> deeds, List<Integer> populated, Map<UUID, Journal> journals) {
+	private StoryData(List<Deed> deeds, List<Integer> populated, Map<UUID, Journal> journals, Map<Integer, Long> lastGrown) {
 		this.deeds = new ArrayList<>(deeds);
 		this.populated = new LinkedHashSet<>(populated);
 		this.journals = new HashMap<>(journals);
+		this.lastGrown = new HashMap<>(lastGrown);
 	}
 
 	public static StoryData of(ServerLevel level) {
@@ -93,6 +98,18 @@ public final class StoryData extends SavedData {
 	/** Who brought this ruin back, if anyone has. */
 	public Optional<Deed> reclaimed(int siteId) {
 		return deeds.stream().filter(d -> d.kind() == Deed.Kind.RECLAIMED && d.subjectId() == siteId).findFirst();
+	}
+
+	public boolean has(Deed.Kind kind, int subjectId) {
+		return deeds.stream().anyMatch(d -> d.kind() == kind && d.subjectId() == subjectId);
+	}
+
+	/** True once for each site and day. */
+	public boolean markGrown(int siteId, long day) {
+		Long before = lastGrown.put(siteId, day);
+		boolean first = before == null || before != day;
+		if (first) setDirty();
+		return first;
 	}
 
 	/** True the first time only. */

@@ -9,7 +9,9 @@ import java.util.*;
  */
 public final class Builder {
 	public enum Part { AIR, LADDER, FOUNDATION, FLOOR, WALL, CORNER, WINDOW, ROOF, DOOR, LIGHT, BED, TABLE, SHELF, ALTAR, GRAVE,
-		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN }
+		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP,
+		/** A stair block that rises towards the named side. */
+		STEP_NORTH, STEP_EAST, STEP_SOUTH, STEP_WEST }
 
 	@FunctionalInterface
 	public interface Sink {
@@ -64,7 +66,7 @@ public final class Builder {
 		sink.set(0, 1, hz, fate.ruined() ? Part.AIR : Part.DOOR);
 		if (fate.ruined()) sink.set(0, 2, hz, Part.AIR);
 		if (!fate.ruined()) for (int floor = 1; floor < plot.storeys(); floor++) ladder(hx, hz, floor * STOREY, sink);
-		furnish(plot, hx, hz, fate, sink);
+		furnish(plot, hx, hz, 3, fate, sink);
 	}
 
 	private static boolean pitched(Plot plot) {
@@ -92,10 +94,10 @@ public final class Builder {
 		for (int rung = y - STOREY + 1; rung <= y; rung++) sink.set(-hx + 1, rung, -hz + 1, Part.LADDER);
 	}
 
-	private static void furnish(Plot plot, int hx, int hz, SiteFate.Kind fate, Sink sink) {
+	static void furnish(Plot plot, int hx, int hz, int lightY, SiteFate.Kind fate, Sink sink) {
 		sink.set(hx, 2, 0, Part.ENGRAVING);
 		if (fate.ruined()) return;
-		sink.set(0, 3, 0, Part.LIGHT);
+		sink.set(0, lightY, 0, Part.LIGHT);
 		switch (plot.use()) {
 			case HOME -> { sink.set(hx - 1, 1, -hz + 2, Part.BED); sink.set(-hx + 1, 1, hz - 1, Part.TABLE); }
 			case TEMPLE -> sink.set(0, 1, -hz + 2, Part.ALTAR);
@@ -107,7 +109,7 @@ public final class Builder {
 	}
 
 	/** Each fate leaves its own marks, so a player can tell what happened by looking. */
-	private record Wear(SiteFate.Kind fate, long seed, int top) {
+	record Wear(SiteFate.Kind fate, long seed, int top) {
 		Part apply(int x, int y, int z, Part part) {
 			if (!fate.ruined() || part == Part.AIR || (y == 0 && part == Part.FLOOR && chance(x, y, z, 1) > 0.2)) return part;
 			double roll = chance(x, y, z, 2);
@@ -123,7 +125,7 @@ public final class Builder {
 			};
 		}
 
-		private double chance(int x, int y, int z, int salt) {
+		double chance(int x, int y, int z, int salt) {
 			long h = seed ^ (x * 73428767L) ^ (y * 912931L << 7) ^ (z * 42317861L << 3) ^ (salt * 0x9E3779B97F4A7C15L);
 			h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
 			h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;

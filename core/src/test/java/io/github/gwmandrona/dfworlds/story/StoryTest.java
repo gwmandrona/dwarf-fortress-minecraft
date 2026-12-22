@@ -165,6 +165,58 @@ class StoryTest {
 		assertTrue(town.plots().stream().anyMatch(p -> p.use() == TownPlan.Use.TEMPLE && p.name().equals("The Hall of Dawn")));
 	}
 
+	/** Walks through the halls as a player would, a block at a time, up or down one step. */
+	@Test
+	void everyUndergroundRoomCanBeReachedFromTheGate() {
+		for (SiteFate.Kind kind : List.of(SiteFate.Kind.STANDING, SiteFate.Kind.RAVAGED, SiteFate.Kind.SACKED, SiteFate.Kind.ABANDONED)) {
+			Site fortress = site(TOWN, "fortress", "deephold", 1, CIV);
+			TownPlan open = TownPlan.of(history, residents, fortress);
+			TownPlan plan = new TownPlan(TOWN, new SiteFate(kind, 1, -1), open.plots(), true, open.radius());
+			for (int drop : new int[] {20, 21, 33, 48}) {
+				Map<List<Integer>, Builder.Part> blocks = new HashMap<>();
+				Halls.carve(plan, drop, (x, y, z, part) -> {
+					blocks.put(List.of(x, y, z), part);
+					if (part == Builder.Part.DOOR) blocks.put(List.of(x, y + 1, z), part);
+				});
+				java.util.Set<List<Integer>> seen = new java.util.HashSet<>();
+				java.util.ArrayDeque<List<Integer>> next = new java.util.ArrayDeque<>(List.of(List.of(-2, drop + 1, -2)));
+				while (!next.isEmpty()) {
+					List<Integer> at = next.poll();
+					if (!seen.add(at)) continue;
+					for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+						for (int dy = -1; dy <= 1; dy++) {
+							int x = at.get(0) + d[0], y = at.get(1) + dy, z = at.get(2) + d[1];
+							// Above the gate's floor there is open air that the halls do not write.
+							boolean room = free(blocks, x, y, z, drop) && free(blocks, x, y + 1, z, drop);
+							if (room && !free(blocks, x, y - 1, z, drop)) next.add(List.of(x, y, z));
+						}
+					}
+				}
+				for (TownPlan.Plot plot : plan.plots()) {
+					if (plot.use() == TownPlan.Use.GATE) continue;
+					assertTrue(seen.contains(List.of(plot.x(), 1, plot.z())), kind + ", drop " + drop + ": no way to " + plot);
+				}
+				assertTrue(blocks.keySet().stream().allMatch(b -> Math.max(Math.abs(b.get(0)), Math.abs(b.get(2))) <= plan.radius()));
+			}
+		}
+	}
+
+	private static boolean free(Map<List<Integer>, Builder.Part> blocks, int x, int y, int z, int drop) {
+		Builder.Part part = blocks.get(List.of(x, y, z));
+		return part == null ? y > drop && Math.max(Math.abs(x), Math.abs(z)) <= 2
+			: part == Builder.Part.AIR || part == Builder.Part.DOOR || part == Builder.Part.LIGHT;
+	}
+
+	@Test
+	void settlersComeForFreeBedsAndPlacesGrow() {
+		assertEquals(0, Settlement.arrivals(8, 6));
+		assertEquals(2, Settlement.arrivals(6, 8));
+		assertEquals(3, Settlement.arrivals(6, 40));
+		assertEquals(Settlement.HAMLET, Settlement.of(2));
+		assertEquals(Settlement.VILLAGE, Settlement.of(12));
+		assertEquals(Settlement.TOWN, Settlement.of(24));
+	}
+
 	@Test
 	void everyBuildingCanBeEnteredAndRuinsLookDifferent() {
 		TownPlan.Plot plot = new TownPlan.Plot(TownPlan.Use.HOME, "", 0, 0, 9, 9, 2, -1);

@@ -13,7 +13,11 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		/** Subject is an artifact. */
 		RETURNED,
 		/** Subject is a site. */
-		RECLAIMED
+		RECLAIMED,
+		/** Subject is a site. */
+		BECAME_VILLAGE,
+		/** Subject is a site. */
+		BECAME_TOWN
 	}
 
 	public String tell(History history) {
@@ -24,6 +28,8 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case RETURNED -> player + " brought " + history.artifact(subjectId).map(a -> Names.within(a.name()))
 					.filter(n -> !n.isEmpty()).orElse("a lost treasure") + " home to " + site;
 			case RECLAIMED -> player + " reclaimed the ruins of " + history.siteName(subjectId);
+			case BECAME_VILLAGE -> history.siteName(subjectId) + " grew into a village under " + player;
+			case BECAME_TOWN -> history.siteName(subjectId) + " grew into a town under " + player;
 		} + ".";
 	}
 }

@@ -1,0 +1,78 @@
+# Creatures, NPCs, combat and skills
+
+Status: design. Items marked **first** are the first build; the rest are ordered at the end.
+
+## Ground rules
+
+1. **Combat stays Minecraft combat.** Same swings, cooldowns, shields, hearts and armor. No wound simulation.
+2. **Vanilla entities, new minds.** No new models. A mob gets a DF *role*, which changes its targets, courage, group behavior, gear, size (the vanilla `scale` attribute) and name.
+3. **The export decides who is where.** Roles use the region (good, neutral, evil; calm or savage) and the nearest civilization. Named people come from the towns workstream.
+4. **Mobs outside a DF world are untouched.** Behavior applies only in a dimension generated from an export.
+
+## Mapping
+
+| Minecraft mob | DF counterpart | How it behaves here |
+|---|---|---|
+| Villager | Dwarf, human or elf citizen | Belongs to a civilization. Dwarves are short, elves slightly tall. Flees danger and remembers crimes. **first** |
+| Iron golem | Town guard stand-in | Defends its town from enemies and known criminals. |
+| Pillager | Goblin bowman | Hostile to other peoples. Fights in squads, and runs when most of the squad is dead. **first** |
+| Vindicator | Goblin axe fighter | As above, in melee. Fights undead too. **first** |
+| Ravager | Troll | Siege brute that stays with goblins. Does not lose its nerve. **first** |
+| Piglin (scaled down) | Kobold | Sneaks up, steals an item, and runs. Fights only when cornered. |
+| Zombie, skeleton | Animated dead | Attacks every living thing, never flees. Common in evil regions and near necromancer towers. **first** |
+| Zombie villager | Infected ghoul | Animated dead that spreads its condition. |
+| Husk | Mummy | Stays in its tomb until disturbed, then curses the trespasser with bad luck. |
+| Evoker | Necromancer | Raises nearby corpses as zombies in place of summoning vexes. |
+| Witch | Night troll | Solitary, lairs in the wild, hunts at night. |
+| Vex | Bogeyman | In evil regions at night, a pack hunts lone travelers until dawn or until they get indoors. |
+| Wolf, polar bear | Large predator | Hunts prey animals. Attacks people who are alone or hurt, and avoids groups. **first** |
+| Cow, sheep, pig, deer-like animals | Grazing wildlife or livestock | Wild ones flee from people. In savage regions, heavy tree cutting or fishing makes wildlife *agitated*, so it attacks. **first** |
+| Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. |
+| Blaze, magma cube | Fire imp, magma dweller | Lives by the deep magma. |
+| Warden | Forgotten beast | One named beast per cavern, from the export where it has one. |
+| Ender dragon, large iron golem | Dragon, bronze colossus | Named megabeasts in their lairs, with a boss bar. |
+| Creeper, enderman | No good counterpart | Creepers only in caverns. Endermen rare. |
+
+This mapping is a design choice, not something Dwarf Fortress defines.
+
+## Allegiance
+
+Each role belongs to a side. From most to least important:
+
+1. Undead are hostile to all the living, and the living to them.
+2. Goblins are hostile to every other civilized people, unless the export says the two civilizations are at peace.
+3. Other civilizations are hostile only while the export says they are at war.
+4. The player is a neutral outsider. Attacking citizens or stealing makes that civilization hostile, and helping it raises standing.
+
+## Morale
+
+Goblins in DF are cowardly and usually run once most of their force is defeated. Each squad remembers its starting size. A member runs when most of the squad is gone, or when it is alone and badly hurt. Undead and trolls ignore morale.
+
+## Skills
+
+Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary) and its experience curve: 500 for the first level, then 100 more for each level after.
+
+| Skill | Improves by | Effect at Legendary |
+|---|---|---|
+| Swordsman, Axeman, Maceman, Spearman | Hitting with that weapon | +25% damage with it |
+| Archer | Hitting with a bow or crossbow | +25% arrow damage |
+| Fighter | Any melee hit | +10% attack speed |
+| Shield user | Blocking a hit | Shield recovers from being disabled twice as fast |
+| Armor user | Taking a hit in armor | Up to 20% knockback resistance |
+| Ambusher | Unnoticed sneaking near enemies | Enemies notice you at half the distance |
+
+Effects grow evenly from zero to Legendary and then stop. A new character plays exactly like vanilla, and gear still matters more than skill. Practice on harmless targets gives little experience, so farming cows is not the best route.
+
+## Build order
+
+1. Roles, allegiance, squads and morale.
+2. Skills with saving, and a `/df skills` command.
+3. Predators, wild animals and agitation.
+4. Crime and standing, then yielding: badly hurt people may surrender, and sparing them counts.
+5. Kobold thieves, necromancers, bogeymen and mummies.
+6. Megabeasts and forgotten beasts from the export.
+7. Companions who follow, fight and build their own skills.
+
+## References
+
+- [Goblin](https://dwarffortresswiki.org/goblin), [Night creature](https://dwarffortresswiki.org/Night_creature), [Agitation](https://dwarffortresswiki.org/index.php/Agitation), [Experience](https://dwarffortresswiki.org/Experience), [Adventurer mode](https://www.dwarffortresswiki.org/index.php/Adventurer_mode)

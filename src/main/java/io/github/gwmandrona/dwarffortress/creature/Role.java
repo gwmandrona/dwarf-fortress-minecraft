@@ -1,0 +1,34 @@
+package io.github.gwmandrona.dwarffortress.creature;
+
+/** What a vanilla mob stands for in a Dwarf Fortress world. */
+public enum Role {
+	CITIZEN(Kind.CIVILIZED, true),
+	GOBLIN(Kind.CIVILIZED, true),
+	TROLL(Kind.CIVILIZED, false),
+	UNDEAD(Kind.UNDEAD, false),
+	PREDATOR(Kind.PREDATOR, true),
+	GRAZER(Kind.GRAZER, true);
+
+	public enum Kind { CIVILIZED, UNDEAD, PREDATOR, GRAZER }
+
+	private final Kind kind;
+	private final boolean losesNerve;
+
+	Role(Kind kind, boolean losesNerve) {
+		this.kind = kind;
+		this.losesNerve = losesNerve;
+	}
+
+	public Kind kind() {
+		return kind;
+	}
+
+	/** Whether {@link Morale} applies. Undead and trolls fight to the end. */
+	public boolean losesNerve() {
+		return losesNerve;
+	}
+
+	public boolean isGoblinSide() {
+		return this == GOBLIN || this == TROLL;
+	}
+}

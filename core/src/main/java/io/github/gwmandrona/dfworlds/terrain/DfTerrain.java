@@ -273,7 +273,8 @@ public final class DfTerrain implements SurfaceHeight {
 		double mountain = Noise.smooth(rough, 0.35, 1);
 		Calm calm = calm(blockX, blockZ);
 		base = Noise.lerp(0.7 * calm.strength, base, calm.height);
-		double detail = 1 - 0.9 * calm.strength;
+		// Volcanoes keep a clean cone, so the rim is even and the lava stands near its top.
+		double detail = (1 - 0.9 * calm.strength) * Noise.smooth(craterDistance(u, v), blocksPerTile * 0.05, blocksPerTile * 0.4);
 		double height = base + detail * (rough * 16 * relief.fbm(blockX / 170.0, blockZ / 170.0, 4)
 			+ 2 * relief.at(blockX / 45.0, blockZ / 45.0)
 			+ mountain * 46 * (ridges.ridge(blockX / 210.0, blockZ / 210.0, 4) - 0.45));
@@ -330,7 +331,8 @@ public final class DfTerrain implements SurfaceHeight {
 		String biome = switch (feature) {
 			case BEACH -> BiomeMapper.beach(climate[tile]);
 			case RIVER, LAKE, BRIDGE -> BiomeMapper.river(climate[tile]);
-			default -> ground > 112 && rough > 0.45 || BiomeTraits.kind(dfBiome) == Kind.MOUNTAIN
+			// Bare dark rock rather than snow or grass, so a volcano stands out.
+			default -> craterDistance(u, v) < blocksPerTile * 0.3 ? "minecraft:stony_peaks" : ground > 112 && rough > 0.45 || BiomeTraits.kind(dfBiome) == Kind.MOUNTAIN
 				? BiomeMapper.mountain(ground, climate[tile], in.evilness[tile], in.savagery[tile])
 				: BiomeMapper.land(dfBiome, in.evilness[tile], in.savagery[tile]);
 		};

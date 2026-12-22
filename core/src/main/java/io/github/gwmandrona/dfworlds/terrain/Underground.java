@@ -18,6 +18,7 @@ final class Underground {
 	private static final double PASSAGE_BEND = 9;
 	private static final double PASSAGE_WIDTH = 2.6;
 	private static final int PASSAGE_PITCH = 16;
+	private static final int MUSHROOM_CELL = 11;
 
 	private final TerrainInput in;
 	private final WorldScale scale;
@@ -56,7 +57,7 @@ final class Underground {
 	}
 
 	static int waterLevel(int layer) {
-		return CENTRE[layer] - 7;
+		return CENTRE[layer] - 10;
 	}
 
 	Cavern cavern(int layer, int x, int z, int groundY) {
@@ -129,6 +130,7 @@ final class Underground {
 		for (int layer = 0; layer < LAYERS; layer++) {
 			caverns[layer] = cavern(layer, x, z, ground);
 			carve(layer, caverns[layer], out);
+			giantMushroom(layer, x, z, ground, caverns[layer], out);
 		}
 		adamantine(x, z, caverns[2], out);
 		for (int link = 0; link < LAYERS; link++) {
@@ -161,6 +163,50 @@ final class Underground {
 			set(out, cavern.floor - 1, layer == 2 ? Block.TUFF : Block.DIRT);
 		} else {
 			set(out, cavern.floor, layer == 2 ? Block.GRAVEL : Block.CLAY);
+		}
+	}
+
+	/** Tower-caps and their kin, the cavern trees of Dwarf Fortress. Each stands in its own square of ground. */
+	private void giantMushroom(int layer, int x, int z, int ground, Cavern here, Block[] out) {
+		if (!here.open()) {
+			return;
+		}
+		int cx = Math.floorDiv(x, MUSHROOM_CELL);
+		int cz = Math.floorDiv(z, MUSHROOM_CELL);
+		int salt = 400 + layer * 10;
+		if (places.random(cx, cz, salt) > (layer == 0 ? 0.12 : 0.4)) {
+			return;
+		}
+		int stemX = cx * MUSHROOM_CELL + 3 + (int) (places.random(cx, cz, salt + 1) * (MUSHROOM_CELL - 6));
+		int stemZ = cz * MUSHROOM_CELL + 3 + (int) (places.random(cx, cz, salt + 2) * (MUSHROOM_CELL - 6));
+		int height = 5 + (int) (places.random(cx, cz, salt + 3) * 6);
+		int distance = Math.max(Math.abs(x - stemX), Math.abs(z - stemZ));
+		if (distance > 3) {
+			return;
+		}
+		Cavern base = cavern(layer, stemX, stemZ, ground);
+		if (!base.open() || base.floor < waterLevel(layer) || base.ceiling - base.floor < height + 3) {
+			return;
+		}
+		Block stem = layer == 2 ? Block.CRIMSON_STEM : Block.MUSHROOM_STEM;
+		Block cap = layer == 0 ? Block.RED_CAP : layer == 1 ? Block.BROWN_CAP : Block.WART_CAP;
+		int top = base.floor + height;
+		if (distance == 0) {
+			for (int y = base.floor + 1; y < top; y++) {
+				set(out, y, stem);
+			}
+		}
+		boolean corner = Math.abs(x - stemX) == 3 && Math.abs(z - stemZ) == 3;
+		if (distance <= 2) {
+			fillAir(out, top, here, cap);
+		} else if (!corner) {
+			fillAir(out, top - 1, here, layer == 2 && (places.hash(x, layer, z) & 7) == 0 ? Block.GLOWING_CAP : cap);
+		}
+	}
+
+	private static void fillAir(Block[] out, int y, Cavern cavern, Block block) {
+		if (y > cavern.floor && y < cavern.ceiling && out[y - DfTerrain.MIN_Y] == Block.AIR) {
+			set(out, y, block);
 		}
 	}
 
@@ -237,6 +283,7 @@ final class Underground {
 
 	private Passage tryAt(int link, int x, int z, ColumnSource surface) {
 		int top = Integer.MIN_VALUE;
+		int lowestTop = Integer.MAX_VALUE;
 		int openBelow = 0;
 		for (int k = 0; k < 8; k++) {
 			double angle = k * Math.PI / 4;
@@ -248,6 +295,11 @@ final class Underground {
 					return null;
 				}
 				top = Math.max(top, column.groundY());
+				lowestTop = Math.min(lowestTop, column.groundY());
+				// On a slope the windings would break out of the hillside again and again.
+				if (top - lowestTop > 5) {
+					return null;
+				}
 			} else {
 				Cavern above = cavern(link - 1, px, pz, column.groundY());
 				// It must start on dry cavern floor, or the cavern's lake would drain down it.

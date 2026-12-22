@@ -2,18 +2,31 @@
 
 You need Minecraft Java Edition, and Dwarf Fortress for making a world. You can skip part 2 at first, because the mod comes with a small made-up world.
 
-## 1. Install the mod in Minecraft
+## 1. Install the mod
 
-1. Install [Fabric](https://fabricmc.net/use/installer/) for Minecraft **26.4**. This adds a Fabric profile to the Minecraft Launcher.
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for 26.4.
-3. Get the mod's own file, `dfworlds-<version>.jar`. There is no release yet, so [build it](../README.md#building-it-yourself).
-4. Put both `.jar` files in your `mods` folder:
+### With the CurseForge app
+
+1. In the [CurseForge app](https://www.curseforge.com/download/app), open **Minecraft** and click **Create**.
+2. Set the game version to **26.4.1** and the modloader to **Fabric**, keep the loader version it suggests, name the profile, and create it.
+3. Open the profile, click **Add More Content**, and install **Fabric API**. The mod does not start without it.
+4. Open the profile's menu and choose **Open Folder**. Everything this profile uses is in here.
+5. Put the mod's file, `dfworlds-<version>.jar`, in the `mods` folder. The mod is not on CurseForge, so you can't find it by searching there. There is no release yet, so [build it](../README.md#building-it-yourself).
+6. Click **Play**. The first start also creates the `dfworlds` folder that you need in part 3, next to `mods`.
+
+If you can't find **Open Folder**, the profile's folder is normally `C:\Users\<you>\curseforge\minecraft\Instances\<profile name>` on Windows and `Documents/curseforge/minecraft/Instances/<profile name>` in your home folder on macOS and Linux.
+
+**To update the mod**, close Minecraft, delete the old `dfworlds` file from `mods`, and put the new one in. Your saves and exports are kept. Land you have already visited stays as it was, so you may need a new world to see changes to terrain and towns.
+
+### With the Minecraft Launcher
+
+1. Install [Fabric](https://fabricmc.net/use/installer/) for Minecraft **26.4.1**. This adds a Fabric profile to the launcher.
+2. Put `dfworlds-<version>.jar` and [Fabric API](https://modrinth.com/mod/fabric-api) for 26.4.1 in your `mods` folder:
    - Windows: `%appdata%\.minecraft\mods`
    - macOS: `~/Library/Application Support/minecraft/mods`
    - Linux: `~/.minecraft/mods`
-5. Start Minecraft with the Fabric profile. This also creates the `dfworlds` folder you need in part 3, next to `mods`.
+3. Start Minecraft with the Fabric profile.
 
-To check that it worked, open any world and run `/dfworld`. It describes the Dwarf Fortress world the mod is using.
+To check that it worked, open any world and run `/dfworld`. It describes the Dwarf Fortress world the mod is using. Minecraft 26.4 works as well as 26.4.1.
 
 ## 2. Make and export a Dwarf Fortress world
 
@@ -55,7 +68,7 @@ The export puts several files in your Dwarf Fortress folder. Their names start w
 | `…-legends.xml` | Sites, people, artifacts and history, from the game |
 | `…-legends_plus.xml` | More detail on the same, from DFHack |
 
-1. In Minecraft's `dfworlds` folder, make a folder with any name you like, such as `My World`.
+1. In the `dfworlds` folder, next to `mods`, make a folder with any name you like, such as `My World`.
 2. Copy the three files into it without renaming them. The mod reads the current year from the names.
 3. Restart Minecraft and run `/dfworld` to check it. If a file is missing or incomplete, the command says which one.
 

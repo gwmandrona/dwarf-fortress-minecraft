@@ -6,15 +6,10 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
-<<<<<<< HEAD
+			"io.github.gwmandrona.dfworlds.story.StoryGameTest",
 			"io.github.gwmandrona.dfworlds.test.CreatureGameTest",
-			"io.github.gwmandrona.dfworlds.test.TerrainGameTest",
-			"io.github.gwmandrona.dfworlds.story.StoryGameTest"
-=======
-			"io.github.gwmandrona.dfworlds.test.TerrainGameTest",
-			"io.github.gwmandrona.dfworlds.test.CreatureGameTest"
->>>>>>> origin/claude/project-thread-ofslmw
+			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
+			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"
 		]
 	},
 	"depends": {

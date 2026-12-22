@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "dfworlds",
+	"version": "${version}",
+	"name": "Dwarf Fortress in Minecraft",
+	"description": "Explore an exported Dwarf Fortress world in Minecraft. An unofficial fan project.",
+	"authors": ["gwmandrona"],
+	"contact": {
+		"sources": "https://github.com/gwmandrona/dwarf-fortress-minecraft"
+	},
+	"environment": "*",
+	"entrypoints": {
+		"main": ["io.github.gwmandrona.dfworlds.DfWorldsMod"],
+		"client": ["io.github.gwmandrona.dfworlds.client.DfWorldsClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

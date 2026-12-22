@@ -1,0 +1,25 @@
+name: build
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: Test the Minecraft-free core
+        run: ./gradlew -p core test
+      - name: Build the mod and load it in a test server
+        run: ./gradlew build
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: dfworlds
+          path: |
+            build/libs/
+            build/reports/
+            core/build/reports/

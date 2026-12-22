@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "dfworlds-test",
+	"version": "1.0.0",
+	"name": "Dwarf Fortress in Minecraft tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["io.github.gwmandrona.dfworlds.test.LoadingGameTest"]
+	},
+	"depends": {
+		"dfworlds": "*"
+	}
+}

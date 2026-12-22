@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -68,7 +69,7 @@ public final class MobRoles {
 		if (mob.hasAttached(CreatureData.CIVILIZATION)) {
 			return;
 		}
-		WorldLookup lookup = ExportedWorld.get().lookup();
+		WorldLookup lookup = ExportedWorld.of((ServerLevel) mob.level()).lookup();
 		Site site = lookup.nearestSite(mob.getBlockX(), mob.getBlockZ());
 		if (site == null || lookup.distanceTo(site, mob.getBlockX(), mob.getBlockZ()) > 0) {
 			return;
@@ -90,7 +91,7 @@ public final class MobRoles {
 		return roleA != null && roleB != null && Allegiance.areEnemies(
 			new Allegiance.Member(roleA, civilizationOf(a)),
 			new Allegiance.Member(roleB, civilizationOf(b)),
-			ExportedWorld.get().relations());
+			ExportedWorld.of((ServerLevel) a.level()).relations());
 	}
 
 	/** True if the two belong to different peoples that are not enemies, so neither should start a fight. */

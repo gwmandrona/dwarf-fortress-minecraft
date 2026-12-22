@@ -27,11 +27,11 @@ public final class Standing {
 	}
 
 	public static int of(ServerPlayer player, int civId) {
-		return all(player).score(civilization(civId));
+		return all(player).score(civilization(player, civId));
 	}
 
 	public static Reputation.Rank rank(ServerPlayer player, int civId) {
-		return all(player).rank(civilization(civId));
+		return all(player).rank(civilization(player, civId));
 	}
 
 	public static boolean isEnemy(ServerPlayer player, int civId) {
@@ -42,12 +42,12 @@ public final class Standing {
 		if (civId == Allegiance.NO_CIV) {
 			return;
 		}
-		int civ = civilization(civId);
+		int civ = civilization(player, civId);
 		Reputation before = all(player);
 		Reputation after = before.change(civ, amount);
 		player.setAttached(REPUTATION, after);
 		if (before.rank(civ) != after.rank(civ)) {
-			player.sendSystemMessage(Component.literal(nameOf(civ) + " now sees you as: " + after.rank(civ).title()));
+			player.sendSystemMessage(Component.literal(nameOf(player, civ) + " now sees you as: " + after.rank(civ).title()));
 		}
 	}
 
@@ -56,7 +56,7 @@ public final class Standing {
 		if (civId == Allegiance.NO_CIV) {
 			return;
 		}
-		ExportedWorld export = ExportedWorld.get();
+		ExportedWorld export = ExportedWorld.of(player.level());
 		for (Entity entity : export.world().entities()) {
 			if (entity.type().equals("civilization")
 					&& export.relations().between(entity.id(), civId) == Allegiance.Relation.WAR) {
@@ -69,16 +69,16 @@ public final class Standing {
 		return player.getAttachedOrElse(REPUTATION, Reputation.EMPTY);
 	}
 
-	static String nameOf(int civId) {
-		Entity entity = ExportedWorld.get().world().entity(civId);
+	static String nameOf(ServerPlayer player, int civId) {
+		Entity entity = ExportedWorld.of(player.level()).world().entity(civId);
 		if (entity == null || entity.name().isEmpty()) {
 			return "An unknown people";
 		}
 		return NamedCreatures.capitalized(entity.name());
 	}
 
-	private static int civilization(int groupId) {
-		ExportedWorld export = ExportedWorld.get();
+	private static int civilization(ServerPlayer player, int groupId) {
+		ExportedWorld export = ExportedWorld.of(player.level());
 		Entity civilization = export.lookup().civilizationOf(export.world().entity(groupId));
 		return civilization == null ? groupId : civilization.id();
 	}

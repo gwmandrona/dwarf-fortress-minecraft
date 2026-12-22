@@ -1,8 +1,8 @@
 # Creatures, NPCs, combat and skills
 
-Status: roles, allegiance, squad morale, hunting, skills and bodies for named figures are built. The build order at the end shows what is left.
+Status: roles, allegiance, squad morale, hunting, skills, crime, surrender and bodies for named figures are built. The build order at the end shows what is left.
 
-Items marked **first** belong to the first build. One part is still open: villagers do not remember crimes yet.
+Items marked **first** belong to the first build. All of this is active only in worlds made from an export.
 
 ## Ground rules
 
@@ -62,6 +62,22 @@ Goblins in DF are cowardly and usually run once most of their force is defeated.
 
 `NamedCreatures.spawn` gives a historical figure a body. Dwarves, humans, elves, gnomes and kobolds become villagers of a fitting height, and goblins become vindicators. Any other race becomes a *beast*: large, tough, and hostile to every people. A bronze colossus is a big iron golem, spiders are big spiders, and the rest, dragons included, are big ravagers for now.
 
+## Crime, standing and surrender
+
+Each civilization keeps a score for each player from -100 to 100. `/df standing` lists them.
+
+| What you do | Change |
+|---|---|
+| Attack a townsperson or guard | -10 for each victim, at most once in 30 seconds |
+| Take from a container that belongs to a town | -15 |
+| Kill a townsperson, or an enemy who surrendered | -40 |
+| Kill a goblin or troll | +2 with every civilization at war with it |
+| Let an enemy go who surrendered | +10 with its civilization |
+
+Crimes count only if one of the civilization's people sees them. The victim of an attack counts as a witness while alive. At -50 or below you are its enemy: guards attack you and villagers refuse to trade.
+
+A goblin who is alone runs when badly hurt. If you still bring it down to a fifth of its health, it drops its weapon and surrenders. Use it with an empty hand to let it go. It never fights again.
+
 ## Skills
 
 Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary) and its experience curve: 500 for the first level, then 100 more for each level after.
@@ -82,8 +98,8 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 1. Done: roles, allegiance, squads and morale.
 2. Done: skills with saving, and a `/df skills` command.
 3. Done: predators, wild animals that flee, and agitation in savage regions.
-4. Next: crime and standing, then yielding: badly hurt people may surrender, and sparing them counts.
-5. Kobold thieves, necromancers, bogeymen and mummies.
+4. Done: crime, standing and surrender.
+5. Next: kobold thieves, necromancers, bogeymen and mummies.
 6. Megabeasts and forgotten beasts from the export.
 7. Companions who follow, fight and build their own skills.
 

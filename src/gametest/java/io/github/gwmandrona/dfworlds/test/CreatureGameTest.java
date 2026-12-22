@@ -13,23 +13,31 @@ import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.Wildlife;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
+import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -50,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
 /** Checks the behavior on real mobs in a running server. */
 public class CreatureGameTest {
 	private static void prepare(GameTestHelper helper) {
-		CreatureModule.setDfLevels(level -> true);
+		CreatureModule.setDfLevels(level -> level == helper.getLevel() || ExportTerrain.isExport(level));
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
 				helper.setBlock(x, 0, z, Blocks.STONE);
@@ -309,6 +317,29 @@ public class CreatureGameTest {
 		ServerPlayer player = survivor(helper, 6.5, 6.5);
 		Mob wolf = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
 		helper.succeedWhen(() -> helper.assertTrue(wolf.getTarget() == player, "The wolf ignores a lone player"));
+	}
+
+	/** In a level made from an export, townspeople belong to the civilization that holds the town. */
+	@GameTest(maxTicks = 400)
+	public void villagersInAnExportedTownJoinItsCivilization(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel().getServer().getLevel(
+			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+		ExportTerrain export = ExportTerrain.of(level).orElseThrow();
+		WorldLookup lookup = new WorldLookup(export.world());
+		Site fortress = export.world().sites().stream().filter(site -> site.type().equals("fortress")).findFirst().orElseThrow();
+		WorldScale.Area area = lookup.scale().areaOf(fortress);
+		int x = (area.minX() + area.maxX()) / 2;
+		int z = (area.minZ() + area.maxZ()) / 2;
+		BlockPos pos = new BlockPos(x, export.terrain().column(x, z).groundY() + 1, z);
+		level.setChunkForced(x >> 4, z >> 4, true);
+		level.getChunk(pos);
+		Villager villager = EntityTypes.VILLAGER.spawn(level, pos, EntitySpawnReason.EVENT);
+		helper.succeedWhen(() -> {
+			helper.assertValueEqual(lookup.civilizationOf(fortress).id(), MobRoles.civilizationOf(villager), "civilization");
+			helper.assertTrue(villager.getScale() < 1, "The dwarf is not short");
+			villager.discard();
+			level.setChunkForced(x >> 4, z >> 4, false);
+		});
 	}
 
 	private static BlockPos middleOf(WorldLookup lookup, DfWorld world, boolean savage) {

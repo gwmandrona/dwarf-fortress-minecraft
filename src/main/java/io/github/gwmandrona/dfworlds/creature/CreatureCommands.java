@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 /** {@code /df skills} and {@code /df standing}. */
 final class CreatureCommands {
@@ -12,9 +13,10 @@ final class CreatureCommands {
 	static void init() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("df").then(Commands.literal("standing").executes(context -> {
-				Reputation reputation = Standing.all(context.getSource().getPlayerOrException());
+				ServerPlayer player = context.getSource().getPlayerOrException();
+				Reputation reputation = Standing.all(player);
 				StringBuilder text = new StringBuilder("Your standing:");
-				reputation.asMap().forEach((civ, score) -> text.append("\n").append(Standing.nameOf(civ)).append(": ")
+				reputation.asMap().forEach((civ, score) -> text.append("\n").append(Standing.nameOf(player, civ)).append(": ")
 					.append(reputation.rank(civ).title()).append(" (").append(score).append(")"));
 				if (reputation.asMap().isEmpty()) {
 					text.append(" no civilization knows you yet.");

@@ -17,8 +17,11 @@ public final class CreatureModule {
 		ExportedWorld.init();
 		MobBehavior.init();
 		Wildlife.init();
+		Standing.init();
+		Crime.init();
+		Surrender.init();
 		PlayerSkills.init();
-		SkillsCommand.init();
+		CreatureCommands.init();
 	}
 
 	/** Creature behavior and skills work only in levels this accepts. */

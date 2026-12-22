@@ -1,0 +1,157 @@
+package io.github.gwmandrona.dfworlds.creature;
+
+import com.mojang.serialization.Codec;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+/** Attacks, killings and theft. A civilization only holds against a player what one of its people saw. */
+public final class Crime {
+	private static final double WITNESS_RANGE = 24;
+	/** One beating is one assault, however many blows it takes. */
+	private static final int SAME_ASSAULT_TICKS = 600;
+
+	/** The civilization that owns what is inside a container. */
+	private static final AttachmentType<Integer> OWNER =
+		AttachmentRegistry.createPersistent(CreatureData.id("owner"), Codec.INT);
+
+	private record OpenContainer(AbstractContainerMenu menu, Container container, int owner, Map<Item, Integer> before) {
+	}
+
+	private static final Map<ServerPlayer, OpenContainer> OPEN = new WeakHashMap<>();
+	private static final Map<LivingEntity, Long> LAST_ASSAULT = new WeakHashMap<>();
+
+	private Crime() {
+	}
+
+	/** Makes taking things from this container theft. */
+	public static void markOwned(BlockEntity container, int civId) {
+		container.setAttached(OWNER, civId);
+	}
+
+	static void init() {
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, dealt, taken, blocked) -> {
+			if (source.getEntity() instanceof ServerPlayer player && taken > 0 && isVictim(victim, player)) {
+				assault(player, victim);
+			}
+		});
+		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
+			if (source.getEntity() instanceof ServerPlayer player && CreatureModule.isDfLevel(player.level())) {
+				killed(player, victim);
+			}
+		});
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
+			if (player instanceof ServerPlayer thief && CreatureModule.isDfLevel(thief.level())
+					&& blockEntity instanceof Container container && !container.isEmpty() && blockEntity.hasAttached(OWNER)) {
+				report(thief, blockEntity.getAttached(OWNER), Reputation.Deed.THEFT, null);
+			}
+			return true;
+		});
+		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(Crime::watchContainer));
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			// Named people are handled where their conversations are.
+			if (player instanceof ServerPlayer visitor && entity instanceof Villager villager
+					&& CreatureModule.isDfLevel(visitor.level()) && !NamedCreatures.isNamedFigure(villager)
+					&& Standing.isEnemy(visitor, MobRoles.civilizationOf(villager))) {
+				visitor.sendOverlayMessage(Component.literal("They want nothing to do with you."));
+				return InteractionResult.FAIL;
+			}
+			return InteractionResult.PASS;
+		});
+	}
+
+	/** True if hurting this creature is a crime, not self-defense or war. */
+	private static boolean isVictim(LivingEntity victim, ServerPlayer player) {
+		Role role = MobRoles.of(victim);
+		return CreatureModule.isDfLevel(player.level())
+			&& (role == Role.CITIZEN || role == Role.GUARD)
+			&& MobRoles.civilizationOf(victim) != Allegiance.NO_CIV
+			&& !(victim instanceof Mob mob && mob.getTarget() == player && Standing.isEnemy(player, MobRoles.civilizationOf(victim)));
+	}
+
+	private static void assault(ServerPlayer player, LivingEntity victim) {
+		long now = victim.level().getGameTime();
+		Long last = LAST_ASSAULT.get(victim);
+		if (last != null && now - last < SAME_ASSAULT_TICKS) {
+			return;
+		}
+		// A victim who dies from the first blow cannot tell anyone.
+		if (victim.isAlive() || isSeen(player, MobRoles.civilizationOf(victim), victim)) {
+			LAST_ASSAULT.put(victim, now);
+			Standing.change(player, MobRoles.civilizationOf(victim), Reputation.Deed.ASSAULT.change());
+		}
+	}
+
+	private static void killed(ServerPlayer player, LivingEntity victim) {
+		int civ = MobRoles.civilizationOf(victim);
+		if (isVictim(victim, player) || Surrender.hasSurrendered(victim)) {
+			report(player, civ, Reputation.Deed.MURDER, victim);
+		}
+		Role role = MobRoles.of(victim);
+		if (role != null && role.isGoblinSide() && !Surrender.hasSurrendered(victim)) {
+			Standing.pleaseEnemiesOf(player, civ);
+		}
+	}
+
+	private static void report(ServerPlayer player, int civId, Reputation.Deed deed, LivingEntity victim) {
+		if (isSeen(player, civId, victim)) {
+			Standing.change(player, civId, deed.change());
+		}
+	}
+
+	private static boolean isSeen(ServerPlayer player, int civId, LivingEntity victim) {
+		return !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(WITNESS_RANGE),
+			mob -> mob != victim && mob.isAlive() && MobRoles.civilizationOf(mob) == civId && mob.hasLineOfSight(player)).isEmpty();
+	}
+
+	/** Compares an owned container's contents from when a player opens it to when they close it. */
+	private static void watchContainer(ServerPlayer player) {
+		OpenContainer open = OPEN.get(player);
+		AbstractContainerMenu menu = player.containerMenu;
+		if (open != null && open.menu() != menu) {
+			OPEN.remove(player);
+			Map<Item, Integer> after = contents(open.container());
+			boolean tookSomething = open.before().entrySet().stream()
+				.anyMatch(entry -> after.getOrDefault(entry.getKey(), 0) < entry.getValue());
+			if (tookSomething) {
+				report(player, open.owner(), Reputation.Deed.THEFT, null);
+			}
+			open = null;
+		}
+		if (open == null && menu != player.inventoryMenu && !menu.slots.isEmpty()
+				&& menu.slots.getFirst().container instanceof BlockEntity block && block.hasAttached(OWNER)
+				&& block.getLevel() instanceof ServerLevel level && CreatureModule.isDfLevel(level)) {
+			Container container = menu.slots.getFirst().container;
+			OPEN.put(player, new OpenContainer(menu, container, block.getAttached(OWNER), contents(container)));
+		}
+	}
+
+	private static Map<Item, Integer> contents(Container container) {
+		Map<Item, Integer> counts = new HashMap<>();
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			if (!stack.isEmpty()) {
+				counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+			}
+		}
+		return counts;
+	}
+}

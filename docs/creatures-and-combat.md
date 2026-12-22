@@ -1,6 +1,8 @@
 # Creatures, NPCs, combat and skills
 
-Status: design. Items marked **first** are the first build; the rest are ordered at the end.
+Status: roles, allegiance, squad morale, hunting, skills and bodies for named figures are built. The build order at the end shows what is left.
+
+Items marked **first** belong to the first build. Two parts of them are still open: villagers do not remember crimes yet, and grazing animals do not flee or get agitated yet.
 
 ## Ground rules
 
@@ -46,7 +48,11 @@ Each role belongs to a side. From most to least important:
 
 ## Morale
 
-Goblins in DF are cowardly and usually run once most of their force is defeated. Each squad remembers its starting size. A member runs when most of the squad is gone, or when it is alone and badly hurt. Undead and trolls ignore morale.
+Goblins in DF are cowardly and usually run once most of their force is defeated. Each squad remembers its starting size. A member runs when most of the squad is gone, or when it is alone and badly hurt. Undead, trolls and beasts ignore morale. A squad is every goblin and troll of one civilization within 32 blocks, and it forgets its losses after two minutes without another.
+
+## Named people and beasts
+
+`NamedCreatures.spawn` gives a historical figure a body. Dwarves, humans, elves, gnomes and kobolds become villagers of a fitting height, and goblins become vindicators. Any other race becomes a *beast*: large, tough, and hostile to every people. A bronze colossus is a big iron golem, spiders are big spiders, and the rest, dragons included, are big ravagers for now.
 
 ## Skills
 
@@ -65,9 +71,9 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 
 ## Build order
 
-1. Roles, allegiance, squads and morale.
-2. Skills with saving, and a `/df skills` command.
-3. Predators, wild animals and agitation.
+1. Done: roles, allegiance, squads and morale.
+2. Done: skills with saving, and a `/df skills` command.
+3. Predators are done. Next: fleeing wild animals and agitation in savage regions.
 4. Crime and standing, then yielding: badly hurt people may surrender, and sparing them counts.
 5. Kobold thieves, necromancers, bogeymen and mummies.
 6. Megabeasts and forgotten beasts from the export.

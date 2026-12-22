@@ -6,10 +6,12 @@ public enum Role {
 	GOBLIN(Kind.CIVILIZED, true),
 	TROLL(Kind.CIVILIZED, false),
 	UNDEAD(Kind.UNDEAD, false),
+	/** A megabeast or other named monster, hostile to every people. */
+	BEAST(Kind.BEAST, false),
 	PREDATOR(Kind.PREDATOR, true),
 	GRAZER(Kind.GRAZER, true);
 
-	public enum Kind { CIVILIZED, UNDEAD, PREDATOR, GRAZER }
+	public enum Kind { CIVILIZED, UNDEAD, BEAST, PREDATOR, GRAZER }
 
 	private final Kind kind;
 	private final boolean losesNerve;
@@ -23,7 +25,7 @@ public enum Role {
 		return kind;
 	}
 
-	/** Whether {@link Morale} applies. Undead and trolls fight to the end. */
+	/** Whether {@link Morale} applies. Undead, trolls and beasts fight to the end. */
 	public boolean losesNerve() {
 		return losesNerve;
 	}

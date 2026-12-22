@@ -35,6 +35,16 @@ class CreatureRulesTest {
 	}
 
 	@Test
+	void beastsFightEveryPeopleButNotWildlife() {
+		Member beast = new Member(Role.BEAST, Allegiance.NO_CIV);
+		assertEnemies(true, beast, DWARF, PEACE);
+		assertEnemies(true, beast, GOBLIN, PEACE);
+		assertEnemies(true, beast, ZOMBIE, PEACE);
+		assertEnemies(false, beast, WOLF, WAR);
+		assertEnemies(false, beast, beast, WAR);
+	}
+
+	@Test
 	void goblinsFightOtherPeoplesUnlessAtPeace() {
 		assertEnemies(true, GOBLIN, DWARF, UNKNOWN);
 		assertEnemies(true, TROLL, HUMAN, UNKNOWN);

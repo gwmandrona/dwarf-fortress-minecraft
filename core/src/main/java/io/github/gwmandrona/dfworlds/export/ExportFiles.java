@@ -21,9 +21,9 @@ import java.util.stream.Stream;
  * @param worldMap    DFHack's map tiles
  */
 record ExportFiles(String name, String prefix, Path legends, Path legendsPlus, Path worldMap, FileTime modified) {
-	private static final String LEGENDS = "-legends.xml";
-	private static final String LEGENDS_PLUS = "-legends_plus.xml";
-	private static final String WORLD_MAP = "-world_map.csv";
+	static final String LEGENDS = "-legends.xml";
+	static final String LEGENDS_PLUS = "-legends_plus.xml";
+	static final String WORLD_MAP = "-world_map.csv";
 
 	/** Finds the exports in the folder and in the folders directly inside it, newest first. */
 	static List<ExportFiles> findAll(Path folder) throws IOException {

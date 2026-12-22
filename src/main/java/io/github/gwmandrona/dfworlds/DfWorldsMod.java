@@ -13,6 +13,8 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.UncheckedIOException;
+
 public class DfWorldsMod implements ModInitializer {
 	public static final String MOD_ID = "dfworlds";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -43,9 +45,15 @@ public class DfWorldsMod implements ModInitializer {
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("dfworld").executes(context -> {
-				String summary = world().summary();
-				context.getSource().sendSuccess(() -> Component.literal(summary), false);
-				return 1;
+				try {
+					String summary = world().summary();
+					context.getSource().sendSuccess(() -> Component.literal(summary), false);
+					return 1;
+				} catch (UncheckedIOException e) {
+					LOGGER.error("Could not load the Dwarf Fortress world", e);
+					context.getSource().sendFailure(Component.literal(e.getMessage()));
+					return 0;
+				}
 			})));
 	}
 }

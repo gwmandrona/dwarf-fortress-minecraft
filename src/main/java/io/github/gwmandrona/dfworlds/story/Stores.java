@@ -28,11 +28,14 @@ final class Stores {
 
 	static void fill(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		String race = Goods.peopleOf(story.history(), place.site());
-		int owner = place.site().ownerId() >= 0 ? place.site().ownerId() : place.site().civId();
+		// Witnesses only care about their own civilization, so everything here has to belong to that, not to the town.
+		int owner = Goods.civilizationOf(story.history(), place.site());
 		if (place.plan().fate().kind() == SiteFate.Kind.STANDING) {
 			for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) shop(level, placed, race, owner);
-			if (!Outlaws.isCamp(place.site()) && !race.equals("GOBLIN")) {
-				spawn(level, EntityTypes.IRON_GOLEM, new BlockPos(place.centerX(), place.gateY() + 1, place.centerZ() + 8), owner, race);
+			boolean civilized = story.history().entity(owner).filter(e -> e.type().equals("civilization")).isPresent();
+			if (civilized && !race.equals("GOBLIN") && !story.residents().of(place.site().id()).isEmpty()) {
+				BlockPos post = new BlockPos(place.centerX(), 0, place.centerZ() + 8);
+				spawn(level, EntityTypes.IRON_GOLEM, post.atY(story.dry().at(post.getX(), post.getZ()) + 1), owner, race);
 			}
 		}
 		List<Goods.Stack> hoard = Goods.hoard(story.history(), place.site());

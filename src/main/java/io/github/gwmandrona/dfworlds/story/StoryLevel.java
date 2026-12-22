@@ -116,6 +116,7 @@ public final class StoryLevel {
 
 	public DfWorld world() { return world; }
 	public SurfaceHeight ground() { return ground; }
+	public SurfaceHeight dry() { return dry; }
 	public History history() { return history; }
 	public Residents residents() { return residents; }
 	public QuestMaker questMaker() { return questMaker; }

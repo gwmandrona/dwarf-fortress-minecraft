@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -41,6 +42,16 @@ public final class Goods {
 	public static String peopleOf(History history, Site site) {
 		return history.entity(site.ownerId()).or(() -> history.entity(site.civId())).map(Entity::race).orElse("HUMAN")
 			.toUpperCase(Locale.ROOT);
+	}
+
+	/**
+	 * The civilization that holds a site or founded it. A town's own government is part of one. Groups outside any
+	 * civilization stand for themselves. -1 if nobody ever held it.
+	 */
+	public static int civilizationOf(History history, Site site) {
+		int group = site.ownerId() >= 0 ? site.ownerId() : site.civId();
+		Entity civilization = new WorldLookup(history.world()).civilizationOf(history.world().entity(group));
+		return civilization == null ? group : civilization.id();
 	}
 
 	/** One barrel in a tavern or on a market. */

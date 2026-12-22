@@ -12,6 +12,9 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
 - **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. After that, up to three more come each day you are there while beds are free. At 12 people it becomes a village, and at 24 a town.
 - **Your standing matters.** Finishing a quest or reclaiming a ruin raises it with the people concerned. Enemies of a people get no quests from them.
+- **Bandit camps fight back.** A camp has tents around a fire, its named leader and a gang. They attack everyone else, and killing one is no crime.
+- **Shops and taverns are stocked** with what each people makes or drinks. A shopkeeper trades with you. Taking things from the barrels is theft if one of the townspeople sees it. An iron golem guards each living town.
+- **Treasure tells a story.** Lairs, tombs, ruins and camps hold a chest of wealth. The more a beast has killed, the richer it is, and some items belonged to a named victim, with a line on how they died.
 - **Deeds are remembered.** Kills and returned artifacts join the history, and a finished quest is not offered again.
 
 | Command | What it does |
@@ -30,8 +33,9 @@ Code without Minecraft classes is in `core/.../story`, and the game side is in `
    `Halls` carves the underground ones.
 4. `TownPlacer` writes the buildings one chunk at a time while the world generates.
 5. `Inhabitants` brings a site to life the first time a player comes near.
+   `Outlaws` says who is a bandit, `Goods` chooses what lies in shops and hoards, and `Stores` puts it there.
 6. `QuestMaker` finds quests. `Conversation` offers and rewards them. `Reclaiming` resettles ruins. `StoryData` saves deeds and journals by id.
 
 ## What is made up
 
-The export does not say where buildings stood, so street plans are invented. The names, people and events come from the export.
+The export does not say where buildings stood, so street plans are invented. So are shop goods, shopkeepers, unnamed bandits and what a hoard contains. The names, people and events come from the export, including the owners of the keepsakes in hoards.

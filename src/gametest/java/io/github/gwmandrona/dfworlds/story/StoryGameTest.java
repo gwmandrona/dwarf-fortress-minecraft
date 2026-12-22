@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.Biome;
@@ -23,8 +25,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
@@ -106,6 +111,10 @@ public class StoryGameTest {
 			for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) {
 				TownPlan.Plot plot = placed.plot();
 				if (plot.use() == TownPlan.Use.DEN) continue;
+				if (plot.use() == TownPlan.Use.TENT || plot.use() == TownPlan.Use.FIRE) {
+					check(level.getBlockState(placed.at(0, 0, 0)).isSolid(), "No ground under " + placed);
+					continue;
+				}
 				BlockPos door = placed.at(0, 1, plot.depth() / 2);
 				boolean ruined = place.plan().fate().kind().ruined();
 				check(ruined ? level.getBlockState(door).isAir() : level.getBlockState(door).getBlock() instanceof DoorBlock,
@@ -123,7 +132,23 @@ public class StoryGameTest {
 			for (int cz = town.centerZ() - reach >> 4; cz <= town.centerZ() + reach >> 4; cz++) level.setChunkForced(cx, cz, true);
 		}
 		Inhabitants.populate(level, story, town);
+		StoryLevel.PlacedSite camp = story.places().stream().filter(p -> Outlaws.isCamp(p.site())).findFirst().orElseThrow();
+		raise(level, story, camp.site().id());
+		StoryLevel.PlacedPlot shop = story.plotsOf(town.site().id()).stream().filter(p -> !Builder.barrels(p.plot()).isEmpty()).findFirst()
+			.orElseThrow();
+		int[] barrel = Builder.barrels(shop.plot()).getFirst();
+		check(level.getBlockEntity(shop.at(barrel[0], barrel[1], barrel[2])) instanceof Container stock && !stock.isEmpty(), "Empty barrel in " + shop);
+		check(level.getBlockEntity(Stores.hoardAt(story, camp)) instanceof Container loot && !loot.isEmpty(), "No loot in the camp");
 		helper.runAfterDelay(100, () -> {
+			AABB tents = new AABB(new BlockPos(camp.centerX(), camp.gateY(), camp.centerZ())).inflate(60);
+			List<Mob> gang = level.getEntitiesOfClass(Mob.class, tents, m -> MobRoles.of(m) == Role.BANDIT);
+			check(gang.size() == 5, "The gang has " + gang.size() + " members");
+			HistoricalFigure chief = story.residents().of(camp.site().id()).getFirst();
+			check(MobRoles.of(find(level, story, camp.site().id(), chief.id())) == Role.BANDIT, "The chief is no bandit");
+			AABB counter = new AABB(shop.at(0, 1, 0)).inflate(24);
+			int people = Goods.civilizationOf(story.history(), town.site());
+			check(level.getEntitiesOfClass(Villager.class, counter, v -> Inhabitants.figureId(v) < 0 && MobRoles.civilizationOf(v) == people
+				&& !v.getVillagerData().profession().is(VillagerProfession.NONE)).size() > 0, "Nobody keeps the shop");
 			for (HistoricalFigure person : story.residents().of(town.site().id())) {
 				if (!StoryData.of(level).isGone(person.id())) find(level, story, town.site().id(), person.id());
 			}

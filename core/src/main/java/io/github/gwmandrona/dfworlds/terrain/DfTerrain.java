@@ -1,0 +1,411 @@
+package io.github.gwmandrona.dfworlds.terrain;
+
+import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
+import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.model.Biome;
+import io.github.gwmandrona.dfworlds.model.Coord;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.terrain.BiomeTraits.Climate;
+import io.github.gwmandrona.dfworlds.terrain.BiomeTraits.Kind;
+import io.github.gwmandrona.dfworlds.terrain.Column.Feature;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * The whole landscape as a pure function of position: any column can be asked for in any order, from any thread, and
+ * always gives the same answer. The export has one value per world tile; everything finer is generated here.
+ */
+public final class DfTerrain implements SurfaceHeight {
+	/** Lowest block, inclusive. */
+	public static final int MIN_Y = -256;
+	/** Height limit, exclusive. */
+	public static final int MAX_Y = 320;
+	/** Y of the topmost ocean water block. */
+	public static final int SEA_LEVEL = 62;
+	private static final int HIGHEST_GROUND = 300;
+
+	private final TerrainInput in;
+	private final WorldScale scale;
+	private final int blocksPerTile;
+	private final Hydrology water;
+	private final PathNetwork rivers;
+	private final PathNetwork roads;
+	private final Climate[] climate;
+	private final Underground underground;
+	private final Noise warpX;
+	private final Noise warpY;
+	private final Noise coast;
+	private final Noise relief;
+	private final Noise ridges;
+	/** Per tile: 1 for mountains down to about 0.1 for plains. */
+	private final double[] roughness;
+	private final List<Pad> pads = new ArrayList<>();
+	/** Per tile, the lava surface of its volcano. */
+	private final int[] craterLava;
+
+	public DfTerrain(DfWorld world, long seed) {
+		this(TerrainInput.from(world), WorldScale.of(world), seed);
+	}
+
+	DfTerrain(TerrainInput in, WorldScale scale, long seed) {
+		if (in.width == 0 || in.height == 0) {
+			throw new IllegalArgumentException("The export has no world_map.csv, which the terrain needs");
+		}
+		this.in = in;
+		this.scale = scale;
+		blocksPerTile = scale.blocksPerTile();
+		water = new Hydrology(in);
+		rivers = PathNetwork.rivers(in, water, seed + 1, blocksPerTile);
+		roads = PathNetwork.roads(in, seed + 2, blocksPerTile);
+		climate = climates(in);
+		warpX = new Noise(seed + 3);
+		warpY = new Noise(seed + 4);
+		coast = new Noise(seed + 5);
+		relief = new Noise(seed + 6);
+		ridges = new Noise(seed + 7);
+		roughness = new double[in.biome.length];
+		for (int i = 0; i < roughness.length; i++) {
+			roughness[i] = switch (BiomeTraits.kind(in.biomeAt(i))) {
+				case MOUNTAIN -> 1;
+				case WETLAND, OCEAN, LAKE -> 0.06;
+				case FOREST -> 0.28;
+				case DESERT, ICE -> 0.2;
+				case PLAIN -> in.biomeAt(i) == Biome.SHRUBLAND_TEMPERATE || in.biomeAt(i) == Biome.SHRUBLAND_TROPICAL
+					? 0.4 : 0.15;
+			};
+		}
+		for (Site site : in.builtSites) {
+			WorldScale.Area area = scale.areaOf(site);
+			double u = scale.tileX((area.minX() + area.maxX()) / 2);
+			double v = scale.tileY((area.minZ() + area.maxZ()) / 2);
+			pads.add(new Pad(area, Math.max(SEA_LEVEL + 3, smoothGround(bentX(u, v) - 0.5, bentY(u, v) - 0.5))));
+		}
+		underground = new Underground(in, scale, seed + 8);
+		craterLava = new int[in.biome.length];
+		fillCraters();
+	}
+
+	/** Mountains have no climate of their own in DF's biome list, so they take it from the nearest other land. */
+	private static Climate[] climates(TerrainInput in) {
+		Climate[] result = new Climate[in.biome.length];
+		for (int i = 0; i < result.length; i++) {
+			Biome biome = in.biomeAt(i);
+			if (BiomeTraits.kind(biome) != Kind.MOUNTAIN) {
+				result[i] = BiomeTraits.climate(biome);
+				continue;
+			}
+			int x0 = i % in.width;
+			int y0 = i / in.width;
+			int best = Integer.MAX_VALUE;
+			result[i] = Climate.TEMPERATE;
+			for (int y = Math.max(0, y0 - 12); y <= Math.min(in.height - 1, y0 + 12); y++) {
+				for (int x = Math.max(0, x0 - 12); x <= Math.min(in.width - 1, x0 + 12); x++) {
+					Biome other = in.biomeAt(in.index(x, y));
+					int distance = (x - x0) * (x - x0) + (y - y0) * (y - y0);
+					if (BiomeTraits.kind(other) != Kind.MOUNTAIN && distance < best) {
+						best = distance;
+						result[i] = BiomeTraits.climate(other);
+					}
+				}
+			}
+		}
+		return result;
+	}
+
+	public WorldScale scale() {
+		return scale;
+	}
+
+	@Override
+	public int at(int blockX, int blockZ) {
+		return column(blockX, blockZ).groundY();
+	}
+
+	/** Tile borders are bent by up to about a fifth of a tile so that they do not look like a grid. */
+	private double bentX(double u, double v) {
+		return u + 0.2 * warpX.at(u / 1.6, v / 1.6);
+	}
+
+	private double bentY(double u, double v) {
+		return v + 0.2 * warpY.at(u / 1.6, v / 1.6);
+	}
+
+	/** The block where a world tile's centre ended up after its borders were bent, as {x, z}. */
+	public int[] centreOf(Coord tile) {
+		double u = tile.x() + 0.5;
+		double v = tile.y() + 0.5;
+		for (int i = 0; i < 20; i++) {
+			double du = tile.x() + 0.5 - bentX(u, v);
+			double dv = tile.y() + 0.5 - bentY(u, v);
+			u += du;
+			v += dv;
+		}
+		return new int[] {
+			(int) Math.round((u - scale.tileX(0)) * blocksPerTile),
+			(int) Math.round((v - scale.tileY(0)) * blocksPerTile)};
+	}
+
+	/** The surface at a block column. */
+	public Column column(int blockX, int blockZ) {
+		double rawU = scale.tileX(blockX);
+		double rawV = scale.tileY(blockZ);
+		double u = bentX(rawU, rawV);
+		double v = bentY(rawU, rawV);
+		// Extra raggedness for shorelines and biome borders only, so rivers stay smooth.
+		double su = u + 0.12 * coast.fbm(rawU * 2.2, rawV * 2.2, 4);
+		double sv = v + 0.12 * coast.fbm(rawU * 2.2 + 400, rawV * 2.2, 4);
+		// Biome borders matter less to the map's shape than coasts do, so they wander further.
+		int tileX = clampTile(su + 0.5 * coast.fbm(rawU * 1.1 + 800, rawV * 1.1, 4), in.width);
+		int tileY = clampTile(sv + 0.5 * coast.fbm(rawU * 1.1 + 1200, rawV * 1.1, 4), in.height);
+		int tile = in.index(tileX, tileY);
+
+		// Bilinear weights of the four tile centres around this column.
+		double cu = su - 0.5;
+		double cv = sv - 0.5;
+		int x0 = (int) Math.floor(cu);
+		int y0 = (int) Math.floor(cv);
+		double fx = cu - x0;
+		double fy = cv - y0;
+		double ocean = 0;
+		double lake = 0;
+		double rough = 0;
+		int lakeLevel = Integer.MIN_VALUE;
+		double lakeBest = 0;
+		int land = -1;
+		double landBest = 0;
+		int sea = -1;
+		double seaBest = 0;
+		for (int k = 0; k < 4; k++) {
+			int x = x0 + (k & 1);
+			int y = y0 + (k >> 1);
+			double w = ((k & 1) == 0 ? 1 - fx : fx) * ((k >> 1) == 0 ? 1 - fy : fy);
+			if (!in.inside(x, y)) {
+				// The world ends in open sea.
+				ocean += w;
+				continue;
+			}
+			int i = in.index(x, y);
+			rough += w * roughness[i];
+			if (in.isOcean(i)) {
+				ocean += w;
+				if (w > seaBest) {
+					seaBest = w;
+					sea = i;
+				}
+				continue;
+			}
+			if (w > landBest) {
+				landBest = w;
+				land = i;
+			}
+			if (in.isLake(i)) {
+				lake += w;
+				if (w > lakeBest) {
+					lakeBest = w;
+					lakeLevel = water.lakeLevel[i];
+				}
+			}
+		}
+
+		double base = smoothGround(u - 0.5, v - 0.5);
+		if (ocean > 0.5) {
+			double depth = Noise.smooth(ocean, 0.5, 0.95);
+			double floor = Math.min(base, SEA_LEVEL - 4) + 3 * relief.fbm(blockX / 60.0, blockZ / 60.0, 3);
+			int ground = (int) Math.floor(Math.min(SEA_LEVEL - 1, Noise.lerp(depth, SEA_LEVEL - 1, floor)));
+			Climate c = climate[sea >= 0 ? sea : tile];
+			return new Column(ground, SEA_LEVEL, tileX, tileY, in.biomeAt(tile), BiomeMapper.ocean(c, SEA_LEVEL - ground),
+				Feature.OCEAN);
+		}
+
+		// On land from here. Use a land tile's biome even where the coast bulges into an ocean tile.
+		if (in.isOcean(tile) && land >= 0) {
+			tile = land;
+		}
+		double mountain = Noise.smooth(rough, 0.35, 1);
+		Calm calm = calm(blockX, blockZ);
+		base = Noise.lerp(0.7 * calm.strength, base, calm.height);
+		double detail = 1 - 0.9 * calm.strength;
+		double height = base + detail * (rough * 16 * relief.fbm(blockX / 170.0, blockZ / 170.0, 4)
+			+ 2 * relief.at(blockX / 45.0, blockZ / 45.0)
+			+ mountain * 46 * (ridges.ridge(blockX / 210.0, blockZ / 210.0, 4) - 0.45));
+		height = addPeaks(u, v, blockX, blockZ, height);
+		double inland = Noise.smooth(0.5 - ocean, 0, 0.3);
+		height = SEA_LEVEL + 1 + Math.max(0, height - SEA_LEVEL - 1) * inland;
+
+		Feature feature = Feature.LAND;
+		int waterY = Column.DRY;
+		if (lake > 0.5) {
+			double depth = Noise.smooth(lake, 0.5, 0.9);
+			height = lakeLevel - 1 - 9 * depth - 2 * depth * (1 + relief.at(blockX / 30.0, blockZ / 30.0));
+			waterY = lakeLevel;
+			feature = Feature.LAKE;
+		} else if (lake > 0.1) {
+			height = Noise.lerp(Noise.smooth(lake, 0.1, 0.42), Math.max(height, lakeLevel + 1), lakeLevel + 1);
+		}
+
+		PathNetwork.Hit river = rivers.nearest(
+			u + 0.05 * coast.at(rawU * 3 + 70, rawV * 3), v + 0.05 * coast.at(rawU * 3, rawV * 3 + 70));
+		if (feature != Feature.LAKE && river.found()) {
+			int level = (int) Math.floor(river.level);
+			double beyond = river.distance - river.halfWidth;
+			if (beyond <= 0) {
+				double across = 1 - river.distance / river.halfWidth;
+				height = level - 1 - Math.min(4, river.halfWidth * 0.6) * Math.sqrt(across);
+				waterY = level;
+				feature = Feature.RIVER;
+			} else {
+				// Valley sides: at least level + 1 beside the water, easing into the hills around it.
+				double valley = Noise.clamp(12 + Math.abs(height - level) * 1.8, 12, blocksPerTile * 0.35);
+				double t = Noise.smooth(beyond, 2, valley);
+				height = Noise.lerp(t, level + 1.01, height);
+			}
+		}
+
+		if (feature == Feature.LAND && craterDistance(u, v) <= Underground.CRATER_RADIUS) {
+			return new Column(craterLava[in.index((int) Math.floor(u), (int) Math.floor(v))], Column.DRY, tileX, tileY, in.biomeAt(tile), "minecraft:stony_peaks", Feature.CRATER);
+		}
+
+		int ground = (int) Math.floor(Math.min(height, HIGHEST_GROUND));
+		boolean onRoad = roads.nearest(u, v).distance <= 2;
+		if (onRoad && feature == Feature.RIVER) {
+			feature = Feature.BRIDGE;
+		} else if (onRoad && feature == Feature.LAND) {
+			feature = Feature.ROAD;
+		} else if (feature == Feature.LAND && ocean > 0.38 && ground <= SEA_LEVEL + 3) {
+			feature = Feature.BEACH;
+		}
+
+		Biome dfBiome = in.biomeAt(tile);
+		String biome = switch (feature) {
+			case BEACH -> BiomeMapper.beach(climate[tile]);
+			case RIVER, LAKE, BRIDGE -> BiomeMapper.river(climate[tile]);
+			default -> ground > 112 && rough > 0.45 || BiomeTraits.kind(dfBiome) == Kind.MOUNTAIN
+				? BiomeMapper.mountain(ground, climate[tile], in.evilness[tile], in.savagery[tile])
+				: BiomeMapper.land(dfBiome, in.evilness[tile], in.savagery[tile]);
+		};
+		return new Column(ground, waterY, tileX, tileY, dfBiome, biome, feature);
+	}
+
+	/** Fills one column from {@link #MIN_Y} up. {@code out[0]} is the lowest block; it needs MAX_Y - MIN_Y entries. */
+	public void fill(int blockX, int blockZ, Column column, Block[] out) {
+		Arrays.fill(out, Block.AIR);
+		int tile = in.index(column.tileX(), column.tileY());
+		underground.fill(blockX, blockZ, column, tile, craterDistance(blockX, blockZ), out, this::column);
+		SurfaceRules.paint(column, climate[tile], relief.at(blockX / 9.0, blockZ / 9.0), out);
+	}
+
+	/** The Minecraft biome at a height, which is a cave biome inside the cavern layers. */
+	public String biomeAt(int blockX, int blockY, int blockZ, Column column) {
+		String cave = blockY < column.groundY() - 12 ? underground.biomeAt(blockX, blockY, blockZ, column) : null;
+		return cave == null ? column.biome() : cave;
+	}
+
+	private static int clampTile(double position, int size) {
+		return Math.clamp((int) Math.floor(position), 0, size - 1);
+	}
+
+	private double groundOf(int x, int y) {
+		return water.ground[in.index(Math.clamp(x, 0, in.width - 1), Math.clamp(y, 0, in.height - 1))];
+	}
+
+	/** Catmull-Rom through the tile centres, kept inside the range of the nearest four so it never overshoots. */
+	private double smoothGround(double cu, double cv) {
+		int x = (int) Math.floor(cu);
+		int y = (int) Math.floor(cv);
+		double fx = cu - x;
+		double fy = cv - y;
+		double r0 = spline(fx, groundOf(x - 1, y - 1), groundOf(x, y - 1), groundOf(x + 1, y - 1), groundOf(x + 2, y - 1));
+		double r1 = spline(fx, groundOf(x - 1, y), groundOf(x, y), groundOf(x + 1, y), groundOf(x + 2, y));
+		double r2 = spline(fx, groundOf(x - 1, y + 1), groundOf(x, y + 1), groundOf(x + 1, y + 1), groundOf(x + 2, y + 1));
+		double r3 = spline(fx, groundOf(x - 1, y + 2), groundOf(x, y + 2), groundOf(x + 1, y + 2), groundOf(x + 2, y + 2));
+		double a = groundOf(x, y);
+		double b = groundOf(x + 1, y);
+		double c = groundOf(x, y + 1);
+		double d = groundOf(x + 1, y + 1);
+		return Noise.clamp(spline(fy, r0, r1, r2, r3),
+			Math.min(Math.min(a, b), Math.min(c, d)), Math.max(Math.max(a, b), Math.max(c, d)));
+	}
+
+	private static double spline(double t, double a, double b, double c, double d) {
+		return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+	}
+
+	private double addPeaks(double u, double v, int blockX, int blockZ, double height) {
+		int tx = (int) Math.floor(u);
+		int ty = (int) Math.floor(v);
+		for (int y = ty - 1; y <= ty + 1; y++) {
+			for (int x = tx - 1; x <= tx + 1; x++) {
+				if (!in.inside(x, y) || in.peak[in.index(x, y)] == 0) {
+					continue;
+				}
+				double d = Math.hypot(u - x - 0.5, v - y - 0.5) / 0.6;
+				if (d < 1) {
+					boolean volcano = in.peak[in.index(x, y)] == 2;
+					double cone = volcano ? 60 * Math.pow(1 - d, 1.3) : 55 * (1 - d) * (1 - d);
+					height += cone * (0.85 + 0.15 * relief.at(blockX / 25.0, blockZ / 25.0));
+				}
+			}
+		}
+		return height;
+	}
+
+	/** Blocks to the middle of the volcano on this tile, or infinity if there is none. */
+	private double craterDistance(double u, double v) {
+		int x = (int) Math.floor(u);
+		int y = (int) Math.floor(v);
+		if (!in.inside(x, y) || in.peak[in.index(x, y)] != 2) {
+			return Double.POSITIVE_INFINITY;
+		}
+		return Math.hypot(u - x - 0.5, v - y - 0.5) * blocksPerTile;
+	}
+
+	private double craterDistance(int blockX, int blockZ) {
+		double u = scale.tileX(blockX);
+		double v = scale.tileY(blockZ);
+		return craterDistance(bentX(u, v), bentY(u, v));
+	}
+
+	/** Lava stands just below the lowest point of the rim, so it cannot spill. */
+	private void fillCraters() {
+		for (int i = 0; i < in.peak.length; i++) {
+			if (in.peak[i] != 2) {
+				continue;
+			}
+			int[] centre = centreOf(new Coord(i % in.width, i / in.width));
+			int reach = Underground.CRATER_RADIUS * 2;
+			int lowest = HIGHEST_GROUND;
+			for (int z = centre[1] - reach; z <= centre[1] + reach; z++) {
+				for (int x = centre[0] - reach; x <= centre[0] + reach; x++) {
+					double d = craterDistance(x, z);
+					if (d > Underground.CRATER_RADIUS && d < Underground.CRATER_RADIUS + 3) {
+						lowest = Math.min(lowest, column(x, z).groundY());
+					}
+				}
+			}
+			craterLava[i] = lowest - 2;
+		}
+	}
+
+	/** How much a built site calms the ground here, 0 to 1, and the height it settles towards. */
+	private record Calm(double strength, double height) {
+		static final Calm NONE = new Calm(0, 0);
+	}
+
+	private Calm calm(int blockX, int blockZ) {
+		Calm best = Calm.NONE;
+		for (Pad pad : pads) {
+			WorldScale.Area a = pad.area;
+			int outside = Math.max(Math.max(a.minX() - blockX, blockX - a.maxX()), Math.max(a.minZ() - blockZ, blockZ - a.maxZ()));
+			double strength = 1 - Noise.smooth(outside, 0, 40);
+			if (strength > best.strength) {
+				best = new Calm(strength, pad.height);
+			}
+		}
+		return best;
+	}
+
+	private record Pad(WorldScale.Area area, double height) {
+	}
+}

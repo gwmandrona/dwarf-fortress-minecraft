@@ -1,0 +1,27 @@
+package io.github.gwmandrona.dfworlds.terrain;
+
+/** Every block the terrain places, with its Minecraft id. The Minecraft side turns this into block states once. */
+public enum Block {
+	AIR("air"), WATER("water"), LAVA("lava"), BEDROCK("bedrock"),
+	GRASS("grass_block"), DIRT("dirt"), COARSE_DIRT("coarse_dirt"), PODZOL("podzol"), MUD("mud"),
+	SAND("sand"), SANDSTONE("sandstone"), RED_SAND("red_sand"), TERRACOTTA("terracotta"),
+	GRAVEL("gravel"), CLAY("clay"), SNOW("snow_block"), PACKED_ICE("packed_ice"),
+	ROAD("dirt_path"), BRIDGE("oak_planks"),
+	STONE("stone"), LIMESTONE("dripstone_block"), CHALK("calcite"),
+	ANDESITE("andesite"), BASALT("smooth_basalt"), TUFF("tuff"),
+	SLATE("deepslate"), GRANITE("granite"), DIORITE("diorite"), GABBRO("blackstone"),
+	MAGMA("magma_block"), OBSIDIAN("obsidian"),
+	MOSS("moss_block"), MYCELIUM("mycelium"), CRIMSON_NYLIUM("crimson_nylium"),
+	COAL_ORE("coal_ore"), IRON_ORE("iron_ore"), COPPER_ORE("copper_ore"), GOLD_ORE("gold_ore"),
+	REDSTONE_ORE("redstone_ore"), LAPIS_ORE("lapis_ore"), EMERALD_ORE("emerald_ore"),
+	DEEP_IRON_ORE("deepslate_iron_ore"), DEEP_COPPER_ORE("deepslate_copper_ore"), DEEP_GOLD_ORE("deepslate_gold_ore"),
+	DEEP_REDSTONE_ORE("deepslate_redstone_ore"), DEEP_LAPIS_ORE("deepslate_lapis_ore"),
+	DEEP_DIAMOND_ORE("deepslate_diamond_ore"), DEEP_EMERALD_ORE("deepslate_emerald_ore"),
+	ADAMANTINE("ancient_debris");
+
+	public final String id;
+
+	Block(String path) {
+		id = "minecraft:" + path;
+	}
+}

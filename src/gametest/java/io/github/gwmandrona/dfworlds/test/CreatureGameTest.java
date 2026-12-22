@@ -1,13 +1,18 @@
 package io.github.gwmandrona.dfworlds.test;
 
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.creature.Wildlife;
+import io.github.gwmandrona.dfworlds.geo.WorldLookup;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.model.WorldTile;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -20,6 +25,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -27,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /** Checks the behavior on real mobs in a running server. */
 public class CreatureGameTest {
@@ -137,6 +144,66 @@ public class CreatureGameTest {
 		helper.assertTrue(dwarf.entityTags().contains("dfworlds.figure.41"), "The figure tag is missing");
 		helper.assertTrue(beast.getScale() > 1 && beast.getHealth() == beast.getMaxHealth(), "The beast has the wrong body");
 		helper.succeedWhen(() -> helper.assertTrue(beast.getTarget() == dwarf || !dwarf.isAlive(), "The beast ignores the dwarf"));
+	}
+
+	private static int civilization(String race) {
+		return DfWorldsMod.world().entities().stream()
+			.filter(entity -> entity.type().equals("civilization") && entity.race().equals(race)).findFirst().orElseThrow().id();
+	}
+
+	/** In the sample world the goblins are at war with the dwarves and have made peace with the humans. */
+	@GameTest(maxTicks = 200)
+	public void goblinsKeepThePeaceTheExportDescribes(GameTestHelper helper) {
+		prepare(helper);
+		Mob goblin = helper.spawn(EntityTypes.VINDICATOR, 1, 1, 1);
+		MobRoles.joinCivilization(goblin, civilization("GOBLIN"), "GOBLIN");
+		Villager human = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 5, 1, 5);
+		MobRoles.joinCivilization(human, civilization("HUMAN"), "HUMAN");
+		helper.runAfterDelay(80, () -> {
+			helper.assertTrue(goblin.getTarget() != human && human.getHealth() == human.getMaxHealth(), "The goblin broke the peace");
+			Villager dwarf = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 5, 1, 2);
+			MobRoles.joinCivilization(dwarf, civilization("DWARF"), "DWARF");
+			helper.succeedWhen(() -> helper.assertTrue(goblin.getTarget() == dwarf || !dwarf.isAlive(), "The goblin ignores the war"));
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void wildCowsRunFromPeople(GameTestHelper helper) {
+		prepare(helper);
+		Cow cow = helper.spawn(EntityTypes.COW, 3, 1, 3);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		Vec3 spot = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
+		player.teleportTo(spot.x, spot.y, spot.z);
+		double before = cow.distanceTo(player);
+		helper.assertTrue(Wildlife.isWild(cow), "The cow is not wild");
+		helper.succeedWhen(() -> helper.assertTrue(cow.distanceTo(player) > before + 2, "The cow did not run"));
+	}
+
+	@GameTest
+	public void cuttingASavageForestAgitatesIt(GameTestHelper helper) {
+		prepare(helper);
+		DfWorld world = DfWorldsMod.world();
+		WorldLookup lookup = new WorldLookup(world);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos savage = middleOf(lookup, world, true);
+		BlockPos calm = middleOf(lookup, world, false);
+		// The test server keeps its world between runs.
+		Wildlife.calmEverywhere(helper.getLevel());
+		Wildlife.disturb(helper.getLevel(), savage, 90, player);
+		helper.assertFalse(Wildlife.isAgitated(helper.getLevel(), savage), "Agitated too early");
+		Wildlife.disturb(helper.getLevel(), savage, 20, player);
+		Wildlife.disturb(helper.getLevel(), calm, 200, player);
+		helper.assertTrue(Wildlife.isAgitated(helper.getLevel(), savage), "The savage region stayed calm");
+		if (lookup.regionAt(calm.getX(), calm.getZ()) != lookup.regionAt(savage.getX(), savage.getZ())) {
+			helper.assertFalse(Wildlife.isAgitated(helper.getLevel(), calm), "The calm region was agitated");
+		}
+		helper.succeed();
+	}
+
+	private static BlockPos middleOf(WorldLookup lookup, DfWorld world, boolean savage) {
+		WorldTile tile = world.tiles().stream().filter(t -> t.isSavage() == savage).findFirst().orElseThrow();
+		return new BlockPos(lookup.scale().blockX(tile.x()) + 128, 64, lookup.scale().blockZ(tile.y()) + 128);
 	}
 
 	private static HistoricalFigure figure(int id, String name, String race) {

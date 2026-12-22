@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 
 /** Adds Dwarf Fortress behavior to vanilla mobs as they load. */
@@ -47,6 +48,9 @@ final class MobBehavior {
 		if (role == null) {
 			return;
 		}
+		if (role == Role.GRAZER && mob instanceof Animal animal) {
+			Wildlife.addGoals(animal);
+		}
 		MobAccessor access = (MobAccessor) mob;
 		if (role.losesNerve() && role.isGoblinSide()) {
 			access.dfworlds$goals().addGoal(0, new FleeLostFightGoal(mob));
@@ -61,7 +65,7 @@ final class MobBehavior {
 		}
 		if (role == Role.PREDATOR) {
 			access.dfworlds$targets().addGoal(4, new NearestAttackableTargetGoal<>(mob, LivingEntity.class, 20, true, false,
-				(target, level) -> isPerson(target) && willHunt(mob, target)));
+				(target, level) -> isPerson(target) && willHunt(mob, target, level)));
 		}
 	}
 
@@ -69,7 +73,7 @@ final class MobBehavior {
 		return entity instanceof Player || MobRoles.of(entity) == Role.CITIZEN;
 	}
 
-	private static boolean willHunt(Mob hunter, LivingEntity person) {
+	private static boolean willHunt(Mob hunter, LivingEntity person, ServerLevel level) {
 		if (MobRoles.of(hunter) != Role.PREDATOR || hunter.isBaby()) {
 			return false;
 		}
@@ -77,7 +81,8 @@ final class MobBehavior {
 			other -> other.isAlive() && other.getType() == hunter.getType() && MobRoles.of(other) == Role.PREDATOR).size();
 		int group = person.level().getEntitiesOfClass(LivingEntity.class, person.getBoundingBox().inflate(GROUP_RANGE),
 			other -> other.isAlive() && isPerson(other)).size();
-		return Hunting.willAttackPerson(pack, group, person.getHealth() / person.getMaxHealth(), false);
+		return Hunting.willAttackPerson(pack, group, person.getHealth() / person.getMaxHealth(),
+			Wildlife.isAgitated(level, person.blockPosition()));
 	}
 
 	static boolean hasLostNerve(Mob mob) {

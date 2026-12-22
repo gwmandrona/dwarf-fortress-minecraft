@@ -8,14 +8,15 @@ import net.minecraft.server.level.ServerLevel;
 public final class CreatureModule {
 	// Terrain knows which levels it generated from an export. Until it says so, vanilla worlds stay untouched.
 	private static Predicate<ServerLevel> dfLevels = level -> false;
-	private static Allegiance.Diplomacy diplomacy = (civA, civB) -> Allegiance.Relation.UNKNOWN;
 
 	private CreatureModule() {
 	}
 
 	public static void init() {
 		CreatureData.init();
+		ExportedWorld.init();
 		MobBehavior.init();
+		Wildlife.init();
 		PlayerSkills.init();
 		SkillsCommand.init();
 	}
@@ -27,14 +28,5 @@ public final class CreatureModule {
 
 	public static boolean isDfLevel(ServerLevel level) {
 		return dfLevels.test(level);
-	}
-
-	/** Who is at war, from the exported history. */
-	public static void setDiplomacy(Allegiance.Diplomacy source) {
-		diplomacy = Objects.requireNonNull(source);
-	}
-
-	static Allegiance.Diplomacy diplomacy() {
-		return diplomacy;
 	}
 }

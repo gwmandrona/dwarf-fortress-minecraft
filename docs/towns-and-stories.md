@@ -20,6 +20,8 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 | `/df quests` | Lists your promises, with the way to each |
 | `/df journal` | Gives you a book of everything you have learned and done |
 
+The journal screen, on **J**, shows the same and more. See [interface.md](interface.md).
+
 ## How it works
 
 Code without Minecraft classes is in `core/.../story`, and the game side is in `src/main/java/.../story`.

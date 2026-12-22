@@ -1,27 +1,48 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.ui.Payloads;
+import io.github.gwmandrona.dfworlds.ui.TalkView;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** What a named person says to a player: thanks for a promise kept, a plea for help, or a story. */
 final class Conversation {
 	private static final int QUEST_STANDING = 10;
+	private static final String ACCEPT = "accept:";
+	private static final String STORY = "story";
+	private static final String TRADE = "trade";
+	private static final TalkView.Reply FAREWELL = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
 
 	private final ServerLevel level;
 	private final StoryLevel story;
 	private final ServerPlayer player;
 	private final StoryData data;
 	private final StoryData.Journal journal;
+	/** The speaker's body, or null to talk through the chat. */
+	private final Entity body;
 
 	Conversation(ServerLevel level, StoryLevel story, ServerPlayer player) {
+		this(level, story, player, null);
+	}
+
+	/** Uses the conversation screen if the player's client has it, and the chat if not. */
+	Conversation(ServerLevel level, StoryLevel story, ServerPlayer player, Entity body) {
+		this.body = body != null && ServerPlayNetworking.canSend(player, Payloads.Talk.TYPE) ? body : null;
 		this.level = level;
 		this.story = story;
 		this.player = player;
@@ -32,10 +53,10 @@ final class Conversation {
 	void talk(HistoricalFigure speaker) {
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 		if (Standing.isEnemy(player, civilizationOf(home))) {
-			say(speaker, "I have nothing to say to an enemy of my people.");
+			say(speaker, "I have nothing to say to an enemy of my people.", List.of(FAREWELL));
 			return;
 		}
-		for (String key : java.util.List.copyOf(journal.accepted())) {
+		for (String key : List.copyOf(journal.accepted())) {
 			Quest quest = story.quest(key).orElse(null);
 			// Anyone from the same town can pass on the thanks, in case the one who asked has died.
 			if (quest != null && quest.giverSiteId() == home && tryFinish(quest, speaker)) return;
@@ -47,10 +68,56 @@ final class Conversation {
 		} else if (journal.accepted().contains(offer.get().key())) {
 			say(speaker, "Is it done? " + direction(offer.get()));
 		} else {
-			say(speaker, offer.get().plea());
-			player.sendSystemMessage(Component.literal("[Promise to help]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
+			List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(ACCEPT + offer.get().key(), "I promise to help.")));
+			replies.addAll(usualReplies());
+			say(speaker, offer.get().plea(), replies);
+			if (body == null) player.sendSystemMessage(Component.literal("[Promise to help]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
 				.withClickEvent(new ClickEvent.RunCommand("/df accept " + offer.get().key()))));
 		}
+	}
+
+	/** The player picked one of the replies they were shown. The id comes from the client, so nothing about it is certain. */
+	void reply(HistoricalFigure speaker, String id) {
+		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+		if (Standing.isEnemy(player, civilizationOf(home))) return;
+		if (id.startsWith(ACCEPT)) {
+			String key = id.substring(ACCEPT.length());
+			Quest quest = story.questMaker().open(data.deeds()).stream()
+				.filter(q -> q.key().equals(key) && q.giverId() == speaker.id() && q.targetSiteId() >= 0).findFirst().orElse(null);
+			if (quest == null) {
+				say(speaker, "That is no longer needed.");
+			} else {
+				if (journal.accepted().add(key)) data.setDirty();
+				say(speaker, "Then I will wait for you. " + direction(quest));
+			}
+		} else if (id.equals(STORY)) {
+			say(speaker, tellMore(home));
+		} else if (id.equals(TRADE) && body instanceof Villager villager) {
+			villager.mobInteract(player, InteractionHand.MAIN_HAND);
+		}
+	}
+
+	/** A story of this place that the player has not heard, or an old one once they know them all. */
+	private String tellMore(int home) {
+		Teller teller = new Teller(story.history());
+		List<HistoricalEvent> memories = story.history().site(home).map(s -> teller.memories(s, 12)).orElse(List.of());
+		if (memories.isEmpty()) return "There is little to tell.";
+		HistoricalEvent event = memories.stream().filter(e -> !journal.knownEvents().contains(e.id())).findFirst().orElse(null);
+		if (event == null) {
+			return "You have heard all I know. " + teller.tell(memories.get(level.getRandom().nextInt(memories.size()))).orElseThrow();
+		}
+		journal.knownEvents().add(event.id());
+		data.setDirty();
+		return teller.tell(event).orElseThrow();
+	}
+
+	private List<TalkView.Reply> usualReplies() {
+		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(STORY, "Tell me about this place.")));
+		if (body instanceof Villager villager && !villager.isBaby() && !villager.getOffers().isEmpty()) {
+			replies.add(new TalkView.Reply(TRADE, "Show me what you have to trade."));
+		}
+		replies.add(FAREWELL);
+		return replies;
 	}
 
 	private boolean tryFinish(Quest quest, HistoricalFigure speaker) {
@@ -89,6 +156,13 @@ final class Conversation {
 		return ItemStack.EMPTY;
 	}
 
+	/** True once the player only has to go back and say so. */
+	boolean isFulfilled(Quest quest) {
+		return quest.kind() == Quest.Kind.RECOVER_ARTIFACT ? !heldRelic(quest.targetId()).isEmpty()
+			: data.deeds().stream().anyMatch(d -> d.kind() == Deed.Kind.SLEW && d.subjectId() == quest.targetId()
+				&& d.player().equals(player.getGameProfile().name()));
+	}
+
 	void accept(String key) {
 		Optional<Quest> open = story.questMaker().open(data.deeds()).stream().filter(q -> q.key().equals(key)).findFirst();
 		if (open.isEmpty()) {
@@ -101,7 +175,7 @@ final class Conversation {
 
 	/** Talk of the town's past, a different memory each day. */
 	private String smallTalk(HistoricalFigure speaker, int home) {
-		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(java.util.List.of());
+		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(List.of());
 		if (memories.isEmpty()) return "Quiet days, stranger. May they last.";
 		var event = memories.get((int) Math.floorMod(level.getGameTime() / 24_000 + speaker.id(), (long) memories.size()));
 		if (journal.knownEvents().add(event.id())) data.setDirty();
@@ -117,6 +191,18 @@ final class Conversation {
 	}
 
 	private void say(HistoricalFigure speaker, String words) {
+		say(speaker, words, usualReplies());
+	}
+
+	private void say(HistoricalFigure speaker, String words, List<TalkView.Reply> replies) {
+		if (body != null) {
+			String job = Names.race(speaker.associatedType());
+			String home = story.history().homeOf(speaker).map(s -> story.history().siteName(s.id())).orElse("");
+			String role = speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
+			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
+				home.isEmpty() ? role : role + " of " + home, words, replies)));
+			return;
+		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)
 			.append(Component.literal(words).withStyle(ChatFormatting.WHITE)));
 	}

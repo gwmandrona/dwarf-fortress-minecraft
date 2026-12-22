@@ -27,7 +27,7 @@ fabricApi {
 		createSourceSet = true
 		modId = 'dfworlds-test'
 		enableGameTests = true
-		enableClientGameTests = false
+		enableClientGameTests = true
 	}
 }
 

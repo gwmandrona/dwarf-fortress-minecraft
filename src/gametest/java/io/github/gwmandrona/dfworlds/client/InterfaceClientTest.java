@@ -1,0 +1,198 @@
+package io.github.gwmandrona.dfworlds.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
+import io.github.gwmandrona.dfworlds.creature.Skill;
+import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.Quest;
+import io.github.gwmandrona.dfworlds.story.StoryData;
+import io.github.gwmandrona.dfworlds.story.StoryLevel;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
+import java.util.List;
+import io.github.gwmandrona.dfworlds.ui.PromiseMarks;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+
+/** Opens the interface in a real client, in a world made from the sample export, and takes pictures of it. */
+public class InterfaceClientTest implements FabricClientGameTest {
+	/** Ashenlantern, a human town with a promise to offer. */
+	private static final int TOWN = 5;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.runOnClient(client -> client.getWindow().setWindowed(1920, 1080));
+		try (TestSingleplayerContext game = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings -> {
+			settings.setWorldType(settings.getNormalPresetList().stream()
+				.filter(type -> type.preset().is(Identifier.parse("dfworlds:dwarf_fortress"))).findFirst().orElseThrow());
+			settings.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			settings.setAllowCommands(true);
+		}).create()) {
+			context.runOnClient(client -> client.options.renderDistance().set(8));
+			game.getServer().runCommand("gamerule send_command_feedback false");
+			game.getServer().runCommand("gamerule show_advancement_messages false");
+			game.getServer().runCommand("time set 2000");
+			game.getServer().runCommand("gamerule advance_time false");
+			game.getServer().runCommand("gamerule spawn_mobs false");
+			int[] town = game.getServer().computeOnServer(server -> {
+				StoryLevel.PlacedSite place = story(server).place(TOWN).orElseThrow();
+				int x = place.centerX() + 4, z = place.centerZ() + place.plan().radius() + 11;
+				return new int[] {x, story(server).ground().at(x, z) + 1, z};
+			});
+			game.getServer().runCommand("tp @p " + town[0] + " " + town[1] + " " + town[2] + " 205 8");
+			game.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:iron_sword");
+			game.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:bow");
+			game.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:torch 32");
+			game.getServer().runCommand("item replace entity @p hotbar.3 with minecraft:bread 9");
+			game.getServer().runCommand("item replace entity @p hotbar.4 with minecraft:cobblestone 64");
+			game.getServer().runCommand("item replace entity @p armor.chest with minecraft:chainmail_chestplate");
+			game.getServer().runCommand("item replace entity @p armor.legs with minecraft:iron_leggings");
+			context.waitTicks(60);
+			game.getServer().runCommand("gamemode survival @p");
+
+			game.getServer().runOnServer(InterfaceClientTest::playALittle);
+			context.waitTicks(110);
+			clearChat(context);
+			picture(context, "normal-play");
+
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitForScreen(JournalScreen.class);
+			context.waitTicks(60);
+			picture(context, "character");
+			click(context, 544, 140);
+			// The dragon, then its place on the map.
+			click(context, 640, 330);
+			picture(context, "promises");
+			click(context, 1266, 912);
+			picture(context, "map");
+			click(context, 664, 140);
+			picture(context, "history");
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitFor(client -> client.gui.screen() == null);
+
+			String promise = game.getServer().computeOnServer(InterfaceClientTest::meetTheGiver);
+			context.waitTicks(100);
+			clearChat(context);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitForScreen(TalkScreen.class);
+			context.waitTicks(3);
+			picture(context, "talk");
+			context.getInput().pressKey(InputConstants.KEY_1);
+			context.waitTicks(10);
+			picture(context, "talk-promised");
+			game.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				check(StoryData.of(player.level()).journal(player.getUUID()).accepted().contains(promise), "the promise was not kept in mind");
+				check(PromiseMarks.wanted(player, story(server)).size() == 3, "a promise has no mark");
+			});
+			// The offer is gone, so asking about the place is now first.
+			int known = game.getServer().computeOnServer(server -> known(server));
+			context.getInput().pressKey(InputConstants.KEY_1);
+			context.waitTicks(10);
+			picture(context, "talk-story");
+			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "the story taught nothing");
+			context.getInput().pressKey(InputConstants.KEY_2);
+			context.waitForScreen(MerchantScreen.class);
+		}
+	}
+
+	private static int known(MinecraftServer server) {
+		return StoryData.of(player(server).level()).journal(player(server).getUUID()).knownEvents().size();
+	}
+
+	private static void check(boolean condition, String message) {
+		if (!condition) {
+			throw new IllegalStateException(message);
+		}
+	}
+
+	private static void clearChat(ClientGameTestContext context) {
+		context.runOnClient(client -> client.gui.hud.getChat().clearMessages(true));
+		context.waitTicks(2);
+	}
+
+	private static void picture(ClientGameTestContext context, String name) {
+		context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix());
+	}
+
+	private static void click(ClientGameTestContext context, double x, double y) {
+		context.getInput().setCursorPos(x, y);
+		context.waitTick();
+		context.getInput().pressMouse(0);
+		context.waitTicks(3);
+	}
+
+	private static ServerPlayer player(MinecraftServer server) {
+		return server.getPlayerList().getPlayers().getFirst();
+	}
+
+	private static StoryLevel story(MinecraftServer server) {
+		return StoryModule.storyOf(player(server).level()).orElseThrow();
+	}
+
+	/** Gives the player a past, so the screens have something to show. */
+	private static void playALittle(MinecraftServer server) {
+		ServerPlayer player = player(server);
+		StoryLevel story = story(server);
+		PlayerSkills.practice(player, Skill.SWORDSMAN, 2900);
+		PlayerSkills.practice(player, Skill.FIGHTER, 3300);
+		PlayerSkills.practice(player, Skill.ARMOR_USER, 1500);
+		PlayerSkills.practice(player, Skill.SHIELD_USER, 800);
+		PlayerSkills.practice(player, Skill.ARCHER, 1250);
+		PlayerSkills.practice(player, Skill.AMBUSHER, 420);
+		Standing.change(player, 1, 64);
+		Standing.change(player, 0, 31);
+		Standing.change(player, 3, -58);
+		Standing.change(player, 4, -15);
+		StoryData.Journal journal = StoryData.of(player.level()).journal(player.getUUID());
+		journal.visitedSites().addAll(List.of(5, 8, 3, 18, 1));
+		for (Quest quest : story.questMaker().open(List.of())) {
+			if (quest.kind() == Quest.Kind.RECOVER_ARTIFACT && quest.targetId() == 8) {
+				journal.finished().add(quest.key());
+				StoryData.of(player.level()).add(quest.deed(125, player.getGameProfile().name()));
+			} else if (quest.kind() == Quest.Kind.SLAY_BEAST && (quest.targetId() == 96 || quest.targetId() == 97)) {
+				journal.accepted().add(quest.key());
+			}
+		}
+		story.world().events().stream().filter(e -> List.of(8, 3, 18, 1, 17).contains(History.id(e, History.SITE)))
+			.forEach(e -> journal.knownEvents().add(e.id()));
+	}
+
+	/** Puts the player face to face with whoever has a promise to offer in the town. */
+	private static String meetTheGiver(MinecraftServer server) {
+		ServerPlayer player = player(server);
+		StoryLevel story = story(server);
+		Quest quest = story.questMaker().open(StoryData.of(player.level()).deeds()).stream().filter(q -> q.giverSiteId() == TOWN).findFirst().orElseThrow();
+		Entity giver = null;
+		for (Entity entity : player.level().getAllEntities()) {
+			if (entity.entityTags().contains(NamedCreatures.FIGURE_TAG + quest.giverId())) {
+				giver = entity;
+			}
+		}
+		if (giver == null) {
+			throw new IllegalStateException("nobody in town has the tag of figure " + quest.giverId());
+		}
+		// Townspeople have nothing to trade until they take up a job.
+		Villager villager = (Villager) giver;
+		villager.setVillagerData(villager.getVillagerData().withProfession(player.registryAccess(), VillagerProfession.FARMER));
+		villager.setNoAi(true);
+		giver.setYRot(0);
+		giver.setYHeadRot(0);
+		villager.setYBodyRot(0);
+		// The town is alive, so the giver could be anywhere, even behind a wall. Meet on open ground.
+		giver.teleportTo(player.getX(), player.getY(), player.getZ() - 2.6);
+		player.connection.teleport(player.getX(), player.getY(), player.getZ(), 180, 20);
+		return quest.key();
+	}
+}

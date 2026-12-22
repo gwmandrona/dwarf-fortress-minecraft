@@ -148,9 +148,12 @@ public class StoryGameTest {
 			AABB counter = new AABB(shop.at(0, 1, 0)).inflate(24);
 			int people = Goods.civilizationOf(story.history(), town.site());
 			check(level.getEntitiesOfClass(Villager.class, counter, v -> Inhabitants.figureId(v) < 0 && MobRoles.civilizationOf(v) == people
-				&& !v.getVillagerData().profession().is(VillagerProfession.NONE)).size() > 0, "Nobody keeps the shop");
+				&& !v.getVillagerData().profession().is(VillagerProfession.NONE) && !v.getOffers().isEmpty()).size() > 0, "Nobody keeps the shop");
 			for (HistoricalFigure person : story.residents().of(town.site().id())) {
-				if (!StoryData.of(level).isGone(person.id())) find(level, story, town.site().id(), person.id());
+				if (StoryData.of(level).isGone(person.id())) continue;
+				LivingEntity body = find(level, story, town.site().id(), person.id());
+				check(!(body instanceof Villager villager) || villager.isBaby() || Goods.tradeOf(person.associatedType()).isEmpty()
+					|| !villager.getOffers().isEmpty(), person.name() + ", a " + person.associatedType() + ", has nothing to trade");
 			}
 			helper.succeed();
 		});

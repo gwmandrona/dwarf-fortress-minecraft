@@ -2,10 +2,12 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -59,8 +61,21 @@ final class Stores {
 		}
 		if (barrels.isEmpty() || race.equals("GOBLIN")) return;
 		if (spawn(level, EntityTypes.VILLAGER, placed.at(0, 1, 1), owner, race) instanceof Villager keeper) {
-			// Above the first level, a villager keeps its trade without a workplace of its own.
-			keeper.setVillagerData(keeper.getVillagerData().withProfession(level.registryAccess(), trade(placed.plot().use(), race)).withLevel(2));
+			employ(level, keeper, trade(placed.plot().use(), race));
+		}
+	}
+
+	/** Gives a villager a trade for good. One without any experience would lose it for want of a workplace. */
+	private static void employ(ServerLevel level, Villager villager, ResourceKey<VillagerProfession> trade) {
+		villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), trade));
+		villager.setVillagerXp(1);
+	}
+
+	/** Lets a named person trade in what they did for a living. */
+	static void employ(ServerLevel level, Mob person, HistoricalFigure figure) {
+		String trade = Goods.tradeOf(figure.associatedType());
+		if (person instanceof Villager villager && !trade.isEmpty()) {
+			employ(level, villager, ResourceKey.create(Registries.VILLAGER_PROFESSION, Identifier.withDefaultNamespace(trade)));
 		}
 	}
 

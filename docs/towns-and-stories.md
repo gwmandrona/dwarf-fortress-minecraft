@@ -8,7 +8,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Ruins show their ending.** A sacked town has breached walls, one a beast destroyed is roofless and scorched, and an abandoned one is overgrown.
 - **Dwarf fortresses are underground.** A gate on the surface has a stair down to a great hall, with passages to homes, temples and taverns. Dwarves in hillocks still live above ground.
 - **Engravings** sit in the east wall of each building. Right-click one to learn something that happened there.
-- **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade.
+- **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade. What they sell depends on their job in Dwarf Fortress.
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
 - **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. After that, up to three more come each day you are there while beds are free. At 12 people it becomes a village, and at 24 a town.
 - **Your standing matters.** Finishing a quest or reclaiming a ruin raises it with the people concerned. Enemies of a people get no quests from them.

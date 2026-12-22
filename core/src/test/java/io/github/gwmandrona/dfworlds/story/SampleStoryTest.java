@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.nio.file.Path;
 import java.util.List;
@@ -28,6 +29,11 @@ class SampleStoryTest {
 		// The dragon keeps something of someone it killed.
 		assertTrue(history.world().sites().stream().filter(s -> s.type().equals("lair"))
 			.anyMatch(s -> Goods.hoard(history, s).stream().anyMatch(i -> i.lore().contains("killed"))));
+		// Only children, nobles and others without a job have nothing to sell.
+		for (HistoricalFigure figure : history.world().figures()) {
+			boolean jobless = figure.associatedType().isBlank() || figure.associatedType().equalsIgnoreCase("standard");
+			assertTrue(jobless == Goods.tradeOf(figure.associatedType()).isEmpty(), "No trade for a " + figure.associatedType());
+		}
 		for (Quest.Kind kind : List.of(Quest.Kind.SLAY_BEAST, Quest.Kind.RECOVER_ARTIFACT)) {
 			assertTrue(quests.stream().anyMatch(q -> q.kind() == kind), "No " + kind);
 		}

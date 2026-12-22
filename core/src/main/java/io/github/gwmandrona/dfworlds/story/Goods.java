@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -52,6 +53,32 @@ public final class Goods {
 		int group = site.ownerId() >= 0 ? site.ownerId() : site.civId();
 		Entity civilization = new WorldLookup(history.world()).civilizationOf(history.world().entity(group));
 		return civilization == null ? group : civilization.id();
+	}
+
+	/**
+	 * The villager profession, as an id without its namespace, that suits a job from the export. Empty for people
+	 * without one, such as children and nobles. Soldiers sell the kind of weapon they know.
+	 */
+	public static String tradeOf(String job) {
+		String j = job == null ? "" : job.toLowerCase(Locale.ROOT).replace('_', ' ');
+		if (has(j, "weaponsmith", "sword", "axe", "hammer", "mace", "spear", "pike", "lasher", "wrestler", "recruit", "guard")) return "weaponsmith";
+		if (has(j, "armorer", "armorsmith")) return "armorer";
+		if (has(j, "bow", "ranger", "hunter", "wood", "carpenter")) return "fletcher";
+		if (has(j, "leather", "tanner")) return "leatherworker";
+		if (has(j, "weaver", "cloth", "dyer", "spinner", "shearer")) return "shepherd";
+		if (has(j, "miner", "mason", "stone", "engraver", "gem", "architect", "potter")) return "mason";
+		if (has(j, "smith", "metal", "mechanic", "furnace", "engineer")) return "toolsmith";
+		if (has(j, "fish")) return "fisherman";
+		if (has(j, "tavern", "butcher", "cook", "brewer", "animal")) return "butcher";
+		if (has(j, "farm", "plant", "herbalist", "miller", "cheese")) return "farmer";
+		if (has(j, "priest", "monk", "prophet", "pilgrim", "doctor", "surgeon", "alchemist")) return "cleric";
+		if (has(j, "schol", "scribe", "poet", "philosopher", "historian", "mathematic", "bard", "astronom", "chemist", "necromancer")) return "librarian";
+		if (has(j, "trader", "merchant", "peddler", "clerk", "bookkeep", "broker", "geograph", "scout")) return "cartographer";
+		return "";
+	}
+
+	private static boolean has(String job, String... words) {
+		return Arrays.stream(words).anyMatch(job::contains);
 	}
 
 	/** One barrel in a tavern or on a market. */

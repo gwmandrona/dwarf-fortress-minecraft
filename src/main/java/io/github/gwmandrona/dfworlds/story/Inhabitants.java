@@ -55,7 +55,7 @@ final class Inhabitants {
 			if (Outlaws.isBandit(story.history(), figure)) {
 				NamedCreatures.spawnBandit(level, pos, figure, place.site().ownerId(), figure.race());
 			} else {
-				NamedCreatures.spawn(level, pos, figure);
+				Stores.employ(level, NamedCreatures.spawn(level, pos, figure), figure);
 			}
 		}
 		if (Outlaws.isCamp(place.site()) && place.plan().fate().kind() == SiteFate.Kind.STANDING) {

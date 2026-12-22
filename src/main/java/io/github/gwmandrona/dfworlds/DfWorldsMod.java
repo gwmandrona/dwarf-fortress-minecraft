@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
+import io.github.gwmandrona.dfworlds.ui.InterfaceModule;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -42,6 +43,7 @@ public class DfWorldsMod implements ModInitializer {
 		TerrainModule.init();
 		CreatureModule.init();
 		StoryModule.init();
+		InterfaceModule.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("dfworld").executes(context -> {

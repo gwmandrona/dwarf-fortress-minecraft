@@ -1,0 +1,120 @@
+package io.github.gwmandrona.dfworlds.ui;
+
+import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
+import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.model.Entity;
+import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
+import io.github.gwmandrona.dfworlds.story.Compass;
+import io.github.gwmandrona.dfworlds.story.Deed;
+import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.Names;
+import io.github.gwmandrona.dfworlds.story.Quest;
+import io.github.gwmandrona.dfworlds.story.StoryData;
+import io.github.gwmandrona.dfworlds.story.StoryLevel;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.story.Teller;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Gathers what the journal screens show from the saved skills, standing and story. */
+public final class AdventurerViews {
+	/** As many as fit on the page. */
+	private static final int MAX_CIVILIZATIONS = 5;
+
+	private final ServerPlayer player;
+	private final StoryLevel story;
+	private final History history;
+	private final StoryData data;
+	private final StoryData.Journal journal;
+	private final Teller teller;
+
+	private AdventurerViews(ServerPlayer player, StoryLevel story) {
+		this.player = player;
+		this.story = story;
+		history = story.history();
+		data = StoryData.of(player.level());
+		journal = data.journal(player.getUUID());
+		teller = new Teller(history);
+	}
+
+	public static AdventurerView of(ServerPlayer player, StoryLevel story) {
+		return new AdventurerViews(player, story).build();
+	}
+
+	private AdventurerView build() {
+		String here = story.placeAt(player.getBlockX(), player.getBlockZ()).map(p -> Names.title(p.site().name())).orElse("");
+		List<AdventurerView.Promise> promises = new ArrayList<>();
+		addPromises(journal.accepted(), false, promises);
+		addPromises(journal.finished(), true, promises);
+		return new AdventurerView(player.getGameProfile().name(), story.year(player.level().getGameTime()), here,
+			PlayerSkills.of(player), civilizations(), promises, places());
+	}
+
+	/** The civilizations with the strongest feelings about the player, friends first. */
+	private List<AdventurerView.Civilization> civilizations() {
+		return story.world().entities().stream().filter(e -> e.type().equals("civilization") && !e.name().isBlank())
+			.map(e -> new AdventurerView.Civilization(Names.title(e.name()), people(e), Standing.of(player, e.id())))
+			.sorted(Comparator.comparingInt((AdventurerView.Civilization c) -> Math.abs(c.score())).reversed()).limit(MAX_CIVILIZATIONS)
+			.sorted(Comparator.comparingInt(AdventurerView.Civilization::score).reversed()).toList();
+	}
+
+	private static String people(Entity civilization) {
+		String race = Names.race(civilization.race());
+		return switch (race) {
+			case "dwarf" -> "dwarves";
+			case "elf" -> "elves";
+			default -> race + "s";
+		};
+	}
+
+	private void addPromises(Collection<String> keys, boolean kept, List<AdventurerView.Promise> promises) {
+		for (String key : keys) {
+			Quest quest = story.quest(key).orElse(null);
+			if (quest == null) continue;
+			AdventurerView.State state = kept ? AdventurerView.State.KEPT
+				: StoryModule.isFulfilled(player, story, quest) ? AdventurerView.State.RETURN : AdventurerView.State.OPEN;
+			int place = state == AdventurerView.State.OPEN ? quest.targetSiteId() : quest.giverSiteId();
+			promises.add(new AdventurerView.Promise(quest.title(), history.figureName(quest.giverId()),
+				Names.title(history.siteName(quest.giverSiteId())), quest.plea(), state, place, direction(place)));
+		}
+	}
+
+	private String direction(int siteId) {
+		return story.place(siteId).map(p -> Compass.describe(p.centerX() - player.getBlockX(), p.centerZ() - player.getBlockZ())).orElse("");
+	}
+
+	/** Places the player has been to, has heard a story about, or has been sent to. */
+	private List<AdventurerView.Place> places() {
+		Set<Integer> ids = new LinkedHashSet<>(journal.visitedSites());
+		for (String key : journal.accepted()) {
+			story.quest(key).ifPresent(q -> {
+				ids.add(q.giverSiteId());
+				ids.add(q.targetSiteId());
+			});
+		}
+		List<HistoricalEvent> known = journal.knownEvents().stream().map(story.world()::event).filter(Objects::nonNull)
+			.sorted(History.ORDER).toList();
+		known.forEach(e -> ids.add(History.id(e, History.SITE)));
+		List<AdventurerView.Place> places = new ArrayList<>();
+		for (int id : ids) {
+			StoryLevel.PlacedSite place = story.place(id).orElse(null);
+			if (place == null) continue;
+			List<String> lines = new ArrayList<>();
+			known.stream().filter(e -> History.id(e, History.SITE) == id).forEach(e -> teller.tell(e).ifPresent(lines::add));
+			data.deeds().stream().filter(d -> d.siteId() == id).forEach(d -> lines.add(d.tell(history)));
+			boolean reclaimed = data.reclaimed(id).isPresent();
+			boolean visited = journal.visitedSites().contains(id);
+			places.add(new AdventurerView.Place(id, Names.title(place.site().name()), place.site().type().toLowerCase(Locale.ROOT),
+				!visited ? "You have only heard of it." : reclaimed ? "Its people have come home." : place.plan().fate().describe(history),
+				place.plan().fate().kind().ruined() && !reclaimed, visited, place.centerX(), place.centerZ(), direction(id), lines));
+		}
+		return places;
+	}
+}

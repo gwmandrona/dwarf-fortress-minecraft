@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 
@@ -29,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 public final class StoryModule {
 	static final Function<ServerLevel, Optional<StoryLevel>> EXPORTS = level ->
 		ExportTerrain.of(level).map(export -> storyOf(export.world(), export.terrain()));
+	private static final double TALKING_DISTANCE = 8;
 	private static final Map<ServerLevel, Optional<StoryLevel>> LEVELS = new WeakHashMap<>();
 	/** Shared by the world generation threads and the levels, so both see the same towns. */
 	private static final Map<DfWorld, StoryLevel> STORIES = new ConcurrentHashMap<>();
@@ -61,7 +63,7 @@ public final class StoryModule {
 			// Using someone who has surrendered lets them go, which the creature code handles.
 			if (figure == null || Beasts.isBeast(figure)
 				|| entity instanceof LivingEntity living && Surrender.hasSurrendered(living)) return InteractionResult.PASS;
-			new Conversation(reader.level(), story, reader).talk(figure);
+			new Conversation(reader.level(), story, reader, entity).talk(figure);
 			return InteractionResult.SUCCESS;
 		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
@@ -77,6 +79,21 @@ public final class StoryModule {
 
 	private static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
 		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1));
+	}
+
+	/** Answers what a player said to someone. Ignores anyone who is not a named person within reach. */
+	public static void reply(ServerPlayer player, Entity speaker, String reply) {
+		StoryLevel story = storyOf(player.level()).orElse(null);
+		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
+			|| player.distanceTo(speaker) > TALKING_DISTANCE) return;
+		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
+		if (figure == null || Beasts.isBeast(figure)) return;
+		new Conversation(player.level(), story, player, speaker).reply(figure, reply);
+	}
+
+	/** True once an accepted quest only needs the player to go back to whoever asked. */
+	public static boolean isFulfilled(ServerPlayer player, StoryLevel story, Quest quest) {
+		return new Conversation(player.level(), story, player).isFulfilled(quest);
 	}
 
 	/** For tests that tell a story in a level without an export. Null goes back to exports. */

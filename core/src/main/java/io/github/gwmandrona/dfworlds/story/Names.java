@@ -1,0 +1,46 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import java.util.Locale;
+import java.util.Set;
+
+/** Turns the export's raw spellings into readable text. */
+public final class Names {
+	private static final Set<String> SMALL = Set.of("the", "of", "and", "in", "to", "a", "an", "for", "with");
+
+	private Names() {}
+
+	/** Names are exported in lower case: "urist hammerfell the bold" becomes "Urist Hammerfell the Bold". */
+	public static String title(String raw) {
+		if (raw == null || raw.isBlank()) return "";
+		StringBuilder out = new StringBuilder();
+		for (String word : raw.trim().split("\\s+")) {
+			if (!out.isEmpty()) out.append(' ');
+			if (!out.isEmpty() && SMALL.contains(word)) out.append(word);
+			else out.appendCodePoint(Character.toUpperCase(word.codePointAt(0)))
+					.append(word.substring(Character.charCount(word.codePointAt(0))));
+		}
+		return out.toString();
+	}
+
+	/** A name for the middle of a sentence: "the Hall of Dawn", not "The Hall of Dawn". */
+	public static String within(String raw) {
+		String title = title(raw);
+		return title.startsWith("The ") ? "the " + title.substring(4) : title;
+	}
+
+	/** Capitalizes the start of every sentence in the text. */
+	public static String sentences(String text) {
+		return java.util.regex.Pattern.compile("(^|[.?!] )(\\p{Ll})").matcher(text)
+			.replaceAll(m -> m.group(1) + m.group(2).toUpperCase(Locale.ROOT));
+	}
+
+	/** "FORGOTTEN_BEAST_12" becomes "forgotten beast". */
+	public static String race(String raw) {
+		if (raw == null || raw.isBlank()) return "creature";
+		return raw.toLowerCase(Locale.ROOT).replaceAll("[_ ]\\d+$", "").replace('_', ' ').trim();
+	}
+
+	public static String withArticle(String noun) {
+		return (!noun.isEmpty() && "aeiou".indexOf(noun.charAt(0)) >= 0 ? "an " : "a ") + noun;
+	}
+}

@@ -1,0 +1,85 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import io.github.gwmandrona.dfworlds.model.*;
+import java.util.*;
+
+/**
+ * Finds things in the exported history by place, person and artifact.
+ * The two export files spell some event fields differently (slayer_hfid and slayer_hf), so
+ * every lookup of an event's participants goes through the helpers here.
+ */
+public final class History {
+	static final String[] VICTIM = {"hfid", "victim_hf"};
+	static final String[] SLAYER = {"slayer_hfid", "slayer_hf"};
+	static final String[] SITE = {"site_id", "site"};
+	static final String[] ARTIFACT = {"artifact_id", "artifact"};
+
+	private final DfWorld world;
+	private final boolean ownersKnown;
+	private final Map<Integer, List<HistoricalEvent>> bySite = new HashMap<>();
+	private final Map<Integer, List<HistoricalEvent>> byArtifact = new HashMap<>();
+	private final Map<Integer, List<HistoricalEvent>> kills = new HashMap<>();
+	private final Map<Integer, Integer> lastSettledAt = new HashMap<>();
+
+	public History(DfWorld world) {
+		this.world = world;
+		ownersKnown = world.sites().stream().anyMatch(s -> s.ownerId() >= 0);
+		world.events().stream()
+			.sorted(Comparator.comparingInt(HistoricalEvent::year).thenComparingInt(HistoricalEvent::id))
+			.forEach(this::index);
+	}
+
+	private void index(HistoricalEvent event) {
+		int site = id(event, SITE);
+		if (site >= 0) bySite.computeIfAbsent(site, k -> new ArrayList<>()).add(event);
+		int artifact = id(event, ARTIFACT);
+		if (artifact >= 0) byArtifact.computeIfAbsent(artifact, k -> new ArrayList<>()).add(event);
+		if (event.isType("hf died")) {
+			int slayer = id(event, SLAYER);
+			if (slayer >= 0) kills.computeIfAbsent(slayer, k -> new ArrayList<>()).add(event);
+		}
+		// A visit does not move anyone. Any other state does, and wandering off has no site, which clears the address.
+		if (event.isType("change hf state") && !text(event, "state").equals("visiting")) {
+			lastSettledAt.put(id(event, "hfid"), site);
+		}
+	}
+
+	/** The first of these fields that holds an id, or -1. */
+	public static int id(HistoricalEvent event, String... keys) { return event.fields().firstIntOf(keys); }
+
+	public static String text(HistoricalEvent event, String key) {
+		String value = event.fields().get(key);
+		return value == null ? "" : value;
+	}
+
+	public DfWorld world() { return world; }
+	/** False if the export came without DFHack's file, which is the one that says who owns each site. */
+	public boolean ownersKnown() { return ownersKnown; }
+	public Optional<Site> site(int id) { return Optional.ofNullable(world.site(id)); }
+	public Optional<Entity> entity(int id) { return Optional.ofNullable(world.entity(id)); }
+	public Optional<HistoricalFigure> figure(int id) { return Optional.ofNullable(world.figure(id)); }
+	public Optional<Artifact> artifact(int id) { return Optional.ofNullable(world.artifact(id)); }
+	public List<HistoricalEvent> eventsAt(int siteId) { return bySite.getOrDefault(siteId, List.of()); }
+	public List<HistoricalEvent> eventsAbout(Artifact artifact) { return byArtifact.getOrDefault(artifact.id(), List.of()); }
+	public List<HistoricalEvent> killsBy(int figureId) { return kills.getOrDefault(figureId, List.of()); }
+
+	/** Where a figure can be found: a home or lair on record, else where they last settled. */
+	public Optional<Site> homeOf(HistoricalFigure figure) {
+		for (HistoricalFigure.SiteLink link : figure.siteLinks()) {
+			if (world.site(link.siteId()) != null) return site(link.siteId());
+		}
+		return site(lastSettledAt.getOrDefault(figure.id(), -1));
+	}
+
+	public String figureName(int id) {
+		return figure(id).map(f -> Names.within(f.name())).filter(n -> !n.isEmpty()).orElse("someone forgotten");
+	}
+
+	public String entityName(int id) {
+		return entity(id).map(e -> Names.within(e.name())).filter(n -> !n.isEmpty()).orElse("an unknown people");
+	}
+
+	public String siteName(int id) {
+		return site(id).map(s -> Names.within(s.name())).filter(n -> !n.isEmpty()).orElse("a nameless place");
+	}
+}

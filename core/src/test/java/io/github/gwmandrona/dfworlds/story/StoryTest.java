@@ -65,6 +65,7 @@ class StoryTest {
 			figure(VICTIM, "domas goldvault", "DWARF", 110, -1, "spouse", WIDOW),
 			figure(SON, "fikod the heir", "DWARF", -1, TOWN, "father", KING));
 		w.artifacts = List.of(new Artifact(CROWN, "the lost sun", "crown", "", "gold", "", BURNED, -1, Fields.EMPTY));
+		w.writtenContents = List.of(new WrittenContent(300, "on dawn", "poem", SON));
 		w.events = List.of(
 			event(1, "created site", 5, "civ_id", "10", "site_id", "2"),
 			event(2, "hf died", 80, "hfid", "101", "slayer_hfid", "100", "site_id", "2", "cause", "dragonfire"),
@@ -107,6 +108,30 @@ class StoryTest {
 		assertTrue(story.contains("In the year 80, Tekkud the Fiery laid waste to Ashford."));
 		assertTrue(new Teller(history).storyOf(burned, 99).contains(
 			"In the year 80, the dragon Tekkud the Fiery killed Urist the Old in Ashford."));
+	}
+
+	private void assertTold(String expected, String type, String... pairs) {
+		assertEquals(expected, new Teller(history).tell(event(99, type, 50, pairs)).orElse(""));
+	}
+
+	@Test
+	void smallerMomentsAreToldWhenTheirPeopleAreKnown() {
+		assertTold("In the year 50, Snodub Cruelhand wounded Atis Goldvault in Oakhall.",
+			"hf wounded", "woundee_hfid", "102", "wounder_hfid", "103", "site_id", "1");
+		assertTold("", "hf wounded", "woundee_hfid", "102", "wounder_hfid", "-1", "site_id", "1");
+		assertTold("In the year 50, Snodub Cruelhand was convicted of theft.", "hf convicted", "convicted_hfid", "103", "crime", "theft");
+		assertTold("In the year 50, Urist the Old cursed Atis Goldvault to live as a vampire.",
+			"hf does interaction", "doer_hfid", "101", "target_hfid", "102", "interaction", "DEITY_CURSE_VAMPIRE_1");
+		assertTold("", "hf does interaction", "doer_hfid", "101", "target_hfid", "102", "interaction", "SECRET_1");
+		assertTold("In the year 50, Snodub Cruelhand profaned the Hall of Dawn in Oakhall.",
+			"hf profaned structure", "hist_fig_id", "103", "site_id", "1", "structure_id", "0");
+		assertTold("In the year 50, the people of Oakhall rose against the Union of Oaks.",
+			"insurrection started", "target_civ_id", "10", "site_id", "1");
+		assertTold("In the year 50, Fikod the Heir recovered the Lost Sun in Ashford.",
+			"artifact recovered", "artifact_id", "200", "hist_figure_id", "105", "site_id", "2");
+		assertTold("In the year 50, Fikod the Heir wrote On Dawn in Oakhall.",
+			"written content composed", "hist_figure_id", "105", "wc_id", "300", "site_id", "1");
+		assertTold("", "written content composed", "hist_figure_id", "105", "wc_id", "301", "site_id", "1");
 	}
 
 	@Test

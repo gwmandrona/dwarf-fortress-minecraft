@@ -27,7 +27,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 
 Code without Minecraft classes is in `core/.../story`, and the game side is in `src/main/java/.../story`.
 
-1. `History` finds events by place, person and artifact. `Teller` puts them into sentences.
+1. `History` finds events by place, person and artifact. `Teller` puts them into sentences, and leaves out events whose people the export does not name.
 2. `SiteFate` works out what became of a place, and `Residents` who still lives there.
 3. `TownPlan` lays out streets and buildings, always the same way for the same site. `Builder` raises one building and wears it down.
    `Halls` carves the underground ones.

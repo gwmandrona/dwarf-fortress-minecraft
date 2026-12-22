@@ -8,7 +8,7 @@ The export gives one value per world tile, and a tile is 256 blocks wide. Everyt
 | River courses | Exported tile by tile. Bends, width and depth are generated, and rivers never run uphill |
 | Roads | Exported tile by tile, with a plank bridge where one crosses a river |
 | Which tiles have each cavern layer | Exported |
-| Cavern shapes, cavern lakes, passages down | Generated |
+| Cavern shapes, cavern lakes, giant mushrooms, passages down | Generated |
 | Rock layers and ores | Generated, because the export has nothing about geology. They follow Dwarf Fortress's rules: sedimentary or volcanic rock on top, metamorphic below it, intrusive at the bottom, and ores in the rock they belong to |
 | Climate | Worked out from the biome, because the export has no temperature |
 

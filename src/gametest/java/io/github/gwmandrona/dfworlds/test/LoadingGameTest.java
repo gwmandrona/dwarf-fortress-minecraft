@@ -10,9 +10,14 @@ public class LoadingGameTest {
 	@GameTest
 	public void worldIsLoaded(GameTestHelper helper) {
 		DfWorld world = DfWorldsMod.world();
-		if (world.width() <= 0 || world.sites().isEmpty()) {
-			throw new IllegalStateException("The Dwarf Fortress world did not load");
-		}
+		helper.assertTrue(world.width() > 0 && !world.sites().isEmpty(), "The Dwarf Fortress world did not load");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void commandRuns(GameTestHelper helper) {
+		var server = helper.getLevel().getServer();
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "dfworld");
 		helper.succeed();
 	}
 }

@@ -42,14 +42,15 @@ public final class TownPlacer {
 
 	private static void prepareGround(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed, Palette palette) {
 		TownPlan.Plot plot = placed.plot();
-		int roof = placed.floorY() + plot.storeys() * Builder.STOREY;
+		int walls = placed.floorY() + plot.storeys() * Builder.STOREY;
+		int roof = walls + Builder.roofHeight(plot);
 		for (int dx = -plot.width() / 2; dx <= plot.width() / 2; dx++) {
 			for (int dz = -plot.depth() / 2; dz <= plot.depth() / 2; dz++) {
 				int x = placed.x() + dx, z = placed.z() + dz;
 				if (!out.covers(x, z)) continue;
 				int ground = level.ground().at(x, z);
 				for (int y = ground; y < placed.floorY(); y++) out.set(new BlockPos(x, y, z), palette.foundation().defaultBlockState());
-				for (int y = roof + 1; y <= Math.max(roof, ground) + HEADROOM; y++) out.set(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+				for (int y = walls + 1; y <= Math.max(roof, ground) + HEADROOM; y++) out.set(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
 			}
 		}
 	}

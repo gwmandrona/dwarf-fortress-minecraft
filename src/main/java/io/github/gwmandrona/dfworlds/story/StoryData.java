@@ -55,14 +55,14 @@ public final class StoryData extends SavedData {
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Journal.CODEC).optionalFieldOf("journals", Map.of()).forGetter(d -> d.journals)
 	).apply(i, StoryData::new));
 
-	private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
+	static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
 		Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "story"), StoryData::new, CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
 	private final List<Deed> deeds;
 	private final Set<Integer> populated;
 	private final Map<UUID, Journal> journals;
 
-	private StoryData() {
+	StoryData() {
 		this(List.of(), List.of(), Map.of());
 	}
 

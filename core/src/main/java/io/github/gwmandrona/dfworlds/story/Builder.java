@@ -21,7 +21,7 @@ public final class Builder {
 		void set(int x, int y, int z, Part part);
 	}
 
-	static final int STOREY = 4;
+	public static final int STOREY = 4;
 
 	private Builder() {}
 
@@ -49,11 +49,31 @@ public final class Builder {
 				}
 			}
 		}
+		if (pitched(plot)) {
+			for (int step = 1; step <= roofHeight(plot); step++) {
+				for (int x = -hx + step; x <= hx - step; x++) {
+					for (int z = -hz + step; z <= hz - step; z++) {
+						// Each layer is a ring one block further in, and the last one closes the ridge.
+						boolean rim = Math.abs(x) == hx - step || Math.abs(z) == hz - step;
+						if (rim) sink.set(x, top + step, z, wear.apply(x, top + step, z, Part.ROOF));
+					}
+				}
+			}
+		}
 		// The door is in the middle of the south wall. In a ruin it is a gap, so there is always a way in.
 		sink.set(0, 1, hz, fate.ruined() ? Part.AIR : Part.DOOR);
 		if (fate.ruined()) sink.set(0, 2, hz, Part.AIR);
 		if (!fate.ruined()) for (int floor = 1; floor < plot.storeys(); floor++) ladder(hx, hz, floor * STOREY, sink);
 		furnish(plot, hx, hz, fate, sink);
+	}
+
+	private static boolean pitched(Plot plot) {
+		return plot.use() == Use.HOME || plot.use() == Use.TAVERN;
+	}
+
+	/** Blocks the roof rises above the top of the walls. */
+	public static int roofHeight(Plot plot) {
+		return pitched(plot) ? Math.min(plot.width(), plot.depth()) / 2 : 0;
 	}
 
 	/** A broken ring of stones that marks a lair, open to the south. */

@@ -96,6 +96,8 @@ public class StoryGameTest {
 		level.getChunk(area.minX() >> 4, area.minZ() >> 4);
 		int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, area.minX(), area.minZ()) - 1;
 		StoryLevel story = new StoryLevel(world, (x, z) -> ground, level.getMinY());
+		// The test world stays on disk between runs, so forget what earlier ones did.
+		level.getDataStorage().set(StoryData.TYPE, new StoryData());
 		StoryModule.setSource(l -> l == level ? Optional.of(story) : Optional.empty());
 		for (int site : new int[] {TOWN, LAIR, RUIN}) raise(level, story, site);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();

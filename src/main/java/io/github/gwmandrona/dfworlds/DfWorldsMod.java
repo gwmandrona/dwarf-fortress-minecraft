@@ -1,0 +1,51 @@
+package io.github.gwmandrona.dfworlds;
+
+import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class DfWorldsMod implements ModInitializer {
+	public static final String MOD_ID = "dfworlds";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	private static ExportLibrary library;
+
+	/** All the exports the player has put in the dfworlds folder, plus the built-in sample. */
+	public static synchronized ExportLibrary library() {
+		if (library == null) {
+			library = new ExportLibrary(FabricLoader.getInstance().getGameDir().resolve(MOD_ID));
+		}
+		return library;
+	}
+
+	/** The world to use when nothing names one: the newest export, or the sample if there is none. */
+	public static DfWorld world() {
+		return library().load(library().defaultName());
+	}
+
+	@Override
+	public void onInitialize() {
+		library().createFolder();
+		LOGGER.info("Dwarf Fortress exports found: {}", library().names());
+
+		TerrainModule.init();
+		CreatureModule.init();
+		StoryModule.init();
+
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+			dispatcher.register(Commands.literal("dfworld").executes(context -> {
+				String summary = world().summary();
+				context.getSource().sendSuccess(() -> Component.literal(summary), false);
+				return 1;
+			})));
+	}
+}

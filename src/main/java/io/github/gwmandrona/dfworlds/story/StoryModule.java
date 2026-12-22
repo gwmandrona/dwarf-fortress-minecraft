@@ -87,7 +87,7 @@ public final class StoryModule {
 		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
 			|| player.distanceTo(speaker) > TALKING_DISTANCE) return;
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
-		if (figure == null || Beasts.isBeast(figure)) return;
+		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;
 		new Conversation(player.level(), story, player, speaker).reply(figure, reply);
 	}
 

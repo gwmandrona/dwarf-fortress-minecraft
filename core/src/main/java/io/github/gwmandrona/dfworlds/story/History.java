@@ -15,7 +15,7 @@ public final class History {
 
 	static final String[] VICTIM = {"hfid", "victim_hf"};
 	static final String[] SLAYER = {"slayer_hfid", "slayer_hf"};
-	static final String[] SITE = {"site_id", "site"};
+	public static final String[] SITE = {"site_id", "site"};
 	static final String[] ARTIFACT = {"artifact_id", "artifact"};
 
 	private final DfWorld world;

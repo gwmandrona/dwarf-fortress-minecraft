@@ -1,3 +1,5 @@
 {
-	"generator.dfworlds.dwarf_fortress": "Dwarf Fortress"
+	"generator.dfworlds.dwarf_fortress": "Dwarf Fortress",
+	"journal.dfworlds.no_world": "This world was not made from a Dwarf Fortress export.",
+	"key.dfworlds.journal": "Open Journal"
 }

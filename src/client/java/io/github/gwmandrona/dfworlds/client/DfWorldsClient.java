@@ -1,9 +1,65 @@
 package io.github.gwmandrona.dfworlds.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.gwmandrona.dfworlds.ui.Payloads;
+import io.github.gwmandrona.dfworlds.ui.TalkView;
+import io.github.gwmandrona.dfworlds.ui.WorldSketch;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 
 public class DfWorldsClient implements ClientModInitializer {
+	/** The map of the world being played, once the server has sent it. */
+	private static WorldSketch sketch;
+
+	private static KeyMapping journalKey;
+
+	static KeyMapping journalKey() {
+		return journalKey;
+	}
+
 	@Override
 	public void onInitializeClient() {
+		journalKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.dfworlds.journal", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (journalKey.consumeClick()) {
+				if (client.player != null && ClientPlayNetworking.canSend(Payloads.Open.TYPE)) {
+					ClientPlayNetworking.send(new Payloads.Open(sketch == null));
+				}
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Payloads.Contents.TYPE, (contents, context) -> {
+			// The player may have opened something else while waiting.
+			if (context.client().gui.screen() == null) {
+				context.client().gui.setScreen(new JournalScreen(contents.view(), sketch, JournalScreen.Tab.CHARACTER));
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Payloads.Sketch.TYPE, (map, context) -> {
+			sketch = WorldSketch.unpack(map.packed());
+			if (context.client().gui.screen() instanceof JournalScreen open) {
+				open.setSketch(sketch);
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Payloads.Talk.TYPE, (talk, context) -> {
+			Minecraft client = context.client();
+			if (client.gui.screen() == null || client.gui.screen() instanceof TalkScreen) {
+				client.gui.setScreen(new TalkScreen(talk.view(), reply -> answer(client, talk.view(), reply)));
+			}
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> sketch = null));
+	}
+
+	/** The next words, or a trading screen, replace this one when the server answers. */
+	private static void answer(Minecraft client, TalkView talk, TalkView.Reply reply) {
+		if (reply.id().equals(TalkView.FAREWELL)) {
+			client.gui.setScreen(null);
+		} else {
+			ClientPlayNetworking.send(new Payloads.Reply(talk.entityId(), reply.id()));
+		}
 	}
 }

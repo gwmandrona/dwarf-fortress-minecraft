@@ -5,6 +5,8 @@ public enum Role {
 	CITIZEN(Kind.CIVILIZED, true),
 	GUARD(Kind.CIVILIZED, false),
 	GOBLIN(Kind.CIVILIZED, true),
+	/** An outlaw, hostile to everyone outside the gang. */
+	BANDIT(Kind.CIVILIZED, true),
 	TROLL(Kind.CIVILIZED, false),
 	UNDEAD(Kind.UNDEAD, false),
 	/** A megabeast or other named monster, hostile to every people. */

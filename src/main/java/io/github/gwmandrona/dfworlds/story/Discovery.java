@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.component.WrittenBookContent;
 /** How players learn history: by arriving, by reading engravings, and by looking back through a journal. */
 final class Discovery {
 	private static final int PAGE = 230;
+	private static final Set<TownPlan.Use> NO_WALLS = Set.of(TownPlan.Use.DEN, TownPlan.Use.TENT, TownPlan.Use.FIRE);
 
 	/** Where each player was at the last check, so a title shows once per visit. Not worth saving. */
 	private final Map<UUID, Integer> lastSite = new HashMap<>();
@@ -61,7 +63,7 @@ final class Discovery {
 			List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
 			for (int i = 0; i < plots.size(); i++) {
 				TownPlan.Plot plot = plots.get(i).plot();
-				if (plot.use() == TownPlan.Use.DEN || !plots.get(i).at(plot.width() / 2, 2, 0).equals(pos)) continue;
+				if (NO_WALLS.contains(plot.use()) || !plots.get(i).at(plot.width() / 2, 2, 0).equals(pos)) continue;
 				if (!plot.name().isEmpty()) player.sendSystemMessage(Component.literal(plot.name()).withStyle(ChatFormatting.GOLD));
 				List<HistoricalEvent> memories = new Teller(story.history()).memories(place.site(), plots.size());
 				if (memories.isEmpty()) {

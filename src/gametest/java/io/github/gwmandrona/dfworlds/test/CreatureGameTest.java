@@ -342,6 +342,40 @@ public class CreatureGameTest {
 		});
 	}
 
+	private static Mob bandit(GameTestHelper helper, int x, int z, int gang, HistoricalFigure figure) {
+		return NamedCreatures.spawnBandit(helper.getLevel(), helper.absolutePos(new BlockPos(x, 1, z)), figure, gang, "HUMAN");
+	}
+
+	@GameTest(maxTicks = 200)
+	public void banditsAttackPlayersAndAreNoCitizens(GameTestHelper helper) {
+		prepare(helper);
+		ServerPlayer player = survivor(helper, 6.5, 6.5);
+		Mob leader = bandit(helper, 1, 1, 61, figure(43, "tuka crimsonhall", "HUMAN"));
+		helper.assertTrue(leader.getMainHandItem().is(Items.IRON_AXE), "The leader has no axe");
+		helper.assertTrue(leader.entityTags().contains("dfworlds.figure.43"), "The figure tag is missing");
+		helper.succeedWhen(() -> {
+			helper.assertTrue(leader.getTarget() == player, "The bandit ignores the player");
+			leader.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1000);
+			helper.assertValueEqual(0, Standing.of(player, 61), "standing after killing a bandit");
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void banditsFightGoblinsButNotTheirGang(GameTestHelper helper) {
+		prepare(helper);
+		Mob first = bandit(helper, 1, 1, 62, figure(44, "one", "HUMAN"));
+		Mob second = bandit(helper, 2, 1, 62, figure(45, "two", "HUMAN"));
+		Mob goblin = helper.spawn(EntityTypes.VINDICATOR, 6, 1, 6);
+		MobRoles.joinCivilization(goblin, civilization("GOBLIN"), "GOBLIN");
+		boolean[] seen = new boolean[2];
+		helper.onEachTick(() -> {
+			helper.assertTrue(first.getTarget() != second && second.getTarget() != first, "The gang fights itself");
+			seen[0] |= first.getTarget() == goblin;
+			seen[1] |= goblin.getTarget() == first || goblin.getTarget() == second;
+		});
+		helper.succeedWhen(() -> helper.assertTrue(seen[0] && seen[1], "Bandits and goblins do not fight"));
+	}
+
 	private static BlockPos middleOf(WorldLookup lookup, DfWorld world, boolean savage) {
 		WorldTile tile = world.tiles().stream().filter(t -> t.isSavage() == savage).findFirst().orElseThrow();
 		return new BlockPos(lookup.scale().blockX(tile.x()) + 128, 64, lookup.scale().blockZ(tile.y()) + 128);

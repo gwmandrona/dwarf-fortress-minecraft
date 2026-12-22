@@ -78,6 +78,10 @@ Crimes count only if one of the civilization's people sees them. The victim of a
 
 A goblin who is alone runs when badly hurt. If you still bring it down to a fifth of its health, it drops its weapon and surrenders. Use it with an empty hand to let it go. It never fights again.
 
+## Bandits
+
+Bandits are illagers who attack players and everyone outside their gang, goblins included. They run and surrender like goblins, and killing one is no crime. `NamedCreatures.spawnBandit` makes them; the towns code decides who and where.
+
 ## Thieves and the night
 
 - **Kobolds** come to players who are outside at night, away from towns, in lands that are not evil. They take up to eight of one item from the backpack, never from the hotbar or armor. Look at one within 8 blocks and it runs off. Killing it always returns the loot.

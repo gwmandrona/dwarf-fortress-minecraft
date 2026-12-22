@@ -44,6 +44,10 @@ public final class Allegiance {
 		if (bothHaveCivs && a.civId() == b.civId()) {
 			return false;
 		}
+		if (a.role() == Role.BANDIT || b.role() == Role.BANDIT) {
+			// Two outlaws without a gang have no quarrel.
+			return bothHaveCivs || a.role() != b.role();
+		}
 		Relation relation = bothHaveCivs ? diplomacy.between(a.civId(), b.civId()) : Relation.UNKNOWN;
 		return switch (relation) {
 			case WAR -> true;

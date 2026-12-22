@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "io.github.gwmandrona.dfworlds.creature.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"mixins": ["AbstractArrowAccessor", "LivingEntityMixin", "MobAccessor", "PiglinMixin", "EvokerSummonMixin"],
+	"mixins": ["AbstractArrowAccessor", "AbstractIllagerMixin", "EvokerSummonMixin", "LivingEntityMixin", "MobAccessor", "PiglinMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

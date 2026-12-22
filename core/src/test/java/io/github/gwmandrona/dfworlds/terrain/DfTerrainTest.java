@@ -119,7 +119,7 @@ class DfTerrainTest {
 				if (column.feature() == Feature.OCEAN) {
 					assertEquals(Block.WATER, out[DfTerrain.SEA_LEVEL - DfTerrain.MIN_Y]);
 				}
-				assertEquals(Block.AIR, out[column.surfaceY() + 1 - DfTerrain.MIN_Y]);
+				assertEquals(Block.AIR, out[Math.min(TERRAIN.highestBlock(column) + 1, DfTerrain.MAX_Y - 1) - DfTerrain.MIN_Y]);
 				lava |= out[-215 - DfTerrain.MIN_Y] == Block.LAVA;
 				for (int layer = 0; layer < 3; layer++) {
 					Block middle = out[8 - 74 * layer - DfTerrain.MIN_Y];
@@ -216,5 +216,33 @@ class DfTerrainTest {
 			}
 		}
 		assertTrue(openings > 20, openings + " open surface columns");
+	}
+
+	@Test
+	void strangePlantsKeepToTheirLand() {
+		Block[] out = new Block[HEIGHT];
+		int[] deadWood = new int[3];
+		int[] featherWood = new int[3];
+		for (int z = -4000; z < 4000; z += 9) {
+			for (int x = -4000; x < 4000; x += 7) {
+				Column column = TERRAIN.column(x, z);
+				if (column.feature() != Feature.LAND) {
+					continue;
+				}
+				TERRAIN.fill(x, z, column, out);
+				WorldTile tile = WORLD.tile(column.tileX(), column.tileY());
+				int land = tile.isEvil() ? 0 : tile.isGood() ? 2 : 1;
+				for (int y = column.groundY() + 1; y < DfTerrain.MAX_Y; y++) {
+					Block block = out[y - DfTerrain.MIN_Y];
+					assertTrue(block == Block.AIR || y <= TERRAIN.highestBlock(column), block + " would be cut off");
+					deadWood[land] += block == Block.DEAD_WOOD ? 1 : 0;
+					featherWood[land] += block == Block.FEATHER_WOOD ? 1 : 0;
+				}
+			}
+		}
+		assertTrue(deadWood[0] > 200 && featherWood[2] > 50, deadWood[0] + " dead, " + featherWood[2] + " feather");
+		// A branch can lean over a border, but no further.
+		assertTrue(deadWood[1] + deadWood[2] < deadWood[0] / 20);
+		assertEquals(0, featherWood[0]);
 	}
 }

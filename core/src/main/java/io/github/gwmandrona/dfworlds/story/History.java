@@ -24,6 +24,7 @@ public final class History {
 	private final Map<Integer, List<HistoricalEvent>> byArtifact = new HashMap<>();
 	private final Map<Integer, List<HistoricalEvent>> kills = new HashMap<>();
 	private final Map<Integer, Integer> lastSettledAt = new HashMap<>();
+	private final Map<Integer, List<HistoricalFigure>> livingAt = new HashMap<>();
 
 	public History(DfWorld world) {
 		this.world = world;
@@ -31,6 +32,10 @@ public final class History {
 		world.events().stream()
 			.sorted(ORDER)
 			.forEach(this::index);
+		for (HistoricalFigure figure : world.figures()) {
+			if (!figure.isAlive() || figure.deity() || figure.force()) continue;
+			homeOf(figure).ifPresent(s -> livingAt.computeIfAbsent(s.id(), k -> new ArrayList<>()).add(figure));
+		}
 	}
 
 	private void index(HistoricalEvent event) {
@@ -66,6 +71,9 @@ public final class History {
 	public List<HistoricalEvent> eventsAt(int siteId) { return bySite.getOrDefault(siteId, List.of()); }
 	public List<HistoricalEvent> eventsAbout(Artifact artifact) { return byArtifact.getOrDefault(artifact.id(), List.of()); }
 	public List<HistoricalEvent> killsBy(int figureId) { return kills.getOrDefault(figureId, List.of()); }
+
+	/** Every living figure whose home is this site, beasts included. */
+	public List<HistoricalFigure> livingAt(int siteId) { return livingAt.getOrDefault(siteId, List.of()); }
 
 	/** Where a figure can be found: a home or lair on record, else where they last settled. */
 	public Optional<Site> homeOf(HistoricalFigure figure) {

@@ -36,6 +36,7 @@ public final class DfTerrain implements SurfaceHeight {
 	private final PathNetwork roads;
 	private final Climate[] climate;
 	private final Underground underground;
+	private final StrangePlants plants;
 	private final Noise warpX;
 	private final Noise warpY;
 	private final Noise coast;
@@ -85,6 +86,7 @@ public final class DfTerrain implements SurfaceHeight {
 			pads.add(new Pad(area, Math.max(SEA_LEVEL + 3, smoothGround(bentX(u, v) - 0.5, bentY(u, v) - 0.5))));
 		}
 		underground = new Underground(in, scale, seed + 8);
+		plants = new StrangePlants(in, seed + 9);
 		craterLava = new int[in.biome.length];
 		fillCraters();
 	}
@@ -344,7 +346,14 @@ public final class DfTerrain implements SurfaceHeight {
 		Arrays.fill(out, Block.AIR);
 		int tile = in.index(column.tileX(), column.tileY());
 		underground.fill(blockX, blockZ, column, tile, craterDistance(blockX, blockZ), out, this::column);
-		SurfaceRules.paint(column, climate[tile], relief.at(blockX / 9.0, blockZ / 9.0), out);
+		double patch = relief.at(blockX / 9.0, blockZ / 9.0);
+		SurfaceRules.paint(column, climate[tile], patch, out);
+		plants.grow(blockX, blockZ, column, patch, this::column, (x, z) -> in.reserved(scale, x, z), out);
+	}
+
+	/** Y of the highest block that {@link #fill} can place in this column. */
+	public int highestBlock(Column column) {
+		return Math.min(MAX_Y - 1, column.surfaceY() + StrangePlants.REACH);
 	}
 
 	/** The Minecraft biome at a height, which is a cave biome inside the cavern layers. */

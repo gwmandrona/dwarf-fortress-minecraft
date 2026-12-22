@@ -74,6 +74,49 @@ public class CreatureGameTest {
 			"The goblin did not run"));
 	}
 
+	@GameTest(maxTicks = 300)
+	public void squadBreaksWhenMostOfItIsDead(GameTestHelper helper) {
+		prepare(helper);
+		Mob survivor = helper.spawn(EntityTypes.VINDICATOR, 2, 1, 2);
+		MobRoles.joinCivilization(survivor, 98, "GOBLIN");
+		Mob[] fallen = {helper.spawn(EntityTypes.VINDICATOR, 3, 1, 2), helper.spawn(EntityTypes.VINDICATOR, 2, 1, 3)};
+		for (Mob mob : fallen) {
+			MobRoles.joinCivilization(mob, 98, "GOBLIN");
+		}
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 6, 1, 6);
+		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+		zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		zombie.setHealth(1000);
+		helper.runAfterDelay(60, () -> {
+			helper.assertTrue(survivor.getTarget() == zombie, "The full squad is not fighting");
+			for (Mob mob : fallen) {
+				mob.kill(helper.getLevel());
+			}
+		});
+		// Unhurt, so only the squad's losses can make it run.
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(survivor.getTarget() == null && survivor.getHealth() == survivor.getMaxHealth(),
+				"The survivor is still fighting");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 300)
+	public void wolvesAttackTheLoneButNotAGroup(GameTestHelper helper) {
+		prepare(helper);
+		Mob wolf = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
+		Villager first = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 6, 1, 6);
+		Villager second = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 5, 1, 6);
+		Villager third = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 6, 1, 5);
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(!(wolf.getTarget() instanceof Villager), "The wolf attacked a group");
+			second.discard();
+			third.discard();
+			helper.succeedWhen(() -> helper.assertTrue(wolf.getTarget() == first || !first.isAlive(),
+				"The wolf ignores a lone villager"));
+		});
+	}
+
 	@GameTest
 	public void dwarvesAreShortAndBelongToTheirCivilization(GameTestHelper helper) {
 		prepare(helper);

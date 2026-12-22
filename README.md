@@ -2,9 +2,9 @@
 
 A Minecraft Java mod that turns an exported Dwarf Fortress world into a place you can explore and build in. Its lands, towns, ruins, creatures and history come from the world Dwarf Fortress generated.
 
-**Status:** early. The mod loads in Minecraft 26.4, reads a Dwarf Fortress export and can describe it with `/dfworld`. Nothing in the Minecraft world changes yet.
+**Status:** early. The mod loads in Minecraft 26.4 and 26.4.1, reads a Dwarf Fortress export and can describe it with `/dfworld`. Nothing in the Minecraft world changes yet.
 
-See [Playing with your own Dwarf Fortress world](docs/playing.md) for how to install it, which Dwarf Fortress settings to use and which files to export.
+See [Playing with your own Dwarf Fortress world](docs/playing.md) for how to install it, which Dwarf Fortress settings to use and which files to export. [Publishing on CurseForge](docs/publishing.md) covers sharing the mod.
 
 ## Plan
 

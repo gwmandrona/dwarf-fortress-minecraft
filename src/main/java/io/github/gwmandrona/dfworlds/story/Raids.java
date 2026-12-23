@@ -33,7 +33,7 @@ final class Raids {
 	/** The town has held if it stands this long and has beaten half of the raiders. */
 	private static final int LONGEST_FIGHT = 5 * MINUTE;
 	/** Raiders give up when no more than this share of them is left. */
-	private static final double BROKEN = 0.25;
+	private static final double BROKEN = 0.35;
 	/** How far outside the last building raiders appear, and how far from any player at least. */
 	private static final int EDGE = 24;
 	/** A player this far outside the town has left it. */

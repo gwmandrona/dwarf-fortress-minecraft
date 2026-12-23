@@ -315,7 +315,7 @@ public final class Chronicler {
 
 	private Raid army(int town, int holder, int enemy, Map<Integer, List<Site>> realms) {
 		int general = any(soldiers(realms.get(enemy))).map(HistoricalFigure::id).orElse(-1);
-		return new Raid(town, enemy, holder, general, Math.clamp(4 + present.people(town) / 50, 4, 12));
+		return new Raid(town, enemy, holder, general, Math.clamp(6 + present.people(town) / 40, 6, 14));
 	}
 
 	/** The other side of a war that this civilization is in, or -1. */

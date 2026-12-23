@@ -103,7 +103,7 @@ final class EmbarkScreen extends StoneScreen {
 		int rows = switch (tab) {
 			case PEOPLE -> offer.peoples().size() + 1 - bottomRows(ROW);
 			case HOME -> people == null ? 0 : people.homes().size() - bottomRows(ROW);
-			case SKILLS -> Skill.values().length - bottomRows(SKILL_ROW);
+			case SKILLS -> SkillsPage.known(minecraft.player).size() - bottomRows(SKILL_ROW);
 			case GOODS -> 0;
 		};
 		scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, rows));
@@ -317,13 +317,13 @@ final class EmbarkScreen extends StoneScreen {
 
 	private void skills(GuiGraphicsExtractor graphics, int x, int y, int right) {
 		heading(graphics, "Skills", x, y + 1, PAGE);
-		Skill[] skills = Skill.values();
+		List<Skill> skills = SkillsPage.known(minecraft.player);
 		int fitting = bottomRows(SKILL_ROW);
-		scrollHint(graphics, x, y, skills.length, fitting);
+		scrollHint(graphics, x, y, skills.size(), fitting);
 		int rowY = y + 17;
 		Skill pointed = null;
-		for (int i = scroll; i < Math.min(scroll + fitting, skills.length); i++) {
-			Skill skill = skills[i];
+		for (int i = scroll; i < Math.min(scroll + fitting, skills.size()); i++) {
+			Skill skill = skills.get(i);
 			int level = loadout.level(skill);
 			if (hovered(graphics, x - 3, rowY - 2, PAGE + 6, SKILL_ROW)) {
 				pointed = skill;
@@ -341,8 +341,8 @@ final class EmbarkScreen extends StoneScreen {
 		int ty = y + 18;
 		if (pointed != null) {
 			int level = loadout.level(pointed);
-			ty = lines(graphics, benefit(pointed), right, ty, PAGE, Look.INK) + 5;
-			ty = lines(graphics, "Now: " + (level == 0 ? "untrained" : SkillLevels.nameOf(level)), right, ty, PAGE, Look.INK) + 5;
+			ty = lines(graphics, "At Legendary: " + pointed.effect(SkillLevels.LEGENDARY), right, ty, PAGE, Look.INK) + 5;
+			ty = lines(graphics, "Now: " + (level == 0 ? "untrained." : SkillLevels.nameOf(level) + ". " + pointed.effect(level)), right, ty, PAGE, Look.INK) + 5;
 			lines(graphics, level == Loadout.HIGHEST_SKILL ? "You learn the rest in play."
 				: SkillLevels.nameOf(level + 1) + " costs " + (level + 1) + (level == 0 ? " point." : " more points."), right, ty, PAGE, Look.FAINT);
 			return;
@@ -354,21 +354,6 @@ final class EmbarkScreen extends StoneScreen {
 			}
 		}
 		lines(graphics, "Skills also grow with use.", right, ty + 5, PAGE, Look.FAINT);
-	}
-
-	private static String benefit(Skill skill) {
-		return switch (skill) {
-			case SWORDSMAN -> "You hit harder with swords.";
-			case AXEMAN -> "You hit harder with axes.";
-			case MACEMAN -> "You hit harder with maces.";
-			case SPEARMAN -> "You hit harder with spears and tridents.";
-			case ARCHER -> "Your arrows hit harder.";
-			case FIGHTER -> "You swing faster with any weapon.";
-			case SHIELD_USER -> "You raise your shield again sooner after an axe knocks it aside.";
-			case ARMOR_USER -> "Blows push you back less while you wear armor.";
-			case AMBUSHER -> "Others notice you later while you sneak.";
-			default -> "You get better at it.";
-		};
 	}
 
 	private void goods(GuiGraphicsExtractor graphics, int x, int y, int right) {

@@ -46,8 +46,7 @@ public class RaidGameTest {
 		}
 
 		void close() {
-			StoryModule.setSource(null);
-			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			LivingGameTest.startOver(level);
 			for (String tag : List.of("dfworlds.raider", "dfworlds.defender")) tagged(tag).forEach(Mob::discard);
 			player.discard();
 			level.getServer().getPlayerList().remove(player);

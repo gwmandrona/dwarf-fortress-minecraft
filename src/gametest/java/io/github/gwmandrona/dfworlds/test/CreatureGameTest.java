@@ -57,6 +57,16 @@ import net.minecraft.world.phys.Vec3;
 
 /** Checks the behavior on real mobs in a running server. */
 public class CreatureGameTest {
+	/** The game only runs the ground right around a test. Whoever walks farther than that stands still without this. */
+	static void keepRunning(GameTestHelper helper, int length) {
+		for (int x = 0; x <= length + 16; x += 16) {
+			for (int z = 0; z < 5; z += 4) {
+				BlockPos pos = helper.absolutePos(new BlockPos(x, 0, z));
+				helper.getLevel().setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+			}
+		}
+	}
+
 	static void prepare(GameTestHelper helper) {
 		CreatureModule.setDfLevels(level -> level == helper.getLevel() || ExportTerrain.isExport(level));
 		for (int x = 0; x < 8; x++) {
@@ -320,7 +330,7 @@ public class CreatureGameTest {
 	}
 
 	/** In a level made from an export, townspeople belong to the civilization that holds the town. */
-	@GameTest(maxTicks = 400)
+	@GameTest(maxTicks = 1200)
 	public void villagersInAnExportedTownJoinItsCivilization(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel().getServer().getLevel(
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
@@ -332,7 +342,10 @@ public class CreatureGameTest {
 		int z = (area.minZ() + area.maxZ()) / 2;
 		BlockPos pos = new BlockPos(x, export.terrain().column(x, z).groundY() + 1, z);
 		level.setChunkForced(x >> 4, z >> 4, true);
-		level.getChunk(pos);
+		// Nobody joins the level before the land around them is there, and test ticks do not wait for it.
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) level.getChunk((x >> 4) + dx, (z >> 4) + dz);
+		}
 		Villager villager = EntityTypes.VILLAGER.spawn(level, pos, EntitySpawnReason.EVENT);
 		helper.succeedWhen(() -> {
 			helper.assertValueEqual(lookup.civilizationOf(fortress).id(), MobRoles.civilizationOf(villager), "civilization");

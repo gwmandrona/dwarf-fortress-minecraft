@@ -2,28 +2,39 @@ package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
+import io.github.gwmandrona.dfworlds.creature.SkillSheet;
+import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
+import io.github.gwmandrona.dfworlds.ui.MapMarker;
+import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.WorldSketch;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** The adventurer's journal: who you are, what you promised, what you have learned, and where it all is. */
+/** The adventurer's journal: who you are, who travels with you, what you promised, what you have learned, and where it all is. */
 public final class JournalScreen extends Screen {
 	public enum Tab {
 		CHARACTER("You", new ItemStack(Items.IRON_SWORD)),
+		PARTY("Party", new ItemStack(Items.SHIELD)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
 		MAP("World map", new ItemStack(Items.FILLED_MAP));
@@ -50,7 +61,7 @@ public final class JournalScreen extends Screen {
 		}
 	}
 
-	private final AdventurerView view;
+	private AdventurerView view;
 	private WorldSketch sketch;
 	private final List<Hit> hits = new ArrayList<>();
 	private Tab tab;
@@ -59,6 +70,19 @@ public final class JournalScreen extends Screen {
 	private int textScroll;
 	private int promise;
 	private int place;
+	/** The figure id of the companion on the party page. */
+	private int companion = -1;
+	/** The marker chosen on the map, which hides the chosen place. */
+	private int marker = MapMarker.NEW;
+	/** The marker being made or changed, or null. */
+	private MapMarker draft;
+	private EditBox draftName;
+	/** True while the next click on the map says where the marker goes. */
+	private boolean placing;
+	/** True once a button that cannot be undone was clicked. It takes a second click. */
+	private boolean sure;
+	/** True from saving a new marker until the server has given it an id. */
+	private boolean awaitingMarker;
 	private int left;
 	private int top;
 	private SketchTexture texture;
@@ -73,6 +97,15 @@ public final class JournalScreen extends Screen {
 			.orElse(view.places().isEmpty() ? -1 : view.places().getFirst().id());
 	}
 
+	/** What the server knows after a change made here. */
+	void setView(AdventurerView view) {
+		this.view = view;
+		if (awaitingMarker) {
+			awaitingMarker = false;
+			marker = view.markers().stream().mapToInt(MapMarker::id).max().orElse(MapMarker.NEW);
+		}
+	}
+
 	/** The map can arrive after the journal opens. */
 	void setSketch(WorldSketch sketch) {
 		this.sketch = sketch;
@@ -82,6 +115,10 @@ public final class JournalScreen extends Screen {
 	protected void init() {
 		left = (width - Look.WIDTH) / 2;
 		top = (height - Look.HEIGHT - Look.TAB + 4) / 2 + Look.TAB - 4;
+		if (draft != null) {
+			// The window changed its size.
+			edit(draft.named(draftName.getValue()));
+		}
 	}
 
 	@Override
@@ -99,7 +136,12 @@ public final class JournalScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		for (Hit hit : List.copyOf(hits)) {
+		if (tab == Tab.MAP && sketch != null && overMap(event.x(), event.y()) && (placing || event.isRightMouse())) {
+			placeMarker(event.x(), event.y());
+			return true;
+		}
+		// What was drawn last is on top.
+		for (Hit hit : List.copyOf(hits).reversed()) {
 			if (hit.contains(event.x(), event.y())) {
 				hit.action().run();
 				return true;
@@ -117,6 +159,7 @@ public final class JournalScreen extends Screen {
 		tabs(graphics, true);
 		switch (tab) {
 			case CHARACTER -> character(graphics);
+			case PARTY -> party(graphics);
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
@@ -127,6 +170,8 @@ public final class JournalScreen extends Screen {
 		tab = next;
 		listScroll = 0;
 		textScroll = 0;
+		sure = false;
+		stopEditing();
 	}
 
 	@Override
@@ -145,6 +190,18 @@ public final class JournalScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (draft != null || placing) {
+			if (event.isEscape()) {
+				stopEditing();
+				return true;
+			}
+			if (draft != null && event.isConfirmation()) {
+				saveDraft();
+				return true;
+			}
+			// The journal's own key is also a letter.
+			return super.keyPressed(event);
+		}
 		if (DfWorldsClient.journalKey().matches(event)) {
 			onClose();
 			return true;
@@ -167,7 +224,7 @@ public final class JournalScreen extends Screen {
 			Look.tab(graphics, x, y, selected);
 			graphics.item(each.icon, x + 6, y + 6);
 			hits.add(new Hit(x, y, Look.TAB, Look.TAB - 4, () -> open(each)));
-			if (graphics.mouseX() >= x && graphics.mouseX() < x + Look.TAB && graphics.mouseY() >= y && graphics.mouseY() < y + Look.TAB - 4) {
+			if (over(graphics, x, y, Look.TAB, Look.TAB - 4)) {
 				graphics.setTooltipForNextFrame(Component.literal(each.title), graphics.mouseX(), graphics.mouseY());
 			}
 		}
@@ -213,15 +270,136 @@ public final class JournalScreen extends Screen {
 		for (Skill skill : skills) {
 			int experience = view.skills().experience(skill);
 			int level = view.skills().level(skill);
-			String rank = experience == 0 ? "-" : SkillLevels.nameOf(level);
-			text(graphics, skill.title(), x, y, experience == 0 ? Look.FAINT : Look.INK);
-			text(graphics, rank, x + PAGE - font.width(rank), y, experience == 0 ? Look.FAINT : Look.INK);
+			skill(graphics, skill, view.skills(), x, y);
 			int from = SkillLevels.experienceFor(level);
 			int next = level >= SkillLevels.MAX ? from + 1 : SkillLevels.experienceFor(level + 1);
 			graphics.fill(x, y + 11, x + PAGE, y + 13, Look.BAR_BACK);
 			graphics.fill(x, y + 11, x + (int) ((long) PAGE * Math.min(experience - from, next - from) / (next - from)), y + 13, Look.GOLD);
 			y += 18;
 		}
+	}
+
+	private void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {
+		boolean none = sheet.experience(skill) == 0;
+		String rank = none ? "-" : SkillLevels.nameOf(sheet.level(skill));
+		text(graphics, skill.title(), x, y, none ? Look.FAINT : Look.INK);
+		text(graphics, rank, x + PAGE - font.width(rank), y, none ? Look.FAINT : Look.INK);
+	}
+
+	private void party(GuiGraphicsExtractor graphics) {
+		int x = left + MARGIN;
+		int y = top + MARGIN;
+		heading(graphics, "Party", x, y + 1, PAGE);
+		y += 18;
+		if (view.party().isEmpty()) {
+			lines(graphics, "You travel alone. People who trust you may come along if you ask. Keep a promise to their town first.",
+				x, y, PAGE, Look.FAINT);
+			return;
+		}
+		AdventurerView.Companion chosen = view.party().stream().filter(c -> c.figureId() == companion).findFirst().orElse(view.party().getFirst());
+		for (AdventurerView.Companion each : view.party()) {
+			if (each == chosen) {
+				graphics.fill(x - 3, y - 3, x + PAGE + 3, y + 30, Look.HIGHLIGHT);
+			}
+			hits.add(new Hit(x - 3, y - 3, PAGE + 6, 33, () -> {
+				companion = each.figureId();
+				sure = false;
+			}));
+			text(graphics, font.plainSubstrByWidth(each.name(), PAGE), x, y, Look.INK);
+			boolean lost = each.reach() == AdventurerView.Reach.LOST;
+			text(graphics, lost ? "Out of sight" : each.waiting() ? "Waiting" : "Following", x, y + 10, Look.FAINT);
+			if (!lost) {
+				health(graphics, each, x, y + 21, PAGE);
+			}
+			y += 36;
+		}
+		lines(graphics, "To hand over a weapon, armor or food, hold it, crouch and use it on them.", x, top + Look.HEIGHT - MARGIN - 27, PAGE, Look.FAINT);
+		companion(graphics, chosen, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN);
+	}
+
+	private void companion(GuiGraphicsExtractor graphics, AdventurerView.Companion chosen, int x, int y) {
+		heading(graphics, font.plainSubstrByWidth(chosen.name(), PAGE - 10), x, y + 1, PAGE);
+		y += 16;
+		if (chosen.reach() == AdventurerView.Reach.LOST) {
+			y = lines(graphics, capital(chosen.people()), x, y, PAGE, Look.FAINT) + 6;
+			lines(graphics, "Too far away to see. " + (chosen.direction().isEmpty() ? "Nobody knows where." : "Last seen " + chosen.direction() + "."),
+				x, y, PAGE, Look.INK);
+			return;
+		}
+		graphics.fill(x, y, x + 40, y + 54, Look.HIGHLIGHT);
+		graphics.outline(x, y, 40, 54, Look.FAINT);
+		LivingEntity body = body(chosen);
+		if (body != null) {
+			// Large enough that the name above the head falls outside.
+			EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x + 1, y + 1, x + 39, y + 53, 26, 0.0625F, body);
+		}
+		int fx = x + 46;
+		int fy = lines(graphics, capital(chosen.people()), fx, y, PAGE - 46, Look.FAINT) + 3;
+		float health = health(chosen);
+		text(graphics, "Health " + (int) Math.ceil(health) + " / " + (int) chosen.maxHealth(), fx, fy, health <= chosen.maxHealth() * 0.3F ? Look.BAD : Look.INK);
+		text(graphics, "Armor " + chosen.armor(), fx, fy + 10, Look.INK);
+
+		y += 59;
+		text(graphics, "Gear", x, y, Look.GOLD);
+		int gx = x + 30;
+		for (AdventurerView.Gear gear : chosen.gear()) {
+			graphics.fill(gx, y - 4, gx + 18, y + 14, Look.HIGHLIGHT);
+			graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(gear.item()))), gx + 1, y - 3);
+			if (over(graphics, gx, y - 4, 18, 18)) {
+				graphics.setTooltipForNextFrame(Component.literal(gear.name() + (gear.lent() ? " (from you)" : " (their own)")), graphics.mouseX(), graphics.mouseY());
+			}
+			gx += 18;
+		}
+		y += 19;
+		text(graphics, "Skills", x, y, Look.GOLD);
+		y += 11;
+		List<Skill> skills = Arrays.stream(Skill.values()).filter(s -> chosen.skills().experience(s) > 0)
+			.sorted(Comparator.comparingInt((Skill s) -> chosen.skills().experience(s)).reversed()).limit(5).toList();
+		if (skills.isEmpty()) {
+			text(graphics, "Still learning to fight", x, y, Look.FAINT);
+		}
+		for (Skill each : skills) {
+			skill(graphics, each, chosen.skills(), x, y);
+			y += 10;
+		}
+
+		y = top + Look.HEIGHT - MARGIN - 16;
+		if (chosen.reach() == AdventurerView.Reach.FAR) {
+			lines(graphics, "Too far away to hear you, " + chosen.direction() + ".", x, y - 3, PAGE, Look.FAINT);
+			return;
+		}
+		int half = PAGE / 2 - 2;
+		button(graphics, chosen.waiting() ? "Follow me" : "Wait here", x, y, half,
+			() -> order(chosen, chosen.waiting() ? AdventurerView.Order.FOLLOW : AdventurerView.Order.WAIT));
+		button(graphics, sure ? "Really part?" : "Part ways", x + PAGE - half, y, half, () -> {
+			if (sure) {
+				order(chosen, AdventurerView.Order.PART);
+			} else {
+				sure = true;
+			}
+		});
+	}
+
+	private void order(AdventurerView.Companion to, AdventurerView.Order order) {
+		sure = false;
+		ClientPlayNetworking.send(new Payloads.Order(to.figureId(), order));
+	}
+
+	/** The companion as this client sees them, or null. */
+	private LivingEntity body(AdventurerView.Companion companion) {
+		return minecraft.level != null && minecraft.level.getEntity(companion.entityId()) instanceof LivingEntity body ? body : null;
+	}
+
+	/** Up to date even in a fight, as long as the companion is in view. */
+	private float health(AdventurerView.Companion companion) {
+		LivingEntity body = body(companion);
+		return body == null ? companion.health() : body.getHealth();
+	}
+
+	private void health(GuiGraphicsExtractor graphics, AdventurerView.Companion companion, int x, int y, int width) {
+		float part = Math.clamp(health(companion) / Math.max(1, companion.maxHealth()), 0, 1);
+		graphics.fill(x, y, x + width, y + 4, Look.BAR_BACK);
+		graphics.fill(x, y, x + Math.round(width * part), y + 4, part <= 0.3F ? Look.BAD : Look.GOOD);
 	}
 
 	private void promises(GuiGraphicsExtractor graphics) {
@@ -274,6 +452,7 @@ public final class JournalScreen extends Screen {
 				x, y, PAGE, Look.INK);
 			button(graphics, "Show on map", x, top + Look.HEIGHT - MARGIN - 16, PAGE, () -> {
 				place = target.id();
+				marker = MapMarker.NEW;
 				open(Tab.MAP);
 			});
 		}
@@ -341,10 +520,26 @@ public final class JournalScreen extends Screen {
 				graphics.outline(px - 6, py - 6, 13, 13, MAP_GOAL);
 			}
 			icon(graphics, each, px - 4, py - 4);
-			if (each.id() == place) {
+			if (each.id() == place && marker == MapMarker.NEW && draft == null) {
 				graphics.outline(px - 7, py - 7, 15, 15, 0xff2b1a0a);
 			}
-			hits.add(new Hit(px - 5, py - 5, 11, 11, () -> place = each.id()));
+			hits.add(new Hit(px - 5, py - 5, 11, 11, () -> {
+				stopEditing();
+				place = each.id();
+				marker = MapMarker.NEW;
+				sure = false;
+			}));
+			if (over(graphics, px - 5, py - 5, 11, 11)) {
+				graphics.setTooltipForNextFrame(Component.literal(each.name()), graphics.mouseX(), graphics.mouseY());
+			}
+		}
+		for (MapMarker each : view.markers()) {
+			if (draft == null || draft.id() != each.id()) {
+				marker(graphics, each, each.id() == marker && draft == null);
+			}
+		}
+		if (draft != null) {
+			marker(graphics, draft, true);
 		}
 		if (minecraft.player != null) {
 			sprite(graphics, "player", x + mapX(minecraft.player.getBlockX()) - 4, y + mapY(minecraft.player.getBlockZ()) - 4);
@@ -352,6 +547,32 @@ public final class JournalScreen extends Screen {
 		AdventurerView.Place chosen = view.place(place);
 		int tx = x + MAP + 9;
 		int width = left + Look.WIDTH - MARGIN - tx;
+		int bottom = top + Look.HEIGHT - MARGIN - 16;
+		if (placing) {
+			int ty = lines(graphics, "Click the map where the marker should go.", tx, y + 1, width, Look.INK) + 8;
+			button(graphics, "Where I stand", tx, ty, width, this::placeHere);
+			button(graphics, "Cancel", tx, bottom, width, this::stopEditing);
+			return;
+		}
+		if (draft != null) {
+			draft(graphics, tx, y, width, bottom);
+			return;
+		}
+		button(graphics, "Add a marker", tx, bottom, width, () -> placing = true);
+		MapMarker marked = view.marker(marker);
+		if (marked != null) {
+			heading(graphics, font.plainSubstrByWidth(marked.name(), width - 8), tx, y + 1, width);
+			whereabouts(graphics, marked, tx, y + 16, width);
+			button(graphics, marked.followed() ? "Stop following" : "Follow", tx, bottom - 60, width, () -> save(marked.following(!marked.followed())));
+			button(graphics, "Edit", tx, bottom - 40, width, () -> edit(marked));
+			button(graphics, sure ? "Really remove?" : "Remove", tx, bottom - 20, width, () -> {
+				if (sure) {
+					ClientPlayNetworking.send(new Payloads.RemoveMarker(marked.id()));
+				}
+				sure = !sure;
+			});
+			return;
+		}
 		if (chosen == null) {
 			lines(graphics, "Places appear here once you see them or hear of them.", tx, y + 1, width, Look.FAINT);
 			return;
@@ -364,6 +585,121 @@ public final class JournalScreen extends Screen {
 			if (each.placeId() == chosen.id() && each.state() != AdventurerView.State.KEPT) {
 				ty = lines(graphics, each.title(), tx, ty, width, Look.BAD) + 4;
 			}
+		}
+	}
+
+	private void draft(GuiGraphicsExtractor graphics, int x, int y, int width, int bottom) {
+		heading(graphics, draft.id() == MapMarker.NEW ? "New marker" : "Edit marker", x, y + 1, width);
+		draftName.setPosition(x, y + 17);
+		draftName.setWidth(width);
+		draftName.extractRenderState(graphics);
+		int cx = x;
+		for (MapMarker.Color color : MapMarker.Color.values()) {
+			graphics.fill(cx, y + 40, cx + 13, y + 53, 0xff000000 | color.rgb());
+			graphics.outline(cx - 1, y + 39, 15, 15, draft.color() == color ? Look.INK : Look.BAR_BACK);
+			hits.add(new Hit(cx - 1, y + 39, 15, 15, () -> draft = draft.colored(color)));
+			cx += 17;
+		}
+		whereabouts(graphics, draft, x, y + 61, width);
+		button(graphics, "Move it", x, bottom - 40, width, () -> placing = true);
+		button(graphics, "Save", x, bottom - 20, width, this::saveDraft);
+		button(graphics, "Cancel", x, bottom, width, this::stopEditing);
+	}
+
+	private void whereabouts(GuiGraphicsExtractor graphics, MapMarker of, int x, int y, int width) {
+		y = lines(graphics, of.x() + ", " + of.z(), x, y, width, Look.FAINT) + 3;
+		if (minecraft.player != null) {
+			lines(graphics, capital(Compass.describe(of.x() - minecraft.player.getBlockX(), of.z() - minecraft.player.getBlockZ())) + ".", x, y, width, Look.INK);
+		}
+	}
+
+	private void marker(GuiGraphicsExtractor graphics, MapMarker of, boolean chosen) {
+		int px = left + MARGIN - 1 + mapX(of.x());
+		int py = top + MARGIN - 1 + mapY(of.z());
+		sprite(graphics, of.color().name().toLowerCase(Locale.ROOT) + "_banner", px - 4, py - 4);
+		if (chosen) {
+			graphics.outline(px - 6, py - 6, 13, 13, 0xff2b1a0a);
+		}
+		if (of == draft) {
+			return;
+		}
+		hits.add(new Hit(px - 4, py - 4, 9, 9, () -> {
+			stopEditing();
+			marker = of.id();
+			sure = false;
+		}));
+		if (over(graphics, px - 4, py - 4, 9, 9)) {
+			graphics.setTooltipForNextFrame(Component.literal(of.name()), graphics.mouseX(), graphics.mouseY());
+		}
+	}
+
+	private boolean overMap(double x, double y) {
+		int mapLeft = left + MARGIN - 1;
+		int mapTop = top + MARGIN - 1;
+		return x >= mapLeft && x < mapLeft + MAP && y >= mapTop && y < mapTop + MAP;
+	}
+
+	/** Puts the marker on the map where the player clicked. On a known place, it takes that place's spot and name. */
+	private void placeMarker(double clickX, double clickY) {
+		double px = clickX - left - MARGIN + 1;
+		double py = clickY - top - MARGIN + 1;
+		AdventurerView.Place at = view.places().stream()
+			.filter(p -> Math.abs(mapX(p.x()) - px) < 5 && Math.abs(mapY(p.z()) - py) < 5).findFirst().orElse(null);
+		if (at != null) {
+			drop(at.x(), at.z(), at.name());
+		} else {
+			drop((int) Math.floor((px * sketch.width() / MAP - sketch.originX()) * sketch.blocksPerPixel()),
+				(int) Math.floor((py * sketch.height() / MAP - sketch.originY()) * sketch.blocksPerPixel()), "");
+		}
+	}
+
+	private void placeHere() {
+		if (minecraft.player != null) {
+			drop(minecraft.player.getBlockX(), minecraft.player.getBlockZ(), "");
+		}
+	}
+
+	/** Moves the marker being edited there, or starts a new one. */
+	private void drop(int x, int z, String name) {
+		placing = false;
+		if (draft == null) {
+			edit(new MapMarker(MapMarker.NEW, name, x, 0, z, MapMarker.Color.RED, false));
+		} else {
+			draft = draft.at(x, draft.y(), z);
+			setFocused(draftName);
+		}
+	}
+
+	private void edit(MapMarker toEdit) {
+		if (draftName != null) {
+			removeWidget(draftName);
+		}
+		draft = toEdit;
+		draftName = new EditBox(font, 0, 0, 100, 16, Component.literal("Name"));
+		draftName.setMaxLength(MapMarker.LONGEST_NAME);
+		draftName.setHint(Component.literal("Name"));
+		draftName.setValue(toEdit.name());
+		// Not a renderable widget, because those are drawn before the stone.
+		addWidget(draftName);
+		setFocused(draftName);
+	}
+
+	private void saveDraft() {
+		save(draft.named(draftName.getValue()));
+		stopEditing();
+	}
+
+	private void save(MapMarker changed) {
+		awaitingMarker |= changed.id() == MapMarker.NEW;
+		ClientPlayNetworking.send(new Payloads.SaveMarker(changed));
+	}
+
+	private void stopEditing() {
+		placing = false;
+		draft = null;
+		if (draftName != null) {
+			removeWidget(draftName);
+			draftName = null;
 		}
 	}
 
@@ -392,8 +728,12 @@ public final class JournalScreen extends Screen {
 		graphics.blit(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("textures/map/decorations/" + name + ".png"), x, y, 0, 0, 8, 8, 8, 8);
 	}
 
+	private static boolean over(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+		return graphics.mouseX() >= x && graphics.mouseX() < x + width && graphics.mouseY() >= y && graphics.mouseY() < y + height;
+	}
+
 	private void button(GuiGraphicsExtractor graphics, String label, int x, int y, int width, Runnable action) {
-		boolean hovered = graphics.mouseX() >= x && graphics.mouseX() < x + width && graphics.mouseY() >= y && graphics.mouseY() < y + 16;
+		boolean hovered = over(graphics, x, y, width, 16);
 		graphics.fill(x, y, x + width, y + 16, hovered ? Look.FAINT : Look.HIGHLIGHT);
 		graphics.outline(x, y, width, 16, Look.FAINT);
 		text(graphics, label, x + (width - font.width(label)) / 2, y + 4, Look.INK);

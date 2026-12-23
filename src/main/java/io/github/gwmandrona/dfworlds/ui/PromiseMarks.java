@@ -16,12 +16,15 @@ import net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.waypoints.Waypoint;
 
-/** Marks on Minecraft's own locator bar, above the hotbar, that point to each open promise. */
+/** Marks on Minecraft's own locator bar, above the hotbar, that point to each open promise and followed marker. */
 public final class PromiseMarks {
 	private static final int GOLD = 0xe0b040;
 
 	/** What each player's client shows now. A player who respawns is a new object, and gets the marks again. */
-	private static final Map<ServerPlayer, Map<UUID, BlockPos>> SHOWN = new WeakHashMap<>();
+	private static final Map<ServerPlayer, Map<UUID, Mark>> SHOWN = new WeakHashMap<>();
+
+	private record Mark(BlockPos pos, int color) {
+	}
 
 	private PromiseMarks() {
 	}
@@ -35,21 +38,27 @@ public final class PromiseMarks {
 	}
 
 	private static void update(ServerPlayer player) {
-		Map<UUID, BlockPos> wanted = StoryModule.storyOf(player.level()).map(story -> wanted(player, story)).orElse(Map.of());
-		Map<UUID, BlockPos> shown = SHOWN.getOrDefault(player, Map.of());
+		Map<UUID, Mark> wanted = new HashMap<>();
+		StoryModule.storyOf(player.level()).ifPresent(story -> {
+			wanted(player, story).forEach((id, pos) -> wanted.put(id, new Mark(pos, GOLD)));
+			MapMarkers.of(player.level()).of(player.getUUID()).stream().filter(MapMarker::followed).forEach(marker -> wanted.put(
+				UUID.nameUUIDFromBytes(("marker " + marker.id()).getBytes(StandardCharsets.UTF_8)),
+				new Mark(new BlockPos(marker.x(), marker.y(), marker.z()), marker.color().rgb())));
+		});
+		Map<UUID, Mark> shown = SHOWN.getOrDefault(player, Map.of());
 		if (wanted.equals(shown)) {
 			return;
 		}
-		shown.forEach((id, pos) -> {
-			if (!pos.equals(wanted.get(id))) {
+		shown.forEach((id, mark) -> {
+			if (!mark.equals(wanted.get(id))) {
 				player.connection.send(ClientboundTrackedWaypointPacket.removeWaypoint(id));
 			}
 		});
-		wanted.forEach((id, pos) -> {
-			if (!pos.equals(shown.get(id))) {
+		wanted.forEach((id, mark) -> {
+			if (!mark.equals(shown.get(id))) {
 				Waypoint.Icon icon = new Waypoint.Icon();
-				icon.color = Optional.of(GOLD);
-				player.connection.send(ClientboundTrackedWaypointPacket.addWaypointPosition(id, icon, pos));
+				icon.color = Optional.of(mark.color());
+				player.connection.send(ClientboundTrackedWaypointPacket.addWaypointPosition(id, icon, mark.pos()));
 			}
 		});
 		SHOWN.put(player, wanted);

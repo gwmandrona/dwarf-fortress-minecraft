@@ -6,7 +6,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 
 ## Ground rules
 
-1. **Combat stays Minecraft combat.** Same swings, cooldowns, shields, hearts and armor. No wound simulation.
+1. **Combat stays Minecraft combat.** Same swings, cooldowns, shields, hearts and armor. Lasting wounds are a setting, off by default: see [Lasting injuries](injuries.md).
 2. **Vanilla entities, new minds.** No new models. A mob gets a DF *role*, which changes its targets, courage, group behavior, gear, size (the vanilla `scale` attribute) and name.
 3. **The export decides who is where.** Roles use the region (good, neutral, evil; calm or savage) and the nearest civilization. Named people come from the towns workstream.
 4. **Mobs outside a DF world are untouched.** Behavior applies only in a dimension generated from an export.
@@ -133,6 +133,7 @@ Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary
 | Shield user | Blocking a hit | Shield recovers from being disabled twice as fast |
 | Armor user | Taking a hit in armor | Up to 20% knockback resistance |
 | Ambusher | Unnoticed sneaking near enemies | Enemies notice you at half the distance |
+| Wound dresser | Treating wounds, with [lasting injuries](injuries.md) on | Treated wounds heal twice as fast |
 
 Nine more cover work and travel (`EverydaySkills`):
 

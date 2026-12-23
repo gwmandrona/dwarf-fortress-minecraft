@@ -221,6 +221,7 @@ public final class Payloads {
 				each.writeUtf(gear.name());
 				each.writeBoolean(gear.lent());
 			});
+			b.writeUtf(c.wounds());
 		});
 		writeList(buffer, view.markers(), Payloads::write);
 	}
@@ -237,7 +238,7 @@ public final class Payloads {
 				b.readBoolean(), b.readInt(), b.readInt(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf))),
 			readList(buffer, b -> new AdventurerView.Companion(b.readVarInt(), b.readInt(), b.readUtf(), b.readUtf(),
 				b.readEnum(AdventurerView.Reach.class), b.readBoolean(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readUtf(),
-				readSkills(b), readList(b, each -> new AdventurerView.Gear(each.readUtf(), each.readUtf(), each.readBoolean())))),
+				readSkills(b), readList(b, each -> new AdventurerView.Gear(each.readUtf(), each.readUtf(), each.readBoolean())), b.readUtf())),
 			readList(buffer, Payloads::readMarker));
 	}
 

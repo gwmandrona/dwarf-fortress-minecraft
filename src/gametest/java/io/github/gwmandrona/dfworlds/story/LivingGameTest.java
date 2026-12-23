@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Fellowship;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
@@ -39,6 +41,13 @@ public class LivingGameTest {
 	private static ServerLevel export(GameTestHelper helper) {
 		return helper.getLevel().getServer().getLevel(
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+	}
+
+	/** Puts the level back to the day of the export. Tests run in any order, so those that move history on have to do this. */
+	static void startOver(ServerLevel level) {
+		level.getDataStorage().set(LivingData.TYPE, new LivingData());
+		StoryModule.setSource(null);
+		CreatureModule.worldChanged(level, ExportTerrain.of(level).orElseThrow().world());
 	}
 
 	/** Its own copy of the story, high above the land, so it does not disturb the other tests. */
@@ -169,7 +178,7 @@ public class LivingGameTest {
 			body.discard();
 			player.discard();
 			level.getServer().getPlayerList().remove(player);
-			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			startOver(level);
 			helper.succeed();
 		});
 	}

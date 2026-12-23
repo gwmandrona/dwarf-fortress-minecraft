@@ -28,6 +28,7 @@ public class DfWorldsClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		journalKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.dfworlds.journal", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY));
+		WoundFigure.init();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (journalKey.consumeClick()) {
 				if (client.player != null && ClientPlayNetworking.canSend(Payloads.Open.TYPE)) {

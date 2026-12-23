@@ -3,22 +3,26 @@ package io.github.gwmandrona.dfworlds.client;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.entity.player.Player;
 
 /** The journal's page about skills: all of one group on the left, and one of them explained on the right. */
 final class SkillsPage {
 	private static final int TALLEST_ROW = 18;
 
 	private final JournalScreen journal;
+	private final List<Skill> known;
 	private Skill chosen;
 
-	SkillsPage(JournalScreen journal, SkillSheet skills) {
+	SkillsPage(JournalScreen journal, SkillSheet skills, Player player) {
 		this.journal = journal;
-		chosen = Arrays.stream(Skill.values()).max(Comparator.comparingInt(skills::experience)).orElseThrow();
+		known = known(player);
+		chosen = known.stream().max(Comparator.comparingInt(skills::experience)).orElseThrow();
 	}
 
 	void draw(GuiGraphicsExtractor graphics, SkillSheet skills, int left, int right, int top, int bottom, int width) {
@@ -86,8 +90,13 @@ final class SkillsPage {
 		graphics.fill(x, y, x + (int) ((long) width * Math.min(experience - from, next - from) / (next - from)), y + height, Look.GOLD);
 	}
 
-	private static List<Skill> of(Skill.Group group) {
-		return Arrays.stream(Skill.values()).filter(skill -> skill.group() == group).toList();
+	/** The skills that are of use in this world. */
+	static List<Skill> known(Player player) {
+		return Arrays.stream(Skill.values()).filter(skill -> skill != Skill.WOUND_DRESSER || player != null && Injuries.isOn(player)).toList();
+	}
+
+	private List<Skill> of(Skill.Group group) {
+		return known.stream().filter(skill -> skill.group() == group).toList();
 	}
 
 	private static String number(int amount) {

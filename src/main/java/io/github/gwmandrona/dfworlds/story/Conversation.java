@@ -2,10 +2,14 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
+import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
+import io.github.gwmandrona.dfworlds.injury.Treatment;
+import io.github.gwmandrona.dfworlds.injury.Wounds;
 import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -28,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 /** What a named person says to a player: thanks for a promise kept, a plea for help, or a story. */
 final class Conversation {
@@ -44,6 +49,10 @@ final class Conversation {
 	private static final String FOLLOW = "follow";
 	private static final String STATUS = "status";
 	private static final String PART = "part";
+	/** For those with wounds, in worlds that have them. */
+	private static final String DRESS = "dress";
+	private static final String HEAL = "heal";
+	private static final String WHO_HEALS = "who_heals";
 
 	private final ServerLevel level;
 	private final StoryLevel story;
@@ -123,6 +132,10 @@ final class Conversation {
 			say(speaker, StoryModule.livingOf(level).map(l -> l.ambitionOf(speaker).say(story.history())).orElse("To be left in peace."));
 		} else if (id.equals(TRADE) && body instanceof Villager villager) {
 			villager.mobInteract(player, InteractionHand.MAIN_HAND);
+		} else if (id.equals(HEAL)) {
+			say(speaker, heal(speaker, home));
+		} else if (id.equals(WHO_HEALS)) {
+			say(speaker, whoHeals(home));
 		} else if (id.equals(JOIN) && body instanceof Villager villager && !Companions.isTravelling(villager)) {
 			askAlong(speaker, villager);
 		} else if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
@@ -151,6 +164,12 @@ final class Conversation {
 				Companions.setWaiting(villager, false);
 				say(speaker, "Lead on.", companionReplies(villager));
 			}
+			case DRESS -> {
+				int treated = Treatment.treatAll(player, villager);
+				boolean done = Injuries.of(villager).untreated().isEmpty();
+				say(speaker, done ? "That will hold. Thank you." : (treated > 0 ? "That is some of it. " : "")
+					+ "You need wool, string or paper for each wound, and two sticks for a broken bone.", companionReplies(villager));
+			}
 			case STATUS -> say(speaker, condition(villager), companionReplies(villager));
 			case PART -> {
 				Companions.part(villager);
@@ -168,10 +187,67 @@ final class Conversation {
 	private static String condition(Villager villager) {
 		float health = villager.getHealth() / villager.getMaxHealth();
 		StringBuilder words = new StringBuilder(health > 0.9 ? "Not a scratch." : health > 0.3 ? "I have a few wounds." : "I am badly hurt.");
+		Wounds wounds = Injuries.of(villager);
+		if (!wounds.isEmpty()) words.append(" I have a ").append(wounds.describe()).append(".");
 		SkillSheet skills = Companions.skillsOf(villager);
 		String known = Arrays.stream(Skill.values()).filter(skill -> skill.group() == Skill.Group.COMBAT && skills.level(skill) > 0)
 			.map(skill -> skill.title().toLowerCase(Locale.ROOT) + " (" + SkillLevels.nameOf(skills.level(skill)) + ")").collect(Collectors.joining(", "));
 		return words.append(known.isEmpty() ? " I am still learning to fight." : " I know the ways of the " + known + ".").toString();
+	}
+
+	private Optional<HistoricalFigure> healerOf(int site) {
+		List<HistoricalFigure> here = story.residents().of(site).stream().limit(Inhabitants.MAX_PEOPLE)
+			.filter(f -> !data.isGone(f.id()) && !Companions.isCompanion(level, f.id())).toList();
+		return Healers.among(here, story.residents(), story.year());
+	}
+
+	private boolean isHealer(HistoricalFigure speaker, int home) {
+		return Injuries.isOn(player) && healerOf(home).filter(speaker::equals).isPresent();
+	}
+
+	/** What a healer asks. Those who have earned a people's respect are treated for nothing. */
+	private int fee(int home) {
+		boolean respected = Standing.rank(player, civilizationOf(home)).compareTo(Reputation.Rank.RESPECTED) >= 0;
+		return respected ? 0 : Treatment.forHealer(player) * Treatment.EMERALDS_PER_WOUND;
+	}
+
+	private String heal(HistoricalFigure speaker, int home) {
+		if (!isHealer(speaker, home) || Treatment.forHealer(player) == 0) return "There is nothing for me to treat.";
+		int fee = fee(home);
+		if (player.getInventory().countItem(Items.EMERALD) < fee) {
+			return "I ask " + fee + " emeralds. Until then, keep it clean and rest. A night in bed does more than you think.";
+		}
+		player.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), false, fee, player.inventoryMenu.getCraftSlots());
+		Treatment.healerTreats(player);
+		boolean bones = !Injuries.of(player).isEmpty() || Injuries.company(player).stream().anyMatch(c -> !Injuries.of(c).isEmpty());
+		return bones ? "The cuts are closed and the bones are set. Give them a few minutes to mend." : "There. As good as new.";
+	}
+
+	private String whoHeals(int home) {
+		HistoricalFigure healer = healerOf(home).orElse(null);
+		if (healer == null) return "Nobody here can help you. Bind it with wool or string, and rest.";
+		String name = Names.title(healer.name());
+		for (Entity entity : level.getEntities(EntityTypeTest.forClass(Villager.class), v -> v.isAlive() && Inhabitants.figureId(v) == healer.id())) {
+			return name + " sees to our wounds, " + Compass.nearby(entity.getBlockX() - player.getBlockX(), entity.getBlockZ() - player.getBlockZ()) + ".";
+		}
+		return name + " sees to our wounds. Ask around.";
+	}
+
+	/** Puts what can be said about wounds before the farewell, for as long as anyone has them. */
+	private List<TalkView.Reply> withWounds(HistoricalFigure speaker, List<TalkView.Reply> replies) {
+		if (replies.size() < 2 || !Injuries.isOn(player)) return replies;
+		List<TalkView.Reply> all = new ArrayList<>(replies);
+		if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
+			if (!Injuries.of(villager).untreated().isEmpty()) all.add(all.size() - 1, new TalkView.Reply(DRESS, "Let me see to your wounds."));
+			return all;
+		}
+		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+		if (Treatment.forHealer(player) == 0) return all;
+		int fee = fee(home);
+		all.add(all.size() - 1, isHealer(speaker, home)
+			? new TalkView.Reply(HEAL, "Treat our wounds. " + (fee == 0 ? "(free)" : "(" + fee + " emeralds)"))
+			: new TalkView.Reply(WHO_HEALS, "Who here can treat a wound?"));
+		return all;
 	}
 
 	/** A story of this place that the player has not heard, or an old one once they know them all. */
@@ -290,9 +366,10 @@ final class Conversation {
 		if (body != null) {
 			String job = Names.race(speaker.associatedType());
 			String home = story.history().homeOf(speaker).map(s -> story.history().siteName(s.id())).orElse("");
-			String role = speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
+			boolean heals = isHealer(speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1));
+			String role = heals ? "healer" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, replies)));
+				home.isEmpty() ? role : role + " of " + home, words, withWounds(speaker, replies))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

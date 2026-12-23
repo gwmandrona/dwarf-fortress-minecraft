@@ -24,7 +24,9 @@ public enum Skill {
 	APPRAISER(Group.EVERYDAY, "Appraiser", 0.15, "Villagers ask %d%% less of you in trades.", "Trade with villagers and wandering traders."),
 	PERSUADER(Group.EVERYDAY, "Persuader", 0.50, "Good deeds earn you %d%% more goodwill.",
 		"Keep promises, rebuild ruined towns, and ask people for stories and news you have not heard."),
-	SWIMMER(Group.EVERYDAY, "Swimmer", 1 / 3.0, "Water slows you %d%% less.", "Swim with your head down, as you do when you sprint in water.");
+	SWIMMER(Group.EVERYDAY, "Swimmer", 1 / 3.0, "Water slows you %d%% less.", "Swim with your head down, as you do when you sprint in water."),
+	/** Only of use in worlds with lasting wounds. */
+	WOUND_DRESSER(Group.EVERYDAY, "Wound dresser", 1, "Treated wounds heal %d%% faster.", "Treat wounds, your own or a companion's.");
 
 	public enum Group {
 		COMBAT("Combat"),
@@ -81,6 +83,7 @@ public enum Skill {
 			case "APPRAISAL" -> APPRAISER;
 			case "PERSUASION", "NEGOTIATION", "CONVERSATION" -> PERSUADER;
 			case "SWIMMING" -> SWIMMER;
+			case "DRESS_WOUNDS" -> WOUND_DRESSER;
 			default -> null;
 		};
 	}

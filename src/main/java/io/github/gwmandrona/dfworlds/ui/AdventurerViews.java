@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -85,7 +86,7 @@ public final class AdventurerViews {
 			Villager body = member.body();
 			if (body == null) {
 				party.add(new AdventurerView.Companion(member.figureId(), -1, name, people, AdventurerView.Reach.LOST, false, 0, 0, 0,
-					direction, SkillSheet.EMPTY, List.of()));
+					direction, SkillSheet.EMPTY, List.of(), ""));
 				continue;
 			}
 			List<AdventurerView.Gear> gear = new ArrayList<>();
@@ -98,7 +99,7 @@ public final class AdventurerViews {
 			}
 			party.add(new AdventurerView.Companion(member.figureId(), body.getId(), name, people,
 				hears(body, player) ? AdventurerView.Reach.NEAR : AdventurerView.Reach.FAR, Companions.isWaiting(body), body.getHealth(),
-				body.getMaxHealth(), body.getArmorValue(), direction, Companions.skillsOf(body), gear));
+				body.getMaxHealth(), body.getArmorValue(), direction, Companions.skillsOf(body), gear, Injuries.of(body).describe()));
 		}
 		return party;
 	}

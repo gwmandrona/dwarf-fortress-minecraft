@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
@@ -14,6 +15,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
@@ -38,7 +40,9 @@ public final class JournalScreen extends Screen {
 		PARTY("Party", new ItemStack(Items.SHIELD)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
-		MAP("World map", new ItemStack(Items.FILLED_MAP));
+		MAP("World map", new ItemStack(Items.FILLED_MAP)),
+		/** Only in worlds with lasting wounds. */
+		WOUNDS("Wounds", new ItemStack(Items.WOOL.white()));
 
 		private final String title;
 		private final ItemStack icon;
@@ -95,7 +99,7 @@ public final class JournalScreen extends Screen {
 	JournalScreen(AdventurerView view, WorldSketch sketch, Tab tab) {
 		super(Component.literal("Journal"));
 		this.view = view;
-		skills = new SkillsPage(this, view.skills());
+		skills = new SkillsPage(this, view.skills(), Minecraft.getInstance().player);
 		this.sketch = sketch;
 		this.tab = tab;
 		place = view.places().stream().filter(p -> p.name().equals(view.place())).mapToInt(AdventurerView.Place::id).findFirst()
@@ -169,7 +173,12 @@ public final class JournalScreen extends Screen {
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
+			case WOUNDS -> WoundsPage.draw(this, graphics, left + MARGIN, top + MARGIN, PAGE);
 		}
+	}
+
+	private boolean hasWoundsTab() {
+		return minecraft.player != null && Injuries.isOn(minecraft.player);
 	}
 
 	private void open(Tab next) {
@@ -222,7 +231,7 @@ public final class JournalScreen extends Screen {
 
 	private void tabs(GuiGraphicsExtractor graphics, boolean selected) {
 		for (Tab each : Tab.values()) {
-			if ((each == tab) != selected) {
+			if ((each == tab) != selected || each == Tab.WOUNDS && !hasWoundsTab()) {
 				continue;
 			}
 			int x = left + 10 + each.ordinal() * (Look.TAB + 2);
@@ -271,7 +280,8 @@ public final class JournalScreen extends Screen {
 		y = top + MARGIN;
 		heading(graphics, "Skills", x, y + 1, PAGE);
 		y += 17;
-		List<Skill> skills = new ArrayList<>(List.of(Skill.values()));
+		List<Skill> skills = new ArrayList<>(SkillsPage.known(minecraft.player));
+		// Only as many as fit. A skill nobody practiced comes last.
 		skills.sort(Comparator.comparingInt((Skill s) -> view.skills().experience(s)).reversed());
 		for (Skill skill : skills.subList(0, BEST_SKILLS)) {
 			SkillsPage.line(this, graphics, skill, view.skills(), x, y, PAGE);
@@ -339,6 +349,12 @@ public final class JournalScreen extends Screen {
 		float health = health(chosen);
 		text(graphics, "Health " + (int) Math.ceil(health) + " / " + (int) chosen.maxHealth(), fx, fy, health <= chosen.maxHealth() * 0.3F ? Look.BAD : Look.INK);
 		text(graphics, "Armor " + chosen.armor(), fx, fy + 10, Look.INK);
+		if (!chosen.wounds().isEmpty()) {
+			text(graphics, "Wounded", fx, fy + 20, Look.BAD);
+			if (over(graphics, fx, fy + 20, PAGE - 46, 9)) {
+				graphics.setTooltipForNextFrame(Component.literal(capital(chosen.wounds())), graphics.mouseX(), graphics.mouseY());
+			}
+		}
 
 		y += 59;
 		text(graphics, "Gear", x, y, Look.GOLD);

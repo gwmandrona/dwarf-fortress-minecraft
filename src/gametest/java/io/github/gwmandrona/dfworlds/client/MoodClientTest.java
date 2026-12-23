@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.story.MoodGameTest;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -13,8 +14,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -116,18 +119,25 @@ public class MoodClientTest implements FabricClientGameTest {
 		player.teleportTo(player.level(), place.centerX() + 0.5, place.gateY() + 1, place.centerZ() + 0.5, Set.of(), 0, 0, true);
 	}
 
-	/** Two steps in front of this person. */
+	/** Two steps in front of this person, or one where there is no room, with no door or wall between. */
 	private static void face(MinecraftServer server, UUID who) {
 		ServerPlayer player = player(server);
 		Entity maker = player.level().getEntity(who);
 		BlockPos at = maker.blockPosition();
-		for (BlockPos side : new BlockPos[] {at.south(2), at.north(2), at.east(2), at.west(2)}) {
-			if (!player.level().getBlockState(side).isAir() || !player.level().getBlockState(side.above()).isAir()) continue;
-			double dx = maker.getX() - side.getX() - 0.5, dz = maker.getZ() - side.getZ() - 0.5;
-			player.teleportTo(player.level(), side.getX() + 0.5, side.getY(), side.getZ() + 0.5, Set.of(), (float) Math.toDegrees(Math.atan2(-dx, dz)), 5, true);
-			return;
+		for (int steps = 2; steps > 0; steps--) {
+			for (Direction way : new Direction[] {Direction.SOUTH, Direction.NORTH, Direction.EAST, Direction.WEST}) {
+				if (!IntStream.rangeClosed(1, steps).mapToObj(step -> at.relative(way, step)).allMatch(p -> isFree(player.level(), p))) continue;
+				BlockPos side = at.relative(way, steps);
+				double dx = maker.getX() - side.getX() - 0.5, dz = maker.getZ() - side.getZ() - 0.5;
+				player.teleportTo(player.level(), side.getX() + 0.5, side.getY(), side.getZ() + 0.5, Set.of(), (float) Math.toDegrees(Math.atan2(-dx, dz)), 5, true);
+				return;
+			}
 		}
 		throw new AssertionError("no room in front of them");
+	}
+
+	private static boolean isFree(ServerLevel level, BlockPos pos) {
+		return level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir();
 	}
 
 	private static void picture(ClientGameTestContext context, String name) {

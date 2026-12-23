@@ -17,6 +17,8 @@ public class DfWorldsClient implements ClientModInitializer {
 	private static WorldSketch sketch;
 
 	private static KeyMapping journalKey;
+	/** True from pressing the key until the journal arrives. It also arrives after every change made in it. */
+	private static boolean opening;
 
 	/** The world map, or null until it has arrived. */
 	static WorldSketch sketch() {
@@ -35,13 +37,18 @@ public class DfWorldsClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (journalKey.consumeClick()) {
 				if (client.player != null && ClientPlayNetworking.canSend(Payloads.Open.TYPE)) {
+					opening = true;
 					ClientPlayNetworking.send(new Payloads.Open(sketch == null));
 				}
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Contents.TYPE, (contents, context) -> {
-			// The player may have opened something else while waiting.
-			if (context.client().gui.screen() == null) {
+			boolean asked = opening;
+			opening = false;
+			if (context.client().gui.screen() instanceof JournalScreen open) {
+				open.setView(contents.view());
+			} else if (asked && context.client().gui.screen() == null) {
+				// The player may have opened something else while waiting.
 				context.client().gui.setScreen(new JournalScreen(contents.view(), sketch, JournalScreen.Tab.CHARACTER));
 			}
 		});

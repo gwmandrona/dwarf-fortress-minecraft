@@ -11,6 +11,8 @@ import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.ui.AdventurerView;
+import io.github.gwmandrona.dfworlds.ui.InterfaceModule;
 import java.util.List;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -19,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -88,6 +91,7 @@ public class CompanionGameTest {
 				helper.setBlock(x, y, z, Blocks.STONE);
 			}
 		}
+		CreatureGameTest.keepRunning(helper, 32);
 	}
 
 	private static void put(GameTestHelper helper, ServerPlayer player, int x, int y) {
@@ -176,6 +180,34 @@ public class CompanionGameTest {
 					&& !returned.contains(Items.IRON_SWORD), "Wrong things given back: " + returned);
 				helper.succeed();
 			});
+		});
+	}
+
+	@GameTest
+	public void ordersFromTheJournalReachOnlyTheirOwnLeader(GameTestHelper helper) {
+		prepare(helper);
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		ServerPlayer other = survivor(helper, 4.5, 2.5);
+		Villager companion = recruit(helper, player, 8050, new BlockPos(3, 1, 3));
+		helper.assertTrue(Companions.partyOf(player).equals(List.of(new Companions.Member(8050, companion, companion.blockPosition()))),
+			"The party is wrong: " + Companions.partyOf(player));
+		helper.assertTrue(Companions.partyOf(other).isEmpty(), "Someone else's companion is listed");
+		InterfaceModule.command(other, 8050, AdventurerView.Order.WAIT);
+		helper.assertFalse(Companions.isWaiting(companion), "A stranger gave an order");
+		InterfaceModule.command(player, 8050, AdventurerView.Order.WAIT);
+		helper.assertTrue(Companions.isWaiting(companion), "The companion does not wait");
+		InterfaceModule.command(player, 8050, AdventurerView.Order.FOLLOW);
+		helper.assertFalse(Companions.isWaiting(companion), "The companion still waits");
+		player.teleportTo(player.getX() + 100, player.getY(), player.getZ());
+		InterfaceModule.command(player, 8050, AdventurerView.Order.PART);
+		helper.assertTrue(Companions.isTravelling(companion), "An order was heard from far away");
+		// Out of sight, but not forgotten.
+		BlockPos last = companion.blockPosition();
+		companion.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+		helper.runAfterDelay(3, () -> {
+			helper.assertTrue(Companions.partyOf(player).equals(List.of(new Companions.Member(8050, null, last))),
+				"The unloaded companion is wrong: " + Companions.partyOf(player));
+			helper.succeed();
 		});
 	}
 

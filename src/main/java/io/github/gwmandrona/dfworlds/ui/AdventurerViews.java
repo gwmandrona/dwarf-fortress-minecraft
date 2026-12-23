@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.ui;
 
+import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
+import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -21,12 +23,21 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.ItemStack;
 
 /** Gathers what the journal screens show from the saved skills, standing and story. */
 public final class AdventurerViews {
 	/** As many as fit on the page. */
 	private static final int MAX_CIVILIZATIONS = 5;
+	/** How many blocks away a companion still hears an order. */
+	private static final double EARSHOT = 48;
+	private static final List<EquipmentSlot> GEAR = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD,
+		EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 
 	private final ServerPlayer player;
 	private final StoryLevel story;
@@ -54,7 +65,41 @@ public final class AdventurerViews {
 		addPromises(journal.accepted(), false, promises);
 		addPromises(journal.finished(), true, promises);
 		return new AdventurerView(player.getGameProfile().name(), story.year(), here,
-			PlayerSkills.of(player), civilizations(), promises, places());
+			PlayerSkills.of(player), civilizations(), promises, places(), party(),
+			MapMarkers.of(player.level()).of(player.getUUID()));
+	}
+
+	static boolean hears(Villager companion, ServerPlayer player) {
+		return companion.distanceTo(player) <= EARSHOT;
+	}
+
+	private List<AdventurerView.Companion> party() {
+		List<AdventurerView.Companion> party = new ArrayList<>();
+		for (Companions.Member member : Companions.partyOf(player)) {
+			String name = Names.title(history.figureName(member.figureId()));
+			String people = history.figure(member.figureId()).map(figure -> Names.race(figure.race())
+				+ history.homeOf(figure).map(site -> " of " + Names.title(history.siteName(site.id()))).orElse("")).orElse("");
+			BlockPos at = member.lastSeen();
+			String direction = at == null ? "" : Compass.describe(at.getX() - player.getBlockX(), at.getZ() - player.getBlockZ());
+			Villager body = member.body();
+			if (body == null) {
+				party.add(new AdventurerView.Companion(member.figureId(), -1, name, people, AdventurerView.Reach.LOST, false, 0, 0, 0,
+					direction, SkillSheet.EMPTY, List.of()));
+				continue;
+			}
+			List<AdventurerView.Gear> gear = new ArrayList<>();
+			for (EquipmentSlot slot : GEAR) {
+				ItemStack held = body.getItemBySlot(slot);
+				if (!held.isEmpty()) {
+					gear.add(new AdventurerView.Gear(BuiltInRegistries.ITEM.getKey(held.getItem()).toString(), held.getHoverName().getString(),
+						Companions.isLent(body, slot)));
+				}
+			}
+			party.add(new AdventurerView.Companion(member.figureId(), body.getId(), name, people,
+				hears(body, player) ? AdventurerView.Reach.NEAR : AdventurerView.Reach.FAR, Companions.isWaiting(body), body.getHealth(),
+				body.getMaxHealth(), body.getArmorValue(), direction, Companions.skillsOf(body), gear));
+		}
+		return party;
 	}
 
 	/** The civilizations with the strongest feelings about the player, friends first. */

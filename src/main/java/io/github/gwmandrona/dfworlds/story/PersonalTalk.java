@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.society.Regard;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.society.Tastes;
 import io.github.gwmandrona.dfworlds.society.Thought;
+import io.github.gwmandrona.dfworlds.society.Tie;
 import io.github.gwmandrona.dfworlds.society.Ties;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.ArrayList;
@@ -24,7 +25,9 @@ final class PersonalTalk {
 	private static final String TIES = "ties";
 	private static final String TASTE = "taste";
 	static final String GIFT = "gift";
-	private static final Set<String> ANSWERED = Set.of(TIES, TASTE, GIFT);
+	private static final String PEACE = "peace";
+	private static final Set<String> ANSWERED = Set.of(TIES, TASTE, GIFT, PEACE);
+	private static final int PEACEMAKER = 15;
 	/** For the first talk of a day. */
 	private static final int CHAT = 2;
 	private static final int PROMISE = 30;
@@ -83,6 +86,8 @@ final class PersonalTalk {
 		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(TIES, "Who is close to you?"),
 			new TalkView.Reply("wish", "What do you want most?"), new TalkView.Reply(TASTE, "What do you like?")));
 		gift(speaker).ifPresent(replies::add);
+		rivalOf(speaker).filter(r -> Society.regardOf(player, speaker.id()).toldTies()).ifPresent(r -> replies.add(
+			new TalkView.Reply(PEACE, "Make peace with " + story.history().figureName(r) + ".")));
 		replies.add(new TalkView.Reply(BACK, "Let us talk of something else."));
 		replies.add(farewell);
 		return replies;
@@ -120,8 +125,39 @@ final class PersonalTalk {
 				Society.setRegard(player, speaker.id(), Society.regardOf(player, speaker.id()).withTaste());
 				yield "I never say no to " + Tastes.of(speaker).name() + ".";
 			}
+			case PEACE -> makePeace(speaker);
 			default -> take(speaker);
 		};
+	}
+
+	/** Someone they cannot stand who lives here too. */
+	private Optional<Integer> rivalOf(HistoricalFigure speaker) {
+		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+		return Society.tiesOf(level, speaker.id()).stream().filter(t -> t.kind() == Tie.Kind.GRUDGE).map(Tie::other)
+			.filter(id -> story.residents().of(home).stream().anyMatch(f -> f.id() == id)).findFirst();
+	}
+
+	/** Both have to think well of the player, or neither listens. */
+	private String makePeace(HistoricalFigure speaker) {
+		int rival = rivalOf(speaker).orElse(-1);
+		if (rival < 0) return "I have no quarrel with anyone here.";
+		String name = story.history().figureName(rival);
+		if (!isFriendly(speaker.id())) return "And who are you to tell me that? I hardly know you.";
+		if (!isFriendly(rival)) return "I might, if it came from both sides. " + Names.sentences(name) + " will not listen to someone they hardly know.";
+		Society.changeBond(level, speaker.id(), rival, 20 - Society.bond(level, speaker.id(), rival));
+		reconcile(speaker.id(), rival);
+		reconcile(rival, speaker.id());
+		return "You are right. It has gone on for too long. I will talk to " + name + ". Thank you.";
+	}
+
+	private boolean isFriendly(int figure) {
+		return Society.regardOf(player, figure).rank().compareTo(Regard.Rank.FRIENDLY) >= 0;
+	}
+
+	private void reconcile(int one, int other) {
+		String name = story.history().figureName(other);
+		Society.feel(level, one, "quarrel:" + other, Names.sentences(name + " and I made peace. A weight is off my shoulders."), 20, 8);
+		Society.befriend(player, one, PEACEMAKER, "You ended my quarrel with " + name + ".");
 	}
 
 	private String ties(HistoricalFigure speaker) {

@@ -10,6 +10,28 @@ Ask anyone "Tell me about yourself." They say how they are and why. From there y
 - **Family, friends and rivals** come from the export: spouses, parents, children, childhood friends, grudges. It names few ties inside one town, so neighbors who are nothing to each other there have a small chance to be friends or rivals, always the same ones.
 - **Moods** run from miserable to elated. They follow from what is on a person's mind and what they have gone without.
 
+## A day in town
+
+While you are in a town, its people go where their needs take them.
+
+- **Mornings** belong to prayer, if the town has a temple, and to work at home. In the afternoon people look for friends and family. In the evening they fill the tavern, until bedtime or later.
+- **People who meet talk.** Green sparkles mean neighbors, hearts mean family or friends, and storm clouds mean a quarrel. Chats slowly turn neighbors into friends, and quarrels make a grudge worse. The same two count once a day.
+- **You overhear** some of it within 10 blocks, in gray in the chat. Friends tell each other what is on their mind. `/gamerule dfworlds:overhear false` turns this off.
+- **You can end a quarrel.** Ask someone who is close to them, and if that includes a rival in the same town, you can ask them to make peace. Both have to be at least Friendly with you. Both like you better for it (+15).
+- **People marry** as history goes on, and children look like children.
+
+On a slope, every door has a few steps up or down to it, so that people and players get in. Towns from before this get them on your next visit after a season has passed.
+
+Nobody runs errands during a raid, in a conversation, or when they are in danger.
+
+## Towns after a war
+
+- **A plundered town** has broken windows and doors, scorched walls and holes in the roofs of about half its buildings, with broken goods in the streets. It takes about two years of history to repair. A town that was just conquered looks the same.
+- **A conquered town** flies the banners of whoever took it, for as long as they hold it: on poles around the square, and beside the doors of the big buildings and a third of the homes. Goblin banners are black. Other peoples each have their own color.
+- In mountain halls, only the gate is damaged, and the banners hang there and in the great hall.
+
+As with other damage, a building that you changed is left alone, and `dfworlds:change_seen_towns` turns changes to towns you have seen off.
+
 ## What they think of you
 
 Each person has their own opinion of you, apart from your standing with their people. The **Relationships** page of the journal (**J**) lists everyone you have talked with or hurt, with a bar for how much they like you. Click someone to see their mood, what they remember you for, and what they have told you about themselves.
@@ -53,6 +75,9 @@ To give a gift, hold it in your main hand and ask them about themselves. Most fo
 - `core/.../society` holds the rules and has no Minecraft code. `Ties` reads the export and fills its gaps. `Fortunes` turns the last two years of history into feelings, so events that the living world brings are felt too.
 - `SocietyData` saves only what differs from that: feelings from play, changed bonds, needs, and what people think of each player.
 - Ties and fortunes are worked out for one person when first asked for, and again when history moves on. Never do it for the whole world at once.
+
+- `Routines` sends people on errands and lets them talk. Give a mob the tag `dfworlds.busy` to keep it out of this. `Errand` in the core decides who needs what at which time of day.
+- `SiteFate.lookOf` and `SiteFate.conquerorOf` say what a town should look like. `Builder` wears down the buildings, and `Spoils` puts up banners and litter.
 
 ## What is made up
 

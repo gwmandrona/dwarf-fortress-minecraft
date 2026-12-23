@@ -24,12 +24,14 @@ final class LivingData extends SavedData {
 	/**
 	 * What of one site has been put into the level. {@code shown} is the state its buildings are in. {@code halls} tells if
 	 * its halls are in that state too. In saves from before halls could be damaged, they are still as exported.
+	 * {@code banners} is the conqueror whose banners hang there, or -1.
 	 */
-	record Seen(int season, SiteFate.Kind shown, boolean halls) {
+	record Seen(int season, SiteFate.Kind shown, boolean halls, int banners) {
 		static final Codec<Seen> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("season").forGetter(Seen::season),
 			Codec.STRING.xmap(SiteFate.Kind::valueOf, SiteFate.Kind::name).fieldOf("shown").forGetter(Seen::shown),
-			Codec.BOOL.optionalFieldOf("halls", false).forGetter(Seen::halls)
+			Codec.BOOL.optionalFieldOf("halls", false).forGetter(Seen::halls),
+			Codec.INT.optionalFieldOf("banners", -1).forGetter(Seen::banners)
 		).apply(i, Seen::new));
 	}
 

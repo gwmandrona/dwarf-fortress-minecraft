@@ -161,7 +161,7 @@ public final class StoryLevel {
 		PlacedPlot placed = new PlacedPlot(place, plot, x, carved(place, plot) ? place.hallY() : dry.at(x, z), z);
 		plotsBySite.computeIfAbsent(place.site().id(), k -> new ArrayList<>()).add(placed);
 		if (carved(place, plot)) return;
-		forChunks(x, z, plot.width() / 2, plot.depth() / 2,
+		forChunks(x, z, plot.width() / 2, plot.depth() / 2 + Doorsteps.REACH,
 			chunk -> plotsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>()).add(placed));
 	}
 
@@ -196,7 +196,7 @@ public final class StoryLevel {
 	/** Underground settlements that reach into this chunk. */
 	public List<PlacedSite> hallsIn(ChunkPos chunk) { return hallsByChunk.getOrDefault(chunk.pack(), List.of()); }
 
-	/** Buildings above ground that reach into this chunk. */
+	/** Buildings above ground that reach into this chunk, doorsteps included. */
 	public List<PlacedPlot> plotsIn(ChunkPos chunk) { return plotsByChunk.getOrDefault(chunk.pack(), List.of()); }
 	public List<PlacedPlot> plotsOf(int siteId) { return plotsBySite.getOrDefault(siteId, List.of()); }
 

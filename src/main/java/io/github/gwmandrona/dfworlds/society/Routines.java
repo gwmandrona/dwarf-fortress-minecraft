@@ -1,0 +1,405 @@
+package io.github.gwmandrona.dfworlds.society;
+
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.Listening;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Builder;
+import io.github.gwmandrona.dfworlds.story.Names;
+import io.github.gwmandrona.dfworlds.story.SiteFate;
+import io.github.gwmandrona.dfworlds.story.StoryLevel;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.story.TownPlan;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Sends townspeople out to get what they need, and lets them talk or quarrel when they meet. The rest of the time they
+ * live like Minecraft's villagers. Only towns with a player in them are awake.
+ */
+public final class Routines {
+	/** Whoever carries this tag stays with what they are doing. Any part of the mod can set it. */
+	public static final String BUSY_TAG = "dfworlds.busy";
+	/** The same for people in a strange mood. */
+	private static final String MOOD_TAG = "dfworlds.mood";
+	/** Whether players near two people hear what they say to each other. */
+	static final GameRule<Boolean> OVERHEAR = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "overhear"));
+
+	private static final int SECOND = 20;
+	/** How close a player has to be to a town's edge. */
+	private static final int AWAKE = 48;
+	/** Seconds between two errands of one person, on average. */
+	private static final int REST = 25;
+	private static final int LONGEST_WALK = 1200;
+	private static final double ARRIVED = 1.6;
+	private static final double AT_DOOR = 2.5;
+	private static final double TOGETHER = 3.5;
+	private static final int TALK_TICKS = 120;
+	/** The same two do not talk again for this long. */
+	private static final int TALKED_OUT = 2400;
+	private static final double EARSHOT = 10;
+	/** A player hears no more than one remark in this time. */
+	private static final int QUIET = 500;
+	private static final float SPEED = 0.55F;
+
+	/** Where someone is headed, and what for. {@code need} is null for a talk. */
+	private static final class Outing {
+		final Need need;
+		final Vec3 spot;
+		/** What they look at once there. */
+		final Vec3 focus;
+		/** The room it is in, and the place in front of its door. Null in the open. */
+		final AABB room;
+		final Vec3 door;
+		final int stay;
+		/** Game time by which they have to be there. */
+		final long giveUp;
+		/** Game time at which they arrived, or -1. */
+		long since = -1;
+
+		Outing(Need need, Vec3 spot, Vec3 focus, int stay, long giveUp) {
+			this(need, spot, focus, null, null, stay, giveUp);
+		}
+
+		Outing(Need need, Vec3 spot, Vec3 focus, AABB room, Vec3 door, int stay, long giveUp) {
+			this.room = room;
+			this.door = door;
+			this.need = need;
+			this.spot = spot;
+			this.focus = focus;
+			this.stay = stay;
+			this.giveUp = giveUp;
+		}
+	}
+
+	private static final Map<Mob, Outing> OUTINGS = new WeakHashMap<>();
+	private static final Map<ServerPlayer, Long> HEARD = new WeakHashMap<>();
+	/** The last talk of each pair, by their ids. */
+	private static final Map<Long, Long> TALKS = new HashMap<>();
+
+	private Routines() {
+	}
+
+	static void init() {
+		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (level.getGameTime() % SECOND == 0 && !level.players().isEmpty()) {
+				StoryModule.storyOf(level).ifPresent(story -> live(level, story));
+			}
+		});
+	}
+
+	private static void live(ServerLevel level, StoryLevel story) {
+		TALKS.values().removeIf(at -> level.getGameTime() - at > TALKED_OUT || at > level.getGameTime());
+		for (StoryLevel.PlacedSite place : story.places()) {
+			if (place.plan().fate().kind() != SiteFate.Kind.STANDING || level.players().stream()
+					.noneMatch(p -> place.distance(p.getBlockX(), p.getBlockZ()) <= place.plan().radius() + AWAKE)) {
+				continue;
+			}
+			live(level, story, place, townsfolk(level, story, place));
+		}
+	}
+
+	/** Those with a name who can go about their day, by figure. */
+	private static Map<Integer, Villager> townsfolk(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		Map<Integer, Villager> people = new HashMap<>();
+		for (HistoricalFigure figure : story.residents().of(place.site().id())) {
+			people.put(figure.id(), null);
+		}
+		int reach = place.plan().radius() + 16;
+		for (Villager villager : level.getEntitiesOfClass(Villager.class, new AABB(place.centerX() - reach, level.getMinY(),
+				place.centerZ() - reach, place.centerX() + reach, level.getMaxY(), place.centerZ() + reach), Villager::isAlive)) {
+			int id = NamedCreatures.figureId(villager);
+			if (people.containsKey(id) && !Companions.isTravelling(villager)) people.put(id, villager);
+		}
+		people.values().removeIf(Objects::isNull);
+		return people;
+	}
+
+	private static void live(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, Map<Integer, Villager> people) {
+		people.keySet().forEach(id -> SocietyData.of(level).watch(id, level.getGameTime(), SECOND));
+		goOn(level, people);
+		if (StoryModule.isRaided(level)) {
+			return;
+		}
+		List<Integer> free = new ArrayList<>(people.keySet());
+		free.removeIf(id -> !isFree(people.get(id)));
+		meet(level, people, free);
+		for (int id : free) {
+			Villager villager = people.get(id);
+			if (!OUTINGS.containsKey(villager) && level.getRandom().nextInt(REST) == 0) setOut(level, story, place, people, id);
+		}
+	}
+
+	/** Ends the errands that are done or came to nothing. */
+	static void goOn(ServerLevel level, Map<Integer, Villager> people) {
+		boolean raided = StoryModule.isRaided(level);
+		long now = level.getGameTime();
+		people.forEach((id, villager) -> {
+			Outing outing = OUTINGS.get(villager);
+			if (outing == null) return;
+			boolean over = outing.since >= 0 && now - outing.since >= outing.stay;
+			if (over && outing.need != null) Society.satisfy(level, id, outing.need);
+			else if (outing.since >= 0 && !over) enjoy(level, villager, outing);
+			if (over || raided || !isFree(villager) || outing.since < 0 && now > outing.giveUp) OUTINGS.remove(villager);
+		});
+	}
+
+	private static boolean isFree(Villager villager) {
+		return !villager.isNoAi() && !villager.isSleeping() && !villager.isTrading() && !Listening.isInDanger(villager)
+			&& !villager.entityTags().contains(BUSY_TAG) && !villager.entityTags().contains(MOOD_TAG);
+	}
+
+	private static boolean isAtRest(Villager villager) {
+		Outing outing = OUTINGS.get(villager);
+		return outing == null || outing.since >= 0 && outing.need != null;
+	}
+
+	// --- Errands ------------------------------------------------------------------------------------------------------
+
+	private static void setOut(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, Map<Integer, Villager> people, int id) {
+		Map<Need, Integer> levels = new EnumMap<>(Need.class);
+		Society.needsOf(level, id).forEach(need -> levels.put(need, Society.needOf(level, id, need)));
+		Set<Need> possible = EnumSet.of(Need.WORK, Need.COMPANY, Need.FAMILY);
+		List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
+		if (plots.stream().anyMatch(p -> p.plot().use() == TownPlan.Use.TAVERN)) possible.add(Need.DRINK);
+		if (plots.stream().anyMatch(p -> p.plot().use() == TownPlan.Use.TEMPLE)) possible.add(Need.PRAYER);
+		Errand.next(levels, possible, (int) Math.floorMod(level.getDefaultClockTime(), 24_000L)).ifPresent(need -> go(level, plots, people, id, need));
+	}
+
+	/** Sends someone out for something they need. False if there is no way to get it. */
+	static boolean go(ServerLevel level, List<StoryLevel.PlacedPlot> plots, Map<Integer, Villager> people, int id, Need need) {
+		Villager villager = people.get(id);
+		long giveUp = level.getGameTime() + LONGEST_WALK;
+		if (need == Need.COMPANY || need == Need.FAMILY) {
+			Villager other = Society.tiesOf(level, id).stream().filter(t -> need == Need.FAMILY ? t.kind().isFamily() : t.kind() == Tie.Kind.FRIEND)
+				.map(t -> people.get(t.other())).filter(v -> v != null && isFree(v) && isAtRest(v)).findFirst()
+				// Without friends, anyone will do who is not an enemy.
+				.orElseGet(() -> need == Need.FAMILY ? null : people.entrySet().stream().filter(e -> e.getKey() != id && isFree(e.getValue()) && isAtRest(e.getValue())
+					&& Society.bond(level, id, e.getKey()) >= 0).map(Map.Entry::getValue).min(Comparator.comparingDouble(villager::distanceToSqr)).orElse(null));
+			if (other == null) return false;
+			OUTINGS.put(villager, new Outing(need, other.position(), other.getEyePosition(), TALK_TICKS, giveUp));
+			// The other one stays around to be found, unless they are at something already.
+			if (!OUTINGS.containsKey(other)) OUTINGS.put(other, new Outing(null, other.position(), villager.getEyePosition(), LONGEST_WALK / 2, giveUp));
+			return true;
+		}
+		List<StoryLevel.PlacedPlot> fitting = plots.stream().filter(p -> switch (need) {
+			case DRINK -> p.plot().use() == TownPlan.Use.TAVERN;
+			case PRAYER -> p.plot().use() == TownPlan.Use.TEMPLE;
+			default -> p.plot().ownerId() == id && p.plot().use() == TownPlan.Use.HOME;
+		}).toList();
+		if (fitting.isEmpty()) return false;
+		StoryLevel.PlacedPlot goal = fitting.stream().min(Comparator.comparingDouble(p -> p.at(0, 1, 0).distSqr(villager.blockPosition()))).orElseThrow();
+		BlockPos spot = spotIn(level, goal, need);
+		if (spot == null) return false;
+		int[] altar = Builder.altar(goal.plot());
+		BlockPos focus = switch (need) {
+			case PRAYER -> goal.at(altar[0], altar[1] + 1, altar[2]);
+			case WORK -> goal.at(-goal.plot().width() / 2 + 1, 1, goal.plot().depth() / 2 - 1);
+			default -> goal.at(0, 2, 0);
+		};
+		int stay = switch (need) {
+			case DRINK -> 1200;
+			case WORK -> 800;
+			default -> 400;
+		};
+		OUTINGS.put(villager, new Outing(need, Vec3.atBottomCenterOf(spot), Vec3.atCenterOf(focus), insideOf(goal), Vec3.atBottomCenterOf(goal.at(0, 1, goal.plot().depth() / 2 + 1)), stay, giveUp));
+		return true;
+	}
+
+	/** The ground floor between the walls. */
+	private static AABB insideOf(StoryLevel.PlacedPlot room) {
+		int hx = room.plot().width() / 2 - 1, hz = room.plot().depth() / 2 - 1;
+		return AABB.encapsulatingFullBlocks(room.at(-hx, 1, -hz), room.at(hx, 2, hz));
+	}
+
+	/** Free floor, or null if the room is full or gone. Beside the table for work, anywhere else in the room otherwise. */
+	private static BlockPos spotIn(ServerLevel level, StoryLevel.PlacedPlot room, Need need) {
+		int hx = room.plot().width() / 2 - 1, hz = room.plot().depth() / 2 - 1;
+		for (int tries = 0; tries < 24; tries++) {
+			BlockPos spot = need == Need.WORK && tries < 2 ? room.at(-hx + 1 - tries, 1, hz - tries)
+				: room.at(level.getRandom().nextInt(2 * hx + 1) - hx, 1, level.getRandom().nextInt(2 * hz + 1) - hz);
+			boolean free = level.isLoaded(spot) && level.getBlockState(spot).isAir() && level.getBlockState(spot.above()).isAir()
+				&& level.getBlockState(spot.below()).isSolid();
+			if (free && OUTINGS.values().stream().noneMatch(o -> o.spot.distanceToSqr(Vec3.atBottomCenterOf(spot)) < 1)) return spot;
+		}
+		return null;
+	}
+
+	/** Small signs of what they are doing. */
+	private static void enjoy(ServerLevel level, Villager villager, Outing outing) {
+		if (outing.need == null || level.getRandom().nextInt(6) != 0) {
+			return;
+		}
+		switch (outing.need) {
+			case DRINK -> sound(level, villager, SoundEvents.GENERIC_DRINK.value(), 0.5F);
+			case PRAYER -> particles(level, villager, ParticleTypes.END_ROD, 2);
+			case WORK -> {
+				SoundEvent work = villager.getVillagerData().profession().value().workSound();
+				if (work != null) sound(level, villager, work, 0.7F);
+			}
+			default -> { }
+		}
+	}
+
+	/** Called every tick after a mob has decided where to go, and before it moves. */
+	public static void guide(Mob mob) {
+		if (OUTINGS.isEmpty() || !(mob instanceof Villager villager)) {
+			return;
+		}
+		Outing outing = OUTINGS.get(villager);
+		if (outing == null || !isFree(villager)) {
+			return;
+		}
+		Vec3 way = outing.spot.subtract(villager.position());
+		double arrived = outing.need == Need.COMPANY || outing.need == Need.FAMILY ? TOGETHER - 1 : ARRIVED;
+		if (way.horizontalDistance() > arrived || Math.abs(way.y) > 2 || outing.since < 0 && !isThere(villager, outing)) {
+			if (outing.since < 0 || way.horizontalDistance() > arrived + 2) {
+				// By the door. The shortest way to a spot indoors often ends at the wall behind it.
+				boolean atDoor = outing.room == null || outing.room.contains(villager.position()) || villager.position().distanceTo(outing.door) < AT_DOOR;
+				BlockPos next = BlockPos.containing(atDoor ? outing.spot : outing.door);
+				WalkTarget now = villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
+				if (now == null || !now.getTarget().currentBlockPosition().equals(next)) {
+					villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(next, SPEED, 1));
+				}
+			}
+			return;
+		}
+		if (outing.since < 0) outing.since = villager.level().getGameTime();
+		villager.getNavigation().stop();
+		villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+		villager.getMoveControl().setWantedPosition(villager.getX(), villager.getY(), villager.getZ(), 0);
+		villager.getLookControl().setLookAt(outing.focus.x, outing.focus.y, outing.focus.z, 30, 30);
+	}
+
+	/** False if there is a wall between them and what they came for. */
+	private static boolean isThere(Villager villager, Outing outing) {
+		if (outing.need == null) return true;
+		if (outing.room != null) return outing.room.contains(villager.position());
+		return villager.level().clip(new ClipContext(villager.getEyePosition(), outing.focus, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, villager)).getType() == HitResult.Type.MISS;
+	}
+
+	/** True while someone is on their way or busy with an errand. */
+	static boolean isOut(Mob mob) {
+		return OUTINGS.containsKey(mob);
+	}
+
+	// --- Meetings -----------------------------------------------------------------------------------------------------
+
+	/** Whoever comes across someone they know, or anyone at all in good company, stops to talk. */
+	private static void meet(ServerLevel level, Map<Integer, Villager> people, List<Integer> free) {
+		for (int i = 0; i < free.size(); i++) {
+			for (int j = i + 1; j < free.size(); j++) {
+				int a = free.get(i), b = free.get(j);
+				Villager first = people.get(a), second = people.get(b);
+				if (first.distanceToSqr(second) > TOGETHER * TOGETHER || TALKS.containsKey(pair(a, b)) || !first.hasLineOfSight(second)) continue;
+				if (isPraying(first) || isPraying(second)) continue;
+				talk(level, a, first, b, second);
+			}
+		}
+	}
+
+	private static boolean isPraying(Villager villager) {
+		Outing outing = OUTINGS.get(villager);
+		return outing != null && outing.need == Need.PRAYER;
+	}
+
+	private static long pair(int a, int b) {
+		return (long) Math.min(a, b) << 32 | Math.max(a, b);
+	}
+
+	static void talk(ServerLevel level, int a, Villager first, int b, Villager second) {
+		long now = level.getGameTime();
+		TALKS.put(pair(a, b), now);
+		int before = Society.bond(level, a, b);
+		boolean family = Society.tiesOf(level, a).stream().anyMatch(t -> t.other() == b && t.kind().isFamily());
+		// Once a day at most, or a week in one town would make everybody friends.
+		if (SocietyData.of(level).meetToday(a, b, Society.day(level))) Society.changeBond(level, a, b, before < 0 ? -2 : 3);
+		int after = Society.bond(level, a, b);
+		for (int[] one : new int[][] {{a, b}, {b, a}}) {
+			Villager villager = one[0] == a ? first : second, other = one[0] == a ? second : first;
+			String name = nameOf(level, one[1]);
+			if (before < 0) {
+				Society.feel(level, one[0], "quarrel:" + one[1], Names.sentences(name + " and I had words again. I am still angry."), -8, 1);
+			} else {
+				Society.satisfy(level, one[0], Need.COMPANY);
+				if (family) Society.satisfy(level, one[0], Need.FAMILY);
+				if (before < Tie.Kind.FRIEND.bond() && after >= Tie.Kind.FRIEND.bond()) {
+					Society.feel(level, one[0], "friend:" + one[1], Names.sentences(name + " has become a good friend of mine."), 12, 4);
+				}
+			}
+			Outing current = OUTINGS.get(villager);
+			// Those who sit in a tavern or work stay where they are.
+			if (current == null || current.need == null || current.need == Need.COMPANY || current.need == Need.FAMILY) {
+				Outing pause = new Outing(null, villager.position(), other.getEyePosition(), TALK_TICKS, now + SECOND);
+				pause.since = now;
+				OUTINGS.put(villager, pause);
+			}
+		}
+		boolean close = family || after >= Tie.Kind.FRIEND.bond();
+		ParticleOptions sign = before < 0 ? ParticleTypes.ANGRY_VILLAGER : close ? ParticleTypes.HEART : ParticleTypes.HAPPY_VILLAGER;
+		particles(level, first, sign, before < 0 || close ? 2 : 4);
+		particles(level, second, sign, before < 0 || close ? 2 : 4);
+		sound(level, first, before < 0 ? SoundEvents.VILLAGER_NO : SoundEvents.VILLAGER_YES, 0.8F);
+		overhear(level, a, first, b, before, family);
+	}
+
+	private static void overhear(ServerLevel level, int speaker, Villager body, int listener, int bond, boolean family) {
+		if (!level.getGameRules().get(OVERHEAR)) {
+			return;
+		}
+		String mind = Society.thoughtsOf(level, speaker).stream().filter(t -> !t.key().endsWith(":" + listener)).findFirst().map(Thought::words).orElse(null);
+		String line = Banter.line(bond, family, mind, level.getRandom().nextInt(1 << 16));
+		long now = level.getGameTime();
+		for (ServerPlayer player : level.players()) {
+			if (player.distanceTo(body) > EARSHOT || Listening.hasListener(player) || now - HEARD.getOrDefault(player, -(long) QUIET) < QUIET) continue;
+			HEARD.put(player, now);
+			player.sendSystemMessage(Component.literal(Names.sentences(nameOf(level, speaker)) + " to " + nameOf(level, listener) + ": \"" + line + "\"")
+				.withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+		}
+	}
+
+	private static String nameOf(ServerLevel level, int figure) {
+		return StoryModule.storyOf(level).map(s -> s.history().figureName(figure)).orElse("someone");
+	}
+
+	private static void particles(ServerLevel level, Mob mob, ParticleOptions kind, int count) {
+		level.sendParticles(kind, mob.getX(), mob.getEyeY() + 0.5, mob.getZ(), count, 0.25, 0.15, 0.25, 0);
+	}
+
+	private static void sound(ServerLevel level, Mob mob, SoundEvent sound, float volume) {
+		level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), sound, SoundSource.NEUTRAL, volume, mob.getVoicePitch());
+	}
+}

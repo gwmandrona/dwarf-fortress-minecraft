@@ -8,7 +8,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **News travels.** Ask anyone with a name "What news is there?". They know what happened near them in the last few years. What you hear goes into your journal, and `/df news` lists the latest.
 - **People want things.** Ask "What do you want most?". The answer comes from what really happened to them.
 - **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
-- **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
+- **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **People are struck by strange moods.** They make artifacts or lose their mind. In a town you are in, you can help. See [Strange moods](strange-moods.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.

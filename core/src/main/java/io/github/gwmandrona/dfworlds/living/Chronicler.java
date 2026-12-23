@@ -25,6 +25,9 @@ public final class Chronicler {
 	private static final int LONG_PEACE = 20;
 	/** Larger towns keep a longer list of names in the export, but only this many are replaced as they die. */
 	private static final int MOST_NAMED = 24;
+	/** Chance of a wedding in each town and season. */
+	private static final double WEDDINGS = 0.05;
+	private static final int MARRY_BEFORE = 60;
 	private static final int FEWEST_NAMED = 4;
 	/** What someone with nothing special about them does, for newcomers. */
 	private static final List<String> JOBS = List.of("standard", "farmer", "trader", "axeman", "swordsman", "bowman", "blacksmith", "mason", "weaver");
@@ -93,6 +96,7 @@ public final class Chronicler {
 		newcomers();
 		successions();
 		raid = raids();
+		weddings();
 		// Last, because the year turns with it.
 		happen(SEASON);
 		remember();
@@ -664,6 +668,32 @@ public final class Chronicler {
 				"civ_id", holder >= 0 ? holder : town.ownerId(), "parent_hfid", parent.map(HistoricalFigure::id).orElse(-1),
 				"rival_hfid", chance(0.12) ? any(here).map(HistoricalFigure::id).orElse(-1) : -1));
 		}
+	}
+
+	/** One couple at a time, in towns with people who are free to marry. */
+	private void weddings() {
+		for (Site town : List.copyOf(present.sites())) {
+			if (present.holderOf(town) < 0 || Outlaws.isCamp(town) || !chance(WEDDINGS)) continue;
+			List<HistoricalFigure> single = grown(town.id()).stream().filter(f -> present.year() - f.birthYear() < MARRY_BEFORE)
+				.filter(f -> f.figureLinks().stream().noneMatch(l -> (l.type().equals("spouse") || l.type().equals("lover")) && isAlive(l.figureId()))).toList();
+			any(single).ifPresent(one -> any(single.stream().filter(o -> mayMarry(one, o)).toList())
+				.ifPresent(other -> happen(LINKED, "hfid", one.id(), "hfid_target", other.id(), "link_type", "spouse", "site_id", town.id())));
+		}
+	}
+
+	private boolean isAlive(int figure) {
+		return present.figure(figure) != null && present.figure(figure).isAlive();
+	}
+
+	private static boolean mayMarry(HistoricalFigure one, HistoricalFigure other) {
+		// One pair in ten that may marry is of the same sex.
+		if (one.id() == other.id() || (one.sex() == other.sex()) != ((one.id() + other.id()) % 10 == 0)) return false;
+		if (!one.race().equals(other.race()) || Math.abs(one.birthYear() - other.birthYear()) > 25) return false;
+		Set<Integer> family = new HashSet<>();
+		one.figureLinks().stream().filter(l -> !l.type().equals("deity")).forEach(l -> family.add(l.figureId()));
+		return !family.contains(other.id()) && other.figureLinks().stream().noneMatch(l -> l.figureId() == one.id() || family.contains(l.figureId()) && !l.type().equals("deity"))
+			&& one.relationships().stream().noneMatch(r -> r.figureId() == other.id() && r.type().contains("grudge"))
+			&& other.relationships().stream().noneMatch(r -> r.figureId() == one.id() && r.type().contains("grudge"));
 	}
 
 	private void successions() {

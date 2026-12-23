@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class StoryTest {
@@ -361,6 +362,54 @@ class StoryTest {
 		assertEquals(Settlement.TOWN, Settlement.of(24));
 	}
 
+	private static DfWorld with(HistoricalEvent event, int owner) {
+		DfWorld world = world();
+		DfWorld.Builder w = new DfWorld.Builder();
+		w.width = 10;
+		w.height = 10;
+		w.currentYear = 125;
+		w.tiles = world.tiles();
+		w.sites = world.sites().stream().map(s -> s.id() == TOWN ? site(TOWN, s.type(), s.name(), 1, owner) : s).toList();
+		w.entities = List.copyOf(world.entities());
+		w.figures = List.copyOf(world.figures());
+		w.events = Stream.concat(world.events().stream(), Stream.of(event)).toList();
+		return w.build();
+	}
+
+	@Test
+	void townsShowWhatArmiesDidToThem() {
+		assertEquals(SiteFate.Kind.STANDING, SiteFate.lookOf(history, history.site(TOWN).orElseThrow()));
+		assertEquals(SiteFate.Kind.SACKED, SiteFate.lookOf(history, history.site(SACKED).orElseThrow()));
+		History robbed = new History(with(event(20, "plundered site", 124, "attacker_civ_id", "11", "site_id", "1"), CIV));
+		assertEquals(SiteFate.Kind.PLUNDERED, SiteFate.lookOf(robbed, robbed.site(TOWN).orElseThrow()));
+		assertEquals(SiteFate.Kind.STANDING, SiteFate.of(robbed, robbed.site(TOWN).orElseThrow()).kind());
+		History healed = new History(with(event(20, "plundered site", 123, "attacker_civ_id", "11", "site_id", "1"), CIV));
+		assertEquals(SiteFate.Kind.STANDING, SiteFate.lookOf(healed, healed.site(TOWN).orElseThrow()));
+		assertEquals(-1, SiteFate.conquerorOf(robbed, robbed.site(TOWN).orElseThrow()));
+	}
+
+	@Test
+	void plunderLeavesHousesToLiveIn() {
+		int robbed = 0, open = 0;
+		for (int seed = 0; seed < 200; seed++) {
+			Map<List<Integer>, Builder.Part> whole = new HashMap<>(), now = new HashMap<>();
+			TownPlan.Plot plot = new TownPlan.Plot(TownPlan.Use.HOME, "", 0, 0, 9, 9, 2, -1);
+			Builder.build(plot, SiteFate.Kind.STANDING, seed, (x, y, z, part) -> whole.put(List.of(x, y, z), part));
+			Builder.build(plot, SiteFate.Kind.PLUNDERED, seed, (x, y, z, part) -> now.put(List.of(x, y, z), part));
+			assertEquals(whole.keySet(), now.keySet());
+			if (!whole.equals(now)) robbed++;
+			if (now.get(List.of(0, 1, 4)) == Builder.Part.AIR) open++;
+			long changed = whole.entrySet().stream().filter(e -> e.getValue() != now.get(e.getKey())).count();
+			assertTrue(changed < whole.size() / 4, changed + " of " + whole.size() + " blocks");
+			whole.forEach((at, part) -> {
+				if (Set.of(Builder.Part.BED, Builder.Part.LIGHT, Builder.Part.LADDER, Builder.Part.TABLE, Builder.Part.FLOOR).contains(part)) assertEquals(part, now.get(at));
+			});
+			assertEquals(Builder.Part.ROOF, now.get(List.of(0, 8, 0)), "The lamp falls down");
+		}
+		assertTrue(robbed > 90 && robbed < 150, robbed + " of 200 robbed");
+		assertTrue(open > 40 && open < robbed, open + " doors broken");
+	}
+
 	@Test
 	void everyBuildingCanBeEnteredAndRuinsLookDifferent() {
 		TownPlan.Plot plot = new TownPlan.Plot(TownPlan.Use.HOME, "", 0, 0, 9, 9, 2, -1);
@@ -368,7 +417,11 @@ class StoryTest {
 		for (SiteFate.Kind kind : SiteFate.Kind.values()) {
 			Map<List<Integer>, Builder.Part> blocks = new HashMap<>();
 			Builder.build(plot, kind, 7, (x, y, z, part) -> blocks.put(List.of(x, y, z), part));
-			assertEquals(kind.ruined() ? Builder.Part.AIR : Builder.Part.DOOR, blocks.get(List.of(0, 1, 4)));
+			boolean open = blocks.get(List.of(0, 1, 4)) == Builder.Part.AIR;
+			// Robbers break some doors.
+			if (kind != SiteFate.Kind.PLUNDERED) assertEquals(kind.ruined(), open);
+			if (open) assertEquals(Builder.Part.AIR, blocks.get(List.of(0, 2, 4)));
+			else assertEquals(Builder.Part.DOOR, blocks.get(List.of(0, 1, 4)));
 			assertEquals(Builder.Part.AIR, blocks.get(List.of(0, 1, 3)));
 			Map<Builder.Part, Integer> count = counts.computeIfAbsent(kind, k -> new HashMap<>());
 			blocks.values().forEach(part -> count.merge(part, 1, Integer::sum));

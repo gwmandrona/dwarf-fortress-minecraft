@@ -28,6 +28,7 @@ public final class SocietyModule {
 	}
 
 	public static void init() {
+		Routines.init();
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> {
 			if (taken > 0 && entity.isAlive() && source.getEntity() instanceof ServerPlayer player) {
 				struck(entity, player);

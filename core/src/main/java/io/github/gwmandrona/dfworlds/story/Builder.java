@@ -83,8 +83,9 @@ public final class Builder {
 			}
 		}
 		// The door is in the middle of the south wall. In a ruin it is a gap, so there is always a way in.
-		sink.set(0, 1, hz, fate.ruined() ? Part.AIR : Part.DOOR);
-		if (fate.ruined()) sink.set(0, 2, hz, Part.AIR);
+		boolean open = fate.ruined() || wear.isDoorBroken();
+		sink.set(0, 1, hz, open ? Part.AIR : Part.DOOR);
+		if (open) sink.set(0, 2, hz, Part.AIR);
 		if (!fate.ruined()) for (int floor = 1; floor < plot.storeys(); floor++) ladder(hx, hz, floor * STOREY, sink);
 		furnish(plot, hx, hz, 3, fate, sink);
 	}
@@ -167,6 +168,7 @@ public final class Builder {
 	/** Each fate leaves its own marks, so a player can tell what happened by looking. */
 	record Wear(SiteFate.Kind fate, long seed, int top) {
 		Part apply(int x, int y, int z, Part part) {
+			if (fate == SiteFate.Kind.PLUNDERED) return isRobbed() ? rob(x, y, z, part) : part;
 			if (!fate.ruined() || part == Part.AIR || (y == 0 && part == Part.FLOOR && chance(x, y, z, 1) > 0.2)) return part;
 			double roll = chance(x, y, z, 2);
 			double height = (double) y / top;
@@ -178,6 +180,22 @@ public final class Builder {
 						: roll < height * 0.35 ? Part.AIR : part;
 				// Time: whole walls, sagging roof, plants everywhere.
 				default -> part == Part.ROOF && roll < 0.35 || part == Part.WINDOW ? Part.AIR : roll < 0.5 ? Part.OVERGROWN : part;
+			};
+		}
+
+		/** Robbers do not get to every building. */
+		private boolean isRobbed() { return chance(0, 0, 0, 5) < 0.6; }
+
+		boolean isDoorBroken() { return fate == SiteFate.Kind.PLUNDERED && isRobbed() && chance(0, 1, 0, 6) < 0.6; }
+
+		/** Broken windows, scorched walls and holes in the roof, but still a house to live in. */
+		private Part rob(int x, int y, int z, Part part) {
+			return switch (part) {
+				case WINDOW -> chance(x, y, z, 7) < 0.75 ? Part.AIR : part;
+				// The lamp hangs from the middle.
+				case ROOF -> (x != 0 || z != 0) && chance(Math.floorDiv(x, 2), 0, Math.floorDiv(z, 2), 8) < 0.15 ? Part.AIR : part;
+				case WALL, CORNER -> chance(Math.floorDiv(x, 3), y / STOREY, Math.floorDiv(z, 3), 9) < 0.35 && chance(x, y, z, 10) < 0.7 ? Part.SCORCHED : part;
+				default -> part;
 			};
 		}
 

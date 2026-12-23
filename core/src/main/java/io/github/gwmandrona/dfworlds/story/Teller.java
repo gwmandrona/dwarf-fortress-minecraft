@@ -62,6 +62,7 @@ public final class Teller {
 			case "war declared" -> entity(e, "aggressor_ent_id") + " went to war with " + entity(e, "defender_ent_id") + grievance(e);
 			case "peace accepted" -> peace(e);
 			case "add hf entity link" -> office(e);
+			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
 			case "change hf state" -> History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
 			default -> "";
 		};
@@ -217,7 +218,7 @@ public final class Teller {
 			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed" -> 4;
-			case "competition", "artifact stored", "hf wounded" -> 2;
+			case "competition", "artifact stored", "hf wounded", "add hf hf link" -> 2;
 			default -> 3;
 		};
 	}

@@ -16,7 +16,7 @@ final class Hydrology {
 	final double[] riverLevel;
 	/** Direction bit of the downstream neighbour, 0 at a river's end. */
 	final int[] downstream;
-	/** Number of river tiles draining through this one, a stand-in for flow, which the CSV omits. */
+	/** Number of river tiles draining through this one, a stand-in for flow where the export has none. */
 	final int[] drained;
 
 	Hydrology(TerrainInput in) {

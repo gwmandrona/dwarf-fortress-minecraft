@@ -7,12 +7,14 @@
 	"entrypoints": {
 		"fabric-gametest": [
 			"io.github.gwmandrona.dfworlds.story.LivingGameTest",
+			"io.github.gwmandrona.dfworlds.story.RaidGameTest",
 			"io.github.gwmandrona.dfworlds.story.StoryGameTest",
 			"io.github.gwmandrona.dfworlds.test.CreatureGameTest",
 			"io.github.gwmandrona.dfworlds.test.EverydaySkillGameTest",
 			"io.github.gwmandrona.dfworlds.test.NightGameTest",
 			"io.github.gwmandrona.dfworlds.test.SoldierGameTest",
 			"io.github.gwmandrona.dfworlds.test.CompanionGameTest",
+			"io.github.gwmandrona.dfworlds.test.BeastGameTest",
 			"io.github.gwmandrona.dfworlds.test.InterfaceGameTest",
 			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"

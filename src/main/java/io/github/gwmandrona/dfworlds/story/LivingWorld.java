@@ -1,12 +1,14 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.living.Ambition;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.News;
+import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.living.Shield;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -14,6 +16,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
@@ -31,11 +34,13 @@ final class LivingWorld {
 	private static final int HEADLINES = 2;
 	private static final String[] SEASONS = {"Spring", "Summer", "Autumn", "Winter"};
 
-	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons) {}
+	/** What the background work gives back. {@code timePassed} is false for the end of a raid. */
+	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons, Optional<Raid> raid, boolean timePassed) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
 	private final Upkeep upkeep;
+	private final Raids raids;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -50,6 +55,7 @@ final class LivingWorld {
 		this.level = level;
 		data = LivingData.of(level);
 		upkeep = new Upkeep(this, data);
+		raids = new Raids(this, level, data);
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -58,11 +64,12 @@ final class LivingWorld {
 			return;
 		}
 		chronicler = new Chronicler(exported.world(), data.log(), level.getSeed());
-		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests()));
+		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests(), false));
 	}
 
 	StoryLevel story() { return story; }
 	Upkeep upkeep() { return upkeep; }
+	Raids raids() { return raids; }
 	/** Everything worth telling that happened since the export, oldest first. */
 	List<HistoricalEvent> since() { return since; }
 	int seasons() { return seasons; }
@@ -77,21 +84,48 @@ final class LivingWorld {
 			if (next.isDone()) finish();
 			return;
 		}
+		raids.tick(ticks);
 		int minutes = level.getGameRules().get(HistoryRules.SEASON_MINUTES);
 		if (chronicler == null || minutes == 0 || level.players().isEmpty()) return;
-		if (data.addTicks(ticks) >= minutes * 1200) begin();
+		if (next == null && data.addTicks(ticks) >= minutes * 1200 && !raids.isUnderWay()) begin();
 	}
 
 	/** For the command, and for tests. Waits until it is done. */
 	void passNow(int count) {
 		if (next != null) finish();
 		for (int i = 0; i < count && chronicler != null; i++) {
+			// No time to fight it out.
+			raids.settle();
+			if (next != null) finish();
 			begin();
 			finish();
 		}
 	}
 
+	/** For the command, and for tests. Sends an army or a beast to this town, and tells if there is one to send. */
+	boolean raidNow(int site) {
+		if (next != null) finish();
+		if (chronicler == null || raids.isUnderWay()) return false;
+		Optional<Raid> raid = chronicler.raidOn(site, shield(StoryData.of(level)));
+		raid.ifPresent(r -> raids.expect(r, 20));
+		return raids.isUnderWay();
+	}
+
 	private void begin() {
+		start(true, (writer, shield, deeds) -> writer.pass(shield, deeds));
+	}
+
+	/** Writes the end of a raid into history. */
+	void conclude(Raid raid, boolean held, String helper) {
+		start(false, (writer, shield, deeds) -> writer.conclude(raid, held, helper, shield, deeds));
+	}
+
+	private interface Chapter {
+		List<HistoricalEvent> write(Chronicler writer, Shield shield, List<Deed> deeds);
+	}
+
+	private void start(boolean timePasses, Chapter chapter) {
+		if (chronicler == null) return;
 		StoryData told = StoryData.of(level);
 		// Quests change only when a season passes, so this is the moment to write down the ones players know.
 		told.remembered().forEach(key -> story.quest(key).ifPresent(data::keep));
@@ -101,11 +135,12 @@ final class LivingWorld {
 		Map<String, Quest> promised = Map.copyOf(data.quests());
 		Chronicler writer = chronicler;
 		StoryLevel before = story;
-		next = CompletableFuture.supplyAsync(() -> turn(writer, before, writer.pass(shield, deeds), promised));
+		next = CompletableFuture.supplyAsync(() -> turn(writer, before, chapter.write(writer, shield, deeds), promised, timePasses));
 	}
 
-	private static Turn turn(Chronicler writer, StoryLevel before, List<HistoricalEvent> events, Map<String, Quest> promised) {
-		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons());
+	private static Turn turn(Chronicler writer, StoryLevel before, List<HistoricalEvent> events, Map<String, Quest> promised, boolean timePassed) {
+		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons(),
+			writer.raid(), timePassed);
 	}
 
 	private void finish() {
@@ -120,8 +155,17 @@ final class LivingWorld {
 			chronicler = null;
 			return;
 		}
-		data.turn(turn.events(), countedDeeds);
+		if (turn.timePassed()) {
+			data.turn(turn.events(), countedDeeds);
+		} else {
+			data.record(turn.events(), countedDeeds);
+		}
 		show(turn);
+		if (!turn.timePassed()) {
+			level.players().forEach(player -> report(player, turn.events()));
+			return;
+		}
+		turn.raid().ifPresent(raids::expect);
 		level.players().forEach(player -> announce(player, turn.events()));
 	}
 
@@ -147,14 +191,35 @@ final class LivingWorld {
 			});
 	}
 
+	/** Tells how a raid ended to those who were there. */
+	private void report(ServerPlayer player, List<HistoricalEvent> events) {
+		StoryData told = StoryData.of(level);
+		Teller teller = new Teller(story.history());
+		for (HistoricalEvent event : events) {
+			StoryLevel.PlacedSite place = story.place(History.id(event, History.SITE)).orElse(null);
+			if (event.fields().has(Events.PLAYER) || place == null || !isIn(player, place)) continue;
+			teller.tell(event).ifPresent(line -> {
+				player.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GOLD));
+				told.journal(player.getUUID()).knownEvents().add(event.id());
+				told.setDirty();
+			});
+		}
+	}
+
+	private static boolean isIn(ServerPlayer player, StoryLevel.PlacedSite place) {
+		return place.distance(player.getBlockX(), player.getBlockZ()) <= place.plan().radius() + PRESENCE;
+	}
+
 	private Shield shield(StoryData told) {
-		Set<Integer> sites = new HashSet<>(), figures = new HashSet<>(), artifacts = new HashSet<>(data.treasures());
+		Set<Integer> sites = new HashSet<>(), figures = new HashSet<>(), artifacts = new HashSet<>(data.treasures()), watched = new HashSet<>();
 		for (StoryLevel.PlacedSite place : story.places()) {
 			int site = place.site().id();
-			if (level.players().stream().noneMatch(p -> place.distance(p.getBlockX(), p.getBlockZ()) <= place.plan().radius() + PRESENCE)) continue;
-			sites.add(site);
+			if (level.players().stream().noneMatch(p -> isIn(p, place))) continue;
+			watched.add(site);
 			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
 		}
+		// Their fate is the player's to share.
+		story.world().figures().stream().map(HistoricalFigure::id).filter(id -> Companions.isCompanion(level, id)).forEach(figures::add);
 		for (Deed deed : told.deeds()) {
 			if (deed.kind() == Deed.Kind.RECLAIMED) sites.add(deed.subjectId());
 			if (deed.kind() == Deed.Kind.RETURNED) artifacts.add(deed.subjectId());
@@ -171,6 +236,6 @@ final class LivingWorld {
 				figures.add(quest.targetId());
 			}
 		}
-		return new Shield(sites, figures, artifacts);
+		return new Shield(sites, figures, artifacts, watched);
 	}
 }

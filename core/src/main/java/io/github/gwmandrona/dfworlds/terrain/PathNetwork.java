@@ -7,7 +7,7 @@ import java.util.List;
 final class PathNetwork {
 	private static final int STEPS = 10;
 
-	/** Nearest point found on the network. Distance is in blocks. */
+	/** The point on the network whose edge is nearest. Distance is in blocks, to the middle of the river or road. */
 	static final class Hit {
 		double distance = Double.MAX_VALUE;
 		double level;
@@ -35,7 +35,6 @@ final class PathNetwork {
 
 	static PathNetwork rivers(TerrainInput in, Hydrology water, long seed, int blocksPerTile) {
 		PathNetwork net = new PathNetwork(in, new Noise(seed), blocksPerTile);
-		double scale = Math.sqrt(blocksPerTile / 128.0);
 		for (int i = 0; i < net.segments.length; i++) {
 			if (in.riverDirs[i] == 0 || Double.isNaN(water.riverLevel[i])) {
 				continue;
@@ -46,7 +45,7 @@ final class PathNetwork {
 			double[] exit = water.downstream[i] == 0 ? null : net.edge(i, water.downstream[i], 0.22);
 			int down = water.downTile(in, i);
 			double exitLevel = down < 0 ? own : (own + water.riverLevel[down]) / 2;
-			double width = halfWidth(water.drained[i]) * scale;
+			double width = net.halfWidth(water, i);
 			boolean source = true;
 			for (int[] next : in.neighbours(i, in.riverDirs[i])) {
 				int j = next[1];
@@ -56,7 +55,7 @@ final class PathNetwork {
 				source = false;
 				double[] entry = net.edge(i, next[0], 0.22);
 				double entryLevel = (water.riverLevel[j] + own) / 2;
-				double entryWidth = halfWidth(water.drained[j]) * scale;
+				double entryWidth = net.halfWidth(water, j);
 				if (exit == null) {
 					curve(out, entry, next[0], centre, 0, entryLevel, own, own, entryWidth, width);
 				} else {
@@ -94,8 +93,14 @@ final class PathNetwork {
 		return net;
 	}
 
-	private static double halfWidth(int drained) {
-		return Math.min(9, 1.5 + 0.8 * Math.sqrt(drained));
+	/** Rivers are as many blocks wide as they are tiles wide in a fortress, from 4 for a stream to 47. */
+	private double halfWidth(Hydrology water, int tile) {
+		int flow = in.riverFlow[tile];
+		if (flow > 0) {
+			// From the notes on world_river in df-structures.
+			return Noise.clamp(flow / 40000.0 * 46 + 1, 4, 47) / 2;
+		}
+		return Math.min(9, 1.5 + 0.8 * Math.sqrt(water.drained[tile])) * Math.sqrt(blocksPerTile / 128.0);
 	}
 
 	private double[] centre(int i, double jitter) {
@@ -176,16 +181,16 @@ final class PathNetwork {
 					if (d < reach * reach) {
 						hit.bankLevel = Math.max(hit.bankLevel, Math.max(s[k + 4], s[k + 5]));
 					}
-					if (d < best) {
-						best = d;
+					// By edge, so that a brook joining a wide river does not leave dry land inside it.
+					double middle = Math.sqrt(d) * blocksPerTile;
+					if (middle - s[k + 6] < best) {
+						best = middle - s[k + 6];
+						hit.distance = middle;
 						hit.level = level;
 						hit.halfWidth = s[k + 6];
 					}
 				}
 			}
-		}
-		if (best != Double.MAX_VALUE) {
-			hit.distance = Math.sqrt(best) * blocksPerTile;
 		}
 		return hit;
 	}

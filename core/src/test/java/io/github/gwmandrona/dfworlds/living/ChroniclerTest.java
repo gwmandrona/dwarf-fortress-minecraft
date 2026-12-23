@@ -115,4 +115,31 @@ class ChroniclerTest {
 		live(chronicler, 100, Shield.NONE);
 		assertEquals(125, chronicler.history().world().figure(dragon.id()).deathYear());
 	}
+
+	@Test
+	void raidsComeToWatchedTownsAndEndTheWayTheyWereFought() {
+		Site town = sample.sites().stream().filter(s -> s.type().equals("fortress") && s.ownerId() >= 0).findFirst().orElseThrow();
+		Shield watching = new Shield(Set.of(), Set.of(), Set.of(), Set.of(town.id()));
+		Chronicler chronicler = new Chronicler(sample, List.of(), 11);
+		int armies = 0, beasts = 0;
+		List<HistoricalEvent> log = new ArrayList<>();
+		for (int season = 0; season < 400; season++) {
+			List<HistoricalEvent> passed = chronicler.pass(watching, List.of());
+			log.addAll(passed);
+			assertTrue(passed.stream().noneMatch(e -> e.type().equals(Events.ATTACKED) && e.fields().getInt("site_id") == town.id()), "Decided by chance");
+			Raid raid = chronicler.raid().orElse(null);
+			if (raid == null) continue;
+			if (raid.isBeast()) beasts++; else armies++;
+			boolean held = season % 2 == 0;
+			Shield promised = new Shield(Set.of(town.id()), Set.of(), Set.of(), Set.of(town.id()));
+			List<HistoricalEvent> fought = chronicler.conclude(raid, held, "Alex", promised, List.of());
+			log.addAll(fought);
+			String told = new Teller(chronicler.history()).tell(fought.getFirst()).orElseThrow();
+			assertEquals(held, told.contains("Alex helped to drive them off"), told);
+			assertTrue(fought.stream().noneMatch(e -> List.of(Events.SEIZED, Events.DESTROYED).contains(e.type())), "A promised town fell");
+		}
+		System.out.println("Raids in 100 years: " + armies + " armies, " + beasts + " beasts");
+		assertTrue(armies >= 3 && beasts >= 3 && armies + beasts < 150, armies + " armies and " + beasts + " beasts");
+		assertEquals(chronicler.history().world().figures().toString(), new Chronicler(sample, log, 11).history().world().figures().toString());
+	}
 }

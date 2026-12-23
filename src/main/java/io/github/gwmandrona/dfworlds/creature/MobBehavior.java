@@ -75,6 +75,7 @@ final class MobBehavior {
 				(target, level) -> target instanceof ServerPlayer player && Standing.isEnemy(player, MobRoles.civilizationOf(mob))));
 		}
 		if (role == Role.BEAST) {
+			Megabeasts.load(mob);
 			access.dfworlds$targets().addGoal(3, new NearestAttackableTargetGoal<>(mob, Player.class, true));
 		}
 		if (role == Role.PREDATOR) {

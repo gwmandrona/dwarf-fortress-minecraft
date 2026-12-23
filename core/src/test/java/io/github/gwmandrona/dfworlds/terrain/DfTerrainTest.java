@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
@@ -104,6 +105,63 @@ class DfTerrainTest {
 		}
 		assertTrue(wet > 1000);
 		assertTrue(leaks.isEmpty(), leaks.size() + " of " + wet + ", such as " + leaks.stream().limit(5).toList());
+	}
+
+	@Test
+	void greatRiversHoldTheirWater() {
+		assertNoLeaks(new DfTerrain(SyntheticWorld.withGreatRivers(), 1), SyntheticWorld.withGreatRivers());
+	}
+
+	@Test
+	void riversAreAsWideAsInTheGame() {
+		assertEquals(5.6, riverWidth(4000), 1);
+		assertEquals(24, riverWidth(20000), 2);
+		assertEquals(47, riverWidth(90000), 2);
+	}
+
+	/** A straight river from north to south across a flat world. */
+	private static double riverWidth(int flow) {
+		TerrainInput in = new TerrainInput(9, 9);
+		for (int i = 0; i < 81; i++) {
+			in.biome[i] = Biome.GRASSLAND_TEMPERATE.ordinal();
+			in.elevation[i] = 110;
+			if (i % 9 == 4) {
+				in.riverDirs[i] = TerrainInput.NORTH | TerrainInput.SOUTH;
+				in.riverFlow[i] = flow;
+			}
+		}
+		DfTerrain[] terrains = new DfTerrain[8];
+		for (int seed = 0; seed < 8; seed++) {
+			terrains[seed] = new DfTerrain(in, new WorldScale(9, 9, 256), seed);
+		}
+		// Bends squeeze and stretch a river, so this is an average over many places and several worlds.
+		double sum = 0;
+		int rows = 0;
+		for (int k = 0; k < 160; k++) {
+			DfTerrain terrain = terrains[k % 8];
+			int z = -500 + k * 6;
+			int west = -200;
+			while (!terrain.column(west, z).isWater()) {
+				west++;
+			}
+			int east = west;
+			while (terrain.column(east, z).isWater()) {
+				east++;
+			}
+			// The river can cross the row at a slant, so measure to the nearest bank instead of along the row.
+			int middle = (west + east) / 2;
+			double nearest = Double.MAX_VALUE;
+			for (int dz = -40; dz <= 40; dz++) {
+				for (int dx = -40; dx <= 40; dx++) {
+					if (Math.hypot(dx, dz) < nearest && !terrain.column(middle + dx, z + dz).isWater()) {
+						nearest = Math.hypot(dx, dz);
+					}
+				}
+			}
+			sum += 2 * nearest;
+			rows++;
+		}
+		return sum / rows;
 	}
 
 	@Test

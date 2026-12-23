@@ -22,10 +22,10 @@ public final class Events {
 	static final String MOVED = "change hf state";
 	static final String APPOINTED = "add hf entity link";
 	static final String ATTACKED = "attacked site";
-	static final String PLUNDERED = "plundered site";
-	static final String SEIZED = "site taken over";
+	public static final String PLUNDERED = "plundered site";
+	public static final String SEIZED = "site taken over";
 	static final String DESTROYED = "destroyed site";
-	static final String BEAST_ATTACKED = "hf attacked site";
+	public static final String BEAST_ATTACKED = "hf attacked site";
 	static final String BEAST_DESTROYED = "hf destroyed site";
 	static final String ABANDONED = "site died";
 	static final String RECLAIMED = "reclaim site";

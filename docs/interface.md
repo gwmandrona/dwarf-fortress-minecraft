@@ -6,22 +6,31 @@ Minecraft's own screen stays as it is. In a world made from an export, the mod a
 |---|---|
 | **Journal** | Press **J** to open and close it. Change the key under Options, Controls. |
 | **Conversations** | Right-click a named person. Pick a reply with the mouse or the number keys. |
-| **Marks above the hotbar** | Gold marks on Minecraft's locator bar point to your open promises, and back to whoever asked once you have done it. While any show, the bar takes the place of the experience bar. |
+| **Marks above the hotbar** | Gold marks on Minecraft's locator bar point to your open promises, and back to whoever asked once you have done it. Markers you follow show in their own color. While any show, the bar takes the place of the experience bar. |
 
 The journal has these tabs:
 
 - **You:** skills, and what the civilizations that care most about you think.
+- **Party:** everyone who travels with you, with their health, gear and skills. Tell them to wait, to follow you, or part ways, as long as they are within 48 blocks. Hover over their gear to see what they give back when you part. For a companion you left behind, it says where you last saw them.
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
 - **Places and history:** every place you have seen or heard of, and the stories you know about it.
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show a small body beside the hotbar while you are wounded.
 - **World map:** the whole land, with those same places on it. Click one to read about it.
+
+You can put your own markers on the map, up to 200 of them:
+
+- Right-click a spot on the map, or press **Add a marker** and click the spot. **Where I stand** marks your own position, also deep in a cave. A marker put on a known place takes its name.
+- Type a name, pick one of six colors, and press **Save** or Enter.
+- Click a marker to follow it, edit it, move it (under **Edit**) or remove it.
+
+Markers are saved with the world, separately for each player.
 
 A townsperson offers to trade only once they have taken up a Minecraft job. Players whose game lacks the mod still get conversations in the chat.
 
 ## How it works
 
 - `core/.../ui` holds what the screens show, as plain records: `AdventurerView`, `TalkView` and `WorldSketch`, the drawn map.
-- `src/main/.../ui` is the server's side. `AdventurerViews` gathers what a player knows, `Payloads` sends it, and `PromiseMarks` keeps the locator bar up to date. The server never sends a place the player has not found or heard of.
+- `src/main/.../ui` is the server's side. `AdventurerViews` gathers what a player knows, `Payloads` sends it, `MapMarkers` saves the markers, and `PromiseMarks` keeps the locator bar up to date. Every change made in the journal goes to the server, which checks it and sends the whole journal again. The server never sends a place the player has not found or heard of.
 - `src/client/.../client` draws it. `tools/make_ui_textures.py` makes the stone frames.
 
 `InterfaceClientTest` plays through the screens in a real client and saves pictures of them in `build/run/clientGameTest/screenshots`. Run it with `./gradlew runClientGameTest`. It is not part of `./gradlew build`.

@@ -17,6 +17,8 @@ import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.List;
+import io.github.gwmandrona.dfworlds.ui.MapMarker;
+import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import io.github.gwmandrona.dfworlds.ui.PromiseMarks;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -31,8 +33,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Opens the interface in a real client, in a world made from the sample export, and takes pictures of it. */
 public class InterfaceClientTest implements FabricClientGameTest {
@@ -81,13 +86,13 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(JournalScreen.class);
 			context.waitTicks(60);
 			picture(context, "character");
-			click(context, 544, 140);
+			openTab(context, JournalScreen.Tab.PROMISES);
 			// The dragon, then its place on the map.
 			click(context, 640, 330);
 			picture(context, "promises");
 			click(context, 1266, 912);
 			picture(context, "map");
-			click(context, 664, 140);
+			openTab(context, JournalScreen.Tab.HISTORY);
 			picture(context, "history");
 			context.getInput().pressKey(InputConstants.KEY_J);
 			context.waitFor(client -> client.gui.screen() == null);
@@ -145,6 +150,69 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			picture(context, "talk-condition");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitFor(client -> client.gui.screen() == null);
+
+			game.getServer().runOnServer(server -> {
+				Villager companion = Companions.partyOf(player(server)).getFirst().body();
+				companion.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+				companion.setGuaranteedDrop(EquipmentSlot.CHEST);
+				companion.setHealth(13);
+			});
+			context.waitTicks(3);
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitForScreen(JournalScreen.class);
+			openTab(context, JournalScreen.Tab.PARTY);
+			picture(context, "party");
+			click(context, 1100, 916);
+			context.waitTicks(10);
+			picture(context, "party-waiting");
+			check(game.getServer().computeOnServer(server -> Companions.isWaiting(Companions.partyOf(player(server)).getFirst().body())),
+				"the companion does not wait");
+
+			openTab(context, JournalScreen.Tab.MAP);
+			click(context, 1340, 916);
+			picture(context, "marker-placing");
+			click(context, 620, 420);
+			// With a J, which must not close the journal.
+			context.getInput().typeChars("Jeweled cave");
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitTicks(2);
+			picture(context, "marker-naming");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitTicks(10);
+			click(context, 1340, 676);
+			context.waitTicks(30);
+			picture(context, "marker-followed");
+			// Another one, where the player stands.
+			click(context, 1340, 916);
+			click(context, 1340, 400);
+			context.getInput().typeChars("Camp");
+			click(context, 1340, 836);
+			context.waitTicks(10);
+			game.getServer().runOnServer(server -> {
+				List<MapMarker> markers = MapMarkers.of(player(server).level()).of(player(server).getUUID());
+				check(markers.stream().map(MapMarker::name).toList().equals(List.of("Jeweled cave", "Camp")), "wrong markers: " + markers);
+				check(markers.getFirst().followed() && !markers.getLast().followed(), "the wrong marker is followed");
+				check(markers.getLast().x() == player(server).getBlockX() && markers.getLast().y() == player(server).getBlockY(), "the camp is elsewhere");
+			});
+			picture(context, "marker-camp");
+			// Remove it, and be sure.
+			click(context, 1340, 836);
+			click(context, 1340, 836);
+			context.waitTicks(10);
+			check(game.getServer().computeOnServer(server -> MapMarkers.of(player(server).level()).of(player(server).getUUID()).size()) == 1,
+				"the marker was not removed");
+
+			openTab(context, JournalScreen.Tab.PARTY);
+			click(context, 1390, 916);
+			picture(context, "party-parting");
+			click(context, 1390, 916);
+			context.waitTicks(10);
+			picture(context, "party-empty");
+			check(!game.getServer().computeOnServer(server -> Companions.isCompanion(player(server).level(), FOLLOWER)), "the companion did not leave");
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitFor(client -> client.gui.screen() == null);
+			clearChat(context);
+			picture(context, "marks-in-play");
 			wounds(context, game);
 		}
 	}
@@ -152,6 +220,12 @@ public class InterfaceClientTest implements FabricClientGameTest {
 	/** Lasting wounds: seen beside the hotbar and in the journal, treated there, and by a healer. */
 	private static void wounds(ClientGameTestContext context, TestSingleplayerContext game) {
 		game.getServer().runCommand("gamerule dfworlds:injuries true");
+		game.getServer().runOnServer(server -> {
+			meetAFollower(server);
+			ServerPlayer player = player(server);
+			Villager friend = player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(6)).getFirst();
+			Companions.ask(player, friend, story(server).world().figure(FOLLOWER), false);
+		});
 		game.getServer().runCommand("give @p minecraft:string 2");
 		game.getServer().runCommand("give @p minecraft:stick 2");
 		context.waitTicks(25);
@@ -166,7 +240,9 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		picture(context, "wounded");
 		context.getInput().pressKey(InputConstants.KEY_J);
 		context.waitForScreen(JournalScreen.class);
-		click(context, 424 + 120 * JournalScreen.Tab.WOUNDS.ordinal(), 140);
+		openTab(context, JournalScreen.Tab.PARTY);
+		picture(context, "party-wounded");
+		openTab(context, JournalScreen.Tab.WOUNDS);
 		picture(context, "wounds");
 		// The broken leg is on top.
 		click(context, 1464, 404);
@@ -221,6 +297,11 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		context.waitTick();
 		context.getInput().pressMouse(0);
 		context.waitTicks(3);
+	}
+
+	/** The interface is drawn at four times its size, and the first tab is 92 wide pixels from the left. */
+	private static void openTab(ClientGameTestContext context, JournalScreen.Tab tab) {
+		click(context, 4 * (92 + 14 + tab.ordinal() * 30), 140);
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {

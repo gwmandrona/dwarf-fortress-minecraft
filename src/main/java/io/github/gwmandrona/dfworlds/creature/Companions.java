@@ -4,6 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -18,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -57,6 +61,11 @@ public final class Companions {
 				updateWeaponBonus(villager);
 			}
 		});
+		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+			if (entity instanceof Villager villager && isTravelling(villager)) {
+				see(villager);
+			}
+		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) ->
 			// The sweep of a sword should not hurt friends.
 			!(source.getEntity() instanceof ServerPlayer player && isCompanionOf(victim, player)));
@@ -85,6 +94,42 @@ public final class Companions {
 	/** True if this historical figure travels with a player, loaded or not. */
 	public static boolean isCompanion(ServerLevel level, int figureId) {
 		return CompanionData.of(level).has(figureId);
+	}
+
+	/**
+	 * One of a player's companions.
+	 *
+	 * @param body     null while it is not loaded
+	 * @param lastSeen where it is, or was when it was last loaded. Null if that is not known.
+	 */
+	public record Member(int figureId, Villager body, BlockPos lastSeen) {
+	}
+
+	/** Everyone who travels with this player in this level, loaded or not. */
+	public static List<Member> partyOf(ServerPlayer player) {
+		CompanionData data = CompanionData.of(player.level());
+		List<Integer> figures = data.partyOf(player.getUUID());
+		if (figures.isEmpty()) {
+			return List.of();
+		}
+		Map<Integer, Villager> bodies = new HashMap<>();
+		player.level().getEntities(EntityTypes.VILLAGER, villager -> villager.isAlive() && isCompanionOf(villager, player))
+			.forEach(villager -> bodies.put(NamedCreatures.figureId(villager), villager));
+		return figures.stream().map(id -> {
+			Villager body = bodies.get(id);
+			return new Member(id, body, body == null ? data.lastSeen(id) : body.blockPosition());
+		}).toList();
+	}
+
+	private static void see(Villager villager) {
+		if (villager.level() instanceof ServerLevel level) {
+			CompanionData.of(level).see(NamedCreatures.figureId(villager), villager.blockPosition());
+		}
+	}
+
+	/** True if the villager was handed what it has there, and will give it back. */
+	public static boolean isLent(Villager villager, EquipmentSlot slot) {
+		return villager.getDropChances().isPreserved(slot);
 	}
 
 	public static boolean isTravelling(LivingEntity entity) {
@@ -136,6 +181,7 @@ public final class Companions {
 		if (bond != null) {
 			villager.setAttached(BOND, new Bond(bond.leader(), waiting, bond.home()));
 			villager.getNavigation().stop();
+			see(villager);
 		}
 	}
 
@@ -148,7 +194,7 @@ public final class Companions {
 		for (EquipmentSlot slot : EquipmentSlot.values()) {
 			ItemStack held = villager.getItemBySlot(slot);
 			if (!held.isEmpty()) {
-				if (villager.getDropChances().isPreserved(slot)) {
+				if (isLent(villager, slot)) {
 					villager.spawnAtLocation(level, held.copy());
 				}
 				villager.setItemSlot(slot, ItemStack.EMPTY);
@@ -196,7 +242,7 @@ public final class Companions {
 			return false;
 		}
 		ItemStack old = villager.getItemBySlot(slot).copy();
-		boolean borrowed = villager.getDropChances().isPreserved(slot);
+		boolean borrowed = isLent(villager, slot);
 		villager.setItemSlot(slot, offered.split(1));
 		villager.setGuaranteedDrop(slot);
 		if (borrowed && !old.isEmpty() && !leader.addItem(old)) {

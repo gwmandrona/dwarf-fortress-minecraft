@@ -11,7 +11,7 @@ import java.util.List;
  * @param place where the player is, or an empty string in the wilds
  */
 public record AdventurerView(String name, int year, String place, SkillSheet skills, List<Civilization> civilizations,
-		List<Promise> promises, List<Place> places) {
+		List<Promise> promises, List<Place> places, List<Companion> party, List<MapMarker> markers) {
 	/** @param people such as "dwarves" */
 	public record Civilization(String name, String people, int score) {
 		public Reputation.Rank rank() {
@@ -33,6 +33,43 @@ public record AdventurerView(String name, int year, String place, SkillSheet ski
 	 */
 	public record Place(int id, String name, String type, String fate, boolean ruined, boolean visited, int x, int z,
 			String direction, List<String> known) {
+	}
+
+	/** What a player can tell a companion to do. */
+	public enum Order { FOLLOW, WAIT, PART }
+
+	/** Whether a companion can be reached. */
+	public enum Reach {
+		/** Close enough to take orders. */
+		NEAR,
+		/** Too far away to hear any. */
+		FAR,
+		/** Nobody knows more than where they were last. */
+		LOST
+	}
+
+	/**
+	 * Someone who travels with the player. Only the name, people and direction are known of a {@link Reach#LOST} one.
+	 *
+	 * @param figureId  the historical figure
+	 * @param entityId  the body in the game, or -1
+	 * @param people    such as "dwarf of Ashenlantern"
+	 * @param direction where they are, or were last seen, or an empty string if nobody knows
+	 * @param wounds    such as "broken left leg", or an empty string
+	 */
+	public record Companion(int figureId, int entityId, String name, String people, Reach reach, boolean waiting, float health,
+			float maxHealth, int armor, String direction, SkillSheet skills, List<Gear> gear, String wounds) {
+	}
+
+	/**
+	 * @param item the item's id, such as "minecraft:iron_sword"
+	 * @param lent true if the player handed it over and gets it back when they part
+	 */
+	public record Gear(String item, String name, boolean lent) {
+	}
+
+	public MapMarker marker(int id) {
+		return markers.stream().filter(m -> m.id() == id).findFirst().orElse(null);
 	}
 
 	public Place place(int id) {

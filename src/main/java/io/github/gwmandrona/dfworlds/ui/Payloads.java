@@ -25,6 +25,9 @@ public final class Payloads {
 	static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(Open.TYPE, Open.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Reply.TYPE, Reply.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Order.TYPE, Order.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SaveMarker.TYPE, SaveMarker.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RemoveMarker.TYPE, RemoveMarker.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Talk.TYPE, Talk.CODEC);
 		PayloadTypeRegistry.clientboundPlay().registerLarge(Contents.TYPE, Contents.CODEC, LARGEST);
 		PayloadTypeRegistry.clientboundPlay().registerLarge(Sketch.TYPE, Sketch.CODEC, LARGEST);
@@ -105,13 +108,76 @@ public final class Payloads {
 		}
 	}
 
+	/** The player tells a companion what to do. The journal is sent again in answer. */
+	public record Order(int figureId, AdventurerView.Order order) implements CustomPacketPayload {
+		public static final Type<Order> TYPE = Payloads.type("order");
+		public static final StreamCodec<FriendlyByteBuf, Order> CODEC = StreamCodec.of((buffer, order) -> {
+			buffer.writeVarInt(order.figureId);
+			buffer.writeEnum(order.order);
+		}, buffer -> new Order(buffer.readVarInt(), buffer.readEnum(AdventurerView.Order.class)));
+
+		@Override
+		public Type<Order> type() {
+			return TYPE;
+		}
+	}
+
+	/** The player added or changed a marker on the map. The server picks its height, and sends the journal again in answer. */
+	public record SaveMarker(MapMarker marker) implements CustomPacketPayload {
+		public static final Type<SaveMarker> TYPE = Payloads.type("save_marker");
+		public static final StreamCodec<FriendlyByteBuf, SaveMarker> CODEC = StreamCodec.of((buffer, save) -> write(buffer, save.marker), buffer -> new SaveMarker(readMarker(buffer)));
+
+		@Override
+		public Type<SaveMarker> type() {
+			return TYPE;
+		}
+	}
+
+	/** The player took a marker off the map. The journal is sent again in answer. */
+	public record RemoveMarker(int id) implements CustomPacketPayload {
+		public static final Type<RemoveMarker> TYPE = Payloads.type("remove_marker");
+		public static final StreamCodec<FriendlyByteBuf, RemoveMarker> CODEC = StreamCodec.of((buffer, remove) -> buffer.writeVarInt(remove.id), buffer -> new RemoveMarker(buffer.readVarInt()));
+
+		@Override
+		public Type<RemoveMarker> type() {
+			return TYPE;
+		}
+	}
+
+	private static void write(FriendlyByteBuf buffer, MapMarker marker) {
+		buffer.writeInt(marker.id());
+		buffer.writeUtf(marker.name());
+		buffer.writeInt(marker.x());
+		buffer.writeInt(marker.y());
+		buffer.writeInt(marker.z());
+		buffer.writeEnum(marker.color());
+		buffer.writeBoolean(marker.followed());
+	}
+
+	private static MapMarker readMarker(FriendlyByteBuf buffer) {
+		return new MapMarker(buffer.readInt(), buffer.readUtf(), buffer.readInt(), buffer.readInt(), buffer.readInt(),
+			buffer.readEnum(MapMarker.Color.class), buffer.readBoolean());
+	}
+
+	private static void write(FriendlyByteBuf buffer, SkillSheet skills) {
+		for (Skill skill : Skill.values()) {
+			buffer.writeVarInt(skills.experience(skill));
+		}
+	}
+
+	private static SkillSheet readSkills(FriendlyByteBuf buffer) {
+		Map<Skill, Integer> skills = new EnumMap<>(Skill.class);
+		for (Skill skill : Skill.values()) {
+			skills.put(skill, buffer.readVarInt());
+		}
+		return new SkillSheet(skills);
+	}
+
 	private static void write(FriendlyByteBuf buffer, AdventurerView view) {
 		buffer.writeUtf(view.name());
 		buffer.writeVarInt(view.year());
 		buffer.writeUtf(view.place());
-		for (Skill skill : Skill.values()) {
-			buffer.writeVarInt(view.skills().experience(skill));
-		}
+		write(buffer, view.skills());
 		writeList(buffer, view.civilizations(), (b, c) -> {
 			b.writeUtf(c.name());
 			b.writeUtf(c.people());
@@ -138,22 +204,42 @@ public final class Payloads {
 			b.writeUtf(p.direction());
 			writeList(b, p.known(), FriendlyByteBuf::writeUtf);
 		});
+		writeList(buffer, view.party(), (b, c) -> {
+			b.writeVarInt(c.figureId());
+			b.writeInt(c.entityId());
+			b.writeUtf(c.name());
+			b.writeUtf(c.people());
+			b.writeEnum(c.reach());
+			b.writeBoolean(c.waiting());
+			b.writeFloat(c.health());
+			b.writeFloat(c.maxHealth());
+			b.writeVarInt(c.armor());
+			b.writeUtf(c.direction());
+			write(b, c.skills());
+			writeList(b, c.gear(), (each, gear) -> {
+				each.writeUtf(gear.item());
+				each.writeUtf(gear.name());
+				each.writeBoolean(gear.lent());
+			});
+			b.writeUtf(c.wounds());
+		});
+		writeList(buffer, view.markers(), Payloads::write);
 	}
 
 	private static AdventurerView read(FriendlyByteBuf buffer) {
 		String name = buffer.readUtf();
 		int year = buffer.readVarInt();
 		String place = buffer.readUtf();
-		Map<Skill, Integer> skills = new EnumMap<>(Skill.class);
-		for (Skill skill : Skill.values()) {
-			skills.put(skill, buffer.readVarInt());
-		}
-		return new AdventurerView(name, year, place, new SkillSheet(skills),
+		return new AdventurerView(name, year, place, readSkills(buffer),
 			readList(buffer, b -> new AdventurerView.Civilization(b.readUtf(), b.readUtf(), b.readByte())),
 			readList(buffer, b -> new AdventurerView.Promise(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(),
 				b.readEnum(AdventurerView.State.class), b.readInt(), b.readUtf())),
 			readList(buffer, b -> new AdventurerView.Place(b.readInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean(),
-				b.readBoolean(), b.readInt(), b.readInt(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf))));
+				b.readBoolean(), b.readInt(), b.readInt(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf))),
+			readList(buffer, b -> new AdventurerView.Companion(b.readVarInt(), b.readInt(), b.readUtf(), b.readUtf(),
+				b.readEnum(AdventurerView.Reach.class), b.readBoolean(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readUtf(),
+				readSkills(b), readList(b, each -> new AdventurerView.Gear(each.readUtf(), each.readUtf(), each.readBoolean())), b.readUtf())),
+			readList(buffer, Payloads::readMarker));
 	}
 
 	private static <T> void writeList(FriendlyByteBuf buffer, List<T> items, BiConsumer<FriendlyByteBuf, T> writer) {

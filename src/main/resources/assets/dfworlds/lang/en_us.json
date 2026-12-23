@@ -1,6 +1,7 @@
 {
 	"generator.dfworlds.dwarf_fortress": "Dwarf Fortress",
 	"journal.dfworlds.no_world": "This world was not made from a Dwarf Fortress export.",
+	"journal.dfworlds.too_many_markers": "Your map has no room for more markers.",
 	"key.dfworlds.journal": "Open Journal",
 	"gamerule.dfworlds.injuries": "Lasting injuries",
 	"gamerule.dfworlds.injuries.description": "Hard hits can cut you or break a bone, and it takes time or treatment to heal. Turning this off heals everyone.",

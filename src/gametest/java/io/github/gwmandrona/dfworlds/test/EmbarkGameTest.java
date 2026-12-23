@@ -11,13 +11,17 @@ import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.embark.EmbarkPayloads;
+import io.github.gwmandrona.dfworlds.embark.FirstSteps;
 import io.github.gwmandrona.dfworlds.embark.Good;
+import io.github.gwmandrona.dfworlds.embark.Introduction;
 import io.github.gwmandrona.dfworlds.embark.Loadout;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.embark.People;
 import io.github.gwmandrona.dfworlds.embark.Peoples;
+import io.github.gwmandrona.dfworlds.embark.Setting;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
+import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
@@ -84,13 +88,17 @@ public class EmbarkGameTest {
 	@GameTest
 	public void choicesSurviveSending(GameTestHelper helper) {
 		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
-		EmbarkPayloads.Offer offer = new EmbarkPayloads.Offer(125, List.of(new People(3, "The Halls", "DWARF", List.of("The Claws"),
-			List.of(new People.Home(7, "Oakhall", "town", 4, -300, 900, "It was founded.")))), "Choose again.");
+		EmbarkPayloads.Offer offer = new EmbarkPayloads.Offer(new Setting("The Green Lands", 125, 12, 5, 3), List.of(new People(3, "The Halls", "DWARF", List.of("The Claws"),
+			List.of(new People.Home(7, "Oakhall", "town", 4, -300, 900, "A large town.", "It was founded.")))), "Choose again.");
 		EmbarkPayloads.Offer.CODEC.encode(buffer, offer);
 		helper.assertValueEqual(offer, EmbarkPayloads.Offer.CODEC.decode(buffer), "offer");
 		EmbarkPayloads.SetOut choice = new EmbarkPayloads.SetOut(-1, Loadout.usual("ELF"));
 		EmbarkPayloads.SetOut.CODEC.encode(buffer, choice);
 		helper.assertValueEqual(choice, EmbarkPayloads.SetOut.CODEC.decode(buffer), "choice");
+		EmbarkPayloads.Introduce introduce = new EmbarkPayloads.Introduce(new Introduction(List.of("You are new here."),
+			List.of(new Introduction.Step("Talk", "Right-click someone.", true))));
+		EmbarkPayloads.Introduce.CODEC.encode(buffer, introduce);
+		helper.assertValueEqual(introduce, EmbarkPayloads.Introduce.CODEC.decode(buffer), "introduction");
 		helper.assertValueEqual(0, buffer.readableBytes(), "bytes left over");
 		helper.succeed();
 	}
@@ -122,6 +130,25 @@ public class EmbarkGameTest {
 				wolf -> wolf.isOwnedBy(player)).size() == 1, "The dog stayed behind");
 			player.level().getServer().getPlayerList().remove(player);
 		});
+	}
+
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
+	public void firstStepsTickOffAsTheyAreDone(GameTestHelper helper) {
+		ServerPlayer player = newcomer(helper);
+		StoryLevel story = StoryModule.storyOf(player.level()).orElseThrow();
+		int town = home(player, "HUMAN");
+		helper.assertTrue(EmbarkModule.setOut(player, town, Loadout.usual("HUMAN")), "The choice was refused");
+		Introduction before = FirstSteps.introductionFor(player).orElseThrow();
+		String name = Names.title(story.history().siteName(town));
+		helper.assertTrue(before.past().getFirst().startsWith("You are a human of " + name), "Wrong: " + before.past());
+		helper.assertTrue(before.steps().stream().noneMatch(Introduction.Step::done), "Something is done already: " + before.steps());
+		StoryData data = StoryData.of(player.level());
+		data.journal(player.getUUID()).accepted().add(story.questMaker().open(data.deeds()).getFirst().key());
+		FirstSteps.talked(player);
+		helper.assertValueEqual(List.of("Talk to someone", "Make a promise"),
+			FirstSteps.introductionFor(player).orElseThrow().steps().stream().filter(Introduction.Step::done).map(Introduction.Step::title).toList(), "steps done");
+		data.journal(player.getUUID()).accepted().clear();
+		leave(helper, player);
 	}
 
 	/** The way in is a gate on the mountainside. */

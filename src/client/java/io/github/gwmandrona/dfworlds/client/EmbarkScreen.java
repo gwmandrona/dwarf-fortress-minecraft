@@ -2,10 +2,12 @@ package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
+import io.github.gwmandrona.dfworlds.embark.Descriptions;
 import io.github.gwmandrona.dfworlds.embark.EmbarkPayloads;
 import io.github.gwmandrona.dfworlds.embark.Good;
 import io.github.gwmandrona.dfworlds.embark.Loadout;
 import io.github.gwmandrona.dfworlds.embark.People;
+import io.github.gwmandrona.dfworlds.embark.Setting;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.ui.WorldSketch;
 import java.util.ArrayList;
@@ -45,12 +47,17 @@ final class EmbarkScreen extends StoneScreen {
 	private static final int SKILL_ROW = 15;
 	private static final int CELL = 22;
 	private static final int COLUMNS = 6;
-	private static final int MAP = 104;
+	private static final int MAP = 76;
 	/** The peoples of Dwarf Fortress's adventure mode. A player looks for these, so say so when one is missing. */
 	private static final List<String> EXPECTED = List.of("DWARF", "HUMAN", "ELF", "GOBLIN");
 
 	private final EmbarkPayloads.Offer offer;
+	/** False while the welcome page shows. */
+	private boolean welcomed;
 	private Tab tab = Tab.PEOPLE;
+	/** The skill or good that is described, which stays after the pointer leaves it. */
+	private Skill skill;
+	private Good good;
 	/** Null for an outsider. */
 	private People people;
 	private People.Home home;
@@ -68,7 +75,10 @@ final class EmbarkScreen extends StoneScreen {
 		people = offer.peoples().stream().filter(p -> p.race().equals("DWARF")).findFirst()
 			.orElse(offer.peoples().isEmpty() ? null : offer.peoples().getFirst());
 		if (before != null) {
+			welcomed = before.welcomed;
 			tab = before.tab;
+			skill = before.skill;
+			good = before.good;
 			people = before.people == null ? null
 				: offer.peoples().stream().filter(p -> p.civId() == before.people.civId()).findFirst().orElse(people);
 		}
@@ -100,6 +110,9 @@ final class EmbarkScreen extends StoneScreen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (!welcomed) {
+			return true;
+		}
 		int rows = switch (tab) {
 			case PEOPLE -> offer.peoples().size() + 1 - bottomRows(ROW);
 			case HOME -> people == null ? 0 : people.homes().size() - bottomRows(ROW);
@@ -122,6 +135,10 @@ final class EmbarkScreen extends StoneScreen {
 
 	@Override
 	protected void draw(GuiGraphicsExtractor graphics) {
+		if (!welcomed) {
+			welcome(graphics);
+			return;
+		}
 		tabs(graphics, false);
 		Look.panel(graphics, left, top, true);
 		tabs(graphics, true);
@@ -142,6 +159,44 @@ final class EmbarkScreen extends StoneScreen {
 			lines(graphics, offer.problem(), x, bottom - 1, PAGE, Look.BAD);
 		}
 		button(graphics, waiting ? "Setting out..." : "Set out", right, bottom, PAGE, this::setOut);
+	}
+
+	/** What kind of world this is, and what the player is about to be asked. */
+	private void welcome(GuiGraphicsExtractor graphics) {
+		Look.panel(graphics, left, top, false);
+		Setting setting = offer.setting();
+		int x = left + MARGIN;
+		int y = top + MARGIN;
+		int width = Look.WIDTH - 2 * MARGIN;
+		heading(graphics, setting.world().isEmpty() ? "Welcome" : "Welcome to " + within(setting.world()), x, y + 1, width);
+		y = lines(graphics, "This world was made in Dwarf Fortress. For " + setting.year()
+			+ " years its peoples built, fought and told tales, and all of it left traces that you can find.", x, y + 18, width, Look.INK) + 4;
+		y = lines(graphics, count(setting.towns(), "living town", "living towns") + ", " + count(setting.ruins(), "ruin", "ruins") + ", "
+			+ count(setting.beasts(), "beast of legend", "beasts of legend") + ".", x, y, width, Look.GOLD) + 7;
+		y = lines(graphics, "First, make a character:", x, y, width, Look.INK) + 5;
+		y = choice(graphics, Tab.PEOPLE, "Who raised you, and who your enemies are.", x, y);
+		y = choice(graphics, Tab.HOME, "The town where you start and are known.", x, y);
+		y = choice(graphics, Tab.SKILLS, "What you are good at. All of them grow with use.", x, y);
+		choice(graphics, Tab.GOODS, "What you carry on the first day.", x, y);
+		int bottom = top + Look.HEIGHT - MARGIN - 16;
+		// Not where the next page has its button to set out, or a double click would skip every choice.
+		button(graphics, "Make my character", x, bottom, PAGE, () -> welcomed = true);
+		text(graphics, "All is filled in already.", left + Look.WIDTH - MARGIN - PAGE, bottom + 4, Look.FAINT);
+	}
+
+	private int choice(GuiGraphicsExtractor graphics, Tab of, String meaning, int x, int y) {
+		graphics.item(of.icon, x, y - 4);
+		text(graphics, of.title, x + 22, y, Look.GOLD);
+		text(graphics, meaning, x + 22, y + 9, Look.FAINT);
+		return y + 21;
+	}
+
+	private static String count(int number, String one, String many) {
+		return number + " " + (number == 1 ? one : many);
+	}
+
+	private static String within(String name) {
+		return name.startsWith("The ") ? "the " + name.substring(4) : name;
 	}
 
 	private void setOut() {
@@ -198,7 +253,7 @@ final class EmbarkScreen extends StoneScreen {
 		}
 
 		heading(graphics, people == null ? "An outsider" : capital(Names.people(people.race())), right, y + 1, PAGE);
-		int ty = y + 18;
+		int ty = lines(graphics, Descriptions.ofPeople(race()), right, y + 18, PAGE, Look.INK) + 5;
 		if (people == null) {
 			ty = lines(graphics, "Nobody knows you, and nobody hates you yet.", right, ty, PAGE, Look.INK) + 5;
 			ty = lines(graphics, "You start where this world begins, with no town to call home.", right, ty, PAGE, Look.INK) + 5;
@@ -224,9 +279,14 @@ final class EmbarkScreen extends StoneScreen {
 			}
 		}
 		String gone = missingPeoples();
-		if (!gone.isEmpty()) {
-			lines(graphics, "No living town: " + gone + ".", right, ty, PAGE, Look.FAINT);
+		String without = "No living town: " + gone + ".";
+		if (!gone.isEmpty() && ty + height(without) <= top + Look.HEIGHT - MARGIN - 18) {
+			lines(graphics, without, right, ty, PAGE, Look.FAINT);
 		}
+	}
+
+	private int height(String words) {
+		return font.split(Component.literal(words), PAGE).size() * 9;
 	}
 
 	private String missingPeoples() {
@@ -264,7 +324,11 @@ final class EmbarkScreen extends StoneScreen {
 		}
 		map(graphics, right + (PAGE - MAP) / 2, y);
 		if (home != null) {
-			lines(graphics, home.story().isEmpty() ? "Nothing much ever happened there." : home.story(), right, y + MAP + 4, PAGE, Look.INK);
+			int ty = lines(graphics, home.about(), right, y + MAP + 4, PAGE, Look.INK) + 3;
+			String story = home.story().isEmpty() ? "Nothing much ever happened there." : home.story();
+			if (ty + height(story) <= top + Look.HEIGHT - MARGIN - 17) {
+				lines(graphics, story, right, ty, PAGE, Look.FAINT);
+			}
 		}
 	}
 
@@ -321,83 +385,85 @@ final class EmbarkScreen extends StoneScreen {
 		int fitting = bottomRows(SKILL_ROW);
 		scrollHint(graphics, x, y, skills.size(), fitting);
 		int rowY = y + 17;
-		Skill pointed = null;
 		for (int i = scroll; i < Math.min(scroll + fitting, skills.size()); i++) {
-			Skill skill = skills.get(i);
-			int level = loadout.level(skill);
+			Skill each = skills.get(i);
+			int level = loadout.level(each);
 			if (hovered(graphics, x - 3, rowY - 2, PAGE + 6, SKILL_ROW)) {
-				pointed = skill;
+				skill = each;
+			}
+			if (skill == each) {
 				graphics.fill(x - 3, rowY - 2, x + PAGE + 3, rowY + SKILL_ROW - 2, Look.HIGHLIGHT);
 			}
-			text(graphics, skill.title(), x, rowY + 2, level == 0 ? Look.FAINT : Look.INK);
-			step(graphics, "-", x + PAGE - 38, rowY, loadout.with(skill, level - 1));
+			text(graphics, each.title(), x, rowY + 2, level == 0 ? Look.FAINT : Look.INK);
+			step(graphics, "-", x + PAGE - 38, rowY, loadout.with(each, level - 1));
 			String number = String.valueOf(level);
 			text(graphics, number, x + PAGE - 19 - font.width(number) / 2, rowY + 2, level == 0 ? Look.FAINT : Look.GOLD);
-			step(graphics, "+", x + PAGE - 11, rowY, loadout.with(skill, level + 1));
+			step(graphics, "+", x + PAGE - 11, rowY, loadout.with(each, level + 1));
 			rowY += SKILL_ROW;
 		}
 
-		heading(graphics, pointed == null ? "What you can do" : pointed.title(), right, y + 1, PAGE);
+		heading(graphics, skill == null ? "What you can do" : skill.title(), right, y + 1, PAGE);
 		int ty = y + 18;
-		if (pointed != null) {
-			int level = loadout.level(pointed);
-			ty = lines(graphics, "At Legendary: " + pointed.effect(SkillLevels.LEGENDARY), right, ty, PAGE, Look.INK) + 5;
-			ty = lines(graphics, "Now: " + (level == 0 ? "untrained." : SkillLevels.nameOf(level) + ". " + pointed.effect(level)), right, ty, PAGE, Look.INK) + 5;
+		if (skill != null) {
+			int level = loadout.level(skill);
+			ty = lines(graphics, level == 0 ? "You never learned this." : SkillLevels.nameOf(level) + ": " + skill.effect(level), right, ty, PAGE, Look.INK) + 5;
+			ty = lines(graphics, "At its best, Legendary: " + skill.effect(SkillLevels.LEGENDARY), right, ty, PAGE, Look.FAINT) + 5;
+			ty = lines(graphics, "To get better: " + skill.practice(), right, ty, PAGE, Look.FAINT) + 5;
 			lines(graphics, level == Loadout.HIGHEST_SKILL ? "You learn the rest in play."
-				: SkillLevels.nameOf(level + 1) + " costs " + (level + 1) + (level == 0 ? " point." : " more points."), right, ty, PAGE, Look.FAINT);
+				: SkillLevels.nameOf(level + 1) + " costs " + (level + 1) + (level == 0 ? " point." : " more points."), right, ty, PAGE, Look.GOLD);
 			return;
 		}
-		for (Skill skill : skills) {
-			if (loadout.level(skill) > 0 && ty < top + Look.HEIGHT - MARGIN - 48) {
-				text(graphics, skill.title() + ": " + SkillLevels.nameOf(loadout.level(skill)), right, ty, Look.INK);
+		for (Skill each : skills) {
+			if (loadout.level(each) > 0 && ty < top + Look.HEIGHT - MARGIN - 75) {
+				text(graphics, each.title() + ": " + SkillLevels.nameOf(loadout.level(each)), right, ty, Look.INK);
 				ty += 11;
 			}
 		}
-		lines(graphics, "Skills also grow with use.", right, ty + 5, PAGE, Look.FAINT);
+		lines(graphics, "Each skill gives a small bonus that grows as you use it. Point at one to read about it.", right, ty + 5, PAGE, Look.FAINT);
 	}
 
 	private void goods(GuiGraphicsExtractor graphics, int x, int y, int right) {
 		heading(graphics, "Goods", x, y + 1, PAGE);
 		List<Good> sold = Good.soldTo(race());
-		Good pointed = null;
 		for (int i = 0; i < sold.size(); i++) {
-			Good good = sold.get(i);
+			Good each = sold.get(i);
 			int cx = x + 1 + i % COLUMNS * (CELL + 1);
 			int cy = y + 15 + i / COLUMNS * (CELL + 1);
-			int helpings = loadout.helpings(good);
+			int helpings = loadout.helpings(each);
 			boolean pointing = hovered(graphics, cx, cy, CELL, CELL);
 			graphics.fill(cx, cy, cx + CELL, cy + CELL, pointing ? Look.FAINT : Look.HIGHLIGHT);
 			if (helpings > 0) {
 				graphics.outline(cx, cy, CELL, CELL, Look.GOLD);
 			}
-			ItemStack stack = stack(good);
+			ItemStack stack = stack(each);
 			graphics.item(stack, cx + 3, cy + 3);
 			if (helpings > 0) {
-				graphics.itemDecorations(font, stack, cx + 3, cy + 3, String.valueOf(good.count() * helpings));
+				graphics.itemDecorations(font, stack, cx + 3, cy + 3, String.valueOf(each.count() * helpings));
 			}
-			clickable(cx, cy, CELL, CELL, () -> change(loadout.with(good, helpings + 1)), () -> change(loadout.with(good, helpings - 1)));
+			clickable(cx, cy, CELL, CELL, () -> change(loadout.with(each, helpings + 1)), () -> change(loadout.with(each, helpings - 1)));
 			if (pointing) {
-				pointed = good;
+				good = each;
 			}
 		}
 
 		// Below the goods, because a tooltip would hide the list beside them.
-		int by = top + Look.HEIGHT - MARGIN - 48;
-		if (pointed == null) {
-			lines(graphics, "Click to add, right-click to put back.", x, by, PAGE, Look.FAINT);
+		int by = y + 15 + 5 * (CELL + 1) + 1;
+		if (good == null || !good.isSoldTo(race())) {
+			lines(graphics, "Click to add, right-click to put back. Point at something to read about it.", x, by, PAGE, Look.FAINT);
 		} else {
-			int helpings = loadout.helpings(pointed);
-			boolean more = loadout.with(pointed, helpings + 1).isAllowed(race());
-			text(graphics, name(pointed, 1), x, by, Look.INK);
-			String price = "Costs " + pointed.price() + (more ? "" : helpings == pointed.most() ? ", no room for more" : ", too expensive");
-			text(graphics, price, x, by + 10, more ? Look.GOLD : Look.BAD);
+			int helpings = loadout.helpings(good);
+			boolean more = loadout.with(good, helpings + 1).isAllowed(race());
+			text(graphics, name(good, 1), x, by, Look.INK);
+			lines(graphics, good.about(), x, by + 9, PAGE, Look.FAINT);
+			String price = "Costs " + good.price() + (more ? "" : helpings == good.most() ? ", no room for more" : ", too expensive");
+			text(graphics, price, x, by + 27, more ? Look.GOLD : Look.BAD);
 		}
 
 		heading(graphics, "What you bring", right, y + 1, PAGE);
 		int ty = y + 15;
 		int end = top + Look.HEIGHT - MARGIN - 31;
-		for (Good good : sold) {
-			int helpings = loadout.helpings(good);
+		for (Good each : sold) {
+			int helpings = loadout.helpings(each);
 			if (helpings == 0) {
 				continue;
 			}
@@ -405,8 +471,8 @@ final class EmbarkScreen extends StoneScreen {
 				text(graphics, "...", right, ty, Look.FAINT);
 				break;
 			}
-			String price = String.valueOf(good.price() * helpings);
-			text(graphics, font.plainSubstrByWidth(name(good, helpings), PAGE - 16), right, ty, good == pointed ? Look.GOLD : Look.INK);
+			String price = String.valueOf(each.price() * helpings);
+			text(graphics, font.plainSubstrByWidth(name(each, helpings), PAGE - 16), right, ty, each == good ? Look.GOLD : Look.INK);
 			text(graphics, price, right + PAGE - font.width(price), ty, Look.FAINT);
 			ty += 10;
 		}

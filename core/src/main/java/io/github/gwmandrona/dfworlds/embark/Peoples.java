@@ -5,8 +5,10 @@ import io.github.gwmandrona.dfworlds.creature.CivRelations;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
@@ -65,19 +67,40 @@ public final class Peoples {
 	}
 
 	private People people(Entity civ, List<Site> sites) {
-		List<String> enemies = civilizations().stream()
-			.filter(other -> !other.name().isBlank() && relations.between(civ.id(), other.id()) == Allegiance.Relation.WAR)
-			.map(other -> Names.title(other.name())).toList();
+		List<String> enemies = enemiesOf(civ).stream().map(other -> Names.title(other.name())).toList();
 		List<People.Home> homes = sites.stream()
 			.sorted(Comparator.comparingInt((Site s) -> residents.of(s.id()).size()).reversed().thenComparingInt(Site::id))
 			.limit(MOST_HOMES).map(this::home).toList();
 		return new People(civ.id(), Names.title(civ.name()), raceOf(civ), enemies, homes);
 	}
 
+	/** The named civilizations it is at war with. */
+	List<Entity> enemiesOf(Entity civ) {
+		return civilizations().stream()
+			.filter(other -> !other.name().isBlank() && relations.between(civ.id(), other.id()) == Allegiance.Relation.WAR).toList();
+	}
+
+	/** The world at a glance, for someone who knows nothing about it yet. */
+	public Setting setting() {
+		DfWorld world = history.world();
+		String name = world.englishName().isBlank() ? world.name() : world.englishName();
+		int towns = 0, ruins = 0;
+		for (Site site : world.sites()) {
+			if (homeland(site).isPresent()) {
+				towns++;
+			} else if (SiteFate.of(history, site).kind().ruined()) {
+				ruins++;
+			}
+		}
+		int beasts = (int) world.figures().stream().filter(f -> f.isAlive() && !f.deity() && !f.force() && Beasts.isBeast(f)).count();
+		return new Setting(Names.title(name), world.currentYear(), towns, ruins, beasts);
+	}
+
 	private People.Home home(Site site) {
 		WorldScale.Area area = lookup.scale().areaOf(site);
+		int x = (area.minX() + area.maxX() + 1) / 2, z = (area.minZ() + area.maxZ() + 1) / 2;
 		return new People.Home(site.id(), Names.title(site.name()), site.type().toLowerCase(Locale.ROOT), residents.of(site.id()).size(),
-			(area.minX() + area.maxX() + 1) / 2, (area.minZ() + area.maxZ() + 1) / 2,
+			x, z, Descriptions.ofSettlement(site.type()) + " " + Descriptions.ofLand(lookup.tileAt(x, z)),
 			// Every town was founded once. If anything else is worth telling, it comes later than that.
 			new Teller(history).storyOf(site, 2).stream().reduce((founding, later) -> later).orElse(""));
 	}

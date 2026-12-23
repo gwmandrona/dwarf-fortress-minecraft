@@ -12,9 +12,10 @@ import java.util.List;
 public record People(int civId, String name, String race, List<String> enemies, List<Home> homes) {
 	/**
 	 * @param x the middle of the town, in blocks
+	 * @param about what kind of place it is and what lies around it
 	 * @param story a moment of its past, or an empty string
 	 */
-	public record Home(int siteId, String name, String type, int people, int x, int z, String story) {
+	public record Home(int siteId, String name, String type, int people, int x, int z, String about, String story) {
 	}
 
 	public boolean isGoblin() {

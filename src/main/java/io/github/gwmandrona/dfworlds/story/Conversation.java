@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.embark.FirstSteps;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.injury.Wounds;
@@ -80,6 +81,7 @@ final class Conversation {
 	}
 
 	void talk(HistoricalFigure speaker) {
+		FirstSteps.talked(player);
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 		if (Standing.isEnemy(player, civilizationOf(home))) {
 			say(speaker, "I have nothing to say to an enemy of my people.", List.of(FAREWELL));

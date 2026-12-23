@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
-/** Shows a new player the embark screen, and brings it back until they have set out. */
+/** Shows a new player the embark screen, and brings it back until they have set out. Then opens the journal on its page for newcomers. */
 final class EmbarkClient {
 	/** Null if there is nothing to choose. */
 	private static EmbarkScreen open;
@@ -26,6 +26,12 @@ final class EmbarkClient {
 				context.client().gui.setScreen(null);
 			}
 			open = null;
+			DfWorldsClient.openJournal(JournalScreen.Tab.FIRST_STEPS);
+		});
+		ClientPlayNetworking.registerGlobalReceiver(EmbarkPayloads.Introduce.TYPE, (introduce, context) -> {
+			if (context.client().gui.screen() instanceof JournalScreen journal) {
+				journal.firstSteps().setIntroduction(introduce.introduction());
+			}
 		});
 		// The world may still be loading when the offer comes, and the pause menu may have been in the way.
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

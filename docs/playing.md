@@ -90,7 +90,7 @@ If you have several worlds in the folder, the mod uses the one you exported last
 1. Choose **Singleplayer**, **Create New World**, and open the **World** tab.
 2. Click **World Type** until it says **Dwarf Fortress**, then create the world.
 
-Before you start, you choose your people, your hometown, and the skills and goods you bring. Everything is filled in already, so you can also just press **Set out**. See [Making a character](embark.md).
+Before you start, you choose your people, your hometown, and the skills and goods you bring. Everything is filled in already, so you can also just press **Set out**. The journal then opens and tells you what to try first. See [Making a character](embark.md).
 
 `/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder in `dfworlds`. The Minecraft seed does not change the land.
 

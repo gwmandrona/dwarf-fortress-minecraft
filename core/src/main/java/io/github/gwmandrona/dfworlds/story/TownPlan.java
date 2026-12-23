@@ -29,7 +29,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, 11, 11, 1, -1)), false, 6);
 		}
 		if (Outlaws.isCamp(site)) return camp(history, residents, site, fate);
-		boolean underground = UNDERGROUND.contains(site.type().toLowerCase(Locale.ROOT));
+		boolean underground = isUnderground(site);
 		List<Plot> plots = new ArrayList<>();
 		if (underground) plots.add(new Plot(Use.GATE, "The Gate of " + Names.title(site.name()), 0, 0, 11, 11, 1, -1));
 		Iterator<int[]> cells = cells(random, rings(site)).iterator();
@@ -50,6 +50,11 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		int radius = plots.stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) + MAX_WIDTH / 2).max().orElse(0);
 		TownPlan plan = new TownPlan(site.id(), fate, List.copyOf(plots), underground, radius);
 		return underground ? new TownPlan(site.id(), fate, plan.plots(), true, Halls.reach(plan)) : plan;
+	}
+
+	/** True if people live inside the rock there, behind a gate. */
+	public static boolean isUnderground(Site site) {
+		return UNDERGROUND.contains(site.type().toLowerCase(Locale.ROOT));
 	}
 
 	/** Tents around a fire. */

@@ -20,6 +20,9 @@ public class DfWorldsClient implements ClientModInitializer {
 	/** True from pressing the key until the journal arrives. It also arrives after every change made in it. */
 	private static boolean opening;
 
+	/** Who waits for the player to say something, or -1. */
+	private static int listener = -1;
+
 	/** The world map, or null until it has arrived. */
 	static WorldSketch sketch() {
 		return sketch;
@@ -43,6 +46,13 @@ public class DfWorldsClient implements ClientModInitializer {
 					ClientPlayNetworking.send(new Payloads.Open(sketch == null));
 				}
 			}
+			if (listener != -1 && !(client.gui.screen() instanceof TalkScreen)) {
+				// However the talk ended, whoever it was can go on with their day.
+				if (client.player != null) {
+					ClientPlayNetworking.send(new Payloads.Reply(listener, TalkView.FAREWELL));
+				}
+				listener = -1;
+			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Contents.TYPE, (contents, context) -> {
 			boolean asked = opening;
@@ -62,6 +72,7 @@ public class DfWorldsClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Talk.TYPE, (talk, context) -> {
 			Minecraft client = context.client();
+			listener = talk.view().entityId();
 			if (client.gui.screen() == null || client.gui.screen() instanceof TalkScreen) {
 				client.gui.setScreen(new TalkScreen(talk.view(), reply -> answer(client, talk.view(), reply)));
 			}

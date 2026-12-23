@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
@@ -160,6 +161,8 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			picture(context, "talk-wish");
 			context.getInput().pressKey(InputConstants.KEY_4);
 			context.waitForScreen(MerchantScreen.class);
+			context.waitTicks(3);
+			check(!game.getServer().computeOnServer(server -> Listening.hasListener(player(server))), "the talk went on behind the trades");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitFor(client -> client.gui.screen() == null);
 
@@ -178,8 +181,11 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.getInput().pressKey(InputConstants.KEY_2);
 			context.waitTicks(10);
 			picture(context, "talk-condition");
+			check(game.getServer().computeOnServer(server -> Listening.hasListener(player(server))), "nobody stands still for the talk");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitFor(client -> client.gui.screen() == null);
+			context.waitTicks(3);
+			check(!game.getServer().computeOnServer(server -> Listening.hasListener(player(server))), "the talk never ended");
 
 			game.getServer().runOnServer(server -> {
 				Villager companion = Companions.partyOf(player(server)).getFirst().body();

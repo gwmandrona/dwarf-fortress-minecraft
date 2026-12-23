@@ -5,7 +5,7 @@ Minecraft's own screen stays as it is. In a world made from an export, the mod a
 | What | How to use it |
 |---|---|
 | **Journal** | Press **J** to open and close it. Change the key under Options, Controls. |
-| **Conversations** | Right-click a named person. Pick a reply with the mouse or the number keys. |
+| **Conversations** | Right-click a named person. Pick a reply with the mouse or the number keys. They stand still and face you until you are done, unless something attacks them. |
 | **Compass** | The strip at the top of the screen. It points to your open promises, the places you pinned and the enemies you know of. |
 | **Mini-map** | The land around you, in the top right corner. Press **M** to zoom out, hide it and bring it back. |
 

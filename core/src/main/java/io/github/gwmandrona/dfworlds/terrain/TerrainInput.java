@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.River;
 import io.github.gwmandrona.dfworlds.model.RockLayers;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.UndergroundRegion;
@@ -35,6 +36,8 @@ public final class TerrainInput {
 	/** 0 none, 1 peak, 2 volcano. */
 	public final int[] peak;
 	public final int[] riverDirs;
+	/** How much water a river carries through the tile, as the game counts it. 0 if the export did not say. */
+	public final int[] riverFlow;
 	/** Road directions, same bits as riverDirs. */
 	public final int[] roadDirs;
 	/** Which tiles have cavern layer 1, 2, 3. A null entry means the export did not say, so it is everywhere. */
@@ -58,6 +61,7 @@ public final class TerrainInput {
 		volcanism = new int[n];
 		peak = new int[n];
 		riverDirs = new int[n];
+		riverFlow = new int[n];
 		roadDirs = new int[n];
 	}
 
@@ -74,6 +78,14 @@ public final class TerrainInput {
 			in.volcanism[i] = tile.volcanism();
 			in.peak[i] = tile.peak().ordinal();
 			in.riverDirs[i] = tile.riverDirs();
+		}
+		for (River river : world.rivers()) {
+			for (River.Point point : river.path()) {
+				if (in.inside(point.x(), point.y())) {
+					int i = in.index(point.x(), point.y());
+					in.riverFlow[i] = Math.max(in.riverFlow[i], point.flow());
+				}
+			}
 		}
 		boolean anyRoad = false;
 		for (WorldConstruction construction : world.constructions()) {

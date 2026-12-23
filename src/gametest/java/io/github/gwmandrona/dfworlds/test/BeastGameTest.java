@@ -1,0 +1,106 @@
+package io.github.gwmandrona.dfworlds.test;
+
+import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.prepare;
+import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.survivor;
+
+import io.github.gwmandrona.dfworlds.creature.Megabeasts;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.model.Fields;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.block.Blocks;
+
+/** Checks the named monsters on a real server. */
+public class BeastGameTest {
+	/** Puts the beast on its own platform high above the other tests, because it attacks everyone it sees. */
+	private static Mob beast(GameTestHelper helper, int id, String race, int y) {
+		prepare(helper);
+		for (int x = 0; x < 16; x++) {
+			for (int z = 0; z < 8; z++) {
+				helper.setBlock(x, y, z, Blocks.STONE);
+			}
+		}
+		HistoricalFigure figure = new HistoricalFigure(id, "smunstu the test", race, "MALE", HistoricalFigure.MALE, 1, -1, "", false,
+			false, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), Fields.EMPTY);
+		Mob mob = NamedCreatures.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(3, y + 1, 4)), figure);
+		// It stays where it is, so only its breath can reach far.
+		mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+		return mob;
+	}
+
+	private static ServerPlayer visitor(GameTestHelper helper, int x, int y) {
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		BlockPos pos = helper.absolutePos(new BlockPos(x, y + 1, 4));
+		player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+		return player;
+	}
+
+	@GameTest(maxTicks = 400)
+	public void dragonsBreatheFireAndShowTheirHealth(GameTestHelper helper) {
+		Mob dragon = beast(helper, 9001, "DRAGON", 50);
+		ServerPlayer player = visitor(helper, 11, 50);
+		helper.assertFalse(dragon.hurtServer(helper.getLevel(), dragon.damageSources().lava(), 10), "Lava hurt a dragon");
+		helper.succeedWhen(() -> {
+			helper.assertTrue(Megabeasts.showsBar(dragon, player) || !player.isAlive(), "No health bar");
+			helper.assertTrue(player.isOnFire() || !player.isAlive(), "The dragon breathed no fire");
+		});
+	}
+
+	@GameTest(maxTicks = 300)
+	public void wallsStopABreath(GameTestHelper helper) {
+		Mob beast = beast(helper, 9002, "DRAGON", 70);
+		ServerPlayer player = visitor(helper, 11, 70);
+		for (int z = 0; z < 8; z++) {
+			for (int y = 71; y < 77; y++) {
+				helper.setBlock(8, y, z, Blocks.STONE);
+			}
+		}
+		helper.runAfterDelay(200, () -> {
+			helper.assertTrue(player.getHealth() == player.getMaxHealth(), "The breath went through a wall");
+			helper.assertFalse(Megabeasts.showsBar(beast, player), "The bar gave the beast away");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 300)
+	public void hydrasBiteEveryoneAround(GameTestHelper helper) {
+		Mob hydra = beast(helper, 9003, "HYDRA", 90);
+		Villager[] people = new Villager[3];
+		for (int i = 0; i < people.length; i++) {
+			people[i] = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 6, 91, 2 + i * 2);
+			people[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+			people[i].setHealth(1000);
+		}
+		helper.succeedWhen(() -> {
+			for (Villager person : people) {
+				helper.assertTrue(person.getHealth() < 1000, "The hydra spared someone");
+			}
+			helper.assertTrue(hydra.isAlive(), "The hydra died");
+		});
+	}
+
+	@GameTest
+	public void arrowsGlanceOffBronze(GameTestHelper helper) {
+		Mob colossus = beast(helper, 9004, "COLOSSUS_BRONZE", 110);
+		ServerPlayer player = visitor(helper, 14, 110);
+		var arrow = EntityTypes.ARROW.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		helper.assertFalse(colossus.hurtServer(helper.getLevel(), player.damageSources().arrow(arrow, player), 10), "The arrow hurt it");
+		helper.assertTrue(colossus.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 10), "The sword did not");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void giantsAreGiant(GameTestHelper helper) {
+		Mob giant = beast(helper, 9005, "GIANT", 130);
+		helper.assertTrue(giant.getType() == EntityTypes.VINDICATOR && giant.getScale() > 2, "The giant has the wrong body");
+		helper.succeed();
+	}
+}

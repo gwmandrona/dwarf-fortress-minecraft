@@ -17,7 +17,7 @@ import net.minecraft.world.entity.Mob;
 final class Inhabitants {
 	private static final int WAKE_DISTANCE = 32;
 	/** Followed by the id of the site. */
-	private static final String HOME_TAG = "dfworlds.home.";
+	static final String HOME_TAG = "dfworlds.home.";
 	/** Larger towns keep their most important people. */
 	static final int MAX_PEOPLE = 24;
 

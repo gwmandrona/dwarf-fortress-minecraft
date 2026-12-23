@@ -18,6 +18,10 @@ final class HistoryRules {
 	static final GameRule<Boolean> CHANGE_SEEN_TOWNS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("change_seen_towns"));
 
+	/** Whether armies and beasts can attack a town while a player is in it. */
+	static final GameRule<Boolean> RAIDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("raids"));
+
 	private HistoryRules() {}
 
 	/** Loads the class, which registers the rules. */

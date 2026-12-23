@@ -23,6 +23,7 @@ public final class CreatureModule {
 		Soldiers.init();
 		March.init();
 		Companions.init();
+		Megabeasts.init();
 		Necromancy.init();
 		NightDangers.init();
 		PlayerSkills.init();

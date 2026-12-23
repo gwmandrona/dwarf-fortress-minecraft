@@ -114,6 +114,9 @@ public final class StoryModule {
 	}
 
 	private static void remember(LivingEntity entity, DamageSource cause) {
+		if (entity.level() instanceof ServerLevel level) {
+			livingOf(level).ifPresent(living -> living.raids().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));
+		}
 		int figure = Inhabitants.figureId(entity);
 		if (figure < 0 || !(entity.level() instanceof ServerLevel level)) return;
 		storyOf(level).ifPresent(story -> {

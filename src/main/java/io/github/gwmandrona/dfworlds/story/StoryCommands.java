@@ -33,6 +33,8 @@ final class StoryCommands {
 			.then(Commands.literal("pass").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.argument("seasons", IntegerArgument.integer(1, 400)).executes(c -> run(c,
 					(story, player) -> StoryModule.livingOf(player.level()).orElseThrow().passNow(IntegerArgument.getInteger(c, "seasons"))))))
+			.then(Commands.literal("raid").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, StoryCommands::raid)))
 			.then(Commands.literal("accept").then(Commands.argument("quest", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> new Conversation(player.level(), story, player).accept(StringArgument.getString(c, "quest"))))))));
 	}
@@ -58,6 +60,12 @@ final class StoryCommands {
 			.withStyle(ChatFormatting.GOLD));
 		player.sendSystemMessage(Component.literal(Discovery.standing(player.level(), story, place)));
 		new Teller(story.history()).storyOf(place.site(), 6).forEach(line -> player.sendSystemMessage(Component.literal(line)));
+	}
+
+	private static void raid(StoryLevel story, ServerPlayer player) {
+		boolean coming = story.placeAt(player.getBlockX(), player.getBlockZ())
+			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().raidNow(place.site().id())).orElse(false);
+		if (!coming) player.sendSystemMessage(Component.literal("Nobody can attack here now. Stand in a town where people live."));
 	}
 
 	private static void news(StoryLevel story, ServerPlayer player) {

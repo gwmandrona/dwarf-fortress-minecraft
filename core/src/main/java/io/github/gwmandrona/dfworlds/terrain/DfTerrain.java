@@ -314,6 +314,10 @@ public final class DfTerrain implements SurfaceHeight {
 		if (feature != Feature.LAKE && river.found()) {
 			// Near the coast a river comes down to the sea before it gets there.
 			double tide = SEA_LEVEL + 200 * Noise.smooth(0.5 - ocean, 0.04, 0.4);
+			if (lake > 0.1) {
+				// The same at a lake.
+				tide = Math.min(tide, lakeLevel + 200 * Noise.smooth(0.5 - lake, 0.04, 0.4));
+			}
 			int level = (int) Math.floor(Math.min(river.level, tide));
 			double beyond = river.distance - river.halfWidth;
 			if (beyond <= 0) {

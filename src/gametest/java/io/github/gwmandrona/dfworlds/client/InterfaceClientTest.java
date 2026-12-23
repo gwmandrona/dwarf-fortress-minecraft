@@ -37,8 +37,10 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -168,7 +170,18 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			check(game.getServer().computeOnServer(server -> MapMarkers.of(player(server).level()).of(player(server).getUUID()).size()) == 1, "the rumor is not on the map");
 			context.getInput().pressKey(InputConstants.KEY_4);
 			context.waitTicks(10);
+			picture(context, "talk-about");
+			context.getInput().pressKey(InputConstants.KEY_1);
+			context.waitTicks(10);
+			picture(context, "talk-ties");
+			context.getInput().pressKey(InputConstants.KEY_2);
+			context.waitTicks(10);
 			picture(context, "talk-wish");
+			// What they like, then back to the usual replies.
+			context.getInput().pressKey(InputConstants.KEY_3);
+			context.waitTicks(10);
+			context.getInput().pressKey(InputConstants.KEY_4);
+			context.waitTicks(10);
 			context.getInput().pressKey(InputConstants.KEY_5);
 			context.waitForScreen(MerchantScreen.class);
 			context.waitTicks(3);
@@ -178,6 +191,8 @@ public class InterfaceClientTest implements FabricClientGameTest {
 
 			context.getInput().pressKey(InputConstants.KEY_J);
 			context.waitForScreen(JournalScreen.class);
+			openTab(context, JournalScreen.Tab.RELATIONSHIPS);
+			picture(context, "relationships");
 			openTab(context, JournalScreen.Tab.MAP);
 			picture(context, "map-rumor");
 			context.getInput().pressKey(InputConstants.KEY_J);
@@ -195,7 +210,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(TalkScreen.class);
 			context.waitTicks(3);
 			picture(context, "talk-join");
-			// Tell me about this place, what news, any rumors, what do you want, come with me, farewell.
+			// Tell me about this place, what news, any rumors, about yourself, come with me, farewell.
 			context.getInput().pressKey(InputConstants.KEY_5);
 			context.waitTicks(10);
 			picture(context, "talk-joined");
@@ -291,6 +306,11 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			ServerPlayer player = player(server);
 			player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100_000));
 			player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(6)).forEach(Entity::discard);
+			// Trees grow somewhere else in every world, and one of them could hide the enemy in view.
+			for (BlockPos pos : BlockPos.betweenClosed(player.blockPosition().offset(-1, 0, 0), player.blockPosition().offset(4, 4, -7))) {
+				BlockState state = player.level().getBlockState(pos);
+				if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) player.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			}
 			int[] ids = new int[2];
 			for (int i = 0; i < 2; i++) {
 				Mob foe = EntityTypes.HUSK.create(player.level(), EntitySpawnReason.EVENT);
@@ -482,6 +502,11 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		context.waitForScreen(TalkScreen.class);
 		context.waitTicks(3);
 		picture(context, "talk-healer");
+		// Whoever bleeds cannot set out on the journey that comes next.
+		context.getInput().pressKey(InputConstants.KEY_6);
+		context.waitTicks(10);
+		picture(context, "talk-healed");
+		check(game.getServer().computeOnServer(server -> Injuries.of(player(server)).untreated().isEmpty()), "the healer did not help");
 	}
 
 	private static int known(MinecraftServer server) {

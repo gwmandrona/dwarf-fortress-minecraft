@@ -9,6 +9,7 @@
 			"io.github.gwmandrona.dfworlds.story.LivingGameTest",
 			"io.github.gwmandrona.dfworlds.story.RaidGameTest",
 			"io.github.gwmandrona.dfworlds.story.MoodGameTest",
+			"io.github.gwmandrona.dfworlds.story.SocietyGameTest",
 			"io.github.gwmandrona.dfworlds.story.StoryGameTest",
 			"io.github.gwmandrona.dfworlds.faith.FaithGameTest",
 			"io.github.gwmandrona.dfworlds.civic.CivicGameTest",

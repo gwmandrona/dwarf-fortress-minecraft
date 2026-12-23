@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.society.SocietyModule;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
 import io.github.gwmandrona.dfworlds.travel.TravelModule;
@@ -51,6 +52,7 @@ public class DfWorldsMod implements ModInitializer {
 		FaithModule.init();
 		StoryModule.init();
 		CivicModule.init();
+		SocietyModule.init();
 		InterfaceModule.init();
 		EmbarkModule.init();
 		TravelModule.init();

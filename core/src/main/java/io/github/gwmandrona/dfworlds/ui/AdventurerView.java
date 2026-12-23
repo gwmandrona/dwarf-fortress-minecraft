@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.ui;
 
 import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
+import io.github.gwmandrona.dfworlds.society.Regard;
 import java.util.List;
 
 /**
@@ -12,7 +13,8 @@ import java.util.List;
  * @param place  where the player is, or an empty string in the wilds
  */
 public record AdventurerView(String name, String origin, int year, String place, SkillSheet skills, List<Civilization> civilizations,
-		List<Promise> promises, List<Place> places, List<Companion> party, List<MapMarker> markers, Borders borders) {
+		List<Promise> promises, List<Place> places, List<Companion> party, List<MapMarker> markers, Borders borders,
+		List<Person> people) {
 	/** @param people such as "dwarves" */
 	public record Civilization(String name, String people, int score) {
 		public Reputation.Rank rank() {
@@ -34,6 +36,26 @@ public record AdventurerView(String name, String origin, int year, String place,
 	 */
 	public record Place(int id, String name, String type, String fate, boolean ruined, boolean visited, int x, int z,
 			String direction, List<String> known) {
+	}
+
+	/**
+	 * Someone the player has dealt with.
+	 *
+	 * @param entityId   the body in the game if the player is near it, or -1
+	 * @param people     such as "dwarf of Ashenlantern"
+	 * @param direction  the way to their home, or an empty string
+	 * @param mood       such as "happy", or an empty string if they are not near
+	 * @param friendship from -100 to 100
+	 * @param met        such as "Talked today"
+	 * @param likes      what they like to be given, or an empty string until the player hears of it
+	 * @param ties       who is close to them, empty until the player hears of it
+	 * @param memories   what they remember the player for, newest first
+	 */
+	public record Person(int figureId, int entityId, String name, String people, String direction, boolean alive, String mood, int friendship,
+			String met, String likes, List<String> ties, List<String> memories) {
+		public Regard.Rank rank() {
+			return Regard.Rank.of(friendship);
+		}
 	}
 
 	/** What a player can tell a companion to do. */

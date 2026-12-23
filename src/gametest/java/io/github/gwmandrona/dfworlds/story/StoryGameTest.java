@@ -14,6 +14,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import java.util.ArrayList;
 import java.util.List;
@@ -309,6 +310,7 @@ public class StoryGameTest {
 			talk.talk(heir);
 			check(journal.finished().contains("slay_beast/" + DRAGON), "No thanks for the dragon");
 			check(player.getInventory().contains(new ItemStack(Items.EMERALD)), "No reward");
+			check(Society.friendship(player, HEIR) >= 30, "The heir is not grateful");
 
 			ItemStack crown = ItemStack.EMPTY;
 			for (StoryLevel.PlacedPlot plot : story.plotsOf(RUIN)) {

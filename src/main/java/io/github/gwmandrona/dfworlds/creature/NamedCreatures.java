@@ -110,7 +110,7 @@ public final class NamedCreatures {
 	}
 
 	/** The historical figure's id, or -1 if the mob is nobody in particular. */
-	static int figureId(Mob mob) {
+	public static int figureId(Mob mob) {
 		return mob.entityTags().stream().filter(tag -> tag.startsWith(FIGURE_TAG)).findFirst()
 			.map(tag -> Integer.parseInt(tag.substring(FIGURE_TAG.length()))).orElse(-1);
 	}

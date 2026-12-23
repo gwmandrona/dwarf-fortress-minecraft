@@ -1,0 +1,90 @@
+package io.github.gwmandrona.dfworlds.society;
+
+import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.Names;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** The joys and sorrows that recent history brought to people. Nothing here is saved, because the events are. */
+public final class Fortunes {
+	/** Years until people stop talking about it. */
+	private static final int FRESH = 2;
+
+	private final History history;
+	private final Map<Integer, HistoricalEvent> deaths = new HashMap<>();
+	private final Map<Integer, List<HistoricalEvent>> works = new HashMap<>();
+	private final Map<Integer, HistoricalEvent> blows = new HashMap<>();
+
+	/** Looks at every event once, so keep it for as long as the history is the same. */
+	public Fortunes(History history) {
+		this.history = history;
+		int since = history.world().currentYear() - FRESH;
+		for (HistoricalEvent event : history.world().events()) {
+			if (event.year() < since) continue;
+			switch (event.type()) {
+				case "hf died" -> deaths.put(History.id(event, "hfid", "victim_hf"), event);
+				case "artifact created" -> works.computeIfAbsent(History.id(event, "hist_figure_id", "hist_fig_id", "creator_hfid"), k -> new ArrayList<>()).add(event);
+				case "plundered site", "site taken over", "reclaim site" -> blows.merge(History.id(event, History.SITE), event,
+					(a, b) -> History.ORDER.compare(a, b) > 0 ? a : b);
+				default -> { }
+			}
+		}
+	}
+
+	/** @param site where they live, or -1 */
+	public List<Thought> of(HistoricalFigure person, List<Tie> ties, int site) {
+		List<Thought> thoughts = new ArrayList<>();
+		for (Tie tie : ties) {
+			HistoricalEvent death = deaths.get(tie.other());
+			if (death != null) thoughts.add(death(person, tie, death));
+			HistoricalFigure other = history.world().figure(tie.other());
+			if (tie.kind() == Tie.Kind.CHILD && other != null && other.isAlive() && other.birthYear() >= history.world().currentYear() - FRESH) {
+				thoughts.add(lasting("birth:" + tie.other(), "My " + tie.word() + ", " + name(tie.other()) + ", was born not long ago.", 30));
+			}
+		}
+		for (HistoricalEvent work : works.getOrDefault(person.id(), List.of())) {
+			int artifact = History.id(work, "artifact_id", "artifact");
+			history.artifact(artifact).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty())
+				.ifPresent(n -> thoughts.add(lasting("work:" + artifact, "I made " + n + ". I will never make anything finer.", 35)));
+		}
+		HistoricalEvent blow = blows.get(site);
+		if (blow != null) fate(person, blow).ifPresent(thoughts::add);
+		return thoughts;
+	}
+
+	private Thought death(HistoricalFigure person, Tie tie, HistoricalEvent death) {
+		int slayer = History.id(death, "slayer_hfid", "slayer_hf");
+		String key = "death:" + tie.other(), who = name(tie.other());
+		if (tie.kind() == Tie.Kind.GRUDGE) {
+			return slayer == person.id() ? lasting(key, "I had my reasons with " + who + ". Leave it at that.", -5)
+				: lasting(key, who + " is dead. I will not pretend to weep.", 5);
+		}
+		String how = slayer >= 0 && slayer != person.id() ? " was killed by " + name(slayer) + "." : " died.";
+		return lasting(key, "My " + tie.word() + ", " + who + "," + how + (tie.kind().isFamily() ? " The house is quiet now." : " I miss them."), -Math.max(15, tie.bond() / 2));
+	}
+
+	private Optional<Thought> fate(HistoricalFigure person, HistoricalEvent blow) {
+		String town = history.siteName(History.id(blow, History.SITE));
+		int civ = History.id(blow, "attacker_civ_id");
+		boolean victor = person.entityLinks().stream().anyMatch(l -> l.entityId() == civ && l.type().equals("member"));
+		String who = history.entityName(civ);
+		return Optional.ofNullable(switch (blow.type()) {
+			case "plundered site" -> lasting("town", who + " plundered " + town + ". We are still counting what they took.", -15);
+			case "site taken over" -> victor ? lasting("town", "We took " + town + ". Now we have to live with its people.", 8)
+				: lasting("town", who + " rules " + town + " now. We bow, and we remember.", -20);
+			case "reclaim site" -> lasting("town", town + " is ours again. Every lit window does me good.", 15);
+			default -> null;
+		});
+	}
+
+	private String name(int figure) { return history.figureName(figure); }
+
+	private static Thought lasting(String key, String words, int strength) {
+		return new Thought(key, Names.sentences(words), strength, Long.MAX_VALUE);
+	}
+}

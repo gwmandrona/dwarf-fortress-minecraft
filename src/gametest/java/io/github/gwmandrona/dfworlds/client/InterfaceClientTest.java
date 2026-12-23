@@ -148,13 +148,29 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "a year brought no news");
 			context.getInput().pressKey(InputConstants.KEY_3);
 			context.waitTicks(10);
-			picture(context, "talk-wish");
+			picture(context, "talk-rumor");
+			check(game.getServer().computeOnServer(server -> MapMarkers.of(player(server).level()).of(player(server).getUUID()).size()) == 1, "the rumor is not on the map");
 			context.getInput().pressKey(InputConstants.KEY_4);
+			context.waitTicks(10);
+			picture(context, "talk-wish");
+			context.getInput().pressKey(InputConstants.KEY_5);
 			context.waitForScreen(MerchantScreen.class);
 			context.waitTicks(3);
 			check(!game.getServer().computeOnServer(server -> Listening.hasListener(player(server))), "the talk went on behind the trades");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitFor(client -> client.gui.screen() == null);
+
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitForScreen(JournalScreen.class);
+			openTab(context, JournalScreen.Tab.MAP);
+			picture(context, "map-rumor");
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitFor(client -> client.gui.screen() == null);
+			// Only the player's own markers matter from here on.
+			game.getServer().runOnServer(server -> {
+				MapMarkers markers = MapMarkers.of(player(server).level());
+				List.copyOf(markers.of(player(server).getUUID())).forEach(m -> markers.remove(player(server).getUUID(), m.id()));
+			});
 
 			game.getServer().runOnServer(InterfaceClientTest::meetAFollower);
 			context.waitTicks(40);
@@ -163,8 +179,8 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(TalkScreen.class);
 			context.waitTicks(3);
 			picture(context, "talk-join");
-			// Tell me about this place, what news, what do you want, come with me, farewell.
-			context.getInput().pressKey(InputConstants.KEY_4);
+			// Tell me about this place, what news, any rumors, what do you want, come with me, farewell.
+			context.getInput().pressKey(InputConstants.KEY_5);
 			context.waitTicks(10);
 			picture(context, "talk-joined");
 			check(game.getServer().computeOnServer(server -> Companions.isCompanion(player(server).level(), FOLLOWER)), "nobody joined");

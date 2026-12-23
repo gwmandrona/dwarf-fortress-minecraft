@@ -18,9 +18,11 @@ import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -44,6 +46,7 @@ final class Conversation {
 	private static final String TRADE = "trade";
 	private static final String NEWS = "news";
 	private static final String WISH = "wish";
+	private static final String RUMOR = "rumor";
 	private static final TalkView.Reply FAREWELL = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
 	/** For companions, and those who might become one. */
 	private static final String JOIN = "join";
@@ -131,6 +134,8 @@ final class Conversation {
 			say(speaker, tellMore(home));
 		} else if (id.equals(NEWS)) {
 			say(speaker, news(home));
+		} else if (id.equals(RUMOR)) {
+			say(speaker, rumor(home));
 		} else if (id.equals(WISH)) {
 			say(speaker, StoryModule.livingOf(level).map(l -> l.ambitionOf(speaker).say(story.history())).orElse("To be left in peace."));
 		} else if (id.equals(TRADE) && body instanceof Villager villager) {
@@ -280,9 +285,29 @@ final class Conversation {
 		return new Teller(story.history()).tell(event).orElseThrow();
 	}
 
+	/** Somewhere to go: a beast, bandits, a ruin or a lost treasure nearby. It goes on the player's map. */
+	private String rumor(int home) {
+		Rumors rumors = new Rumors(story.history(), story.questMaker(), data.deeds());
+		Set<Integer> known = new HashSet<>(journal.visitedSites());
+		// Those have a mark already.
+		journal.accepted().forEach(key -> story.quest(key).ifPresent(q -> known.add(q.targetSiteId())));
+		Rumors.Rumor rumor = story.history().site(home).flatMap(town -> rumors.next(town, journal.rumors().keySet(), known)).orElse(null);
+		StoryLevel.PlacedSite place = rumor == null ? null : story.place(rumor.siteId()).orElse(null);
+		if (place == null) {
+			return journal.openRumors().isEmpty() ? "Nothing worth your time. It is quiet around here."
+				: "You have heard all we know. Ask in another town, once you have seen to those.";
+		}
+		boolean marked = RumorMarks.add(player, journal, place, rumor);
+		data.setDirty();
+		EverydaySkills.heardSomethingNew(player);
+		return rumor.words() + " It is " + Compass.describe(place.centerX() - player.getBlockX(), place.centerZ() - player.getBlockZ()) + "."
+			+ (marked ? " I will mark it on your map." : "");
+	}
+
 	private List<TalkView.Reply> usualReplies() {
 		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(STORY, "Tell me about this place."),
-			new TalkView.Reply(NEWS, "What news is there?"), new TalkView.Reply(WISH, "What do you want most?")));
+			new TalkView.Reply(NEWS, "What news is there?"), new TalkView.Reply(RUMOR, "Have you heard any rumors?"),
+			new TalkView.Reply(WISH, "What do you want most?")));
 		if (body instanceof Villager villager && !villager.isBaby() && !villager.getOffers().isEmpty()) {
 			replies.add(new TalkView.Reply(TRADE, "Show me what you have to trade."));
 		}

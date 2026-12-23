@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.story.Deed;
 import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Quest;
+import io.github.gwmandrona.dfworlds.story.Rumors;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -147,11 +148,14 @@ public final class AdventurerViews {
 			.filter(e -> !e.fields().has(Events.PLAYER))
 			.sorted(History.ORDER).toList();
 		known.forEach(e -> ids.add(History.id(e, History.SITE)));
+		ids.addAll(journal.rumors().keySet());
+		Rumors rumors = journal.rumors().isEmpty() ? null : new Rumors(history, story.questMaker(), data.deeds());
 		List<AdventurerView.Place> places = new ArrayList<>();
 		for (int id : ids) {
 			StoryLevel.PlacedSite place = story.place(id).orElse(null);
 			if (place == null) continue;
 			List<String> lines = new ArrayList<>();
+			if (journal.rumors().containsKey(id)) rumors.about(id).ifPresent(r -> lines.add(r.words()));
 			known.stream().filter(e -> History.id(e, History.SITE) == id).forEach(e -> teller.tell(e).ifPresent(lines::add));
 			data.deeds().stream().filter(d -> d.siteId() == id).forEach(d -> lines.add(d.tell(history)));
 			boolean reclaimed = data.reclaimed(id).isPresent();

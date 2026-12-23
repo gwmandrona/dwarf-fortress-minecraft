@@ -24,6 +24,8 @@ You can put your own markers on the map, up to 200 of them:
 - Type a name, pick one of six colors, and press **Save** or Enter.
 - Click a marker to follow it, edit it, move it (under **Edit**) or remove it.
 
+Rumors you hear put a marker on the map too: red for a beast, orange for bandits, purple for a treasure and white for a ruin. It goes away once you have been there. At most three of them are followed at a time, unless you follow more yourself.
+
 Markers are saved with the world, separately for each player.
 
 A townsperson offers to trade only once they have taken up a Minecraft job. Players whose game lacks the mod still get conversations in the chat.

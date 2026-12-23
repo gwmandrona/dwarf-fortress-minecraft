@@ -238,6 +238,12 @@ final class LivingWorld {
 				figures.add(quest.targetId());
 			}
 		}
+		// Whoever sets out after a rumor should find what they were told about.
+		for (int site : told.rumored()) {
+			sites.add(site);
+			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
+			story.world().artifacts().stream().filter(a -> a.siteId() == site).forEach(a -> artifacts.add(a.id()));
+		}
 		return new Shield(sites, figures, artifacts, watched);
 	}
 }

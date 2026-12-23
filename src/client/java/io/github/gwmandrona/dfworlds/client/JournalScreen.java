@@ -577,7 +577,7 @@ public final class JournalScreen extends StoneScreen {
 		if (marked != null) {
 			heading(graphics, font.plainSubstrByWidth(marked.name(), width - 8), tx, y + 1, width);
 			whereabouts(graphics, marked, tx, y + 16, width);
-			button(graphics, marked.followed() ? "Stop following" : "Follow", tx, bottom - 60, width, () -> save(marked.following(!marked.followed())));
+			button(graphics, marked.followed() ? "Unpin" : "Pin to compass", tx, bottom - 60, width, () -> save(marked.following(!marked.followed())));
 			button(graphics, "Edit", tx, bottom - 40, width, () -> edit(marked));
 			button(graphics, sure ? "Really remove?" : "Remove", tx, bottom - 20, width, () -> {
 				if (sure) {
@@ -591,6 +591,7 @@ public final class JournalScreen extends StoneScreen {
 			lines(graphics, "Places appear here once you see them or hear of them.", tx, y + 1, width, Look.FAINT);
 			return;
 		}
+		button(graphics, "Pin to compass", tx, bottom - 20, width, () -> pin(chosen));
 		heading(graphics, chosen.name(), tx, y + 1, width);
 		int ty = lines(graphics, chosen.type() + (chosen.ruined() ? ", in ruins" : ""), tx, y + 16, width, Look.FAINT) + 5;
 		ty = lines(graphics, chosen.fate(), tx, ty, width, Look.INK) + 5;
@@ -711,6 +712,17 @@ public final class JournalScreen extends StoneScreen {
 	private void saveDraft() {
 		save(draft.named(draftName.getValue()));
 		stopEditing();
+	}
+
+	/** Pins the marker that is already on this place, or puts one there. */
+	private void pin(AdventurerView.Place on) {
+		MapMarker there = view.markers().stream().filter(m -> m.x() == on.x() && m.z() == on.z()).findFirst().orElse(null);
+		if (there == null) {
+			save(new MapMarker(MapMarker.NEW, on.name(), on.x(), 0, on.z(), MapMarker.Color.WHITE, true));
+		} else {
+			marker = there.id();
+			save(there.following(true));
+		}
 	}
 
 	private void save(MapMarker changed) {

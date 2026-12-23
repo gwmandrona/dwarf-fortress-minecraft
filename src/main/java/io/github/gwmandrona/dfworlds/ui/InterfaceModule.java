@@ -43,6 +43,7 @@ public final class InterfaceModule {
 			openJournal(context.server(), context.player(), false);
 		});
 		PromiseMarks.init();
+		Lookout.init();
 	}
 
 	/** Does nothing for someone else's companion, or one who is too far away to hear. */

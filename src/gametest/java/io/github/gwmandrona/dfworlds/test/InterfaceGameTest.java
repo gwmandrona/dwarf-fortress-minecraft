@@ -4,9 +4,11 @@ import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.Borders;
+import io.github.gwmandrona.dfworlds.ui.CompassMark;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
+import io.github.gwmandrona.dfworlds.ui.Sighting;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -40,6 +42,12 @@ public class InterfaceGameTest {
 		MapMarker marker = new MapMarker(MapMarker.NEW, "", 1, 2, 3, MapMarker.Color.WHITE, false);
 		Payloads.SaveMarker.CODEC.encode(buffer, new Payloads.SaveMarker(marker));
 		check(Payloads.SaveMarker.CODEC.decode(buffer).marker().equals(marker), "the marker changed on the way");
+		Payloads.Marks marks = new Payloads.Marks("5f3a", List.of(new CompassMark("Cave", 0xe0452c, -20, 64, 30)));
+		Payloads.Marks.CODEC.encode(buffer, marks);
+		check(Payloads.Marks.CODEC.decode(buffer).equals(marks), "the compass changed on the way");
+		Payloads.Nearby nearby = new Payloads.Nearby(List.of(new Sighting(12, Sighting.Kind.PERSON), new Sighting(900, Sighting.Kind.ENEMY)));
+		Payloads.Nearby.CODEC.encode(buffer, nearby);
+		check(Payloads.Nearby.CODEC.decode(buffer).equals(nearby), "the people nearby changed on the way");
 		check(buffer.readableBytes() == 0, "something was left over");
 		helper.succeed();
 	}

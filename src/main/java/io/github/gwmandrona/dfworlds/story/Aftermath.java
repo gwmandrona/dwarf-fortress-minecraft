@@ -35,7 +35,9 @@ final class Aftermath {
 		built.forEach((section, blocks) -> {
 			Map<BlockPos, BlockState> changed = next.get(section);
 			// Halls that were already in ruins at the export used to have no marks in what everyone shares.
-			boolean plain = section.kind() != Halls.Section.Kind.PLOT && !now.ruined();
+			boolean plain = section.kind() != Halls.Section.Kind.PLOT && !now.ruined()
+				// The same goes for towns that were plundered shortly before the export.
+				|| before == SiteFate.Kind.PLUNDERED && now == SiteFate.Kind.STANDING;
 			if (!isUntouched(level, plots.get(section), blocks, plain ? changed : blocks)) return;
 			changed.forEach((pos, state) -> {
 				// What grew in a place that stays empty may stay too.

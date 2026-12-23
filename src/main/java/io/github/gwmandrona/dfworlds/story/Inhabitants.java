@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.creature.Mummies;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Needs;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.villager.Villager;
 
 /** Brings a site to life the first time a player comes near: its people, its beasts and its lost treasures. */
 public final class Inhabitants {
@@ -93,6 +95,11 @@ public final class Inhabitants {
 			body = NamedCreatures.spawnBandit(level, pos, figure, place.site().ownerId(), figure.race());
 		} else {
 			body = NamedCreatures.spawn(level, pos, figure);
+			if (body instanceof Villager child && Needs.isChild(figure, story.year())) {
+				// They grow up when history says so.
+				int years = Needs.GROWN_UP - (story.year() - figure.birthYear());
+				child.setAge(-(int) Math.min(Integer.MAX_VALUE, years * 4L * Math.max(1, level.getGameRules().get(HistoryRules.SEASON_MINUTES)) * 1200));
+			}
 			Stores.employ(level, body, figure);
 		}
 		if (body != null) body.addTag(HOME_TAG + place.site().id());

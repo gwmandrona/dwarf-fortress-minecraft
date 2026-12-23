@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -30,6 +31,8 @@ public class TalkScreen extends Screen {
 		this.talk = talk;
 		this.onReply = onReply;
 	}
+
+	List<TalkView.Reply> replies() { return talk.replies(); }
 
 	@Override
 	protected void init() {

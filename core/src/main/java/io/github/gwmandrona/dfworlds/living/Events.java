@@ -19,6 +19,8 @@ public final class Events {
 	static final String ARTIFACT = HIDDEN + "artifact";
 
 	static final String DIED = "hf died";
+	/** Two people marry. Dwarf Fortress uses the same type for every tie between two figures. */
+	public static final String LINKED = "add hf hf link";
 	static final String MOVED = "change hf state";
 	static final String APPOINTED = "add hf entity link";
 	static final String ATTACKED = "attacked site";

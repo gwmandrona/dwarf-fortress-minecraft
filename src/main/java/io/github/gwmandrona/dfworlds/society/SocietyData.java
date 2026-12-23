@@ -73,6 +73,7 @@ final class SocietyData extends SavedData {
 	/** What happened between two people, added to what they were to each other before. */
 	private final Map<String, Integer> bonds;
 	private final Map<UUID, Map<Integer, Regard>> regards;
+	private final Map<String, Long> metOn = new HashMap<>();
 
 	SocietyData() {
 		this(Map.of(), Map.of(), Map.of());
@@ -118,6 +119,12 @@ final class SocietyData extends SavedData {
 	}
 
 	int change(int a, int b) { return bonds.getOrDefault(key(a, b), 0); }
+
+	/** True for the first meeting of these two on this day. Not saved, which costs at most one more meeting. */
+	boolean meetToday(int a, int b, long day) {
+		Long before = metOn.put(key(a, b), day);
+		return before == null || before != day;
+	}
 
 	void setChange(int a, int b, int change) {
 		bonds.put(key(a, b), change);

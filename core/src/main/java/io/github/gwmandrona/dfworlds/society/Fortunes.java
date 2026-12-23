@@ -6,8 +6,10 @@ import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Names;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 
 /** The joys and sorrows that recent history brought to people. Nothing here is saved, because the events are. */
@@ -18,6 +20,9 @@ public final class Fortunes {
 	private final History history;
 	private final Map<Integer, HistoricalEvent> deaths = new HashMap<>();
 	private final Map<Integer, List<HistoricalEvent>> works = new HashMap<>();
+	private final Map<Integer, HistoricalEvent> weddings = new HashMap<>();
+	/** Whoever lost their mind to a mood that came to nothing. */
+	private final Set<Integer> mad = new HashSet<>();
 	private final Map<Integer, HistoricalEvent> blows = new HashMap<>();
 
 	/** Looks at every event once, so keep it for as long as the history is the same. */
@@ -28,6 +33,12 @@ public final class Fortunes {
 			if (event.year() < since) continue;
 			switch (event.type()) {
 				case "hf died" -> deaths.put(History.id(event, "hfid", "victim_hf"), event);
+				case "went mad" -> mad.add(event.fields().getInt("hfid"));
+				case "add hf hf link" -> {
+					if (!History.text(event, "link_type").equals("spouse")) continue;
+					weddings.put(event.fields().getInt("hfid"), event);
+					weddings.put(event.fields().getInt("hfid_target"), event);
+				}
 				case "artifact created" -> works.computeIfAbsent(History.id(event, "hist_figure_id", "hist_fig_id", "creator_hfid"), k -> new ArrayList<>()).add(event);
 				case "plundered site", "site taken over", "reclaim site" -> blows.merge(History.id(event, History.SITE), event,
 					(a, b) -> History.ORDER.compare(a, b) > 0 ? a : b);
@@ -41,7 +52,11 @@ public final class Fortunes {
 		List<Thought> thoughts = new ArrayList<>();
 		for (Tie tie : ties) {
 			HistoricalEvent death = deaths.get(tie.other());
-			if (death != null) thoughts.add(death(person, tie, death));
+			if (death != null) {
+				thoughts.add(death(person, tie, death));
+			} else if (mad.contains(tie.other()) && tie.kind() != Tie.Kind.GRUDGE) {
+				thoughts.add(lasting("mad:" + tie.other(), "My " + tie.word() + ", " + name(tie.other()) + ", lost their mind. I still see the person they were.", -Math.max(12, tie.bond() / 3)));
+			}
 			HistoricalFigure other = history.world().figure(tie.other());
 			if (tie.kind() == Tie.Kind.CHILD && other != null && other.isAlive() && other.birthYear() >= history.world().currentYear() - FRESH) {
 				thoughts.add(lasting("birth:" + tie.other(), "My " + tie.word() + ", " + name(tie.other()) + ", was born not long ago.", 30));
@@ -51,6 +66,12 @@ public final class Fortunes {
 			int artifact = History.id(work, "artifact_id", "artifact");
 			history.artifact(artifact).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty())
 				.ifPresent(n -> thoughts.add(lasting("work:" + artifact, "I made " + n + ". I will never make anything finer.", 35)));
+		}
+		HistoricalEvent wedding = weddings.get(person.id());
+		if (wedding != null) {
+			int one = wedding.fields().getInt("hfid"), spouse = one == person.id() ? wedding.fields().getInt("hfid_target") : one;
+			// Grief has the last word.
+			if (!deaths.containsKey(spouse)) thoughts.add(lasting("wedding", name(spouse) + " and I got married. I still cannot believe my luck.", 30));
 		}
 		HistoricalEvent blow = blows.get(site);
 		if (blow != null) fate(person, blow).ifPresent(thoughts::add);

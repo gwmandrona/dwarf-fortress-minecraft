@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
+import io.github.gwmandrona.dfworlds.travel.Journeys;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
@@ -29,6 +30,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
@@ -195,6 +197,29 @@ public class LivingGameTest {
 			startOver(level);
 			helper.succeed();
 		});
+	}
+
+	@GameTest(environment = "dfworlds-test:travel")
+	public void journeysLetTimeGoBy(GameTestHelper helper) {
+		LivingData data = new LivingData();
+		data.addTicks(100_000);
+		data.turn(List.of(), 0, 72_000);
+		check(data.addTicks(0) == 28_000, "the rest of the journey was lost");
+		data.addTicks(400_000);
+		data.turn(List.of(), 0, 72_000);
+		check(data.addTicks(0) == 72_000, "one journey brings a whole string of seasons");
+
+		ServerLevel level = export(helper);
+		boolean moves = level.getGameRules().get(GameRules.ADVANCE_TIME);
+		level.getGameRules().set(GameRules.ADVANCE_TIME, true, level.getServer());
+		long clock = level.getDefaultClockTime();
+		int season = LivingData.of(level).addTicks(0);
+		Journeys.passTime(level, 5000);
+		check(level.getDefaultClockTime() == clock + 5000, "the sun stood still");
+		check(LivingData.of(level).addTicks(0) == season + 5000, "history stood still");
+		Journeys.passTime(level, -5000);
+		level.getGameRules().set(GameRules.ADVANCE_TIME, moves, level.getServer());
+		helper.succeed();
 	}
 
 	private static HistoricalEvent event(StoryLevel story, int offset, String type, Object... pairs) {

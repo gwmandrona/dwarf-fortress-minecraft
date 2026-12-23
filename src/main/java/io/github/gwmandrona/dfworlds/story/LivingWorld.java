@@ -85,9 +85,15 @@ final class LivingWorld {
 			return;
 		}
 		raids.tick(ticks);
-		int minutes = level.getGameRules().get(HistoryRules.SEASON_MINUTES);
-		if (chronicler == null || minutes == 0 || level.players().isEmpty()) return;
-		if (next == null && data.addTicks(ticks) >= minutes * 1200 && !raids.isUnderWay()) begin();
+		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
+		if (next == null && data.addTicks(ticks) >= seasonTicks() && !raids.isUnderWay()) begin();
+	}
+
+	private int seasonTicks() { return level.getGameRules().get(HistoryRules.SEASON_MINUTES) * 1200; }
+
+	/** Time that went by all at once. If that ends the season, it does so at the next tick. */
+	void skip(int ticks) {
+		if (chronicler != null && seasonTicks() > 0) data.addTicks(ticks);
 	}
 
 	/** For the command, and for tests. Waits until it is done. */
@@ -156,7 +162,7 @@ final class LivingWorld {
 			return;
 		}
 		if (turn.timePassed()) {
-			data.turn(turn.events(), countedDeeds);
+			data.turn(turn.events(), countedDeeds, seasonTicks());
 		} else {
 			data.record(turn.events(), countedDeeds);
 		}

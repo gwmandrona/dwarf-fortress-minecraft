@@ -76,7 +76,13 @@ public final class AdventurerViews {
 			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())));
 	}
 
-	static boolean hears(Villager companion, ServerPlayer player) {
+	/** The name of someone from the world's history, as the journal writes it. */
+	public static String nameOf(ServerPlayer player, int figureId) {
+		return StoryModule.storyOf(player.level()).map(story -> Names.title(story.history().figureName(figureId))).orElse("");
+	}
+
+	/** True if the companion is close enough to take an order. */
+	public static boolean hears(Villager companion, ServerPlayer player) {
 		return companion.distanceTo(player) <= EARSHOT;
 	}
 

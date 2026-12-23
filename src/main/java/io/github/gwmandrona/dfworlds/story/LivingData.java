@@ -130,10 +130,13 @@ final class LivingData extends SavedData {
 		return ticks;
 	}
 
-	/** A season is over. {@code countedDeeds} is how many deeds it took into account. */
-	void turn(List<HistoricalEvent> events, int countedDeeds) {
+	/**
+	 * A season is over. {@code countedDeeds} is how many deeds it took into account. What a long journey took beyond
+	 * this season counts for the next, but never makes more than one of them.
+	 */
+	void turn(List<HistoricalEvent> events, int countedDeeds, int season) {
 		record(events, countedDeeds);
-		ticks = 0;
+		ticks = Math.clamp(ticks - season, 0, season);
 	}
 
 	/** The same for events that took no time, such as the end of a raid. */

@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.embark.Peoples;
+import io.github.gwmandrona.dfworlds.model.Entity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -16,7 +17,17 @@ public final class Kin {
 		if (role == null || !role.isGoblinSide() || !(target instanceof ServerPlayer player)) {
 			return false;
 		}
-		int civ = MobRoles.civilizationOf(goblin);
+		return spares(role, MobRoles.civilizationOf(goblin), player);
+	}
+
+	/** True if the people of this civilization attack the player on sight. */
+	public static boolean isHostile(ServerPlayer player, int civ) {
+		Entity people = ExportedWorld.of(player.level()).world().entity(civ);
+		return Standing.isEnemy(player, civ)
+			|| people != null && people.race().equalsIgnoreCase("GOBLIN") && !spares(Role.GOBLIN, civ, player);
+	}
+
+	private static boolean spares(Role role, int civ, ServerPlayer player) {
 		return Origins.of(player).filter(origin -> !Standing.isEnemy(player, civ) && !Soldiers.holdsGrudge(player, civ)
 			&& !Allegiance.areEnemies(new Allegiance.Member(role, civ), new Allegiance.Member(Peoples.roleOf(origin.race()), origin.civId()),
 				ExportedWorld.of(player.level()).relations())).isPresent();

@@ -114,6 +114,11 @@ public final class StoryModule {
 		return livingOf(level).map(LivingWorld::story);
 	}
 
+	/** History goes on during a journey that the players do not see. */
+	public static void skipTime(ServerLevel level, int ticks) {
+		livingOf(level).ifPresent(living -> living.skip(ticks));
+	}
+
 	static synchronized Optional<LivingWorld> livingOf(ServerLevel level) {
 		return LEVELS.computeIfAbsent(level, l -> source.apply(l).map(story -> new LivingWorld(l, story)));
 	}

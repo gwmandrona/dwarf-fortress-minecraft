@@ -10,7 +10,7 @@ Minecraft's own screen stays as it is. In a world made from an export, the mod a
 
 The journal has these tabs:
 
-- **You:** your best skills, and what the civilizations that care most about you think.
+- **You:** the people and hometown you picked at the start, your best skills, and what the civilizations that care most about you think.
 - **Skills:** every skill with its rank, how far the next rank is, what it gives and how to practice it.
 - **Party:** everyone who travels with you, with their health, gear and skills. Tell them to wait, to follow you, or part ways, as long as they are within 48 blocks. Hover over their gear to see what they give back when you part. For a companion you left behind, it says where you last saw them.
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.

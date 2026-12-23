@@ -22,7 +22,7 @@ import net.minecraft.network.FriendlyByteBuf;
 public class InterfaceGameTest {
 	@GameTest
 	public void screensSurviveSending(GameTestHelper helper) {
-		AdventurerView view = new AdventurerView("Urist", 125, "", new SkillSheet(Map.of(Skill.ARCHER, 1250)),
+		AdventurerView view = new AdventurerView("Urist", "dwarf of Home", 125, "", new SkillSheet(Map.of(Skill.ARCHER, 1250)),
 			List.of(new AdventurerView.Civilization("The Golden Lanterns", "goblins", -100)),
 			List.of(new AdventurerView.Promise("Slay it", "Amûk", "Home", "Help!", AdventurerView.State.RETURN, -1, "")),
 			List.of(new AdventurerView.Place(7, "Home", "town", "Fine.", false, true, -3000, 4000, "right here", List.of("One.", "Two."))),

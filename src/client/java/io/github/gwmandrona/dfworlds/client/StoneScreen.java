@@ -53,7 +53,8 @@ abstract class StoneScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		for (Hit hit : List.copyOf(hits)) {
+		// What was drawn last is on top.
+		for (Hit hit : List.copyOf(hits).reversed()) {
 			if (hit.contains(event.x(), event.y())) {
 				(event.isRightMouse() ? hit.otherAction() : hit.action()).run();
 				return true;

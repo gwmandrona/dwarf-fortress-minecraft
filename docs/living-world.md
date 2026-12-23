@@ -9,14 +9,17 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **People want things.** Ask "What do you want most?". The answer comes from what really happened to them.
 - **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it.
+- **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.
 
 | Setting or command | What it does |
 |---|---|
 | `/gamerule dfworlds:season_minutes 60` | Minutes of play for each season. 0 stops history. |
 | `/gamerule dfworlds:change_seen_towns true` | Whether towns you have already seen can be damaged or repaired |
+| `/gamerule dfworlds:raids true` | Whether raids come to the town you are in. Peaceful difficulty stops them too. |
 | `/df news` | The date, and the news you have heard |
 | `/df pass 4` | Lets four seasons go by at once. Needs cheats. |
+| `/df raid` | Sends an enemy to the town you are in, for trying it out. Needs cheats. |
 
 ## What people want
 
@@ -31,9 +34,21 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 | Other beasts | Prey | Attacks on towns nearby |
 | Everyone else | A quiet life | |
 
+## Raids
+
+Nothing is decided by chance in a town that a player is in. Instead, a season can bring one raid: an army from a civilization at war with the town, led by one of its real people, or a beast that lives nearby. In a town at war, that is about once in four hours of play.
+
+- 6 to 14 raiders appear outside the town and march on its middle, 2 to 15 minutes after the season began. A few soldiers defend it, next to the town's own guards.
+- Raiders do not open doors, so people indoors are safe. For a town inside a mountain, the fight is at the gate.
+- The town holds if about two thirds of the raiders are killed or give up. A beast leaves when it has lost about two thirds of its health. After five minutes, whoever has the upper hand has won. The same goes if you leave.
+- A lost town is plundered or conquered, never destroyed. One you made a promise about, or reclaimed, is only plundered.
+- A leader killed in the raid is dead in history too. Whoever killed a raider in a town that held gains standing there, and is named in the story.
+- Named townspeople can die in the fight.
+
 ## What is safe from it
 
-- Places where a player is, and people living there, for that season
+- Places where a player is, except from raids, and people living there, for that season
+- Companions, who neither die nor vanish by chance while they travel with a player
 - Ruins a player reclaimed, and artifacts a player returned
 - Whoever and whatever an open promise is about: the target, its place and the giver's town
 - Any building a player changed. A town building is only damaged or repaired if every block of it is still as it was built. Containers are never touched.
@@ -49,14 +64,15 @@ The simulation is in `core/.../living` and has no Minecraft code. The game side 
 3. `Chronicler` lets one season pass and returns what happened.
 4. `LivingWorld` runs it on another thread, so the game does not wait, and swaps in a new `StoryLevel`. Conversations, quests and journals read that, so they need to know nothing about the simulation.
 5. `Upkeep` brings a place up to date when a player comes near, and `Aftermath` changes its buildings.
-6. `LivingData` saves it all.
+6. `Raids` plays out a `Raid` that the season brought, and hands the result to `Chronicler.conclude`.
+7. `LivingData` saves it all.
 
 Town layouts and terrain always come from the export, never from the current state.
 
 ## Limits
 
 - It needs DFHack's `legends_plus.xml`, which says who holds each town. Without it, history stands still.
-- Armies and beasts do not come while you watch. An attack on a town waits until you have left.
+- Raids only fight in the part of the world that is loaded, so they come only to towns with a player in them.
 - No new places are founded, because the land may already be explored. Only ruins are resettled.
 - Rooms inside a mountain do not show damage yet.
 - A conquered town keeps its old people. No garrison moves in.

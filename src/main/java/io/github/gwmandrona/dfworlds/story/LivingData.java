@@ -55,7 +55,8 @@ final class LivingData extends SavedData {
 		Codec.unboundedMap(Codec.STRING, QUEST).optionalFieldOf("quests", Map.of()).forGetter(d -> d.quests),
 		byId(Seen.CODEC).optionalFieldOf("sites", Map.of()).forGetter(d -> d.sites),
 		byId(Codec.INT).optionalFieldOf("bodies", Map.of()).forGetter(d -> d.bodies),
-		Codec.INT.listOf().optionalFieldOf("treasures", List.of()).forGetter(d -> List.copyOf(d.treasures))
+		Codec.INT.listOf().optionalFieldOf("treasures", List.of()).forGetter(d -> List.copyOf(d.treasures)),
+		Assault.CODEC.optionalFieldOf("raid").forGetter(LivingData::assault)
 	).apply(i, LivingData::new));
 
 	static final SavedDataType<LivingData> TYPE = new SavedDataType<>(
@@ -72,13 +73,15 @@ final class LivingData extends SavedData {
 	private final Map<Integer, Integer> bodies;
 	/** Artifacts that lie, or once lay, in the level as items. */
 	private final Set<Integer> treasures;
+	/** The raid that is on its way or being fought, or null. */
+	private Assault assault;
 
 	LivingData() {
-		this(List.of(), 0, 0, Map.of(), Map.of(), Map.of(), List.of());
+		this(List.of(), 0, 0, Map.of(), Map.of(), Map.of(), List.of(), Optional.empty());
 	}
 
 	private LivingData(List<HistoricalEvent> log, int ticks, int deeds, Map<String, Quest> quests, Map<Integer, Seen> sites,
-			Map<Integer, Integer> bodies, List<Integer> treasures) {
+			Map<Integer, Integer> bodies, List<Integer> treasures, Optional<Assault> assault) {
 		this.log = new ArrayList<>(log);
 		this.ticks = ticks;
 		this.deeds = deeds;
@@ -86,6 +89,7 @@ final class LivingData extends SavedData {
 		this.sites = new HashMap<>(sites);
 		this.bodies = new HashMap<>(bodies);
 		this.treasures = new LinkedHashSet<>(treasures);
+		this.assault = assault.orElse(null);
 	}
 
 	private static <T> Codec<Map<Integer, T>> byId(Codec<T> value) {
@@ -128,9 +132,14 @@ final class LivingData extends SavedData {
 
 	/** A season is over. {@code countedDeeds} is how many deeds it took into account. */
 	void turn(List<HistoricalEvent> events, int countedDeeds) {
+		record(events, countedDeeds);
+		ticks = 0;
+	}
+
+	/** The same for events that took no time, such as the end of a raid. */
+	void record(List<HistoricalEvent> events, int countedDeeds) {
 		log.addAll(events);
 		deeds = countedDeeds;
-		ticks = 0;
 		setDirty();
 	}
 
@@ -150,6 +159,18 @@ final class LivingData extends SavedData {
 
 	void embody(int figure, int site) {
 		bodies.put(figure, site);
+		setDirty();
+	}
+
+	/** Nobody knows any more where this figure's body is. */
+	void disembody(int figure) {
+		if (bodies.remove(figure) != null) setDirty();
+	}
+
+	Optional<Assault> assault() { return Optional.ofNullable(assault); }
+
+	void setAssault(Assault assault) {
+		this.assault = assault;
 		setDirty();
 	}
 

@@ -65,7 +65,7 @@ public final class EmbarkModule {
 		Origins.startChoosing(player);
 		ServerPlayNetworking.send(player, new EmbarkPayloads.Offer(story.year(),
 			new Peoples(story.history(), story.residents()).living(), problem));
-		InterfaceModule.sendMap(player);
+		InterfaceModule.sendMap(player.level().getServer(), player);
 		return true;
 	}
 

@@ -3,10 +3,13 @@ package io.github.gwmandrona.dfworlds.creature;
 import com.mojang.serialization.Codec;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -33,11 +36,25 @@ public final class Crime {
 	private static final AttachmentType<Integer> OWNER =
 		AttachmentRegistry.createPersistent(CreatureData.id("owner"), Codec.INT);
 
+	/** Someone saw a player do something. Called after it has changed what the civilization thinks of them. */
+	@FunctionalInterface
+	public interface Witnessed {
+		void seen(ServerPlayer player, int civId, Reputation.Deed deed);
+	}
+
+	public static final Event<Witnessed> WITNESSED = EventFactory.createArrayBacked(Witnessed.class, listeners -> (player, civId, deed) -> {
+		for (Witnessed listener : listeners) {
+			listener.seen(player, civId, deed);
+		}
+	});
+
 	private record OpenContainer(AbstractContainerMenu menu, Container container, int owner, Map<Item, Integer> before) {
 	}
 
 	private static final Map<ServerPlayer, OpenContainer> OPEN = new WeakHashMap<>();
 	private static final Map<LivingEntity, Long> LAST_ASSAULT = new WeakHashMap<>();
+	/** Townspeople who attacked a player without being hurt first, and whom they attacked. */
+	private static final Map<LivingEntity, UUID> AGGRESSORS = new WeakHashMap<>();
 
 	private Crime() {
 	}
@@ -51,6 +68,10 @@ public final class Crime {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, dealt, taken, blocked) -> {
 			if (source.getEntity() instanceof ServerPlayer player && taken > 0 && isVictim(victim, player)) {
 				assault(player, victim);
+			}
+			if (victim instanceof ServerPlayer player && taken > 0 && source.getEntity() instanceof LivingEntity attacker
+					&& MobRoles.of(attacker) == Role.CITIZEN && !LAST_ASSAULT.containsKey(attacker)) {
+				AGGRESSORS.put(attacker, player.getUUID());
 			}
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
@@ -84,6 +105,7 @@ public final class Crime {
 		return CreatureModule.isDfLevel(player.level())
 			&& (role == Role.CITIZEN || role == Role.GUARD)
 			&& MobRoles.civilizationOf(victim) != Allegiance.NO_CIV
+			&& !player.getUUID().equals(AGGRESSORS.get(victim))
 			&& !(victim instanceof Mob mob && mob.getTarget() == player && Standing.isEnemy(player, MobRoles.civilizationOf(victim)));
 	}
 
@@ -96,7 +118,7 @@ public final class Crime {
 		// A victim who dies from the first blow cannot tell anyone.
 		if (victim.isAlive() || isSeen(player, MobRoles.civilizationOf(victim), victim)) {
 			LAST_ASSAULT.put(victim, now);
-			Standing.change(player, MobRoles.civilizationOf(victim), Reputation.Deed.ASSAULT.change());
+			hold(player, MobRoles.civilizationOf(victim), Reputation.Deed.ASSAULT);
 		}
 	}
 
@@ -124,8 +146,13 @@ public final class Crime {
 
 	private static void report(ServerPlayer player, int civId, Reputation.Deed deed, LivingEntity victim) {
 		if (isSeen(player, civId, victim)) {
-			Standing.change(player, civId, deed.change());
+			hold(player, civId, deed);
 		}
+	}
+
+	private static void hold(ServerPlayer player, int civId, Reputation.Deed deed) {
+		Standing.change(player, civId, deed.change());
+		WITNESSED.invoker().seen(player, civId, deed);
 	}
 
 	private static boolean isSeen(ServerPlayer player, int civId, LivingEntity victim) {

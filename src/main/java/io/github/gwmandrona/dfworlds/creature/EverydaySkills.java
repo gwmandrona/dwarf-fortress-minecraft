@@ -60,6 +60,7 @@ public final class EverydaySkills {
 	private static final int PROMISE_KEPT = 300;
 	private static final int TOWN_RECLAIMED = 500;
 	private static final int SOMETHING_NEW_HEARD = 20;
+	private static final int TALE_TOLD = 60;
 	private static final int SWIM_CHECK_TICKS = 40;
 	private static final int CM_PER_BLOCK = 100;
 
@@ -232,6 +233,11 @@ public final class EverydaySkills {
 	/** Someone told the player a story or news they did not know. */
 	public static void heardSomethingNew(ServerPlayer player) {
 		persuaded(player, SOMETHING_NEW_HEARD);
+	}
+
+	/** Win or lose, standing up in front of a crowd teaches something. */
+	public static void toldTale(ServerPlayer player) {
+		persuaded(player, TALE_TOLD);
 	}
 
 	private static void persuaded(ServerPlayer player, int amount) {

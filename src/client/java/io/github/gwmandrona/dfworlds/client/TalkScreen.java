@@ -77,6 +77,14 @@ public class TalkScreen extends Screen {
 		return inside ? index : -1;
 	}
 
+	/** Picks the reply with this id, as a click would. For tests. Returns false if it is not offered. */
+	boolean choose(String id) {
+		return talk.replies().stream().filter(r -> r.id().equals(id)).findFirst().map(r -> {
+			onReply.accept(r);
+			return true;
+		}).orElse(false);
+	}
+
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int index = replyAt(event.x(), event.y());

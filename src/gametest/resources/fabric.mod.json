@@ -10,6 +10,7 @@
 			"io.github.gwmandrona.dfworlds.story.RaidGameTest",
 			"io.github.gwmandrona.dfworlds.story.StoryGameTest",
 			"io.github.gwmandrona.dfworlds.faith.FaithGameTest",
+			"io.github.gwmandrona.dfworlds.civic.CivicGameTest",
 			"io.github.gwmandrona.dfworlds.test.CreatureGameTest",
 			"io.github.gwmandrona.dfworlds.test.EverydaySkillGameTest",
 			"io.github.gwmandrona.dfworlds.test.NightGameTest",
@@ -27,6 +28,7 @@
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"
 		],
 		"fabric-client-gametest": [
+			"io.github.gwmandrona.dfworlds.client.CivicClientTest",
 			"io.github.gwmandrona.dfworlds.client.ShrineClientTest",
 			"io.github.gwmandrona.dfworlds.client.EmbarkClientTest",
 			"io.github.gwmandrona.dfworlds.client.InterfaceClientTest"

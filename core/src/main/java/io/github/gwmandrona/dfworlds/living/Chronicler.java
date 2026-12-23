@@ -143,7 +143,7 @@ public final class Chronicler {
 			// The player saw the town stand, so it is never razed. One they care about does not change hands either.
 			boolean mayFall = !shield.sites().contains(town) && realms().getOrDefault(raid.defenderId(), List.of()).size() > 1;
 			if (!held && mayFall && chance(0.4)) {
-				happen(SEIZED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "new_site_civ_id", raid.attackerId(), "site_id", town);
+				seize(raid.attackerId(), raid.defenderId(), present.site(town), realms().getOrDefault(raid.attackerId(), List.of()));
 			} else if (!held) {
 				happen(PLUNDERED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "site_id", town, "lost", 0);
 			}
@@ -202,7 +202,7 @@ public final class Chronicler {
 		for (int civ : List.copyOf(realms.keySet())) {
 			Entity realm = present.entity(civ);
 			HistoricalFigure ruler = ambitions.rulerOf(realm).map(r -> present.figure(r.id())).filter(HistoricalFigure::isAlive).orElse(null);
-			if (ruler != null) rule(realms, realm, ambitions.of(ruler));
+			if (ruler != null) rule(realms, realm, ruler, ambitions.of(ruler));
 		}
 	}
 
@@ -216,10 +216,15 @@ public final class Chronicler {
 		return realms;
 	}
 
-	private void rule(Map<Integer, List<Site>> realms, Entity realm, Ambition ambition) {
+	private void rule(Map<Integer, List<Site>> realms, Entity realm, HistoricalFigure ruler, Ambition ambition) {
+		if (ambition.kind() == Ambition.Kind.RECOVER && chance(0.05)) quest(realms.get(realm.id()), ruler, present.artifact(ambition.targetId()));
 		int enemy = switch (ambition.kind()) {
 			case PUNISH -> ambition.targetId();
 			case CONQUER -> present.holderOf(present.site(ambition.targetId()));
+			case RECOVER -> {
+				Site keep = keepOf(present.artifact(ambition.targetId()));
+				yield keep == null ? -1 : present.holderOf(keep);
+			}
 			case AVENGE -> {
 				HistoricalFigure killer = present.figure(ambition.targetId());
 				Site home = killer == null ? null : present.site(present.homeOf(killer.id()));
@@ -237,6 +242,56 @@ public final class Chronicler {
 		String name = names.thing(random).map(n -> "the war of " + n).orElse("");
 		happen(WAR, "name", name, "aggressor_ent_id", realm.id(), "defender_ent_id", enemy, "site_id", realms.get(enemy).getFirst().id(),
 			"reason", ambition.kind().name(), "target", ambition.targetId());
+	}
+
+	/** The settlement that keeps an artifact, or null if a person has it. */
+	private Site keepOf(Artifact artifact) {
+		return artifact == null || artifact.holderId() >= 0 || shield.artifacts().contains(artifact.id()) ? null : present.site(artifact.siteId());
+	}
+
+	/** Somebody goes to fetch an artifact from the thief or the ruin that has it, and may not come back. */
+	private void quest(List<Site> ours, HistoricalFigure ruler, Artifact artifact) {
+		if (artifact == null || shield.artifacts().contains(artifact.id())) return;
+		HistoricalFigure thief = present.figure(artifact.holderId());
+		Site place = present.site(thief != null ? present.homeOf(thief.id()) : artifact.siteId());
+		boolean guarded = thief != null && thief.isAlive();
+		// Another people does not hand it over to a single stranger. That takes a war.
+		if (place == null || isSafe(place) || !guarded && present.people(place.id()) > 0 || reach(ours, place) > 2 * MARCH) return;
+		if (guarded && shield.figures().contains(thief.id())) return;
+		HistoricalFigure hero = any(soldiers(ours).stream().filter(f -> f.id() != ruler.id() && !holdsOffice(f)).toList()).orElse(null);
+		if (hero == null) return;
+		if (!chance(!guarded ? 0.8 : Beasts.isBeast(thief) ? 0.35 : 0.6)) {
+			if (guarded || chance(0.5)) kill(hero, thief, place.id(), "struck");
+			return;
+		}
+		int home = present.homeOf(ruler.id()) >= 0 ? present.homeOf(ruler.id()) : ours.getFirst().id();
+		List<Integer> hoard = guarded ? thief.heldArtifactIds() : List.of();
+		if (guarded) kill(thief, hero, place.id(), "struck");
+		happen(RECOVERED, "artifact_id", artifact.id(), "hist_figure_id", hero.id(), "site_id", place.id(), SENT_BY, ruler.id());
+		happen(STORED, "artifact_id", artifact.id(), "hist_figure_id", hero.id(), "site_id", home);
+		for (int other : hoard) {
+			if (other != artifact.id()) happen(STORED, "artifact_id", other, "hist_figure_id", hero.id(), "site_id", home);
+		}
+	}
+
+	private boolean holdsOffice(HistoricalFigure figure) {
+		return figure.entityLinks().stream().map(l -> present.entity(l.entityId())).filter(Objects::nonNull)
+			.anyMatch(e -> e.assignments().stream().anyMatch(a -> a.figureId() == figure.id()));
+	}
+
+	/** The town changes hands. A few soldiers settle there, and one of them rules it. */
+	private void seize(int attacker, int defender, Site town, List<Site> ours) {
+		List<HistoricalFigure> garrison = new ArrayList<>(soldiers(ours.stream().filter(s -> present.residents(s.id()).size() > FEWEST_NAMED).toList())
+			.stream().filter(f -> !holdsOffice(f)).toList());
+		happen(SEIZED, "attacker_civ_id", attacker, "defender_civ_id", defender, "new_site_civ_id", attacker, "site_id", town.id());
+		Collections.shuffle(garrison, random);
+		garrison = garrison.subList(0, Math.min(3, garrison.size()));
+		for (HistoricalFigure soldier : garrison) {
+			happen(MOVED, "hfid", soldier.id(), "state", "settled", "reason", "conquest", "site_id", town.id());
+		}
+		if (!garrison.isEmpty()) {
+			happen(GOVERNOR, "attacker_civ_id", attacker, "new_site_civ_id", attacker, "new_leader_hfid", garrison.getFirst().id(), "site_id", town.id());
+		}
 	}
 
 	private static boolean involves(EventCollection war, int civ) { return war.aggressorId() == civ || war.defenderId() == civ; }
@@ -261,7 +316,10 @@ public final class Chronicler {
 	private void march(Map<Integer, List<Site>> realms, int attacker, int defender) {
 		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
 		// Usually the nearest town, but not always, so a border fortress does not take every blow.
-		Site target = chance(0.3) ? any(theirs).filter(s -> !isSafe(s) && reach(ours, s) <= MARCH).orElse(null)
+		Ambition wish = ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElse(null);
+		Site keep = wish == null || wish.kind() != Ambition.Kind.RECOVER ? null : keepOf(present.artifact(wish.targetId()));
+		Site target = keep != null && theirs.contains(keep) && !isSafe(keep) && reach(ours, keep) <= MARCH ? keep
+			: chance(0.3) ? any(theirs).filter(s -> !isSafe(s) && reach(ours, s) <= MARCH).orElse(null)
 			: target(ours, theirs).orElse(null);
 		if (target == null || present.people(target.id()) == 0) return;
 		double attack = strength(ours) * 0.35 * (0.5 + random.nextDouble());
@@ -281,11 +339,11 @@ public final class Chronicler {
 		// Nobody loses their last home.
 		if (theirs.size() <= 1 || fate < 0.45) {
 			happen(PLUNDERED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "lost", lost / 4);
-			loot(target).ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", ours.getFirst().id()));
+			(target == keep ? Optional.of(present.artifact(wish.targetId())) : loot(target)).ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", ours.getFirst().id()));
 		} else {
 			theirs.remove(target);
 			if (fate < 0.75) {
-				happen(SEIZED, "attacker_civ_id", attacker, "defender_civ_id", defender, "new_site_civ_id", attacker, "site_id", target.id());
+				seize(attacker, defender, target, ours);
 				ours.add(target);
 			} else {
 				happen(DESTROYED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "refuge_site_id", refuge(theirs, target));

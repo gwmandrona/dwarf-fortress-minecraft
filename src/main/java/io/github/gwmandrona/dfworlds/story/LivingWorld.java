@@ -163,6 +163,8 @@ final class LivingWorld {
 		show(turn);
 		if (!turn.timePassed()) {
 			level.players().forEach(player -> report(player, turn.events()));
+			// The victors move in at once.
+			turn.events().stream().filter(e -> e.isType(Events.SEIZED)).forEach(e -> upkeep.refresh(History.id(e, History.SITE)));
 			return;
 		}
 		turn.raid().ifPresent(raids::expect);

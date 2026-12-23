@@ -114,9 +114,9 @@ class DfTerrainTest {
 
 	@Test
 	void riversAreAsWideAsInTheGame() {
-		assertEquals(5, riverWidth(4000), 2);
-		assertEquals(24, riverWidth(20000), 3);
-		assertEquals(47, riverWidth(90000), 7);
+		assertEquals(5.6, riverWidth(4000), 1);
+		assertEquals(24, riverWidth(20000), 2);
+		assertEquals(47, riverWidth(90000), 2);
 	}
 
 	/** A straight river from north to south across a flat world. */
@@ -130,17 +130,38 @@ class DfTerrainTest {
 				in.riverFlow[i] = flow;
 			}
 		}
-		DfTerrain terrain = new DfTerrain(in, new WorldScale(9, 9, 256), 1);
-		int wet = 0;
-		int rows = 0;
-		for (int z = -500; z < 500; z += 10) {
-			rows++;
-			for (int x = -200; x < 200; x++) {
-				wet += terrain.column(x, z).isWater() ? 1 : 0;
-			}
+		DfTerrain[] terrains = new DfTerrain[8];
+		for (int seed = 0; seed < 8; seed++) {
+			terrains[seed] = new DfTerrain(in, new WorldScale(9, 9, 256), seed);
 		}
-		// Bends make this a little more than the true width, because a row crosses them at a slant.
-		return (double) wet / rows;
+		// Bends squeeze and stretch a river, so this is an average over many places and several worlds.
+		double sum = 0;
+		int rows = 0;
+		for (int k = 0; k < 160; k++) {
+			DfTerrain terrain = terrains[k % 8];
+			int z = -500 + k * 6;
+			int west = -200;
+			while (!terrain.column(west, z).isWater()) {
+				west++;
+			}
+			int east = west;
+			while (terrain.column(east, z).isWater()) {
+				east++;
+			}
+			// The river can cross the row at a slant, so measure to the nearest bank instead of along the row.
+			int middle = (west + east) / 2;
+			double nearest = Double.MAX_VALUE;
+			for (int dz = -40; dz <= 40; dz++) {
+				for (int dx = -40; dx <= 40; dx++) {
+					if (Math.hypot(dx, dz) < nearest && !terrain.column(middle + dx, z + dz).isWater()) {
+						nearest = Math.hypot(dx, dz);
+					}
+				}
+			}
+			sum += 2 * nearest;
+			rows++;
+		}
+		return sum / rows;
 	}
 
 	@Test

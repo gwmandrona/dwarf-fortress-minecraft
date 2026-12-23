@@ -37,7 +37,13 @@ public final class Names {
 	/** "FORGOTTEN_BEAST_12" becomes "forgotten beast". */
 	public static String race(String raw) {
 		if (raw == null || raw.isBlank()) return "creature";
-		return raw.toLowerCase(Locale.ROOT).replaceAll("[_ ]\\d+$", "").replace('_', ' ').trim();
+		String race = raw.toLowerCase(Locale.ROOT).replaceAll("[_ ]\\d+$", "").replace('_', ' ').trim();
+		// The game's ids for these two are not their names.
+		return switch (race) {
+			case "colossus bronze" -> "bronze colossus";
+			case "bird roc" -> "roc";
+			default -> race;
+		};
 	}
 
 	/** What a whole people is called: "DWARF" becomes "dwarves". */

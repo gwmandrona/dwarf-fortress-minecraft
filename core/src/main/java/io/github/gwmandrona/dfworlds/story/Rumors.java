@@ -1,0 +1,114 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import io.github.gwmandrona.dfworlds.model.*;
+import java.util.*;
+
+/**
+ * What townspeople tell a stranger about the land around them: one rumor for each place worth going to. Everything in
+ * them is really there, because beasts and treasures come from open quests, which decide what is put into the world.
+ */
+public final class Rumors {
+	public enum Kind { BEAST, BANDITS, TREASURE, RUIN }
+
+	/** World tiles that word travels. */
+	private static final int REACH = 12;
+	/** Places that the people of one town talk about. */
+	private static final int PER_TOWN = 8;
+	/** Danger counts as this many tiles more, so a newcomer hears of easier places first. */
+	private static final int BEAST_DETOUR = 3;
+	/** The same for each rumor of the same kind the player knows, so they hear of different things. */
+	private static final int REPEAT_DETOUR = 3;
+
+	/** @param label a short name for the map, such as "Dragon: The Scorched Maw" */
+	public record Rumor(int siteId, Kind kind, String label, String words) {}
+
+	private final History history;
+	private final Map<Integer, Rumor> bySite = new LinkedHashMap<>();
+
+	/** @param deeds what players have done, so nobody talks about a beast that is dead */
+	public Rumors(History history, QuestMaker quests, Collection<Deed> deeds) {
+		this.history = history;
+		Map<Integer, Quest> beasts = new HashMap<>(), treasures = new HashMap<>();
+		// The most renowned come first, and only those count.
+		for (Quest quest : quests.open(deeds)) {
+			if (quest.kind() == Quest.Kind.SLAY_BEAST) beasts.putIfAbsent(quest.targetSiteId(), quest);
+			if (quest.kind() == Quest.Kind.RECOVER_ARTIFACT) treasures.putIfAbsent(quest.targetSiteId(), quest);
+		}
+		Set<Integer> reclaimed = new HashSet<>();
+		deeds.stream().filter(d -> d.kind() == Deed.Kind.RECLAIMED).forEach(d -> reclaimed.add(d.subjectId()));
+		for (Site site : history.world().sites()) {
+			if (reclaimed.contains(site.id())) continue;
+			Rumor rumor = rumor(site, beasts.get(site.id()), treasures.get(site.id()));
+			if (rumor != null) bySite.put(site.id(), rumor);
+		}
+	}
+
+	/** What is said about this place now, if anything. */
+	public Optional<Rumor> about(int siteId) { return Optional.ofNullable(bySite.get(siteId)); }
+
+	/**
+	 * What someone in this town would tell next.
+	 *
+	 * @param heard sites the player has heard a rumor about
+	 * @param known other sites the player needs no rumor about
+	 */
+	public Optional<Rumor> next(Site town, Collection<Integer> heard, Collection<Integer> known) {
+		Map<Kind, Integer> told = new EnumMap<>(Kind.class);
+		heard.forEach(id -> about(id).ifPresent(r -> told.merge(r.kind(), 1, Integer::sum)));
+		return bySite.values().stream().filter(r -> r.siteId() != town.id() && distance(town, r) <= REACH)
+				.sorted(Comparator.comparingInt((Rumor r) -> effort(town, r)).thenComparingInt(Rumor::siteId)).limit(PER_TOWN)
+				.filter(r -> !heard.contains(r.siteId()) && !known.contains(r.siteId()))
+				.min(Comparator.comparingInt((Rumor r) -> effort(town, r) + REPEAT_DETOUR * told.getOrDefault(r.kind(), 0))
+						.thenComparingInt(Rumor::siteId));
+	}
+
+	private int effort(Site town, Rumor rumor) {
+		return distance(town, rumor) + (rumor.kind() == Kind.BEAST ? BEAST_DETOUR : 0);
+	}
+
+	private int distance(Site town, Rumor rumor) {
+		Coord there = history.site(rumor.siteId()).orElseThrow().coord();
+		return Math.max(Math.abs(there.x() - town.coord().x()), Math.abs(there.y() - town.coord().y()));
+	}
+
+	private Rumor rumor(Site site, Quest beast, Quest treasure) {
+		SiteFate fate = SiteFate.of(history, site);
+		String place = history.siteName(site.id());
+		if (beast != null) {
+			HistoricalFigure figure = history.figure(beast.targetId()).orElseThrow();
+			String race = Names.race(figure.race()), name = Names.within(figure.name());
+			int kills = history.killsBy(figure.id()).size();
+			return new Rumor(site.id(), Kind.BEAST, label(race, site), Names.sentences(Names.withArticle(race) + (name.isEmpty() ? "" : " called " + name)
+					+ " lives in " + place + ". It has killed " + (kills == 1 ? "one person" : kills + " people") + " that we know of, so do not go there unprepared."
+					+ (treasure == null ? "" : " They say it sits on " + treasure(treasure).replaceAll(",$", "") + ".")));
+		}
+		if (Outlaws.isCamp(site) && fate.kind() == SiteFate.Kind.STANDING) {
+			String chief = history.livingAt(site.id()).stream().filter(f -> !Beasts.isBeast(f)).map(f -> Names.within(f.name())).filter(n -> !n.isEmpty())
+					.findFirst().map(n -> " They follow " + n + ".").orElse("");
+			return new Rumor(site.id(), Kind.BANDITS, label("bandits", site), Names.sentences("bandits camp at " + place + "." + chief
+					+ (treasure == null ? " What they have robbed is there for the taking." : " They say " + treasure(treasure) + " is among their loot.")));
+		}
+		if (treasure != null) {
+			return new Rumor(site.id(), Kind.TREASURE, label("treasure", site), Names.sentences(treasure(treasure) + " is said to lie in " + place + "."
+					+ (fate.kind().ruined() ? " " + fate.describe(history) : "") + " Nobody has brought it back."));
+		}
+		if (fate.kind().ruined()) {
+			return new Rumor(site.id(), Kind.RUIN, label("ruin", site), Names.sentences("nobody lives in " + place + " any more. " + fate.describe(history)
+					+ " There may be something left worth finding."));
+		}
+		return null;
+	}
+
+	/** Such as "the Lost Sun, a crown". */
+	private String treasure(Quest quest) {
+		return history.artifact(quest.targetId()).map(a -> {
+			String thing = !a.itemSubtype().isBlank() ? a.itemSubtype() : a.itemType();
+			return Names.within(a.name()) + (thing.isBlank() ? "" : ", " + Names.withArticle(thing.toLowerCase(Locale.ROOT)) + ",");
+		}).orElse("a lost treasure");
+	}
+
+	private static String label(String what, Site site) {
+		String name = Names.title(site.name());
+		return Names.sentences(what) + (name.isEmpty() ? "" : ": " + name);
+	}
+}

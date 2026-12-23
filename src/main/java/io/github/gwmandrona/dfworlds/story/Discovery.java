@@ -38,7 +38,9 @@ final class Discovery {
 		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(standing(level, story, place))));
 		player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(Names.title(place.site().name())).withStyle(ChatFormatting.GOLD)));
 		StoryData data = StoryData.of(level);
-		if (data.journal(player.getUUID()).visitedSites().add(id)) data.setDirty();
+		StoryData.Journal journal = data.journal(player.getUUID());
+		if (journal.visitedSites().add(id)) data.setDirty();
+		RumorMarks.arrived(player, journal, id);
 	}
 
 	/** How the place fares now, counting what players have done. */

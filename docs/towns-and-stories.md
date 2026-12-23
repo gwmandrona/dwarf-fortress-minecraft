@@ -10,6 +10,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **The halls lead on to the caverns.** One passage runs out to an iron gate, which a button opens from either side. Behind it a long stair winds down to dry floor in the first cavern. In a ruin the gate stands open. A fortress with no cavern near it has no such stair.
 - **Engravings** sit in the east wall of each building. Right-click one to learn something that happened there.
 - **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade. What they sell depends on their job in Dwarf Fortress.
+- **Rumors** give you somewhere to go. Ask anyone "Have you heard any rumors?" and they tell of a beast, a bandit camp, a ruin or a lost treasure within 12 world tiles, about 3,000 blocks, and mark it on your map. Easier and closer places come first. History leaves a place alone while you have a rumor to follow there.
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
 - **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. After that, up to three more come each day you are there while beds are free. At 12 people it becomes a village, and at 24 a town.
 - **Your standing matters.** Finishing a quest or reclaiming a ruin raises it with the people concerned. Enemies of a people get no quests from them.
@@ -37,7 +38,8 @@ Code without Minecraft classes is in `core/.../story`, and the game side is in `
 4. `TownPlacer` writes the buildings one chunk at a time while the world generates.
 5. `Inhabitants` brings a site to life the first time a player comes near.
    `Outlaws` says who is a bandit, `Goods` chooses what lies in shops and hoards, and `Stores` puts it there.
-6. `QuestMaker` finds quests. `Conversation` offers and rewards them. `Reclaiming` resettles ruins. `StoryData` saves deeds and journals by id.
+6. `Rumors` picks what a town talks about, and `RumorMarks` puts it on the map. Beasts and treasures come from open quests, because those decide what is really placed in the world.
+7. `QuestMaker` finds quests. `Conversation` offers and rewards them. `Reclaiming` resettles ruins. `StoryData` saves deeds and journals by id.
 
 ## What is made up
 

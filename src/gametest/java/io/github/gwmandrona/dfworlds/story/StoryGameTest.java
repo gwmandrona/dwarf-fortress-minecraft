@@ -13,10 +13,13 @@ import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
+import io.github.gwmandrona.dfworlds.ui.MapMarker;
+import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -240,6 +243,26 @@ public class StoryGameTest {
 			check(journal.accepted().size() == 2, "Accepted " + journal.accepted());
 			talk.talk(heir);
 			check(journal.finished().isEmpty(), "Finished before anything was done");
+
+			// Both places with a quest are promised already, so there is nothing left to hear.
+			talk.reply(heir, "rumor");
+			check(journal.rumors().isEmpty(), "Heard about a promise again");
+			Set<String> promises = Set.copyOf(journal.accepted());
+			journal.accepted().clear();
+			talk.reply(heir, "rumor");
+			talk.reply(heir, "rumor");
+			talk.reply(heir, "rumor");
+			check(journal.rumors().keySet().equals(Set.of(LAIR, RUIN)), "Heard about " + journal.rumors());
+			List<MapMarker> marks = MapMarkers.of(level).of(player.getUUID());
+			StoryLevel.PlacedSite lair = story.place(LAIR).orElseThrow();
+			check(marks.size() == 2 && marks.stream().allMatch(MapMarker::followed), "Markers: " + marks);
+			check(marks.stream().anyMatch(m -> m.name().equals("Dragon: The Scorched Maw") && m.x() == lair.centerX() && m.z() == lair.centerZ()), "Markers: " + marks);
+			check(data.rumored().equals(Set.of(LAIR, RUIN)), "History may change what the rumors are about");
+			player.snapTo(lair.centerX(), ground + 1, lair.centerZ());
+			discovery.checkArrival(level, story, player);
+			check(MapMarkers.of(level).of(player.getUUID()).size() == 1, "The marker is still there after arriving");
+			check(data.rumored().equals(Set.of(RUIN)), "The rumor is still open after arriving");
+			journal.accepted().addAll(promises);
 
 			find(level, story, LAIR, DRAGON).hurtServer(level, level.damageSources().playerAttack(player), 100_000);
 			check(data.deeds().stream().anyMatch(d -> d.kind() == Deed.Kind.SLEW && d.subjectId() == DRAGON), "Kill was not remembered");

@@ -24,29 +24,30 @@ import net.minecraft.world.phys.Vec3;
 
 /** Checks that people stand still while a player talks with them, on a real server. */
 public class ListeningGameTest {
-	private static final int FLOOR = 40;
-
 	private static HistoricalFigure person(int id) {
 		return new HistoricalFigure(id, "urist lancerock", "HUMAN", "MALE", HistoricalFigure.MALE, 50, -1, "", false, false, List.of(),
 			List.of(new HistoricalFigure.EntityLink("member", id, 100)), List.of(), List.of(), List.of(), List.of(), List.of(), Fields.EMPTY);
 	}
 
-	/** Above the other tests, with room to walk and nothing else around. */
-	private static Villager stage(GameTestHelper helper, ServerPlayer player, int id) {
+	/**
+	 * Above the other tests, with room to walk and nothing else around. The stages are longer than the space between two
+	 * tests, so each needs a floor of its own, or people from one bump into those of the next.
+	 */
+	private static Villager stage(GameTestHelper helper, ServerPlayer player, int id, int floor) {
 		for (int x = 0; x < 24; x++) {
 			for (int z = 0; z < 5; z++) {
-				helper.setBlock(x, FLOOR, z, Blocks.STONE);
+				helper.setBlock(x, floor, z, Blocks.STONE);
 			}
 		}
 		CreatureGameTest.keepRunning(helper, 24);
-		Vec3 spot = helper.absoluteVec(new Vec3(4.5, FLOOR + 1, 2.5));
+		Vec3 spot = helper.absoluteVec(new Vec3(4.5, floor + 1, 2.5));
 		player.teleportTo(spot.x, spot.y, spot.z);
-		return (Villager) NamedCreatures.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(6, FLOOR + 1, 2)), person(id));
+		return (Villager) NamedCreatures.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(6, floor + 1, 2)), person(id));
 	}
 
 	/** Sends them off to the far end, again and again, as a villager's routine does. */
-	private static void urge(GameTestHelper helper, Villager villager, int from, int to) {
-		BlockPos goal = helper.absolutePos(new BlockPos(22, FLOOR + 1, 2));
+	private static void urge(GameTestHelper helper, Villager villager, int floor, int from, int to) {
+		BlockPos goal = helper.absolutePos(new BlockPos(22, floor + 1, 2));
 		for (int tick = from; tick < to; tick += 5) {
 			helper.runAfterDelay(tick, () -> villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(goal, 0.6F, 1)));
 		}
@@ -56,21 +57,28 @@ public class ListeningGameTest {
 		return villager.position().subtract(from).horizontalDistance();
 	}
 
+	/** What might have made them move, for when a test fails. */
+	private static String situation(Villager villager) {
+		return "; doing " + villager.getBrain().getActiveActivities() + ", target " + villager.getTarget() + ", hurt by " + villager.getLastHurtByMob()
+			+ ", near " + villager.level().getEntities(villager, villager.getBoundingBox().inflate(10));
+	}
+
 	@GameTest(maxTicks = 300)
 	public void peopleStandStillUntilTheTalkIsOver(GameTestHelper helper) {
+		int floor = 40;
 		prepare(helper);
 		ServerPlayer player = survivor(helper, 2.5, 2.5);
-		Villager villager = stage(helper, player, 8801);
+		Villager villager = stage(helper, player, 8801, floor);
 		Vec3[] at = new Vec3[1];
-		urge(helper, villager, 10, 220);
+		urge(helper, villager, floor, 10, 220);
 		// They are already on their way.
 		helper.runAfterDelay(25, () -> {
-			helper.assertTrue(moved(villager, helper.absoluteVec(new Vec3(6.5, FLOOR + 1, 2.5))) > 0.3, "They never set off, so this proves nothing");
+			helper.assertTrue(moved(villager, helper.absoluteVec(new Vec3(6.5, floor + 1, 2.5))) > 0.3, "They never set off, so this proves nothing");
 			Listening.begin(player, villager, true);
 		});
 		helper.runAfterDelay(35, () -> at[0] = villager.position());
 		helper.runAfterDelay(120, () -> {
-			helper.assertTrue(moved(villager, at[0]) < 0.1, "They wandered off by " + moved(villager, at[0]));
+			helper.assertTrue(moved(villager, at[0]) < 0.1, "They wandered off by " + moved(villager, at[0]) + situation(villager));
 			double toPlayer = Math.toDegrees(Math.atan2(player.getZ() - villager.getZ(), player.getX() - villager.getX())) - 90;
 			helper.assertTrue(Math.abs(Mth.wrapDegrees(toPlayer - villager.getYHeadRot())) < 20, "They look away");
 			Listening.end(player);
@@ -83,15 +91,16 @@ public class ListeningGameTest {
 
 	@GameTest(maxTicks = 300)
 	public void anAttackEndsTheWaiting(GameTestHelper helper) {
+		int floor = 50;
 		prepare(helper);
 		ServerPlayer player = survivor(helper, 2.5, 2.5);
-		Villager villager = stage(helper, player, 8802);
+		Villager villager = stage(helper, player, 8802, floor);
 		Vec3[] at = new Vec3[1];
 		Listening.begin(player, villager, true);
-		urge(helper, villager, 10, 60);
+		urge(helper, villager, floor, 10, 60);
 		helper.runAfterDelay(15, () -> at[0] = villager.position());
 		helper.runAfterDelay(60, () -> {
-			helper.assertTrue(moved(villager, at[0]) < 0.1, "They wandered off");
+			helper.assertTrue(moved(villager, at[0]) < 0.1, "They wandered off" + situation(villager));
 			villager.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1);
 		});
 		helper.runAfterDelay(120, () -> {
@@ -102,13 +111,14 @@ public class ListeningGameTest {
 
 	@GameTest(maxTicks = 300)
 	public void companionsStandStillToo(GameTestHelper helper) {
+		int floor = 60;
 		prepare(helper);
 		ServerPlayer player = survivor(helper, 2.5, 2.5);
-		Villager villager = stage(helper, player, 8803);
+		Villager villager = stage(helper, player, 8803, floor);
 		Standing.change(player, 8803, Fellowship.TRUSTED);
 		helper.assertValueEqual(Fellowship.Answer.JOINS, Companions.ask(player, villager, person(8803), false), "answer");
 		// Far enough to be followed, close enough to talk.
-		Vec3 away = helper.absoluteVec(new Vec3(13.5, FLOOR + 1, 2.5));
+		Vec3 away = helper.absoluteVec(new Vec3(13.5, floor + 1, 2.5));
 		Vec3[] at = new Vec3[1];
 		helper.runAfterDelay(10, () -> {
 			Listening.begin(player, villager, true);
@@ -116,7 +126,7 @@ public class ListeningGameTest {
 		});
 		helper.runAfterDelay(20, () -> at[0] = villager.position());
 		helper.runAfterDelay(80, () -> {
-			helper.assertTrue(player.distanceTo(villager) < Listening.TALKING_DISTANCE && moved(villager, at[0]) < 0.1, "The companion did not stand still");
+			helper.assertTrue(player.distanceTo(villager) < Listening.TALKING_DISTANCE && moved(villager, at[0]) < 0.1, "The companion did not stand still" + situation(villager));
 			Listening.end(player);
 		});
 		helper.runAfterDelay(160, () -> {

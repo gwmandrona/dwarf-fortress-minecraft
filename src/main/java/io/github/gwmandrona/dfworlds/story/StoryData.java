@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,13 +22,18 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 /** What has happened since the export, saved with the level. */
 public final class StoryData extends SavedData {
-	/** What one player knows and has promised. Holds ids, so wording can improve without breaking saves. */
-	public record Journal(Set<Integer> visitedSites, Set<Integer> knownEvents, Set<String> accepted, Set<String> finished) {
+	/**
+	 * What one player knows and has promised. Holds ids, so wording can improve without breaking saves.
+	 *
+	 * @param rumors places the player has heard a rumor about, with the id of the map marker it put there
+	 */
+	public record Journal(Set<Integer> visitedSites, Set<Integer> knownEvents, Set<String> accepted, Set<String> finished, Map<Integer, Integer> rumors) {
 		static final Codec<Journal> CODEC = RecordCodecBuilder.create(i -> i.group(
 			setOf(Codec.INT).optionalFieldOf("visited", Set.of()).forGetter(Journal::visitedSites),
 			setOf(Codec.INT).optionalFieldOf("known", Set.of()).forGetter(Journal::knownEvents),
 			setOf(Codec.STRING).optionalFieldOf("accepted", Set.of()).forGetter(Journal::accepted),
-			setOf(Codec.STRING).optionalFieldOf("finished", Set.of()).forGetter(Journal::finished)
+			setOf(Codec.STRING).optionalFieldOf("finished", Set.of()).forGetter(Journal::finished),
+			Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Codec.INT).optionalFieldOf("rumors", Map.of()).forGetter(Journal::rumors)
 		).apply(i, Journal::new));
 
 		public Journal {
@@ -35,6 +41,14 @@ public final class StoryData extends SavedData {
 			knownEvents = new LinkedHashSet<>(knownEvents);
 			accepted = new LinkedHashSet<>(accepted);
 			finished = new LinkedHashSet<>(finished);
+			rumors = new LinkedHashMap<>(rumors);
+		}
+
+		/** Places the player has heard about but not been to. */
+		Set<Integer> openRumors() {
+			Set<Integer> open = new LinkedHashSet<>(rumors.keySet());
+			open.removeAll(visitedSites);
+			return open;
 		}
 
 		private static <T> Codec<Set<T>> setOf(Codec<T> item) {
@@ -130,6 +144,13 @@ public final class StoryData extends SavedData {
 		return keys;
 	}
 
+	/** Every place a player has heard a rumor about and not been to. */
+	Set<Integer> rumored() {
+		Set<Integer> sites = new LinkedHashSet<>();
+		journals.values().forEach(j -> sites.addAll(j.openRumors()));
+		return sites;
+	}
+
 	/** Every quest a player has open or has finished. */
 	Set<String> remembered() {
 		Set<String> keys = promised();
@@ -139,6 +160,6 @@ public final class StoryData extends SavedData {
 
 	/** Call {@link #setDirty()} after changing it. */
 	public Journal journal(UUID player) {
-		return journals.computeIfAbsent(player, k -> new Journal(Set.of(), Set.of(), Set.of(), Set.of()));
+		return journals.computeIfAbsent(player, k -> new Journal(Set.of(), Set.of(), Set.of(), Set.of(), Map.of()));
 	}
 }

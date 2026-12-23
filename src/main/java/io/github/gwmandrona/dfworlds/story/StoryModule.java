@@ -137,6 +137,11 @@ public final class StoryModule {
 		return livingOf(level).map(LivingWorld::story);
 	}
 
+	/** True while an army or a beast is on its way to a town here, or in it. */
+	public static boolean isRaided(ServerLevel level) {
+		return livingOf(level).filter(l -> l.raids().isUnderWay()).isPresent();
+	}
+
 	/** History goes on during a journey that the players do not see. */
 	public static void skipTime(ServerLevel level, int ticks) {
 		livingOf(level).ifPresent(living -> living.skip(ticks));

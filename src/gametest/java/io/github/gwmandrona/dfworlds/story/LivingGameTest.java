@@ -10,6 +10,7 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Fields;
@@ -44,7 +45,7 @@ public class LivingGameTest {
 		if (!condition) throw new IllegalStateException(message);
 	}
 
-	private static ServerLevel export(GameTestHelper helper) {
+	public static ServerLevel export(GameTestHelper helper) {
 		return helper.getLevel().getServer().getLevel(
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
 	}
@@ -57,11 +58,11 @@ public class LivingGameTest {
 	}
 
 	/** Its own copy of the story, high above the land, so it does not disturb the other tests. */
-	private static StoryLevel copy(DfWorld world) {
+	public static StoryLevel copy(DfWorld world) {
 		return new StoryLevel(world, (x, z) -> 200, (x, z) -> 200, (x, z) -> OptionalInt.empty());
 	}
 
-	private static void raise(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+	public static void raise(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		int reach = place.plan().radius() + 16;
 		for (int cx = place.centerX() - reach >> 4; cx <= place.centerX() + reach >> 4; cx++) {
 			for (int cz = place.centerZ() - reach >> 4; cz <= place.centerZ() + reach >> 4; cz++) {
@@ -151,6 +152,35 @@ public class LivingGameTest {
 		check(level.getBlockState(gate.at(0, 1, gate.plot().depth() / 2)).getBlock() instanceof DoorBlock, "Settlers did not repair the gate");
 		check(level.getBlockState(lantern).is(Blocks.LANTERN) && level.getBlockState(crossing).is(Blocks.LANTERN), "The halls stay dark");
 		check(level.getBlockState(iron).is(Blocks.IRON_DOOR), "The gate to the caverns stays open");
+		helper.succeed();
+	}
+
+	/** On steep ground every door still has a way to it, also in a town from before there were steps. */
+	@GameTest(maxTicks = 600)
+	public void doorsCanBeReachedOnASlope(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		SurfaceHeight slope = (x, z) -> 285 + Math.floorMod(z, 12) / 2;
+		StoryLevel story = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), slope, slope, (x, z) -> OptionalInt.empty());
+		StoryLevel.PlacedSite town = story.places().stream().filter(p -> p.site().type().equals("hamlet")
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
+		raise(level, story, town);
+		for (boolean old : new boolean[] {false, true}) {
+			for (StoryLevel.PlacedPlot home : story.plotsOf(town.site().id())) {
+				BlockPos door = home.at(0, 1, home.plot().depth() / 2);
+				if (old) {
+					// As the land was before: solid up to the slope.
+					for (int away = 1; away <= Doorsteps.REACH; away++) {
+						for (int y = 280; y <= 300; y++) {
+							BlockPos pos = new BlockPos(door.getX(), y, door.getZ() + away);
+							level.setBlock(pos, (y <= slope.at(pos.getX(), pos.getZ()) ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2);
+						}
+					}
+					Doorsteps.repair(level, story, home);
+				}
+				BlockPos front = door.south();
+				check(level.getBlockState(front).isAir() && level.getBlockState(front.above()).isAir(), "The way to the door is shut at " + front + ", old " + old);
+			}
+		}
 		helper.succeed();
 	}
 
@@ -300,9 +330,51 @@ public class LivingGameTest {
 		return new HistoricalEvent(id, type, "", story.year(), offset, new Fields(keys, values));
 	}
 
+	/** Goblins take this town, right now. For tests that want to see it. */
+	public static void conquer(ServerLevel level, int site) {
+		StoryLevel story = StoryModule.storyOf(level).orElseThrow();
+		int goblins = story.world().entities().stream().filter(e -> e.type().equals("civilization") && e.race().equals("GOBLIN")).findFirst().orElseThrow().id();
+		LivingData.of(level).record(List.of(event(story, 1, Events.SEIZED, "attacker_civ_id", goblins, "defender_civ_id",
+			Goods.civilizationOf(story.history(), story.world().site(site)), "site_id", site)), 0);
+		StoryModule.setSource(null);
+		StoryModule.livingOf(level).orElseThrow().upkeep().refresh(site);
+	}
+
 	private static List<Mob> mobs(ServerLevel level, StoryLevel.PlacedSite place) {
 		int reach = place.plan().radius() + 30;
 		return level.getEntitiesOfClass(Mob.class, new AABB(new BlockPos(place.centerX(), 200, place.centerZ())).inflate(reach, 400, reach), Mob::isAlive);
+	}
+
+	private static long scorched(ServerLevel level, StoryLevel story, int site) {
+		return story.plotsOf(site).stream().filter(p -> !StoryLevel.carved(p.place(), p.plot())).flatMap(p -> BlockPos.betweenClosedStream(
+			p.at(-p.plot().width() / 2, 0, -p.plot().depth() / 2), p.at(p.plot().width() / 2, 12, p.plot().depth() / 2)))
+			.filter(pos -> level.getBlockState(pos).is(Blocks.BASALT)).count();
+	}
+
+	@GameTest(maxTicks = 600)
+	public void plunderIsRepairedUnlessAPlayerChangedTheHouse(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		// Away from the other copies.
+		StoryLevel story = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> 270, (x, z) -> 270, (x, z) -> OptionalInt.empty());
+		StoryLevel.PlacedSite town = story.places().stream().filter(p -> p.site().type().equals("hamlet")
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
+		int site = town.site().id();
+		raise(level, story, town);
+		check(scorched(level, story, site) == 0, "The town was not whole");
+		StoryLevel.PlacedPlot changed = story.plotsOf(site).getFirst();
+		level.setBlockAndUpdate(changed.at(0, 1, 0), Blocks.JUKEBOX.defaultBlockState());
+		Aftermath.show(level, story, town, SiteFate.Kind.STANDING, SiteFate.Kind.PLUNDERED);
+		check(scorched(level, story, site) > 10, "Nothing shows the plunder");
+		check(level.getBlockState(changed.at(0, 1, changed.plot().depth() / 2)).getBlock() instanceof DoorBlock, "A player's home was robbed");
+		for (StoryLevel.PlacedPlot home : story.plotsOf(site)) {
+			check(level.getBlockState(home.at(0, 3, 0)).equals(Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true)), "A lamp fell down");
+		}
+		Aftermath.show(level, story, town, SiteFate.Kind.PLUNDERED, SiteFate.Kind.STANDING);
+		check(scorched(level, story, site) == 0, "Nobody repaired the town");
+		// Land from before the mod showed plunder has whole houses where it expects robbed ones.
+		Aftermath.show(level, story, town, SiteFate.Kind.PLUNDERED, SiteFate.Kind.STANDING);
+		check(scorched(level, story, site) == 0, "The repairs broke something");
+		helper.succeed();
 	}
 
 	@GameTest(environment = "dfworlds-test:living_garrison", maxTicks = 1200)
@@ -339,10 +411,16 @@ public class LivingGameTest {
 			conquered.upkeep().refresh(site);
 			conquered.upkeep().visit(level, conquered.story(), conquered.story().place(site).orElseThrow());
 		});
+		StoryLevel.PlacedPlot tavern = exported.plotsOf(site).stream().filter(p -> p.plot().use() != TownPlan.Use.HOME).findFirst().orElseThrow();
+		BlockPos banner = tavern.at(1, 3, tavern.plot().depth() / 2 + 1), pole = new BlockPos(town.centerX() + 4, 203, town.centerZ() + 4);
 		int[] people = new int[1];
 		helper.runAfterDelay(60, () -> {
 			people[0] = (int) mobs(level, town).stream().filter(m -> m instanceof Villager).count();
 			check(people[0] > 0, "The townspeople are gone");
+			check(level.getBlockState(banner).is(Blocks.WALL_BANNER.black()) && level.getBlockState(pole).is(Blocks.BANNER.black()), "No goblin banners");
+			check(level.getBlockState(pole.below()).is(Blocks.DARK_OAK_LOG), "The banner floats");
+			check(LivingData.of(level).seen(site).orElseThrow().shown() == SiteFate.Kind.PLUNDERED, "The town looks unharmed");
+			check(scorched(level, exported, site) > 10, "Only " + scorched(level, exported, site) + " scorched blocks");
 		});
 		helper.runAfterDelay(260, () -> {
 			List<Mob> here = mobs(level, town);
@@ -358,6 +436,7 @@ public class LivingGameTest {
 			List<Mob> here = mobs(level, town);
 			check(here.stream().noneMatch(m -> m.entityTags().stream().anyMatch(t -> t.startsWith("dfworlds.garrison."))), "The garrison stays after it lost the town");
 			check(here.stream().filter(m -> m instanceof Villager).allMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Not everyone is free");
+			check(level.getBlockState(banner).isAir() && level.getBlockState(pole).isAir() && level.getBlockState(pole.below()).isAir(), "The goblins' banners still hang");
 			here.forEach(Mob::discard);
 			startOver(level);
 			level.getDataStorage().set(StoryData.TYPE, new StoryData());

@@ -8,6 +8,8 @@ public record SiteFate(Kind kind, int year, int culpritId) {
 	public enum Kind {
 		/** Still lived in. */
 		STANDING,
+		/** Lived in, but robbed not long ago. Only a state of repair: {@link #lookOf} gives it, and {@link #of} never does. */
+		PLUNDERED,
 		/** Its people left or died out. */
 		ABANDONED,
 		/** Destroyed by an army; the culprit is an entity. */
@@ -20,6 +22,8 @@ public record SiteFate(Kind kind, int year, int culpritId) {
 		public boolean ruined() { return this == ABANDONED || this == SACKED || this == RAVAGED; }
 	}
 
+	/** Years that a plundered town needs to repair everything. */
+	private static final int REPAIRS = 2;
 	private static final List<String> WILD_TYPES = List.of("lair", "cave", "labyrinth", "shrine", "vault", "tomb");
 
 	public static SiteFate of(History history, Site site) {
@@ -46,10 +50,26 @@ public record SiteFate(Kind kind, int year, int culpritId) {
 		return fate;
 	}
 
+	/** The state of repair its buildings are in, which for a town that is lived in depends on what it went through lately. */
+	public static Kind lookOf(History history, Site site) {
+		Kind kind = of(history, site).kind();
+		boolean robbed = kind == Kind.STANDING && history.eventsAt(site.id()).stream().anyMatch(e -> history.world().currentYear() - e.year() < REPAIRS
+			&& (e.isType("plundered site") || e.isType("site taken over")));
+		return robbed ? Kind.PLUNDERED : kind;
+	}
+
+	/** The civilization that took this town by force from another people and still holds it, or -1. */
+	public static int conquerorOf(History history, Site site) {
+		int holder = Goods.civilizationOf(history, site);
+		boolean taken = site.civId() >= 0 && holder != site.civId() && of(history, site).kind() == Kind.STANDING && history.eventsAt(site.id()).stream()
+			.anyMatch(e -> e.isType("site taken over") && History.id(e, "attacker_civ_id") == holder);
+		return taken ? holder : -1;
+	}
+
 	/** One line for a signpost or the moment a player first arrives. */
 	public String describe(History history) {
 		return switch (kind) {
-			case STANDING -> "Its people still live here.";
+			case STANDING, PLUNDERED -> "Its people still live here.";
 			case WILD -> "No one ever called this place home by choice.";
 			case ABANDONED -> year < 0 ? "Abandoned, no one remembers when." : "Abandoned in the year " + year + ".";
 			case SACKED -> "Destroyed by " + history.entityName(culpritId) + " in the year " + year + ".";

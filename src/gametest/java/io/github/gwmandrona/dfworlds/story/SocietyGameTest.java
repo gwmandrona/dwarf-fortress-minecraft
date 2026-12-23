@@ -131,6 +131,28 @@ public class SocietyGameTest {
 	}
 
 	@GameTest
+	public void aFriendOfBothEndsAQuarrel(GameTestHelper helper) {
+		Guest guest = visit(helper, f -> f.id() % 5 == 4 && f.relationships().isEmpty());
+		ServerLevel level = guest.level();
+		int id = guest.host().id(), home = guest.story().history().homeOf(guest.host()).orElseThrow().id();
+		int rival = guest.story().residents().of(home).stream().filter(f -> f.id() != id && Society.tiesOf(level, id).stream().noneMatch(t -> t.other() == f.id()))
+			.findFirst().orElseThrow().id();
+		Society.changeBond(level, id, rival, -60 - Society.bond(level, id, rival));
+		guest.say("ties");
+		// They may have invented rivals too, but only the first of them is offered.
+		Society.tiesOf(level, id).stream().filter(t -> t.kind() == Tie.Kind.GRUDGE && t.other() != rival).forEach(t -> Society.changeBond(level, id, t.other(), 100));
+		Society.befriend(guest.player(), id, 20, "");
+		guest.say("peace");
+		helper.assertTrue(Society.bond(level, id, rival) < 0, "A stranger to one of them ended the quarrel");
+		Society.befriend(guest.player(), rival, 20, "");
+		int before = guest.regard().score();
+		guest.say("peace");
+		helper.assertTrue(Society.bond(level, id, rival) > 0, "They still quarrel");
+		helper.assertTrue(guest.regard().score() > before, "They are not grateful");
+		leave(helper, guest);
+	}
+
+	@GameTest
 	public void bondsCanChange(GameTestHelper helper) {
 		Guest guest = visit(helper, f -> f.id() % 5 == 3 && f.relationships().stream().anyMatch(r -> r.type().contains("grudge")));
 		ServerLevel level = guest.level();

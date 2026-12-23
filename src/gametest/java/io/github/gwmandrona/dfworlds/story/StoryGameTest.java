@@ -17,6 +17,7 @@ import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -191,12 +192,14 @@ public class StoryGameTest {
 	private static void checkStreets(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		int reach = place.plan().radius(), blocked = 0, walked = 0;
 		BlockPos first = null;
+		Set<BlockPos> steps = new HashSet<>();
+		story.plotsOf(place.site().id()).forEach(plot -> Doorsteps.blocks(story, plot, (pos, state) -> steps.add(pos)));
 		for (int x = place.centerX() - reach; x <= place.centerX() + reach; x++) {
 			for (int z = place.centerZ() - reach; z <= place.centerZ() + reach; z++) {
 				int ground = story.dry().at(x, z);
 				for (int y = ground + 1; y <= ground + 2; y++) {
 					BlockPos pos = new BlockPos(x, y, z);
-					if (!story.isOverStreet(pos) || story.isBuilt(pos)) continue;
+					if (!story.isOverStreet(pos) || story.isBuilt(pos) || steps.contains(pos)) continue;
 					walked++;
 					if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
 					blocked++;

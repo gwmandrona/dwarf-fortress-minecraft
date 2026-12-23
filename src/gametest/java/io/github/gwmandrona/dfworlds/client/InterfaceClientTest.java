@@ -22,6 +22,7 @@ import io.github.gwmandrona.dfworlds.travel.Journeys;
 import io.github.gwmandrona.dfworlds.travel.Peril;
 import io.github.gwmandrona.dfworlds.ui.Sighting;
 import io.github.gwmandrona.dfworlds.ui.TravelView;
+import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -160,29 +161,29 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			game.getServer().runOnServer(server -> server.getCommands().performPrefixedCommand(
 				player(server).createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS), "df pass 4"));
 			known = game.getServer().computeOnServer(server -> known(server));
-			context.getInput().pressKey(InputConstants.KEY_2);
+			reply(context, "news");
 			context.waitTicks(10);
 			picture(context, "talk-news");
 			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "a year brought no news");
-			context.getInput().pressKey(InputConstants.KEY_3);
+			reply(context, "rumor");
 			context.waitTicks(10);
 			picture(context, "talk-rumor");
 			check(game.getServer().computeOnServer(server -> MapMarkers.of(player(server).level()).of(player(server).getUUID()).size()) == 1, "the rumor is not on the map");
-			context.getInput().pressKey(InputConstants.KEY_4);
+			reply(context, "about");
 			context.waitTicks(10);
 			picture(context, "talk-about");
-			context.getInput().pressKey(InputConstants.KEY_1);
+			reply(context, "ties");
 			context.waitTicks(10);
 			picture(context, "talk-ties");
-			context.getInput().pressKey(InputConstants.KEY_2);
+			reply(context, "wish");
 			context.waitTicks(10);
 			picture(context, "talk-wish");
 			// What they like, then back to the usual replies.
-			context.getInput().pressKey(InputConstants.KEY_3);
+			reply(context, "taste");
 			context.waitTicks(10);
-			context.getInput().pressKey(InputConstants.KEY_4);
+			reply(context, "back");
 			context.waitTicks(10);
-			context.getInput().pressKey(InputConstants.KEY_5);
+			reply(context, "trade");
 			context.waitForScreen(MerchantScreen.class);
 			context.waitTicks(3);
 			check(!game.getServer().computeOnServer(server -> Listening.hasListener(player(server))), "the talk went on behind the trades");
@@ -210,12 +211,11 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(TalkScreen.class);
 			context.waitTicks(3);
 			picture(context, "talk-join");
-			// Tell me about this place, what news, any rumors, about yourself, come with me, farewell.
-			context.getInput().pressKey(InputConstants.KEY_5);
+			reply(context, "join");
 			context.waitTicks(10);
 			picture(context, "talk-joined");
 			check(game.getServer().computeOnServer(server -> Companions.isCompanion(player(server).level(), FOLLOWER)), "nobody joined");
-			context.getInput().pressKey(InputConstants.KEY_2);
+			reply(context, "status");
 			context.waitTicks(10);
 			picture(context, "talk-condition");
 			check(game.getServer().computeOnServer(server -> Listening.hasListener(player(server))), "nobody stands still for the talk");
@@ -503,7 +503,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		picture(context, "talk-healer");
 		// Whoever bleeds cannot set out on the journey that comes next.
-		context.getInput().pressKey(InputConstants.KEY_6);
+		reply(context, "heal");
 		context.waitTicks(10);
 		picture(context, "talk-healed");
 		check(game.getServer().computeOnServer(server -> Injuries.of(player(server)).untreated().isEmpty()), "the healer did not help");
@@ -511,6 +511,13 @@ public class InterfaceClientTest implements FabricClientGameTest {
 
 	private static int known(MinecraftServer server) {
 		return StoryData.of(player(server).level()).journal(player(server).getUUID()).knownEvents().size();
+	}
+
+	/** Presses the number of this reply, which depends on what else there is to say. */
+	private static void reply(ClientGameTestContext context, String id) {
+		int index = context.computeOnClient(client -> ((TalkScreen) client.gui.screen()).replies().stream().map(TalkView.Reply::id).toList().indexOf(id));
+		check(index >= 0, "nothing to say about " + id);
+		context.getInput().pressKey(InputConstants.KEY_1 + index);
 	}
 
 	private static void check(boolean condition, String message) {

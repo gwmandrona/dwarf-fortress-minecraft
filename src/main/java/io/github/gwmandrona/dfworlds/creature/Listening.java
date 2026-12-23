@@ -78,7 +78,8 @@ public final class Listening {
 		}
 	}
 
-	private static boolean isInDanger(Mob mob) {
+	/** True while someone has more urgent things to do than talk. */
+	public static boolean isInDanger(Mob mob) {
 		return mob.getTarget() != null || mob.getBrain().isActive(Activity.PANIC) || mob.isOnFire()
 			|| mob.getLastHurtByMob() != null && mob.tickCount - mob.getLastHurtByMobTimestamp() < ALARM_TICKS;
 	}

@@ -85,6 +85,7 @@ public final class Present {
 				nextArtifact = Math.max(nextArtifact, id + 1);
 			}
 			case DIED -> die(f.getInt("hfid"), f.getInt("slayer_hfid"), event.year(), site);
+			case LINKED -> marry(f.getInt("hfid"), f.getInt("hfid_target"));
 			case MOVED -> settle(f.getInt("hfid"), site);
 			case APPOINTED -> appoint(f.getInt("civ_id"), f.getInt("assignment_id"), f.getInt("hfid"));
 			case WAR -> {
@@ -122,9 +123,7 @@ public final class Present {
 		HistoricalFigure parent = figures.get(f.getInt("parent_hfid"));
 		if (parent != null) {
 			family.add(new HistoricalFigure.FigureLink(parent.sex() == HistoricalFigure.FEMALE ? "mother" : "father", parent.id(), 100));
-			List<HistoricalFigure.FigureLink> theirs = new ArrayList<>(parent.figureLinks());
-			theirs.add(new HistoricalFigure.FigureLink("child", id, 100));
-			replace(parent, parent.deathYear(), parent.siteLinks(), parent.entityLinks(), theirs, parent.heldArtifactIds());
+			link(parent, "child", id);
 		}
 		int rival = f.getInt("rival_hfid");
 		int civ = f.getInt("civ_id");
@@ -133,6 +132,19 @@ public final class Present {
 			civ < 0 ? List.of() : List.of(new HistoricalFigure.EntityLink("member", civ, 100)), List.of(), family, List.of(),
 			rival < 0 ? List.of() : List.of(new HistoricalFigure.Relationship("jealous_relationship_grudge", rival)), List.of(), Fields.EMPTY));
 		settle(id, f.getInt("site_id"));
+	}
+
+	private void marry(int a, int b) {
+		HistoricalFigure first = figures.get(a), second = figures.get(b);
+		if (first == null || second == null) return;
+		link(first, "spouse", b);
+		link(second, "spouse", a);
+	}
+
+	private void link(HistoricalFigure figure, String type, int other) {
+		List<HistoricalFigure.FigureLink> links = new ArrayList<>(figure.figureLinks());
+		links.add(new HistoricalFigure.FigureLink(type, other, 100));
+		replace(figure, figure.deathYear(), figure.siteLinks(), figure.entityLinks(), links, figure.heldArtifactIds());
 	}
 
 	private void die(int id, int slayer, int year, int site) {

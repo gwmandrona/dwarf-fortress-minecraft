@@ -104,6 +104,12 @@ public class MoodClientTest implements FabricClientGameTest {
 			context.getInput().setCursorPos(at[0] * at[2], at[1] * at[2]);
 			context.waitTicks(5);
 			picture(context, "mood-artifact-inventory");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(client -> client.gui.screen() == null);
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitForScreen(JournalScreen.class);
+			InterfaceClientTest.openTab(context, JournalScreen.Tab.RELATIONSHIPS);
+			picture(context, "mood-friend");
 		}
 	}
 

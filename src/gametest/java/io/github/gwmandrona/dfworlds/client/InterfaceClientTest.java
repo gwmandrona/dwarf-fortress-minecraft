@@ -543,7 +543,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 	}
 
 	/** The interface is drawn at four times its size, and the first tab is 92 wide pixels from the left. */
-	private static void openTab(ClientGameTestContext context, JournalScreen.Tab tab) {
+	static void openTab(ClientGameTestContext context, JournalScreen.Tab tab) {
 		click(context, 4 * (92 + 14 + tab.ordinal() * 30), 140);
 	}
 

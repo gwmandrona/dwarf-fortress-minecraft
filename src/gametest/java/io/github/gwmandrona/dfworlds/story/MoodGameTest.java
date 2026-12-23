@@ -11,7 +11,10 @@ import io.github.gwmandrona.dfworlds.living.StrangeMood;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Regard;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
+import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import java.util.List;
 import java.util.Optional;
@@ -149,6 +152,7 @@ public class MoodGameTest {
 				keepsake.set(DataComponents.CUSTOM_NAME, Component.literal("Keepsake"));
 				scene.player().addItem(keepsake.copy());
 				check(moods.talk(scene.player(), maker).orElseThrow().replies().isEmpty(), "They would take something with a name");
+				new Conversation(scene.level(), scene.living().story(), scene.player(), scene.body(maker.id())).talk(maker);
 				for (int i = 0; i < mood.wants().size(); i++) {
 					String item = mood.wants().get(i).what().items().getFirst();
 					scene.player().addItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(item)), mood.wants().get(i).count() + 1));
@@ -160,6 +164,9 @@ public class MoodGameTest {
 				for (int slot = 0; slot < scene.player().getInventory().getContainerSize(); slot++) left += scene.player().getInventory().getItem(slot).getCount();
 				check(left == mood.wants().size() + 1, "They took too much or too little: " + left + " left");
 				check(Standing.of(scene.player(), scene.town().site().ownerId()) > before, "No thanks for the help");
+				Regard regard = Society.regardOf(scene.player(), maker.id());
+				check(regard.rank().compareTo(Regard.Rank.FRIEND) >= 0 && regard.memories().contains("You brought what I needed when the mood took me."), "Not a friend: " + regard);
+				check(AdventurerViews.of(scene.player(), scene.living().story()).people().stream().anyMatch(p -> p.figureId() == maker.id()), "The journal does not list them");
 				scene.data().setStruggle(scene.struggle().waiting(20));
 			})
 			.thenWaitUntil(() -> {
@@ -182,6 +189,7 @@ public class MoodGameTest {
 					if (Relics.idOf(scene.player().getInventory().getItem(slot)) == ids[1]) relic = scene.player().getInventory().getItem(slot);
 				}
 				check(!relic.isEmpty(), "The player did not get it");
+				check(Society.thoughtsOf(scene.level(), ids[0]).stream().anyMatch(t -> t.key().equals("mood:made")), "They are not proud of it");
 				List<Component> lore = relic.get(DataComponents.LORE).lines();
 				check(text(lore.getFirst()).startsWith("This is a") && lore.stream().map(MoodGameTest::text).anyMatch(l -> l.contains("survivor")), "Described wrongly: " + lore);
 				check(scene.data().gifts().isEmpty() && StoryData.of(scene.level()).has(Deed.Kind.GIFTED, ids[1]), "It can be claimed twice");

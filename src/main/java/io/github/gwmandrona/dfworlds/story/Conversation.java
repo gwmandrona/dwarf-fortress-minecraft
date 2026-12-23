@@ -103,11 +103,13 @@ final class Conversation {
 		if (moods != null) {
 			Moods.Answer strange = moods.talk(player, speaker).orElse(null);
 			if (strange != null) {
+				if (!personal.isHated(speaker)) personal.meet(speaker);
 				speakStrangely(speaker, strange);
 				return;
 			}
 			String gift = moods.claim(player, speaker, home).orElse(null);
 			if (gift != null) {
+				if (!personal.isHated(speaker)) personal.meet(speaker);
 				say(speaker, gift);
 				return;
 			}

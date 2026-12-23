@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.living.StrangeMood;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
@@ -62,6 +63,9 @@ final class Moods {
 	private static final int MAKER_WEIGHT = 21, OTHER_WEIGHT = 6;
 	private static final int THANKS_FOR_PART = 2, THANKS_FOR_ALL = 8, EXPERIENCE = 100;
 	private static final int MOST_GIFTS = 7;
+	/** Whoever keeps someone from madness is a friend, even if they had never met. */
+	private static final int FRIENDSHIP_FOR_PART = 5, FRIENDSHIP_FOR_ALL = 40;
+	private static final int PRIDE = 40, PROUD_DAYS = 8;
 
 	private final LivingWorld living;
 	private final ServerLevel level;
@@ -192,7 +196,9 @@ final class Moods {
 			if (event.isType("artifact created") && !helper.isEmpty()) {
 				data.keepGift(History.id(event, History.ARTIFACT), helper);
 				Artifact artifact = living.story().world().artifact(History.id(event, History.ARTIFACT));
-				String maker = nameOf(History.id(event, "hist_figure_id"));
+				int makerId = History.id(event, "hist_figure_id");
+				String maker = nameOf(makerId);
+				Society.feel(level, makerId, "mood:made", "I made " + Names.within(artifact.name()) + ". Nothing I ever do will equal it.", PRIDE, PROUD_DAYS);
 				ServerPlayer player = level.getServer().getPlayerList().getPlayerByName(helper);
 				if (player != null) {
 					player.sendSystemMessage(Component.literal(maker + " has created " + Names.within(artifact.name()) + ", and wants you to have it. Go and talk to " + maker + ".")
@@ -279,10 +285,14 @@ final class Moods {
 		if (offer == null) return;
 		player.getInventory().clearOrCountMatchingItems(s -> isPlain(s, offer.item()), false, offer.count(), player.inventoryMenu.getCraftSlots());
 		Struggle after = now.receiving(offer.want(), offer.item(), offer.count(), player.getGameProfile().name()).waiting(PATIENCE);
-		if (after.missing(offer.want()) == 0) Standing.earn(player, civilization(now.mood().siteId()), THANKS_FOR_PART);
+		if (after.missing(offer.want()) == 0) {
+			Standing.earn(player, civilization(now.mood().siteId()), THANKS_FOR_PART);
+			Society.befriend(player, speaker.id(), FRIENDSHIP_FOR_PART, "");
+		}
 		if (after.isWorking()) {
 			after = after.waiting(WORK);
 			Standing.earn(player, civilization(now.mood().siteId()), THANKS_FOR_ALL);
+			Society.befriend(player, speaker.id(), FRIENDSHIP_FOR_ALL, "You brought what I needed when the mood took me.");
 			player.giveExperiencePoints(EXPERIENCE);
 			tell(now.mood(), nameOf(speaker.id()) + " has begun a mysterious construction!", ChatFormatting.LIGHT_PURPLE);
 		}

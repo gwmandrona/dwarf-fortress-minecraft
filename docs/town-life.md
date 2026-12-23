@@ -42,6 +42,8 @@ Each person has their own opinion of you, apart from your standing with their pe
 | Give a gift, once a day | +4, or +12 for what they like most |
 | Take them along as a companion | +10 |
 | Keep a promise to them | +30 |
+| Bring one of the materials they need in a strange mood | +5 |
+| Bring the last of them | +40 more, which makes even a stranger your friend |
 | Keep a promise to someone else in their town, if they pass on the thanks | +8 |
 | Kill whoever killed one of their family | +35 |
 | Strike them | -20 |

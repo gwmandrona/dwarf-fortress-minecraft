@@ -21,6 +21,7 @@ public final class CreatureModule {
 		Surrender.init();
 		Soldiers.init();
 		March.init();
+		Companions.init();
 		Necromancy.init();
 		NightDangers.init();
 		PlayerSkills.init();

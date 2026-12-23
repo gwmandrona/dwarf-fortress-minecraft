@@ -26,14 +26,14 @@ import net.minecraft.world.item.Items;
 /** Players get better at what they do. Untrained players fight exactly as in vanilla. */
 public final class PlayerSkills {
 	/** At this rate about 600 hits on real enemies make a Legendary fighter. */
-	private static final int REAL_FIGHT = 30;
+	static final int REAL_FIGHT = 30;
 	/** Hitting something that is no threat teaches little. */
 	private static final int HARMLESS = 3;
 	private static final int SNEAKING = 10;
 	private static final int SNEAK_CHECK_TICKS = 40;
 	private static final double SNEAK_RANGE = 16;
 
-	private static final Identifier WEAPON_BONUS = CreatureData.id("weapon_skill");
+	static final Identifier WEAPON_BONUS = CreatureData.id("weapon_skill");
 	private static final Identifier FIGHTER_BONUS = CreatureData.id("fighter_skill");
 	private static final Identifier ARMOR_BONUS = CreatureData.id("armor_skill");
 
@@ -99,7 +99,7 @@ public final class PlayerSkills {
 		return victim instanceof Enemy || victim instanceof ServerPlayer || victim instanceof Mob mob && mob.getTarget() == player;
 	}
 
-	private static Skill weaponSkill(ItemStack held) {
+	static Skill weaponSkill(ItemStack held) {
 		if (held.is(ItemTags.SWORDS)) {
 			return Skill.SWORDSMAN;
 		}
@@ -139,9 +139,9 @@ public final class PlayerSkills {
 		}
 	}
 
-	private static void setBonus(ServerPlayer player, Holder<Attribute> attribute, Identifier id, double amount,
+	static void setBonus(LivingEntity fighter, Holder<Attribute> attribute, Identifier id, double amount,
 			AttributeModifier.Operation operation) {
-		AttributeInstance instance = player.getAttribute(attribute);
+		AttributeInstance instance = fighter.getAttribute(attribute);
 		if (instance == null) {
 			return;
 		}

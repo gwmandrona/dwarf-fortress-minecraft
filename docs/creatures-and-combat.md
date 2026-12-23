@@ -94,6 +94,18 @@ Bandits are illagers who attack players and everyone outside their gang, goblins
 - **Necromancers** are evokers. A person who dies within 24 blocks of one rises two seconds later, players included. Each keeps up to about six servants. A figure from the export who has learned a secret appears as a necromancer only inside a tower, and like anyone else elsewhere.
 - **Bogeymen** are packs of three to five vexes. They hunt a player who is alone outside at night in evil lands, away from towns, at most once a night. They vanish at dawn or once the player is under a roof.
 
+## Companions
+
+A named townsperson joins a player whose standing with their civilization is 10 or more, which one kept promise gives. Rulers and children stay home. A player can lead two companions, or three once a civilization honors them.
+
+- They follow, open doors, and catch up when left more than 20 blocks behind. They can be told to wait.
+- They fight whoever attacks them or their leader, whatever the leader attacks, and their people's enemies. They keep away from creepers. Below 30% health they stop fighting, and they heal slowly between fights.
+- They bring the skills the export gives them and a weapon to match, and improve with use. Archers fight with a sword for now.
+- Sneak and use a weapon, a piece of armor or food on them to hand it over. They give gear back when you part, and drop it if they die. Minecraft does not draw armor on villagers, so it protects without being seen.
+- After parting they go back to where they joined, once no player is near. They also leave a leader who becomes an enemy of their people.
+
+`Companions.isCompanion(level, figureId)` tells other code who is away from home.
+
 ## Skills
 
 Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary) and its experience curve: 500 for the first level, then 100 more for each level after.
@@ -116,8 +128,8 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 3. Done: predators, wild animals that flee, and agitation in savage regions.
 4. Done: crime, standing and surrender.
 5. Done: kobold thieves, necromancers and bogeymen. Next: mummies.
-6. Megabeasts and forgotten beasts from the export.
-7. Companions who follow, fight and build their own skills.
+6. Done: soldiers, and companions who follow, fight and build their own skills. Next: companions who shoot.
+7. Megabeasts and forgotten beasts from the export.
 
 ## References
 

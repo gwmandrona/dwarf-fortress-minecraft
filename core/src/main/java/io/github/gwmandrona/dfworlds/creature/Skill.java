@@ -20,6 +20,22 @@ public enum Skill {
 		this.bonusAtLegendary = bonusAtLegendary;
 	}
 
+	/** The skill that covers a Dwarf Fortress skill id such as SWORD, or null if none does. */
+	public static Skill fromDwarfFortress(String id) {
+		return switch (id) {
+			case "SWORD", "DAGGER" -> SWORDSMAN;
+			case "AXE" -> AXEMAN;
+			case "MACE", "HAMMER" -> MACEMAN;
+			case "SPEAR", "PIKE" -> SPEARMAN;
+			case "BOW", "CROSSBOW", "BLOWGUN", "RANGED_COMBAT" -> ARCHER;
+			case "MELEE_COMBAT" -> FIGHTER;
+			case "SHIELD" -> SHIELD_USER;
+			case "ARMOR" -> ARMOR_USER;
+			case "SNEAK" -> AMBUSHER;
+			default -> null;
+		};
+	}
+
 	public String title() {
 		return title;
 	}

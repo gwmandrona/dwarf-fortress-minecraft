@@ -106,7 +106,13 @@ public final class Crime {
 			report(player, civ, Reputation.Deed.MURDER, victim);
 		}
 		Role role = MobRoles.of(victim);
-		if (role != null && role.isGoblinSide() && !Surrender.hasSurrendered(victim)) {
+		if (role == null || Surrender.hasSurrendered(victim)) {
+			return;
+		}
+		if (role == Role.SOLDIER) {
+			report(player, civ, Reputation.Deed.KILLED_SOLDIER, victim);
+		}
+		if (role == Role.SOLDIER || role.isGoblinSide()) {
 			Standing.pleaseEnemiesOf(player, civ);
 		}
 	}

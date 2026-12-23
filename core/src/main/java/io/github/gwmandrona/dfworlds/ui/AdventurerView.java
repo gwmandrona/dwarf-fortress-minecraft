@@ -55,9 +55,10 @@ public record AdventurerView(String name, int year, String place, SkillSheet ski
 	 * @param entityId  the body in the game, or -1
 	 * @param people    such as "dwarf of Ashenlantern"
 	 * @param direction where they are, or were last seen, or an empty string if nobody knows
+	 * @param wounds    such as "broken left leg", or an empty string
 	 */
 	public record Companion(int figureId, int entityId, String name, String people, Reach reach, boolean waiting, float health,
-			float maxHealth, int armor, String direction, SkillSheet skills, List<Gear> gear) {
+			float maxHealth, int armor, String direction, SkillSheet skills, List<Gear> gear, String wounds) {
 	}
 
 	/**

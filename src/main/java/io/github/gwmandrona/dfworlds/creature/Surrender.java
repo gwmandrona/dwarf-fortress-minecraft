@@ -69,7 +69,7 @@ public final class Surrender {
 
 	private static void release(Mob mob, ServerPlayer victor) {
 		mob.setAttached(STATE, State.RELEASED);
-		Standing.change(victor, MobRoles.civilizationOf(mob), Reputation.Deed.SPARED.change());
+		Standing.earn(victor, MobRoles.civilizationOf(mob), Reputation.Deed.SPARED.change());
 		victor.sendOverlayMessage(Component.literal("You let it go."));
 	}
 }

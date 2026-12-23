@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
@@ -15,6 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
@@ -35,10 +37,13 @@ import net.minecraft.world.item.Items;
 public final class JournalScreen extends Screen {
 	public enum Tab {
 		CHARACTER("You", new ItemStack(Items.IRON_SWORD)),
+		SKILLS("Skills", new ItemStack(Items.IRON_PICKAXE)),
 		PARTY("Party", new ItemStack(Items.SHIELD)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
-		MAP("World map", new ItemStack(Items.FILLED_MAP));
+		MAP("World map", new ItemStack(Items.FILLED_MAP)),
+		/** Only in worlds with lasting wounds. */
+		WOUNDS("Wounds", new ItemStack(Items.WOOL.white()));
 
 		private final String title;
 		private final ItemStack icon;
@@ -49,6 +54,8 @@ public final class JournalScreen extends Screen {
 		}
 	}
 
+	/** As many as fit on the first page. */
+	private static final int BEST_SKILLS = 8;
 	private static final int MARGIN = 12;
 	private static final int PAGE = Look.WIDTH / 2 - MARGIN - 8;
 	private static final int MAP = Look.HEIGHT - 2 * MARGIN + 2;
@@ -63,6 +70,7 @@ public final class JournalScreen extends Screen {
 	}
 
 	private AdventurerView view;
+	private final SkillsPage skills;
 	private WorldSketch sketch;
 	private final List<Hit> hits = new ArrayList<>();
 	private Tab tab;
@@ -94,6 +102,7 @@ public final class JournalScreen extends Screen {
 	JournalScreen(AdventurerView view, WorldSketch sketch, Tab tab) {
 		super(Component.literal("Journal"));
 		this.view = view;
+		skills = new SkillsPage(this, view.skills(), Minecraft.getInstance().player);
 		this.sketch = sketch;
 		this.tab = tab;
 		place = view.places().stream().filter(p -> p.name().equals(view.place())).mapToInt(AdventurerView.Place::id).findFirst()
@@ -170,11 +179,17 @@ public final class JournalScreen extends Screen {
 		tabs(graphics, true);
 		switch (tab) {
 			case CHARACTER -> character(graphics);
+			case SKILLS -> skills.draw(graphics, view.skills(), left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PARTY -> party(graphics);
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
+			case WOUNDS -> WoundsPage.draw(this, graphics, left + MARGIN, top + MARGIN, PAGE);
 		}
+	}
+
+	private boolean hasWoundsTab() {
+		return minecraft.player != null && Injuries.isOn(minecraft.player);
 	}
 
 	private void open(Tab next) {
@@ -227,7 +242,7 @@ public final class JournalScreen extends Screen {
 
 	private void tabs(GuiGraphicsExtractor graphics, boolean selected) {
 		for (Tab each : Tab.values()) {
-			if ((each == tab) != selected) {
+			if ((each == tab) != selected || each == Tab.WOUNDS && !hasWoundsTab()) {
 				continue;
 			}
 			int x = left + 10 + each.ordinal() * (Look.TAB + 2);
@@ -276,21 +291,17 @@ public final class JournalScreen extends Screen {
 		y = top + MARGIN;
 		heading(graphics, "Skills", x, y + 1, PAGE);
 		y += 17;
-		List<Skill> skills = new ArrayList<>(List.of(Skill.values()));
+		List<Skill> skills = new ArrayList<>(SkillsPage.known(minecraft.player));
+		// Only as many as fit. A skill nobody practiced comes last.
 		skills.sort(Comparator.comparingInt((Skill s) -> view.skills().experience(s)).reversed());
-		for (Skill skill : skills) {
-			int experience = view.skills().experience(skill);
-			int level = view.skills().level(skill);
-			skill(graphics, skill, view.skills(), x, y);
-			int from = SkillLevels.experienceFor(level);
-			int next = level >= SkillLevels.MAX ? from + 1 : SkillLevels.experienceFor(level + 1);
-			graphics.fill(x, y + 11, x + PAGE, y + 13, Look.BAR_BACK);
-			graphics.fill(x, y + 11, x + (int) ((long) PAGE * Math.min(experience - from, next - from) / (next - from)), y + 13, Look.GOLD);
+		for (Skill skill : skills.subList(0, BEST_SKILLS)) {
+			SkillsPage.line(this, graphics, skill, view.skills(), x, y, PAGE);
 			y += 18;
 		}
+		button(graphics, "See all skills", x, top + Look.HEIGHT - MARGIN - 16, PAGE, () -> open(Tab.SKILLS));
 	}
 
-	private void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {
+	void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {
 		boolean none = sheet.experience(skill) == 0;
 		String rank = none ? "-" : SkillLevels.nameOf(sheet.level(skill));
 		text(graphics, skill.title(), x, y, none ? Look.FAINT : Look.INK);
@@ -349,6 +360,12 @@ public final class JournalScreen extends Screen {
 		float health = health(chosen);
 		text(graphics, "Health " + (int) Math.ceil(health) + " / " + (int) chosen.maxHealth(), fx, fy, health <= chosen.maxHealth() * 0.3F ? Look.BAD : Look.INK);
 		text(graphics, "Armor " + chosen.armor(), fx, fy + 10, Look.INK);
+		if (!chosen.wounds().isEmpty()) {
+			text(graphics, "Wounded", fx, fy + 20, Look.BAD);
+			if (over(graphics, fx, fy + 20, PAGE - 46, 9)) {
+				graphics.setTooltipForNextFrame(Component.literal(capital(chosen.wounds())), graphics.mouseX(), graphics.mouseY());
+			}
+		}
 
 		y += 59;
 		text(graphics, "Gear", x, y, Look.GOLD);
@@ -760,7 +777,7 @@ public final class JournalScreen extends Screen {
 		return graphics.mouseX() >= x && graphics.mouseX() < x + width && graphics.mouseY() >= y && graphics.mouseY() < y + height;
 	}
 
-	private void button(GuiGraphicsExtractor graphics, String label, int x, int y, int width, Runnable action) {
+	void button(GuiGraphicsExtractor graphics, String label, int x, int y, int width, Runnable action) {
 		boolean hovered = over(graphics, x, y, width, 16);
 		graphics.fill(x, y, x + width, y + 16, hovered ? Look.FAINT : Look.HIGHLIGHT);
 		graphics.outline(x, y, width, 16, Look.FAINT);
@@ -768,17 +785,21 @@ public final class JournalScreen extends Screen {
 		hits.add(new Hit(x, y, width, 16, action));
 	}
 
-	private void heading(GuiGraphicsExtractor graphics, String words, int x, int y, int width) {
+	void heading(GuiGraphicsExtractor graphics, String words, int x, int y, int width) {
 		graphics.text(font, Component.literal(words).withStyle(Style.EMPTY.withBold(true)), x, y, Look.INK, true);
 		graphics.fill(x, y + 10, x + width, y + 11, Look.GOLD);
 	}
 
-	private void text(GuiGraphicsExtractor graphics, String words, int x, int y, int color) {
+	void clickable(int x, int y, int width, int height, Runnable action) {
+		hits.add(new Hit(x, y, width, height, action));
+	}
+
+	void text(GuiGraphicsExtractor graphics, String words, int x, int y, int color) {
 		graphics.text(font, words, x, y, color, true);
 	}
 
 	/** Draws wrapped text and returns the y below it. */
-	private int lines(GuiGraphicsExtractor graphics, String words, int x, int y, int width, int color) {
+	int lines(GuiGraphicsExtractor graphics, String words, int x, int y, int width, int color) {
 		for (FormattedCharSequence line : font.split(Component.literal(words), width)) {
 			graphics.text(font, line, x, y, color, true);
 			y += 9;

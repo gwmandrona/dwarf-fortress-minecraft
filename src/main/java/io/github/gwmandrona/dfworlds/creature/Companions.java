@@ -230,7 +230,7 @@ public final class Companions {
 	}
 
 	/** The leader if they are in the same level and alive, else null. */
-	static ServerPlayer leaderOf(LivingEntity companion) {
+	public static ServerPlayer leaderOf(LivingEntity companion) {
 		Bond bond = companion.getAttached(BOND);
 		return bond != null && companion.level() instanceof ServerLevel level
 			&& level.getPlayerByUUID(bond.leader()) instanceof ServerPlayer leader && leader.isAlive() ? leader : null;

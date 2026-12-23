@@ -10,8 +10,17 @@ public final class Compass {
 	public static String describe(int dx, int dz) {
 		double distance = Math.hypot(dx, dz);
 		if (distance < 48) return "right here";
-		int octant = Math.floorMod(Math.round(Math.atan2(dz, dx) / (Math.PI / 4)), 8);
 		long rounded = distance < 1000 ? Math.round(distance / 50) * 50 : Math.round(distance / 100) * 100;
-		return "about " + rounded + " blocks to the " + NAMES[octant];
+		return "about " + rounded + " blocks to the " + name(dx, dz);
+	}
+
+	/** For finding someone in the same town, where {@link #describe} only says "right here". */
+	public static String nearby(int dx, int dz) {
+		long distance = Math.round(Math.hypot(dx, dz));
+		return distance < 5 ? "right here" : distance + " steps to the " + name(dx, dz);
+	}
+
+	private static String name(int dx, int dz) {
+		return NAMES[Math.floorMod(Math.round(Math.atan2(dz, dx) / (Math.PI / 4)), 8)];
 	}
 }

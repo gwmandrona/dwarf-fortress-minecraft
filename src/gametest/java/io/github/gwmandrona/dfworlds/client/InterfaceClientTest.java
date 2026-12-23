@@ -6,6 +6,11 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.injury.BodyPart;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
+import io.github.gwmandrona.dfworlds.injury.Wound;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Healers;
 import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.StoryData;
@@ -21,6 +26,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -82,6 +88,24 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(JournalScreen.class);
 			context.waitTicks(60);
 			picture(context, "character");
+			// The button under the best skills leads to all of them.
+			click(context, 1266, 912);
+			click(context, 500, 250);
+			picture(context, "skills-combat");
+			click(context, 780, 250);
+			picture(context, "skills-everyday");
+			// Metalsmith, still to be learned.
+			click(context, 700, 700);
+			picture(context, "skills-unpracticed");
+			context.runOnClient(client -> {
+				for (Skill skill : Skill.values()) {
+					int lines = 0;
+					for (String words : List.of(skill.effect(14), skill.effect(15), skill.practice())) {
+						lines += client.font.split(Component.literal(words), 138).size();
+					}
+					check(lines <= 9, skill.title() + " does not fit on its page");
+				}
+			});
 			openTab(context, JournalScreen.Tab.PROMISES);
 			// The dragon, then its place on the map.
 			click(context, 640, 330);
@@ -209,7 +233,66 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitFor(client -> client.gui.screen() == null);
 			clearChat(context);
 			picture(context, "marks-in-play");
+			wounds(context, game);
 		}
+	}
+
+	/** Lasting wounds: seen beside the hotbar and in the journal, treated there, and by a healer. */
+	private static void wounds(ClientGameTestContext context, TestSingleplayerContext game) {
+		game.getServer().runCommand("gamerule dfworlds:injuries true");
+		game.getServer().runOnServer(server -> {
+			meetAFollower(server);
+			ServerPlayer player = player(server);
+			Villager friend = player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(6)).getFirst();
+			Companions.ask(player, friend, story(server).world().figure(FOLLOWER), false);
+		});
+		game.getServer().runCommand("give @p minecraft:string 2");
+		game.getServer().runCommand("give @p minecraft:stick 2");
+		context.waitTicks(25);
+		game.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			Injuries.wound(player, Wound.fresh(BodyPart.LEFT_LEG, Wound.Kind.FRACTURE));
+			Injuries.wound(player, Wound.fresh(BodyPart.SWORD_ARM, Wound.Kind.CUT));
+			Injuries.wound(player, Wound.fresh(BodyPart.TORSO, Wound.Kind.FRACTURE));
+			Injuries.wound(Injuries.company(player).getFirst(), Wound.fresh(BodyPart.SHIELD_ARM, Wound.Kind.CUT));
+		});
+		context.waitTicks(5);
+		picture(context, "wounded");
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitForScreen(JournalScreen.class);
+		openTab(context, JournalScreen.Tab.SKILLS);
+		picture(context, "skills-with-wounds");
+		openTab(context, JournalScreen.Tab.PARTY);
+		picture(context, "party-wounded");
+		openTab(context, JournalScreen.Tab.WOUNDS);
+		picture(context, "wounds");
+		// The broken leg is on top.
+		click(context, 1464, 404);
+		context.waitTicks(10);
+		picture(context, "wounds-treated");
+		check(game.getServer().computeOnServer(server -> Injuries.of(player(server)).untreated().size()) == 2, "the leg was not treated");
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitFor(client -> client.gui.screen() == null);
+		clearChat(context);
+
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitForScreen(TalkScreen.class);
+		context.waitTicks(3);
+		picture(context, "talk-wounded-companion");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitFor(client -> client.gui.screen() == null);
+
+		game.getServer().runOnServer(server -> {
+			StoryLevel story = story(server);
+			// The companion keeps close enough to be treated too.
+			Injuries.company(player(server)).getFirst().teleportTo(player(server).getX(), player(server).getY(), player(server).getZ() + 3);
+			meet(server, Healers.among(story.residents().of(TOWN), story.residents(), story.year()).orElseThrow());
+		});
+		context.waitTicks(20);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitForScreen(TalkScreen.class);
+		context.waitTicks(3);
+		picture(context, "talk-healer");
 	}
 
 	private static int known(MinecraftServer server) {
@@ -261,6 +344,12 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		PlayerSkills.practice(player, Skill.SHIELD_USER, 800);
 		PlayerSkills.practice(player, Skill.ARCHER, 1250);
 		PlayerSkills.practice(player, Skill.AMBUSHER, 420);
+		PlayerSkills.practice(player, Skill.MINER, 4650);
+		PlayerSkills.practice(player, Skill.WOOD_CUTTER, 940);
+		PlayerSkills.practice(player, Skill.GROWER, 310);
+		PlayerSkills.practice(player, Skill.COOK, 1730);
+		PlayerSkills.practice(player, Skill.PERSUADER, 2150);
+		PlayerSkills.practice(player, Skill.SWIMMER, 260);
 		Standing.change(player, 1, 64);
 		Standing.change(player, 0, 31);
 		Standing.change(player, 3, -58);
@@ -317,7 +406,13 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		for (Villager villager : player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(6))) {
 			villager.discard();
 		}
-		Villager follower = (Villager) NamedCreatures.spawn(player.level(), player.blockPosition(), story(server).world().figure(FOLLOWER));
+		meet(server, story(server).world().figure(FOLLOWER));
+	}
+
+	/** Puts someone right in front of the player. */
+	private static void meet(MinecraftServer server, HistoricalFigure figure) {
+		ServerPlayer player = player(server);
+		Villager follower = (Villager) NamedCreatures.spawn(player.level(), player.blockPosition(), figure);
 		follower.setNoAi(true);
 		follower.setYRot(0);
 		follower.setYHeadRot(0);

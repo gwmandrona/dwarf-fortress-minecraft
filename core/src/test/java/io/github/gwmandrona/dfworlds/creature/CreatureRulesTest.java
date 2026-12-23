@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.creature.Allegiance.Member;
 import io.github.gwmandrona.dfworlds.creature.Allegiance.Relation;
 import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Goods;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -200,6 +201,29 @@ class CreatureRulesTest {
 			List.of(), List.of(), Fields.EMPTY);
 		SkillSheet sheet = SkillSheet.of(veteran);
 		assertEquals(2, sheet.level(Skill.MACEMAN));
-		assertEquals(Map.of(Skill.MACEMAN, 1100), sheet.asMap());
+		assertEquals(Map.of(Skill.MACEMAN, 1100, Skill.MINER, 14500), sheet.asMap());
+		assertEquals("mason", Goods.tradeOf(veteran), "The export gives no job, but this is a miner");
+	}
+
+	@Test
+	void everySkillExplainsItself() {
+		assertEquals("25% faster digging with a pickaxe.", Skill.MINER.effect(SkillLevels.LEGENDARY));
+		assertEquals("2% faster digging with a pickaxe.", Skill.MINER.effect(1));
+		for (Skill skill : Skill.values()) {
+			assertTrue(skill.effect(5).contains("%") && skill.practice().endsWith("."), skill.title());
+		}
+	}
+
+	@Test
+	void workedGroundIsRememberedByPlace() {
+		WorkedGround ground = new WorkedGround();
+		ground.mark(-1, -60, 17);
+		ground.mark(3, 100, 4);
+		WorkedGround loaded = new WorkedGround(ground.save());
+		assertTrue(loaded.isMarked(-1, -60, 17) && loaded.isMarked(3, 100, 4));
+		assertFalse(loaded.isMarked(-1, -44, 17) || loaded.isMarked(3, 101, 4));
+		loaded.clear(3, 100, 4);
+		assertFalse(loaded.isMarked(3, 100, 4));
+		assertEquals(1, loaded.save().size());
 	}
 }

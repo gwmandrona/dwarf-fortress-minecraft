@@ -53,7 +53,7 @@ public class BeastGameTest {
 	 * Runs apart from the other tests, or the dragon may go for someone else's companion. A new player cannot be hurt for
 	 * three seconds, so sometimes only the second breath counts.
 	 */
-	@GameTest(environment = "dfworlds-test:beast_breath", maxTicks = 600)
+	@GameTest(environment = "dfworlds-test:beast_fire", maxTicks = 600)
 	public void dragonsBreatheFireAndShowTheirHealth(GameTestHelper helper) {
 		Mob dragon = beast(helper, 9001, "DRAGON", 50);
 		root(dragon);
@@ -61,7 +61,7 @@ public class BeastGameTest {
 		helper.assertFalse(dragon.hurtServer(helper.getLevel(), dragon.damageSources().lava(), 10), "Lava hurt a dragon");
 		helper.succeedWhen(() -> {
 			helper.assertTrue(Megabeasts.showsBar(dragon, player), "No health bar");
-			helper.assertTrue(player.isOnFire(), "The dragon breathed no fire, its target is " + dragon.getTarget());
+			helper.assertTrue(player.isOnFire(), "The dragon breathed no fire, its target is " + dragon.getTarget() + " from " + dragon.position());
 		});
 	}
 

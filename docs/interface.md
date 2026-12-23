@@ -8,12 +8,14 @@ Minecraft's own screen stays as it is. In a world made from an export, the mod a
 | **Conversations** | Right-click a named person. Pick a reply with the mouse or the number keys. |
 | **Marks above the hotbar** | Gold marks on Minecraft's locator bar point to your open promises, and back to whoever asked once you have done it. Markers you follow show in their own color. While any show, the bar takes the place of the experience bar. |
 
-The journal has five tabs:
+The journal has these tabs:
 
-- **You:** skills, and what the civilizations that care most about you think.
+- **You:** your best skills, and what the civilizations that care most about you think.
+- **Skills:** every skill with its rank, how far the next rank is, what it gives and how to practice it.
 - **Party:** everyone who travels with you, with their health, gear and skills. Tell them to wait, to follow you, or part ways, as long as they are within 48 blocks. Hover over their gear to see what they give back when you part. For a companion you left behind, it says where you last saw them.
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
 - **Places and history:** every place you have seen or heard of, and the stories you know about it.
+- **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show a small body beside the hotbar while you are wounded.
 - **World map:** the whole land, with those same places on it. Click one to read about it. Colored borders show who holds the land. Point at it to see their name.
 
 You can put your own markers on the map, up to 200 of them:

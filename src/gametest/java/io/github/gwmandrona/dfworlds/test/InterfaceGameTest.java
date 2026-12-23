@@ -27,7 +27,7 @@ public class InterfaceGameTest {
 			List.of(new AdventurerView.Promise("Slay it", "Amûk", "Home", "Help!", AdventurerView.State.RETURN, -1, "")),
 			List.of(new AdventurerView.Place(7, "Home", "town", "Fine.", false, true, -3000, 4000, "right here", List.of("One.", "Two."))),
 			List.of(new AdventurerView.Companion(45, 12, "Nambi", "human of Home", AdventurerView.Reach.NEAR, true, 13.5F, 20, 6, "right here",
-				new SkillSheet(Map.of(Skill.SWORDSMAN, 900)), List.of(new AdventurerView.Gear("minecraft:iron_sword", "Iron Sword", true)))),
+				new SkillSheet(Map.of(Skill.SWORDSMAN, 900)), List.of(new AdventurerView.Gear("minecraft:iron_sword", "Iron Sword", true)), "broken rib")),
 			List.of(new MapMarker(1, "Cave", -20, 64, 30, MapMarker.Color.LIME, true)),
 			new Borders(3, 2, List.of(new Borders.Realm("The Golden Lanterns", 0xa3342b)), List.of(-1, 4, 0, 2)));
 		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());

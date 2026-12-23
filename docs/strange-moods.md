@@ -9,6 +9,7 @@ Now and then, someone in town has to make one great thing. They drop everything,
 3. **Bring the materials** and pick what to hand over. Items with a name of their own are never offered.
 4. **They work** for 40 seconds once they have everything.
 5. **Talk to them again** to be given the artifact. If they are gone, anyone from that town can hand it over.
+6. **You have a friend.** They remember what you did, and are on the Relationships page of your journal. For eight days they are proud of what they made.
 
 You have an hour of play. Each thing you bring starts the hour again. If time runs out, the town finds what is missing in two of five cases, and keeps the artifact. Otherwise the maker goes mad.
 

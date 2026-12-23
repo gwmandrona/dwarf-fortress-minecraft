@@ -48,6 +48,7 @@ Nothing is decided by chance in a town that a player is in. Instead, a season ca
 ## What is safe from it
 
 - Places where a player is, except from raids, and people living there, for that season
+- Companions, who neither die nor vanish by chance while they travel with a player
 - Ruins a player reclaimed, and artifacts a player returned
 - Whoever and whatever an open promise is about: the target, its place and the giver's town
 - Any building a player changed. A town building is only damaged or repaired if every block of it is still as it was built. Containers are never touched.

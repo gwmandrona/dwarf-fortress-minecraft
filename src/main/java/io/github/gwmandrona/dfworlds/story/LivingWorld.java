@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.living.Ambition;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
@@ -217,6 +218,8 @@ final class LivingWorld {
 			watched.add(site);
 			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
 		}
+		// Their fate is the player's to share.
+		story.world().figures().stream().map(HistoricalFigure::id).filter(id -> Companions.isCompanion(level, id)).forEach(figures::add);
 		for (Deed deed : told.deeds()) {
 			if (deed.kind() == Deed.Kind.RECLAIMED) sites.add(deed.subjectId());
 			if (deed.kind() == Deed.Kind.RETURNED) artifacts.add(deed.subjectId());

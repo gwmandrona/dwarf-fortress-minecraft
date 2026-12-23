@@ -128,8 +128,8 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(TalkScreen.class);
 			context.waitTicks(3);
 			picture(context, "talk-join");
-			// Tell me about this place, come with me, farewell.
-			context.getInput().pressKey(InputConstants.KEY_2);
+			// Tell me about this place, what news, what do you want, come with me, farewell.
+			context.getInput().pressKey(InputConstants.KEY_4);
 			context.waitTicks(10);
 			picture(context, "talk-joined");
 			check(game.getServer().computeOnServer(server -> Companions.isCompanion(player(server).level(), FOLLOWER)), "nobody joined");

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.List;
@@ -100,7 +101,8 @@ final class Upkeep {
 
 	private boolean isGone(StoryLevel story, Mob mob) {
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(mob));
-		if (figure == null) return false;
+		// Companions stay with their player, wherever history says they live.
+		if (figure == null || Companions.isTravelling(mob)) return false;
 		int home = Inhabitants.homeId(mob);
 		return !figure.isAlive() || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
 	}

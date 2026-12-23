@@ -1,11 +1,17 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.Fellowship;
+import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -17,7 +23,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.AABB;
@@ -123,6 +131,44 @@ public class LivingGameTest {
 			List<HistoricalFigure> residents = living.story().residents().of(site);
 			check(residents.stream().allMatch(f -> there.contains(f.id()) || leftOver.contains(f.id())), "Newcomers have not moved in: " + residents.size() + " but " + there);
 			check(residents.stream().anyMatch(f -> exported.world().figure(f.id()) == null), "Nobody new in forty years");
+			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			helper.succeed();
+		});
+	}
+
+	/** Has the level to itself, because the player would disturb others. */
+	@GameTest(environment = "dfworlds-test:living_companion", maxTicks = 1200)
+	public void companionsOutliveHistory(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		level.getDataStorage().set(LivingData.TYPE, new LivingData());
+		StoryLevel exported = copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
+		LivingWorld living = new LivingWorld(level, exported);
+		StoryLevel.PlacedSite town = exported.places().stream().filter(p -> p.site().type().equals("hamlet")
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING && exported.residents().of(p.site().id()).stream().anyMatch(f -> !f.race().equals("GOBLIN"))).findFirst().orElseThrow();
+		raise(level, exported, town);
+		HistoricalFigure friend = exported.residents().of(town.site().id()).stream().filter(f -> !f.race().equals("GOBLIN") && !Beasts.isBeast(f)).findFirst().orElseThrow();
+		ServerPlayer player = CreatureGameTest.survivor(helper, 1, 1);
+		// Too far away to stop anyone from vanishing.
+		player.teleportTo(level, town.centerX() + 2000, 300, town.centerZ() + 2000, Set.of(), 0, 0, false);
+		player.getAbilities().invulnerable = true;
+		Villager body = (Villager) NamedCreatures.spawn(level, new BlockPos(town.centerX(), 201, town.centerZ()), friend);
+		body.addTag(Inhabitants.HOME_TAG + town.site().id());
+		body.setNoGravity(true);
+		body.setNoAi(true);
+		Standing.change(player, MobRoles.civilizationOf(body), 50);
+		check(Companions.ask(player, body, friend, false) == Fellowship.Answer.JOINS, friend.name() + " will not come along");
+		living.passNow(400);
+		check(living.story().world().figure(friend.id()).isAlive(), "A companion died by chance");
+		// As if history had moved them to another town.
+		LivingData.of(level).embody(friend.id(), town.site().id() + 1);
+		for (int delay = 1; delay < 210; delay++) {
+			helper.runAfterDelay(delay, () -> living.upkeep().visit(level, living.story(), living.story().place(town.site().id()).orElseThrow()));
+		}
+		helper.runAfterDelay(220, () -> {
+			check(!body.isRemoved(), "A companion vanished");
+			body.discard();
+			player.discard();
+			level.getServer().getPlayerList().remove(player);
 			level.getDataStorage().set(LivingData.TYPE, new LivingData());
 			helper.succeed();
 		});

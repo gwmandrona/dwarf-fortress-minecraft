@@ -51,6 +51,11 @@ public final class Standing {
 		}
 	}
 
+	/** For a good deed the player can speak of: a persuasive one gains more by it. */
+	public static void earn(ServerPlayer player, int civId, int amount) {
+		change(player, civId, (int) Math.round(amount * (1 + PlayerSkills.of(player).bonus(Skill.PERSUADER))));
+	}
+
 	/** Pleases every civilization that is at war with this one. */
 	static void pleaseEnemiesOf(ServerPlayer player, int civId) {
 		if (civId == Allegiance.NO_CIV) {

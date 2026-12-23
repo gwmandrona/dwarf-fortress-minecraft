@@ -26,6 +26,7 @@ public final class CreatureModule {
 		Necromancy.init();
 		NightDangers.init();
 		PlayerSkills.init();
+		EverydaySkills.init();
 		CreatureCommands.init();
 	}
 

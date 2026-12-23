@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Skill;
+import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -7,6 +9,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -75,6 +78,29 @@ public final class Goods {
 		if (has(j, "schol", "scribe", "poet", "philosopher", "historian", "mathematic", "bard", "astronom", "chemist", "necromancer")) return "librarian";
 		if (has(j, "trader", "merchant", "peddler", "clerk", "bookkeep", "broker", "geograph", "scout")) return "cartographer";
 		return "";
+	}
+
+	/** The profession for a person's job, or for what they do best if the export names no job for them. */
+	public static String tradeOf(HistoricalFigure figure) {
+		String job = tradeOf(figure.associatedType());
+		if (!job.isEmpty()) return job;
+		SkillSheet skills = SkillSheet.of(figure);
+		Skill best = Arrays.stream(Skill.values()).filter(s -> s.group() == Skill.Group.EVERYDAY && !professionFor(s).isEmpty())
+			.max(Comparator.comparingInt(skills::experience)).orElseThrow();
+		return skills.level(best) > 0 ? professionFor(best) : "";
+	}
+
+	private static String professionFor(Skill skill) {
+		return switch (skill) {
+			case MINER -> "mason";
+			case WOOD_CUTTER -> "fletcher";
+			case GROWER -> "farmer";
+			case FISHERMAN -> "fisherman";
+			case COOK -> "butcher";
+			case METALSMITH -> "toolsmith";
+			case APPRAISER -> "cartographer";
+			default -> "";
+		};
 	}
 
 	private static boolean has(String job, String... words) {

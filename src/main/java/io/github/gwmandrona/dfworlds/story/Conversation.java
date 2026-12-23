@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
@@ -168,7 +169,7 @@ final class Conversation {
 		float health = villager.getHealth() / villager.getMaxHealth();
 		StringBuilder words = new StringBuilder(health > 0.9 ? "Not a scratch." : health > 0.3 ? "I have a few wounds." : "I am badly hurt.");
 		SkillSheet skills = Companions.skillsOf(villager);
-		String known = Arrays.stream(Skill.values()).filter(skill -> skills.level(skill) > 0)
+		String known = Arrays.stream(Skill.values()).filter(skill -> skill.group() == Skill.Group.COMBAT && skills.level(skill) > 0)
 			.map(skill -> skill.title().toLowerCase(Locale.ROOT) + " (" + SkillLevels.nameOf(skills.level(skill)) + ")").collect(Collectors.joining(", "));
 		return words.append(known.isEmpty() ? " I am still learning to fight." : " I know the ways of the " + known + ".").toString();
 	}
@@ -184,6 +185,7 @@ final class Conversation {
 		}
 		journal.knownEvents().add(event.id());
 		data.setDirty();
+		EverydaySkills.heardSomethingNew(player);
 		return teller.tell(event).orElseThrow();
 	}
 
@@ -195,6 +197,7 @@ final class Conversation {
 		if (event == null) return "Nothing you have not heard already.";
 		journal.knownEvents().add(event.id());
 		data.setDirty();
+		EverydaySkills.heardSomethingNew(player);
 		return new Teller(story.history()).tell(event).orElseThrow();
 	}
 
@@ -223,7 +226,8 @@ final class Conversation {
 		journal.accepted().remove(quest.key());
 		journal.finished().add(quest.key());
 		data.setDirty();
-		Standing.change(player, civilizationOf(quest.giverSiteId()), QUEST_STANDING);
+		Standing.earn(player, civilizationOf(quest.giverSiteId()), QUEST_STANDING);
+		EverydaySkills.keptPromise(player);
 		player.giveExperiencePoints(quest.renown() * 4);
 		ItemStack reward = new ItemStack(Items.EMERALD, Math.min(64, quest.renown() / 4));
 		if (!player.addItem(reward)) player.spawnAtLocation(level, reward);

@@ -76,7 +76,7 @@ final class Stores {
 
 	/** Lets a named person trade in what they did for a living. */
 	static void employ(ServerLevel level, Mob person, HistoricalFigure figure) {
-		String trade = Goods.tradeOf(figure.associatedType());
+		String trade = Goods.tradeOf(figure);
 		if (person instanceof Villager villager && !trade.isEmpty()) {
 			employ(level, villager, ResourceKey.create(Registries.VILLAGER_PROFESSION, Identifier.withDefaultNamespace(trade)));
 		}

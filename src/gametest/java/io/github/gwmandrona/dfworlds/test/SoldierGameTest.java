@@ -58,6 +58,9 @@ public class SoldierGameTest {
 		boolean[] seen = new boolean[2];
 		helper.runAfterDelay(80, () -> {
 			helper.assertTrue(soldier.getTarget() == null && human.isAlive() && stranger.isAlive(), "The soldier attacks villagers");
+			// Goblins do attack villagers, and an archer among them could be busy with these for the whole test.
+			human.discard();
+			stranger.discard();
 			goblin[0] = soldier(helper, 6, 6, civilization("GOBLIN"), "GOBLIN");
 		});
 		helper.onEachTick(() -> {

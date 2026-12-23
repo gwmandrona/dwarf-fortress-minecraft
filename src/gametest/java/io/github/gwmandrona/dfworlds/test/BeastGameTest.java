@@ -43,14 +43,15 @@ public class BeastGameTest {
 		return player;
 	}
 
-	@GameTest(maxTicks = 400)
+	/** Runs apart from the other tests, so that the dragon has nobody else to go for. */
+	@GameTest(environment = "dfworlds-test:beast_fire", maxTicks = 400)
 	public void dragonsBreatheFireAndShowTheirHealth(GameTestHelper helper) {
 		Mob dragon = beast(helper, 9001, "DRAGON", 50);
 		ServerPlayer player = visitor(helper, 11, 50);
 		helper.assertFalse(dragon.hurtServer(helper.getLevel(), dragon.damageSources().lava(), 10), "Lava hurt a dragon");
 		helper.succeedWhen(() -> {
 			helper.assertTrue(Megabeasts.showsBar(dragon, player) || !player.isAlive(), "No health bar");
-			helper.assertTrue(player.isOnFire() || !player.isAlive(), "The dragon breathed no fire");
+			helper.assertTrue(player.isOnFire() || !player.isAlive(), "The dragon breathed no fire at " + player.position() + ", target " + dragon.getTarget() + " from " + dragon.position());
 		});
 	}
 

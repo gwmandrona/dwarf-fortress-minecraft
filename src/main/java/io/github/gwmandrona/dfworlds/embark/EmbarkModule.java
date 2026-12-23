@@ -27,10 +27,13 @@ public final class EmbarkModule {
 		EmbarkPayloads.register();
 		ServerPlayNetworking.registerGlobalReceiver(EmbarkPayloads.SetOut.TYPE,
 			(choice, context) -> setOut(context.player(), choice.siteId(), choice.loadout()));
+		FirstSteps.init();
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ServerPlayer player = handler.player;
 			if (Origins.isChoosing(player) || isNew(player)) {
 				offer(player, "");
+			} else {
+				FirstSteps.remind(player);
 			}
 		});
 		// Nobody should die behind a screen they have to finish first.
@@ -63,8 +66,8 @@ public final class EmbarkModule {
 			return false;
 		}
 		Origins.startChoosing(player);
-		ServerPlayNetworking.send(player, new EmbarkPayloads.Offer(story.year(),
-			new Peoples(story.history(), story.residents()).living(), problem));
+		Peoples peoples = new Peoples(story.history(), story.residents());
+		ServerPlayNetworking.send(player, new EmbarkPayloads.Offer(peoples.setting(), peoples.living(), problem));
 		InterfaceModule.sendMap(player.level().getServer(), player);
 		return true;
 	}

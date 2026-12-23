@@ -1,13 +1,20 @@
 package io.github.gwmandrona.dfworlds.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.embark.EmbarkPayloads;
+import io.github.gwmandrona.dfworlds.embark.Good;
+import io.github.gwmandrona.dfworlds.embark.Introduction;
 import io.github.gwmandrona.dfworlds.embark.Loadout;
+import io.github.gwmandrona.dfworlds.embark.Narrator;
 import io.github.gwmandrona.dfworlds.embark.Origins;
+import io.github.gwmandrona.dfworlds.embark.Peoples;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
+import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -15,6 +22,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.animal.wolf.Wolf;
@@ -32,6 +40,8 @@ public class EmbarkClientTest implements FabricClientGameTest {
 	static void skip(ClientGameTestContext context) {
 		context.waitForScreen(EmbarkScreen.class);
 		context.runOnClient(client -> ClientPlayNetworking.send(new EmbarkPayloads.SetOut(-1, Loadout.EMPTY)));
+		context.waitForScreen(JournalScreen.class);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitFor(client -> client.gui.screen() == null);
 	}
 
@@ -47,7 +57,14 @@ public class EmbarkClientTest implements FabricClientGameTest {
 			context.waitForScreen(EmbarkScreen.class);
 			game.getServer().runCommand("time set 2000");
 			context.waitTicks(100);
+			picture(context, "embark-welcome");
+			click(context, 80, 184, InputConstants.MOUSE_BUTTON_LEFT);
 			picture(context, "embark-people");
+			context.runOnClient(client -> {
+				for (Good good : Good.values()) {
+					check(client.font.split(Component.literal(good.about()), StoneScreen.PAGE).size() <= 2, good + " does not fit below the goods");
+				}
+			});
 			// Escape leads to the menu, and the menu leads back.
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitForScreen(PauseScreen.class);
@@ -72,7 +89,18 @@ public class EmbarkClientTest implements FabricClientGameTest {
 			click(context, 13 + 4 * 23 + 10, 129, InputConstants.MOUSE_BUTTON_LEFT);
 			picture(context, "embark-goods");
 			click(context, 230, 184, InputConstants.MOUSE_BUTTON_LEFT);
-			context.waitFor(client -> client.gui.screen() == null, 1200);
+			context.waitFor(client -> client.gui.screen() instanceof JournalScreen, 1200);
+			context.waitTicks(60);
+			picture(context, "first-steps");
+			List<Introduction> all = game.getServer().computeOnServer(server -> introductions(server.getPlayerList().getPlayers().getFirst()));
+			context.runOnClient(client -> all.forEach(told -> {
+				int tallest = told.steps().stream()
+					.mapToInt(step -> client.font.split(Component.literal(step.how()), StoneScreen.PAGE - 12).size()).max().orElse(0);
+				check(told.steps().size() * 15 + tallest * 9 <= Look.HEIGHT - 2 * StoneScreen.MARGIN - 18, "too long: " + told);
+			}));
+			click(context, 230, 80, InputConstants.MOUSE_BUTTON_LEFT);
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitFor(client -> client.gui.screen() == null);
 			context.waitTicks(200);
 			picture(context, "embark-arrived");
 			context.getInput().pressKey(InputConstants.KEY_J);
@@ -105,6 +133,15 @@ public class EmbarkClientTest implements FabricClientGameTest {
 				check(Origins.of(player).isPresent() && !Origins.isChoosing(player), "death erased the player's past");
 			});
 		}
+	}
+
+	/** What someone from each town in this world would read. */
+	private static List<Introduction> introductions(ServerPlayer player) {
+		StoryLevel story = StoryModule.storyOf(player.level()).orElseThrow();
+		return new Peoples(story.history(), story.residents()).living().stream().flatMap(people -> people.homes().stream().map(home ->
+			new Narrator(story.history(), story.residents(), story.questMaker().open(List.of()), new Narrator.Traveler(home.siteId(), people.race(),
+				PlayerSkills.of(player), home.x(), home.z(), Set.of(), Set.of(), false, false, civ -> civ == people.civId() ? 25 : 0,
+				figure -> false)).tell())).toList();
 	}
 
 	private static void check(boolean condition, String message) {

@@ -42,6 +42,7 @@ public final class JournalScreen extends StoneScreen {
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
 		MAP("World map", new ItemStack(Items.FILLED_MAP)),
+		FIRST_STEPS("First steps", new ItemStack(Items.LANTERN)),
 		/** Only in worlds with lasting wounds. */
 		WOUNDS("Wounds", new ItemStack(Items.WOOL.white()));
 
@@ -65,6 +66,7 @@ public final class JournalScreen extends StoneScreen {
 
 	private AdventurerView view;
 	private final SkillsPage skills;
+	private final FirstStepsPage firstSteps = new FirstStepsPage(this);
 	private WorldSketch sketch;
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
@@ -110,6 +112,10 @@ public final class JournalScreen extends StoneScreen {
 			awaitingMarker = false;
 			marker = view.markers().stream().mapToInt(MapMarker::id).max().orElse(MapMarker.NEW);
 		}
+	}
+
+	FirstStepsPage firstSteps() {
+		return firstSteps;
 	}
 
 	/** The map can arrive after the journal opens. */
@@ -160,6 +166,7 @@ public final class JournalScreen extends StoneScreen {
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
+			case FIRST_STEPS -> firstSteps.draw(graphics, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case WOUNDS -> WoundsPage.draw(this, graphics, left + MARGIN, top + MARGIN, PAGE);
 		}
 	}
@@ -170,6 +177,7 @@ public final class JournalScreen extends StoneScreen {
 
 	private void open(Tab next) {
 		tab = next;
+		firstSteps.refresh();
 		listScroll = 0;
 		textScroll = 0;
 		sure = false;

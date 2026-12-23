@@ -22,7 +22,9 @@ public final class EmbarkPayloads {
 	static void register() {
 		PayloadTypeRegistry.clientboundPlay().registerLarge(Offer.TYPE, Offer.CODEC, LARGEST);
 		PayloadTypeRegistry.clientboundPlay().register(Done.TYPE, Done.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Introduce.TYPE, Introduce.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetOut.TYPE, SetOut.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AskIntroduction.TYPE, AskIntroduction.CODEC);
 	}
 
 	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
@@ -32,12 +34,18 @@ public final class EmbarkPayloads {
 	/**
 	 * Asks the player to choose.
 	 *
+	 * @param setting the world they are about to enter
 	 * @param problem why the last choice did not work, or an empty string
 	 */
-	public record Offer(int year, List<People> peoples, String problem) implements CustomPacketPayload {
+	public record Offer(Setting setting, List<People> peoples, String problem) implements CustomPacketPayload {
 		public static final Type<Offer> TYPE = EmbarkPayloads.type("embark_offer");
 		public static final StreamCodec<FriendlyByteBuf, Offer> CODEC = StreamCodec.of((buffer, offer) -> {
-			buffer.writeVarInt(offer.year);
+			Setting setting = offer.setting;
+			buffer.writeUtf(setting.world());
+			buffer.writeVarInt(setting.year());
+			buffer.writeVarInt(setting.towns());
+			buffer.writeVarInt(setting.ruins());
+			buffer.writeVarInt(setting.beasts());
 			Payloads.writeList(buffer, offer.peoples, (b, people) -> {
 				b.writeVarInt(people.civId());
 				b.writeUtf(people.name());
@@ -50,13 +58,15 @@ public final class EmbarkPayloads {
 					h.writeVarInt(home.people());
 					h.writeInt(home.x());
 					h.writeInt(home.z());
+					h.writeUtf(home.about());
 					h.writeUtf(home.story());
 				});
 			});
 			buffer.writeUtf(offer.problem);
-		}, buffer -> new Offer(buffer.readVarInt(), Payloads.readList(buffer, b -> new People(b.readVarInt(), b.readUtf(), b.readUtf(),
+		}, buffer -> new Offer(new Setting(buffer.readUtf(), buffer.readVarInt(), buffer.readVarInt(),
+			buffer.readVarInt(), buffer.readVarInt()), Payloads.readList(buffer, b -> new People(b.readVarInt(), b.readUtf(), b.readUtf(),
 			Payloads.readList(b, FriendlyByteBuf::readUtf), Payloads.readList(b, h -> new People.Home(h.readVarInt(), h.readUtf(), h.readUtf(),
-				h.readVarInt(), h.readInt(), h.readInt(), h.readUtf())))), buffer.readUtf()));
+				h.readVarInt(), h.readInt(), h.readInt(), h.readUtf(), h.readUtf())))), buffer.readUtf()));
 
 		@Override
 		public Type<Offer> type() {
@@ -71,6 +81,36 @@ public final class EmbarkPayloads {
 
 		@Override
 		public Type<Done> type() {
+			return TYPE;
+		}
+	}
+
+	/** The player opened the journal's page of first steps. */
+	public record AskIntroduction() implements CustomPacketPayload {
+		public static final Type<AskIntroduction> TYPE = EmbarkPayloads.type("ask_introduction");
+		public static final StreamCodec<FriendlyByteBuf, AskIntroduction> CODEC = StreamCodec.unit(new AskIntroduction());
+
+		@Override
+		public Type<AskIntroduction> type() {
+			return TYPE;
+		}
+	}
+
+	/** Who the player is and what to try first, as it stands now. */
+	public record Introduce(Introduction introduction) implements CustomPacketPayload {
+		public static final Type<Introduce> TYPE = EmbarkPayloads.type("introduction");
+		public static final StreamCodec<FriendlyByteBuf, Introduce> CODEC = StreamCodec.of((buffer, introduce) -> {
+			Payloads.writeList(buffer, introduce.introduction.past(), FriendlyByteBuf::writeUtf);
+			Payloads.writeList(buffer, introduce.introduction.steps(), (b, step) -> {
+				b.writeUtf(step.title());
+				b.writeUtf(step.how());
+				b.writeBoolean(step.done());
+			});
+		}, buffer -> new Introduce(new Introduction(Payloads.readList(buffer, FriendlyByteBuf::readUtf),
+			Payloads.readList(buffer, b -> new Introduction.Step(b.readUtf(), b.readUtf(), b.readBoolean())))));
+
+		@Override
+		public Type<Introduce> type() {
 			return TYPE;
 		}
 	}

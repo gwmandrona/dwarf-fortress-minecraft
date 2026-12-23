@@ -19,6 +19,8 @@ public class DfWorldsClient implements ClientModInitializer {
 	private static KeyMapping journalKey;
 	/** True from pressing the key until the journal arrives. It also arrives after every change made in it. */
 	private static boolean opening;
+	/** Where the journal opens. */
+	private static JournalScreen.Tab openingAt;
 
 	/** The world map, or null until it has arrived. */
 	static WorldSketch sketch() {
@@ -37,9 +39,8 @@ public class DfWorldsClient implements ClientModInitializer {
 		WoundFigure.init();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (journalKey.consumeClick()) {
-				if (client.player != null && ClientPlayNetworking.canSend(Payloads.Open.TYPE)) {
-					opening = true;
-					ClientPlayNetworking.send(new Payloads.Open(sketch == null));
+				if (client.player != null) {
+					openJournal(JournalScreen.Tab.CHARACTER);
 				}
 			}
 		});
@@ -50,7 +51,7 @@ public class DfWorldsClient implements ClientModInitializer {
 				open.setView(contents.view());
 			} else if (asked && context.client().gui.screen() == null) {
 				// The player may have opened something else while waiting.
-				context.client().gui.setScreen(new JournalScreen(contents.view(), sketch, JournalScreen.Tab.CHARACTER));
+				context.client().gui.setScreen(new JournalScreen(contents.view(), sketch, openingAt));
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Sketch.TYPE, (map, context) -> {
@@ -66,6 +67,15 @@ public class DfWorldsClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> sketch = null));
+	}
+
+	/** Asks the server for the journal, which opens once it arrives. */
+	static void openJournal(JournalScreen.Tab tab) {
+		if (ClientPlayNetworking.canSend(Payloads.Open.TYPE)) {
+			opening = true;
+			openingAt = tab;
+			ClientPlayNetworking.send(new Payloads.Open(sketch == null));
+		}
 	}
 
 	/** The next words, or a trading screen, replace this one when the server answers. */

@@ -16,6 +16,7 @@ The journal has these tabs:
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
 - **Places and history:** every place you have seen or heard of, and the stories you know about it.
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show a small body beside the hotbar while you are wounded.
+- **First steps:** who you are and what to try first. See [Making a character](embark.md#your-first-steps).
 - **World map:** the whole land, with those same places on it. Click one to read about it. Colored borders show who holds the land. Point at it to see their name.
 
 You can put your own markers on the map, up to 200 of them:

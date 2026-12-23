@@ -1,6 +1,6 @@
 # Making a character
 
-The first time you enter a world made from an export, a screen asks who you are. Each player in a shared world gets their own. It has four tabs, and each is filled in from the start.
+The first time you enter a world made from an export, a welcome page tells you about the world and what you are about to choose. Then a screen asks who you are. Each player in a shared world gets their own. It has four tabs, and each is filled in from the start. Point at a skill or an item to read what it does.
 
 | Tab | What you choose |
 |---|---|
@@ -26,6 +26,12 @@ Goblins normally attack every player. They spare you if you are one of them, or 
 
 You know a few stories of your hometown, and you return there when you die without a bed. An outsider starts where the world begins.
 
+## Your first steps
+
+Once you set out, the journal opens on its page **First steps**. The left side says who you are. The right side has a few things to try, with names from your own world: someone to talk to, someone who needs help, how to find company, and the nearest town that will welcome you. Each gets a green mark once you have done it. The page stays in the journal, so press **J** to read it again.
+
+A character from before this page existed gets a line in the chat that points to it.
+
 ## Who does not see it
 
 - Players who already played in a world before this step existed. With cheats on, `/df embark` opens it for them. It moves them to the hometown and adds the goods to what they carry.
@@ -37,4 +43,5 @@ A people with no living town can't be chosen. If no people has one, only the out
 
 - `core/.../embark` holds the rules: `Good` with its prices, `Loadout` with the points, and `Peoples`, which finds homes and first impressions.
 - `src/main/.../embark` is the server's side. It checks every choice again, because a town can fall while a player is still choosing. `Origins.of(player)` tells other parts where a player comes from.
+- `Narrator` writes the first steps, and `Descriptions` the texts about peoples and towns. `FirstSteps` keeps track of what a player has done.
 - `EmbarkScreen` draws it on `StoneScreen`, which any screen in the same look can build on.

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
@@ -7,6 +8,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -30,7 +32,6 @@ import net.minecraft.world.level.block.Blocks;
 public final class StoryModule {
 	static final Function<ServerLevel, Optional<StoryLevel>> EXPORTS = level ->
 		ExportTerrain.of(level).map(export -> storyOf(export.world(), export.terrain()));
-	private static final double TALKING_DISTANCE = 8;
 	private static final Map<ServerLevel, Optional<LivingWorld>> LEVELS = new WeakHashMap<>();
 	/** Shared by the world generation threads and the levels, so both see the same towns. */
 	private static final Map<DfWorld, StoryLevel> STORIES = new ConcurrentHashMap<>();
@@ -85,9 +86,13 @@ public final class StoryModule {
 
 	/** Answers what a player said to someone. Ignores anyone who is not a named person within reach. */
 	public static void reply(ServerPlayer player, Entity speaker, String reply) {
+		if (reply.equals(TalkView.FAREWELL)) {
+			Listening.end(player);
+			return;
+		}
 		StoryLevel story = storyOf(player.level()).orElse(null);
 		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
-			|| player.distanceTo(speaker) > TALKING_DISTANCE) return;
+			|| player.distanceTo(speaker) > Listening.TALKING_DISTANCE) return;
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
 		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;
 		new Conversation(player.level(), story, player, speaker).reply(figure, reply);

@@ -76,7 +76,7 @@ Each civilization keeps a score for each player from -100 to 100. `/df standing`
 | Kill a goblin, troll or soldier | +2 with every civilization at war with it |
 | Let an enemy go who surrendered | +10 with its civilization |
 
-Crimes count only if one of the civilization's people sees them. The victim of an attack counts as a witness while alive. At -50 or below you are its enemy: guards attack you and villagers refuse to trade.
+Crimes count only if one of the civilization's people sees them. The victim of an attack counts as a witness while alive. At -50 or below you are its enemy: guards attack you and villagers refuse to trade. What you can do about the charges is in [Nobles, justice and taverns](civic-life.md).
 
 A goblin who is alone runs when badly hurt. If you still bring it down to a fifth of its health, it drops its weapon and surrenders. Use it with an empty hand to let it go. It never fights again.
 

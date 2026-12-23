@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Fills a site's barrels and chests, and staffs its shops. */
-final class Stores {
+public final class Stores {
 	/** Marks shopkeepers and guards, who leave when their town falls. */
-	static final String STAFF_TAG = "dfworlds.staff";
+	public static final String STAFF_TAG = "dfworlds.staff";
 
 	private Stores() {}
 

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.ui;
 
+import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
@@ -79,6 +80,7 @@ public final class AdventurerViews {
 		String here = story.placeAt(player.getBlockX(), player.getBlockZ()).map(p -> Names.title(p.site().name())).orElse("");
 		List<AdventurerView.Promise> promises = new ArrayList<>();
 		addPromises(journal.accepted(), false, promises);
+		promises.addAll(CivicModule.promises(player, story));
 		addPromises(journal.finished(), true, promises);
 		List<AdventurerView.Place> places = places();
 		String origin = Origins.of(player)
@@ -204,6 +206,7 @@ public final class AdventurerViews {
 			boolean reclaimed = data.reclaimed(id).isPresent();
 			boolean visited = journal.visitedSites().contains(id);
 			if (visited) lines.addAll(Temples.describe(player, story, place));
+			if (visited) lines.addAll(CivicModule.describe(player, story, place));
 			places.add(new AdventurerView.Place(id, Names.title(place.site().name()), place.site().type().toLowerCase(Locale.ROOT),
 				!visited ? "You have only heard of it." : reclaimed ? "Its people have come home." : place.plan().fate().describe(history),
 				place.plan().fate().kind().ruined() && !reclaimed, visited, place.centerX(), place.centerZ(), direction(id), lines));

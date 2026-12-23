@@ -7,6 +7,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -87,10 +88,15 @@ public final class Standing {
 		return NamedCreatures.capitalized(entity.name());
 	}
 
-	private static int civilization(ServerPlayer player, int groupId) {
-		ExportedWorld export = ExportedWorld.of(player.level());
+	/** The id of the civilization that a group belongs to, or of the group itself if it stands alone. */
+	public static int peopleOf(ServerLevel level, int groupId) {
+		ExportedWorld export = ExportedWorld.of(level);
 		Entity civilization = export.lookup().civilizationOf(export.world().entity(groupId));
 		return civilization == null ? groupId : civilization.id();
+	}
+
+	private static int civilization(ServerPlayer player, int groupId) {
+		return peopleOf(player.level(), groupId);
 	}
 
 	private static Reputation read(Map<String, Integer> saved) {

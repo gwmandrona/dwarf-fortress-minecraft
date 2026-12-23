@@ -168,7 +168,18 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			check(game.getServer().computeOnServer(server -> MapMarkers.of(player(server).level()).of(player(server).getUUID()).size()) == 1, "the rumor is not on the map");
 			context.getInput().pressKey(InputConstants.KEY_4);
 			context.waitTicks(10);
+			picture(context, "talk-about");
+			context.getInput().pressKey(InputConstants.KEY_1);
+			context.waitTicks(10);
+			picture(context, "talk-ties");
+			context.getInput().pressKey(InputConstants.KEY_2);
+			context.waitTicks(10);
 			picture(context, "talk-wish");
+			// What they like, then back to the usual replies.
+			context.getInput().pressKey(InputConstants.KEY_3);
+			context.waitTicks(10);
+			context.getInput().pressKey(InputConstants.KEY_4);
+			context.waitTicks(10);
 			context.getInput().pressKey(InputConstants.KEY_5);
 			context.waitForScreen(MerchantScreen.class);
 			context.waitTicks(3);
@@ -178,6 +189,8 @@ public class InterfaceClientTest implements FabricClientGameTest {
 
 			context.getInput().pressKey(InputConstants.KEY_J);
 			context.waitForScreen(JournalScreen.class);
+			openTab(context, JournalScreen.Tab.RELATIONSHIPS);
+			picture(context, "relationships");
 			openTab(context, JournalScreen.Tab.MAP);
 			picture(context, "map-rumor");
 			context.getInput().pressKey(InputConstants.KEY_J);
@@ -195,7 +208,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(TalkScreen.class);
 			context.waitTicks(3);
 			picture(context, "talk-join");
-			// Tell me about this place, what news, any rumors, what do you want, come with me, farewell.
+			// Tell me about this place, what news, any rumors, about yourself, come with me, farewell.
 			context.getInput().pressKey(InputConstants.KEY_5);
 			context.waitTicks(10);
 			picture(context, "talk-joined");

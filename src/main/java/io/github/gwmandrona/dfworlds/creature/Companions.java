@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Regard;
+import io.github.gwmandrona.dfworlds.society.Society;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -169,7 +171,10 @@ public final class Companions {
 	 */
 	public static Fellowship.Answer ask(ServerPlayer player, Villager villager, HistoricalFigure figure, boolean leadsPeople) {
 		ServerLevel level = player.level();
-		Fellowship.Answer answer = Fellowship.ask(Standing.of(player, MobRoles.civilizationOf(villager)),
+		boolean friend = Society.regardOf(player, figure.id()).rank().compareTo(Regard.Rank.FRIEND) >= 0;
+		// A friend comes along whatever their people think.
+		int standing = Math.max(Standing.of(player, MobRoles.civilizationOf(villager)), friend ? Fellowship.TRUSTED : -100);
+		Fellowship.Answer answer = Fellowship.ask(standing,
 			CompanionData.of(level).partySize(player.getUUID()), !villager.isBaby(), leadsPeople);
 		if (answer != Fellowship.Answer.JOINS || isTravelling(villager)) {
 			return answer;

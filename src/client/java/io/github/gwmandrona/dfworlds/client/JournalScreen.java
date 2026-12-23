@@ -41,6 +41,7 @@ public final class JournalScreen extends StoneScreen {
 		CHARACTER("You", new ItemStack(Items.IRON_SWORD)),
 		SKILLS("Skills", new ItemStack(Items.IRON_PICKAXE)),
 		PARTY("Party", new ItemStack(Items.SHIELD)),
+		RELATIONSHIPS("Relationships", new ItemStack(Items.POPPY)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
 		MAP("World map", new ItemStack(Items.FILLED_MAP)),
@@ -69,6 +70,7 @@ public final class JournalScreen extends StoneScreen {
 	private AdventurerView view;
 	private final SkillsPage skills;
 	private final FirstStepsPage firstSteps = new FirstStepsPage(this);
+	private final RelationshipsPage relationships = new RelationshipsPage(this);
 	private WorldSketch sketch;
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
@@ -187,6 +189,7 @@ public final class JournalScreen extends StoneScreen {
 			case CHARACTER -> character(graphics);
 			case SKILLS -> skills.draw(graphics, view.skills(), left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PARTY -> party(graphics);
+			case RELATIONSHIPS -> relationships.draw(graphics, view.people(), listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
@@ -212,7 +215,8 @@ public final class JournalScreen extends StoneScreen {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		int step = -(int) Math.signum(scrollY);
 		if (x < left + Look.WIDTH / 2) {
-			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size() : 1;
+			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
+				: tab == Tab.RELATIONSHIPS ? view.people().size() : 1;
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
@@ -350,6 +354,22 @@ public final class JournalScreen extends StoneScreen {
 		companion(graphics, chosen, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN);
 	}
 
+	/** Someone's upper body, 40 by 54. */
+	static void portrait(GuiGraphicsExtractor graphics, int x, int y, LivingEntity body) {
+		// Large enough that the name above the head falls outside.
+		EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x + 1, y + 1, x + 39, y + 53, 26, 0.0625F, body);
+	}
+
+	/** As much of the words as fits on one line. */
+	String fit(String words, int width) {
+		return font.plainSubstrByWidth(words, width);
+	}
+
+	/** Of the text when {@link #lines} draws it. */
+	int height(String words, int width) {
+		return font.split(Component.literal(words), width).size() * 9;
+	}
+
 	private void companion(GuiGraphicsExtractor graphics, AdventurerView.Companion chosen, int x, int y) {
 		heading(graphics, font.plainSubstrByWidth(chosen.name(), PAGE - 10), x, y + 1, PAGE);
 		y += 16;
@@ -363,8 +383,7 @@ public final class JournalScreen extends StoneScreen {
 		graphics.outline(x, y, 40, 54, Look.FAINT);
 		LivingEntity body = body(chosen);
 		if (body != null) {
-			// Large enough that the name above the head falls outside.
-			EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x + 1, y + 1, x + 39, y + 53, 26, 0.0625F, body);
+			portrait(graphics, x, y, body);
 		}
 		int fx = x + 46;
 		int fy = lines(graphics, capital(chosen.people()), fx, y, PAGE - 46, Look.FAINT) + 3;
@@ -847,7 +866,7 @@ public final class JournalScreen extends StoneScreen {
 		graphics.blit(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("textures/map/decorations/" + name + ".png"), x, y, 0, 0, 8, 8, 8, 8);
 	}
 
-	private static String capital(String words) {
+	static String capital(String words) {
 		return words.isEmpty() ? words : Character.toUpperCase(words.charAt(0)) + words.substring(1);
 	}
 }

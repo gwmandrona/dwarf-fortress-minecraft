@@ -31,7 +31,9 @@ public class InterfaceGameTest {
 			List.of(new AdventurerView.Companion(45, 12, "Nambi", "human of Home", AdventurerView.Reach.NEAR, true, 13.5F, 20, 6, "right here",
 				new SkillSheet(Map.of(Skill.SWORDSMAN, 900)), List.of(new AdventurerView.Gear("minecraft:iron_sword", "Iron Sword", true)), "broken rib")),
 			List.of(new MapMarker(1, "Cave", -20, 64, 30, MapMarker.Color.LIME, true)),
-			new Borders(3, 2, List.of(new Borders.Realm("The Golden Lanterns", 0xa3342b)), List.of(-1, 4, 0, 2)));
+			new Borders(3, 2, List.of(new Borders.Realm("The Golden Lanterns", 0xa3342b)), List.of(-1, 4, 0, 2)),
+			List.of(new AdventurerView.Person(45, -1, "Nambi", "human of Home", "right here", true, "happy", -100, "Talked today", "honey",
+				List.of("My wife is Amûk."), List.of("You struck me."))));
 		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
 		Payloads.Contents.CODEC.encode(buffer, new Payloads.Contents(view));
 		check(Payloads.Contents.CODEC.decode(buffer).view().equals(view), "the journal changed on the way");

@@ -276,6 +276,20 @@ public final class Payloads {
 		});
 		// Shifted by one, because a small number takes one byte and -1 takes five.
 		writeList(buffer, borders.runs(), (b, run) -> b.writeVarInt(run + 1));
+		writeList(buffer, view.people(), (b, p) -> {
+			b.writeVarInt(p.figureId());
+			b.writeInt(p.entityId());
+			b.writeUtf(p.name());
+			b.writeUtf(p.people());
+			b.writeUtf(p.direction());
+			b.writeBoolean(p.alive());
+			b.writeUtf(p.mood());
+			b.writeByte(p.friendship());
+			b.writeUtf(p.met());
+			b.writeUtf(p.likes());
+			writeList(b, p.ties(), FriendlyByteBuf::writeUtf);
+			writeList(b, p.memories(), FriendlyByteBuf::writeUtf);
+		});
 	}
 
 	private static AdventurerView read(FriendlyByteBuf buffer) {
@@ -294,7 +308,9 @@ public final class Payloads {
 				readSkills(b), readList(b, each -> new AdventurerView.Gear(each.readUtf(), each.readUtf(), each.readBoolean())), b.readUtf())),
 			readList(buffer, Payloads::readMarker),
 			new Borders(buffer.readVarInt(), buffer.readVarInt(), readList(buffer, b -> new Borders.Realm(b.readUtf(), b.readInt())),
-				readList(buffer, b -> b.readVarInt() - 1)));
+				readList(buffer, b -> b.readVarInt() - 1)),
+			readList(buffer, b -> new AdventurerView.Person(b.readVarInt(), b.readInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean(),
+				b.readUtf(), b.readByte(), b.readUtf(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf), readList(b, FriendlyByteBuf::readUtf))));
 	}
 
 	public static <T> void writeList(FriendlyByteBuf buffer, List<T> items, BiConsumer<FriendlyByteBuf, T> writer) {

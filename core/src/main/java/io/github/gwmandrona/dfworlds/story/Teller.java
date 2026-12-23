@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
 
@@ -11,6 +12,7 @@ public final class Teller {
 			Map.entry("dragonfire", "burned in dragonfire"), Map.entry("burned in dragon fire", "burned in dragonfire"), Map.entry("burned", "burned to death"),
 			Map.entry("drown", "drowned"), Map.entry("drowned", "drowned"), Map.entry("thirst", "died of thirst"),
 			Map.entry("hunger", "starved"), Map.entry("bled", "bled to death"), Map.entry("murdered", "was murdered"),
+			Map.entry("melancholy", "died of melancholy"), Map.entry("raving", "died raving"), Map.entry("berserk", "was struck down in a rage"),
 			Map.entry("suffocated", "suffocated"), Map.entry("infection", "died of an infection"));
 
 	private final History history;
@@ -34,7 +36,8 @@ public final class Teller {
 			case "site taken over" -> entity(e, "attacker_civ_id") + " seized " + site;
 			case "hf abducted" -> figure(e, "snatcher_hfid") + " carried off " + figure(e, "target_hfid") + " from " + site;
 			case "artifact created" -> figure(e, "hist_figure_id", "hist_fig_id", "creator_hfid")
-					+ " made " + artifact(e) + " in " + site;
+					+ mood(e) + " made " + artifact(e) + " in " + site + helped(e);
+			case "went mad" -> alone(e, "hfid", " was taken by a strange mood" + place(e) + ", could not finish, and " + Madness.valueOf(History.text(e, "madness")).told());
 			case "artifact lost" -> artifact(e) + " was lost in " + site;
 			case "changed creature type" -> figure(e, "changer_hfid", "changer") + " turned "
 					+ figure(e, "changee_hfid", "changee") + " into "
@@ -71,9 +74,26 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf died" -> player + " slew " + figure(e, History.VICTIM) + place(e);
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
+			case "artifact given" -> player + " was given " + artifact(e) + place(e);
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
 			default -> "";
 		};
+	}
+
+	private static String mood(HistoricalEvent e) {
+		return switch (History.text(e, "mood")) {
+			case "FEY" -> ", taken by a fey mood,";
+			case "SECRETIVE" -> ", in a secretive mood,";
+			case "POSSESSED" -> ", possessed by unknown forces,";
+			case "MACABRE" -> ", in a macabre mood,";
+			case "FELL" -> ", in a fell mood,";
+			default -> "";
+		};
+	}
+
+	private static String helped(HistoricalEvent e) {
+		String helper = History.text(e, "helper");
+		return helper.isEmpty() ? "" : " with what " + helper + " had brought";
 	}
 
 	/** Only attacks that a player saw say how they went. */
@@ -192,7 +212,7 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site" -> 10;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
-			case "artifact created", "artifact lost", "hf attacked site", "changed creature type", "insurrection started" -> 7;
+			case "artifact created", "went mad", "artifact lost", "hf attacked site", "changed creature type", "insurrection started" -> 7;
 			case "site taken over", "attacked site", "change hf state", "hf abducted", "hf revived", "hf does interaction" -> 6;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;

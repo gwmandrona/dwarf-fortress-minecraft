@@ -62,7 +62,10 @@ final class LivingData extends SavedData {
 		byId(Seen.CODEC).optionalFieldOf("sites", Map.of()).forGetter(d -> d.sites),
 		byId(Codec.INT).optionalFieldOf("bodies", Map.of()).forGetter(d -> d.bodies),
 		Codec.INT.listOf().optionalFieldOf("treasures", List.of()).forGetter(d -> List.copyOf(d.treasures)),
-		Assault.CODEC.optionalFieldOf("raid").forGetter(LivingData::assault)
+		Assault.CODEC.optionalFieldOf("raid").forGetter(LivingData::assault),
+		Struggle.CODEC.optionalFieldOf("mood").forGetter(LivingData::struggle),
+		Codec.INT.optionalFieldOf("mood_wait", -1).forGetter(LivingData::moodWait),
+		byId(Codec.STRING).optionalFieldOf("gifts", Map.of()).forGetter(d -> d.gifts)
 	).apply(i, LivingData::new));
 
 	static final SavedDataType<LivingData> TYPE = new SavedDataType<>(
@@ -81,13 +84,20 @@ final class LivingData extends SavedData {
 	private final Set<Integer> treasures;
 	/** The raid that is on its way or being fought, or null. */
 	private Assault assault;
+	/** The strange mood that someone near a player is in, or null. */
+	private Struggle struggle;
+	/** Ticks spent in towns until the next one, or -1 if there never was one. */
+	private int moodWait;
+	/** Artifacts that their makers keep for a player, by the player's name. */
+	private final Map<Integer, String> gifts;
 
 	LivingData() {
-		this(List.of(), 0, 0, Map.of(), Map.of(), Map.of(), List.of(), Optional.empty());
+		this(List.of(), 0, 0, Map.of(), Map.of(), Map.of(), List.of(), Optional.empty(), Optional.empty(), -1, Map.of());
 	}
 
 	private LivingData(List<HistoricalEvent> log, int ticks, int deeds, Map<String, Quest> quests, Map<Integer, Seen> sites,
-			Map<Integer, Integer> bodies, List<Integer> treasures, Optional<Assault> assault) {
+			Map<Integer, Integer> bodies, List<Integer> treasures, Optional<Assault> assault,
+			Optional<Struggle> struggle, int moodWait, Map<Integer, String> gifts) {
 		this.log = new ArrayList<>(log);
 		this.ticks = ticks;
 		this.deeds = deeds;
@@ -96,6 +106,9 @@ final class LivingData extends SavedData {
 		this.bodies = new HashMap<>(bodies);
 		this.treasures = new LinkedHashSet<>(treasures);
 		this.assault = assault.orElse(null);
+		this.struggle = struggle.orElse(null);
+		this.moodWait = moodWait;
+		this.gifts = new HashMap<>(gifts);
 	}
 
 	private static <T> Codec<Map<Integer, T>> byId(Codec<T> value) {
@@ -183,7 +196,37 @@ final class LivingData extends SavedData {
 		setDirty();
 	}
 
+	Optional<Struggle> struggle() { return Optional.ofNullable(struggle); }
+
+	void setStruggle(Struggle struggle) {
+		this.struggle = struggle;
+		setDirty();
+	}
+
+	int moodWait() { return moodWait; }
+
+	void setMoodWait(int ticks) {
+		moodWait = ticks;
+		setDirty();
+	}
+
+	Map<Integer, String> gifts() { return Collections.unmodifiableMap(gifts); }
+
+	void keepGift(int artifact, String player) {
+		gifts.put(artifact, player);
+		setDirty();
+	}
+
+	/** From now on a player has it, so it must not turn up anywhere else. */
+	void giveAway(int artifact) {
+		gifts.remove(artifact);
+		treasures.add(artifact);
+		setDirty();
+	}
+
 	void placeTreasure(int artifact) {
+		// Whoever finds it there needs no gift any more.
+		gifts.remove(artifact);
 		if (treasures.add(artifact)) setDirty();
 	}
 }

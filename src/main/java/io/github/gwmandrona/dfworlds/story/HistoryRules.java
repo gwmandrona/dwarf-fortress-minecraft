@@ -22,6 +22,10 @@ final class HistoryRules {
 	static final GameRule<Boolean> RAIDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("raids"));
 
+	/** Whether someone in a town that a player is in can be taken by a strange mood. */
+	static final GameRule<Boolean> STRANGE_MOODS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("strange_moods"));
+
 	private HistoryRules() {}
 
 	/** Loads the class, which registers the rules. */

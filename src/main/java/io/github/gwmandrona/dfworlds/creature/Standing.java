@@ -38,6 +38,11 @@ public final class Standing {
 		return civId != Allegiance.NO_CIV && rank(player, civId) == Reputation.Rank.ENEMY;
 	}
 
+	/** What a new character's origins make each civilization think. Replaces whatever they thought before, without a message. */
+	public static void begin(ServerPlayer player, Map<Integer, Integer> scores) {
+		player.setAttached(REPUTATION, new Reputation(scores));
+	}
+
 	public static void change(ServerPlayer player, int civId, int amount) {
 		if (civId == Allegiance.NO_CIV) {
 			return;

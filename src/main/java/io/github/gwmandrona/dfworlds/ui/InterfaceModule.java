@@ -93,15 +93,20 @@ public final class InterfaceModule {
 		}
 		ServerPlayNetworking.send(player, new Payloads.Contents(AdventurerViews.of(player, story)));
 		if (needsMap) {
-			ExportTerrain.of(player.level()).ifPresent(export -> SKETCHES
-				.computeIfAbsent(export.world(), world -> CompletableFuture.supplyAsync(() -> WorldSketch.of(world, export.terrain()).pack()))
-				.whenCompleteAsync((packed, failure) -> {
-					if (failure != null) {
-						DfWorldsMod.LOGGER.error("Could not draw the world map", failure);
-					} else if (!player.hasDisconnected()) {
-						ServerPlayNetworking.send(player, new Payloads.Sketch(packed));
-					}
-				}, server));
+			sendMap(server, player);
 		}
+	}
+
+	/** Draws the world map if nobody has asked for it yet, and sends it once it is done. */
+	public static void sendMap(MinecraftServer server, ServerPlayer player) {
+		ExportTerrain.of(player.level()).ifPresent(export -> SKETCHES
+			.computeIfAbsent(export.world(), world -> CompletableFuture.supplyAsync(() -> WorldSketch.of(world, export.terrain()).pack()))
+			.whenCompleteAsync((packed, failure) -> {
+				if (failure != null) {
+					DfWorldsMod.LOGGER.error("Could not draw the world map", failure);
+				} else if (!player.hasDisconnected()) {
+					ServerPlayNetworking.send(player, new Payloads.Sketch(packed));
+				}
+			}, server));
 	}
 }

@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.creature.mixin.AbstractArrowAccessor;
+import java.util.Map;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -61,6 +62,15 @@ public final class PlayerSkills {
 		if (after.level(skill) > before.level(skill)) {
 			player.sendOverlayMessage(Component.literal(skill.title() + ": " + SkillLevels.nameOf(after.level(skill))));
 		}
+	}
+
+	/** Gives a new character at least these skill levels, without a message. */
+	public static void begin(ServerPlayer player, Map<Skill, Integer> levels) {
+		SkillSheet skills = of(player);
+		for (Map.Entry<Skill, Integer> entry : levels.entrySet()) {
+			skills = skills.practice(entry.getKey(), SkillLevels.experienceFor(entry.getValue()) - skills.experience(entry.getKey()));
+		}
+		player.setAttached(CreatureData.SKILLS, skills);
 	}
 
 	/** Share of the normal distance at which others notice the player. */

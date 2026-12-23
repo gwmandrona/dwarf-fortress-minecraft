@@ -6,7 +6,6 @@ import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.living.Events;
-import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.story.Deed;
@@ -110,18 +109,9 @@ public final class AdventurerViews {
 	/** The civilizations with the strongest feelings about the player, friends first. */
 	private List<AdventurerView.Civilization> civilizations() {
 		return story.world().entities().stream().filter(e -> e.type().equals("civilization") && !e.name().isBlank())
-			.map(e -> new AdventurerView.Civilization(Names.title(e.name()), people(e), Standing.of(player, e.id())))
+			.map(e -> new AdventurerView.Civilization(Names.title(e.name()), Names.people(e.race()), Standing.of(player, e.id())))
 			.sorted(Comparator.comparingInt((AdventurerView.Civilization c) -> Math.abs(c.score())).reversed()).limit(MAX_CIVILIZATIONS)
 			.sorted(Comparator.comparingInt(AdventurerView.Civilization::score).reversed()).toList();
-	}
-
-	private static String people(Entity civilization) {
-		String race = Names.race(civilization.race());
-		return switch (race) {
-			case "dwarf" -> "dwarves";
-			case "elf" -> "elves";
-			default -> race + "s";
-		};
 	}
 
 	private void addPromises(Collection<String> keys, boolean kept, List<AdventurerView.Promise> promises) {

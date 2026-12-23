@@ -19,6 +19,10 @@ public final class StoryLevel {
 	/** How far past the last building a town still counts as the town. */
 	private static final int OUTSKIRTS = 12;
 	private static final int LONGEST_STAIR = 48;
+	/** Room kept above a street, so that branches hang over it and not into it. */
+	private static final int STREET_HEIGHT = 4;
+	/** The widest trunks are two blocks, and lean a little. */
+	private static final int TRUNK = 2;
 
 	/**
 	 * A town plan at its place in the world. {@code hallY} is the floor of its underground halls and {@code gateY} the
@@ -55,6 +59,7 @@ public final class StoryLevel {
 	private final List<PlacedSite> places = new ArrayList<>();
 	private final Map<Long, List<PlacedPlot>> plotsByChunk = new HashMap<>();
 	private final Map<Long, List<PlacedSite>> hallsByChunk = new HashMap<>();
+	private final Map<Long, List<PlacedSite>> streetsByChunk = new HashMap<>();
 	private final Map<Integer, List<PlacedPlot>> plotsBySite = new HashMap<>();
 	/** Worked out when first asked for. */
 	private Territory territory;
@@ -89,6 +94,8 @@ public final class StoryLevel {
 				});
 			}
 			place.plan().plots().forEach(plot -> index(place, plot));
+			int streets = Streets.reach(place.plan());
+			forChunks(place.centerX(), place.centerZ(), streets, streets, chunk -> streetsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>()).add(place));
 		}
 	}
 
@@ -106,6 +113,7 @@ public final class StoryLevel {
 		questMaker.open(List.of()).forEach(q -> quests.put(q.key(), q));
 		plotsByChunk.putAll(built.plotsByChunk);
 		hallsByChunk.putAll(built.hallsByChunk);
+		streetsByChunk.putAll(built.streetsByChunk);
 		for (PlacedSite old : built.places) {
 			Site site = world.site(old.site().id());
 			TownPlan plan = new TownPlan(site.id(), SiteFate.of(history, site), old.plan().plots(), old.plan().underground(), old.plan().radius());
@@ -191,6 +199,42 @@ public final class StoryLevel {
 	/** Buildings above ground that reach into this chunk. */
 	public List<PlacedPlot> plotsIn(ChunkPos chunk) { return plotsByChunk.getOrDefault(chunk.pack(), List.of()); }
 	public List<PlacedPlot> plotsOf(int siteId) { return plotsBySite.getOrDefault(siteId, List.of()); }
+
+	/** True inside buildings and halls, from their foundations to their roofs. Lairs are left to the wild. */
+	public boolean isBuilt(BlockPos pos) {
+		ChunkPos chunk = ChunkPos.containing(pos);
+		for (PlacedPlot placed : plotsIn(chunk)) {
+			TownPlan.Plot plot = placed.plot();
+			int above = pos.getY() - placed.floorY();
+			if (plot.use() != TownPlan.Use.DEN && above >= -1 && above <= plot.storeys() * Builder.STOREY + Builder.roofHeight(plot)
+				&& Math.abs(pos.getX() - placed.x()) <= plot.width() / 2 && Math.abs(pos.getZ() - placed.z()) <= plot.depth() / 2) return true;
+		}
+		for (PlacedSite place : hallsIn(chunk)) {
+			if (Halls.contains(place.plan(), place.gateY() - place.hallY(), place.wayDown(),
+				pos.getX() - place.centerX(), pos.getY() - place.hallY(), pos.getZ() - place.centerZ())) return true;
+		}
+		return false;
+	}
+
+	/** True in the space that people need to walk along a street. */
+	public boolean isOverStreet(BlockPos pos) {
+		if (!isStreet(pos, 0)) return false;
+		int above = pos.getY() - dry.at(pos.getX(), pos.getZ());
+		return above > 0 && above <= STREET_HEIGHT;
+	}
+
+	/** True on the surface where a tree would stand in a street. */
+	public boolean isByStreet(BlockPos pos) {
+		return isStreet(pos, TRUNK) && pos.getY() >= dry.at(pos.getX(), pos.getZ());
+	}
+
+	private boolean isStreet(BlockPos pos, int margin) {
+		for (PlacedSite place : streetsByChunk.getOrDefault(ChunkPos.containing(pos).pack(), List.of())) {
+			boolean wooded = place.site().type().equalsIgnoreCase("forest retreat");
+			if (Streets.covers(place.plan(), wooded, pos.getX() - place.centerX(), pos.getZ() - place.centerZ(), margin)) return true;
+		}
+		return false;
+	}
 
 	public Optional<PlacedSite> placeAt(int x, int z) {
 		return places.stream().filter(p -> p.contains(x, z)).findFirst();

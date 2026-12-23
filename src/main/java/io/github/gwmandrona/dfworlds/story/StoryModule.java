@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.core.BlockPos;
+import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.model.Artifact;
@@ -26,6 +29,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 
 /** Towns, history and quests. Called once when the mod starts. */
@@ -43,8 +48,24 @@ public final class StoryModule {
 	public static void init() {
 		StoryCommands.init();
 		HistoryRules.init();
-		ChunkDecorator.register((chunk, world, ground) -> {
-			if (ground instanceof DfTerrain terrain) TownPlacer.decorate(chunk, storyOf(world, terrain));
+		ChunkDecorator.register(new ChunkDecorator() {
+			@Override
+			public void decorate(ChunkAccess chunk, DfWorld world, SurfaceHeight ground) {
+				if (ground instanceof DfTerrain terrain) TownPlacer.decorate(chunk, storyOf(world, terrain));
+			}
+
+			@Override
+			public boolean reserves(BlockPos pos, BlockState state, DfWorld world, SurfaceHeight ground) {
+				// Snow only lies on top.
+				if (state.is(Blocks.SNOW) || !(ground instanceof DfTerrain terrain)) return false;
+				StoryLevel story = storyOf(world, terrain);
+				return story.isBuilt(pos) || story.isOverStreet(pos) && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, pos).isEmpty();
+			}
+
+			@Override
+			public boolean staysClear(BlockPos pos, DfWorld world, SurfaceHeight ground) {
+				return ground instanceof DfTerrain terrain && storyOf(world, terrain).isByStreet(pos);
+			}
 		});
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {

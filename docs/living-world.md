@@ -81,6 +81,6 @@ Town layouts and terrain always come from the export, never from the current sta
 - It needs DFHack's `legends_plus.xml`, which says who holds each town. Without it, history stands still.
 - Raids only fight in the part of the world that is loaded, so they come only to towns with a player in them.
 - No new places are founded, because the land may already be explored. Only ruins are resettled.
-- Boulders, mushrooms and flowers that grow into a building while the land is made count as changes, so that building stays as it is.
+- In land explored before buildings were kept clear of growth, a boulder, mushroom or flower inside a building counts as a change, so that building stays as it is.
 - The player cannot free a conquered town alone. Only its old rulers can win it back.
 - The size of each town is a guess from its type, because the export does not give it.

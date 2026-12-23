@@ -202,6 +202,9 @@ public final class TerrainInput {
 		return dir == SOUTH ? 1 : dir == NORTH ? -1 : 0;
 	}
 
+	/** Blocks from the centre of a town with two rings of plots to the far side of its outermost street, and a tree's width more. */
+	private static final int SMALLEST_TOWN = 46;
+
 	/** Whether a built site covers the block, so that nothing else should be put there. */
 	boolean reserved(WorldScale scale, int blockX, int blockZ) {
 		for (Site site : builtSites) {
@@ -211,6 +214,16 @@ public final class TerrainInput {
 			}
 		}
 		return false;
+	}
+
+	/** The same with room for the streets of small sites, whose towns are laid out larger than their bounds. */
+	boolean settled(WorldScale scale, int blockX, int blockZ) {
+		for (Site site : builtSites) {
+			WorldScale.Area area = scale.areaOf(site);
+			int x = Math.abs(blockX - (area.minX() + area.maxX() + 1) / 2), z = Math.abs(blockZ - (area.minZ() + area.maxZ() + 1) / 2);
+			if (Math.max(x, z) <= SMALLEST_TOWN) return true;
+		}
+		return reserved(scale, blockX, blockZ);
 	}
 
 	/** Neighbour tile indices of the set direction bits; -1 stands for a neighbour off the map. */

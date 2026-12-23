@@ -131,9 +131,9 @@ public class StoryGameTest {
 		}
 		check(living > 5, "Only " + living + " living towns");
 		for (StoryLevel.PlacedSite place : story.places()) {
-			if (!place.plan().underground()) continue;
-			checkWayDown(level, place);
-			if (place.plan().fate().kind() == SiteFate.Kind.STANDING) checkFallAndRepair(level, story, place);
+			checkStreets(level, story, place);
+			if (place.plan().underground()) checkWayDown(level, place);
+			if (place.plan().fate().kind() == SiteFate.Kind.STANDING && !Outlaws.isCamp(place.site())) checkFallAndRepair(level, story, place);
 		}
 
 		StoryLevel.PlacedSite town = story.places().stream().filter(p -> p.site().type().equals("town")).findFirst().orElseThrow();
@@ -169,24 +169,42 @@ public class StoryGameTest {
 		});
 	}
 
-	/** Nothing the land does while it is generated may keep the halls from changing. All in one tick, so other tests do not notice. */
+	/** Nothing the land does while it is generated may keep a building from changing. All in one tick, so other tests do not notice. */
 	private static void checkFallAndRepair(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		Aftermath.show(level, story, place, SiteFate.Kind.STANDING, SiteFate.Kind.SACKED);
 		checkDoors(level, story, place, false);
-		checkWayDown(level, new StoryLevel.PlacedSite(place.site(), place.plan().shownAs(SiteFate.Kind.SACKED), place.centerX(), place.centerZ(),
+		if (place.plan().underground()) checkWayDown(level, new StoryLevel.PlacedSite(place.site(), place.plan().shownAs(SiteFate.Kind.SACKED), place.centerX(), place.centerZ(),
 			place.hallY(), place.gateY(), place.wayDown()));
 		Aftermath.show(level, story, place, SiteFate.Kind.SACKED, SiteFate.Kind.STANDING);
 		checkDoors(level, story, place, true);
-		checkWayDown(level, place);
+		if (place.plan().underground()) checkWayDown(level, place);
 	}
 
 	private static void checkDoors(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, boolean whole) {
 		for (StoryLevel.PlacedPlot plot : story.plotsOf(place.site().id())) {
-			// Boulders and flowers on the surface can keep a gate as it is.
-			if (plot.plot().use() == TownPlan.Use.GATE) continue;
 			boolean door = level.getBlockState(plot.at(0, 1, plot.plot().depth() / 2)).getBlock() instanceof DoorBlock;
 			check(door == whole, (whole ? "Not repaired: " : "Not damaged: ") + plot);
 		}
+	}
+
+	private static void checkStreets(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		int reach = place.plan().radius(), blocked = 0, walked = 0;
+		BlockPos first = null;
+		for (int x = place.centerX() - reach; x <= place.centerX() + reach; x++) {
+			for (int z = place.centerZ() - reach; z <= place.centerZ() + reach; z++) {
+				int ground = story.dry().at(x, z);
+				for (int y = ground + 1; y <= ground + 2; y++) {
+					BlockPos pos = new BlockPos(x, y, z);
+					if (!story.isOverStreet(pos) || story.isBuilt(pos)) continue;
+					walked++;
+					if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
+					blocked++;
+					if (first == null) first = pos;
+				}
+			}
+		}
+		check(blocked == 0, blocked + " of " + walked + " blocks of street are blocked in " + place.site().name() + ", such as " + first
+			+ (first == null ? "" : " by " + level.getBlockState(first)));
 	}
 
 	/** The gate opens for a button, and the stair ends in open cavern. */

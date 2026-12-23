@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Mummies;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -47,6 +48,11 @@ final class Inhabitants {
 				if (tent.plot().use() == TownPlan.Use.TENT && tent.plot().ownerId() < 0) {
 					NamedCreatures.spawnBandit(level, tent.at(0, 1, 0), null, place.site().ownerId(), race);
 				}
+			}
+		}
+		if (place.site().type().contains("tomb")) {
+			for (StoryLevel.PlacedPlot grave : plots) {
+				if (grave.plot().use() == TownPlan.Use.TOMB) Mummies.spawn(level, grave.at(0, 1, 0));
 			}
 		}
 		Stores.fill(level, story, place);

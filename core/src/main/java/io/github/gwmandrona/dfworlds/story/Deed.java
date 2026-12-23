@@ -19,7 +19,9 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		/** Subject is a site. */
 		BECAME_VILLAGE,
 		/** Subject is a site. */
-		BECAME_TOWN
+		BECAME_TOWN,
+		/** The player became a necromancer. Subject is the slab or book, or -1. */
+		LEARNED_SECRETS
 	}
 
 	public String tell(History history) {
@@ -34,6 +36,8 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case RECLAIMED -> player + " reclaimed the ruins of " + history.siteName(subjectId);
 			case BECAME_VILLAGE -> history.siteName(subjectId) + " grew into a village under " + player;
 			case BECAME_TOWN -> history.siteName(subjectId) + " grew into a town under " + player;
+			case LEARNED_SECRETS -> player + " learned the secrets of life and death"
+					+ history.artifact(subjectId).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty()).map(n -> " from " + n).orElse("");
 		} + ".";
 	}
 }

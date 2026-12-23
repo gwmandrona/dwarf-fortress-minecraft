@@ -3143,13 +3143,17 @@
 	</historical_event>
 	<historical_event>
 		<id>146</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>147</id>
 		<type>change_hf_state</type>
 		<hfid>46</hfid>
 		<state>settled</state>
 		<site>6</site>
 	</historical_event>
 	<historical_event>
-		<id>147</id>
+		<id>148</id>
 		<type>add_hf_entity_link</type>
 		<civ>14</civ>
 		<histfig>63</histfig>
@@ -3157,35 +3161,39 @@
 		<position>mayor</position>
 	</historical_event>
 	<historical_event>
-		<id>148</id>
+		<id>149</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>150</id>
 		<type>change_hf_state</type>
 		<hfid>32</hfid>
 		<state>settled</state>
 		<site>4</site>
 	</historical_event>
 	<historical_event>
-		<id>149</id>
+		<id>151</id>
 		<type>change_hf_state</type>
 		<hfid>15</hfid>
 		<state>settled</state>
 		<site>1</site>
 	</historical_event>
 	<historical_event>
-		<id>150</id>
+		<id>152</id>
 		<type>change_hf_state</type>
 		<hfid>73</hfid>
 		<state>settled</state>
 		<site>12</site>
 	</historical_event>
 	<historical_event>
-		<id>151</id>
+		<id>153</id>
 		<type>change_hf_state</type>
 		<hfid>54</hfid>
 		<state>settled</state>
 		<site>7</site>
 	</historical_event>
 	<historical_event>
-		<id>152</id>
+		<id>154</id>
 		<type>add_hf_entity_link</type>
 		<civ>15</civ>
 		<histfig>67</histfig>
@@ -3193,21 +3201,21 @@
 		<position>acorn elder</position>
 	</historical_event>
 	<historical_event>
-		<id>153</id>
+		<id>155</id>
 		<type>change_hf_state</type>
 		<hfid>40</hfid>
 		<state>settled</state>
 		<site>5</site>
 	</historical_event>
 	<historical_event>
-		<id>154</id>
+		<id>156</id>
 		<type>change_hf_state</type>
 		<hfid>44</hfid>
 		<state>settled</state>
 		<site>6</site>
 	</historical_event>
 	<historical_event>
-		<id>155</id>
+		<id>157</id>
 		<type>add_hf_entity_link</type>
 		<civ>19</civ>
 		<histfig>86</histfig>
@@ -3215,7 +3223,7 @@
 		<position>overseer</position>
 	</historical_event>
 	<historical_event>
-		<id>156</id>
+		<id>158</id>
 		<type>add_hf_entity_link</type>
 		<civ>16</civ>
 		<histfig>71</histfig>
@@ -3223,49 +3231,53 @@
 		<position>acorn elder</position>
 	</historical_event>
 	<historical_event>
-		<id>157</id>
+		<id>159</id>
 		<type>artifact_created</type>
 		<artifact_id>4</artifact_id>
 		<creator_hfid>37</creator_hfid>
 		<site>5</site>
 	</historical_event>
 	<historical_event>
-		<id>158</id>
+		<id>160</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>161</id>
 		<type>change_hf_state</type>
 		<hfid>38</hfid>
 		<state>settled</state>
 		<site>5</site>
 	</historical_event>
 	<historical_event>
-		<id>159</id>
+		<id>162</id>
 		<type>change_hf_state</type>
 		<hfid>24</hfid>
 		<state>settled</state>
 		<site>2</site>
 	</historical_event>
 	<historical_event>
-		<id>160</id>
+		<id>163</id>
 		<type>artifact_created</type>
 		<artifact_id>5</artifact_id>
 		<creator_hfid>44</creator_hfid>
 		<site>6</site>
 	</historical_event>
 	<historical_event>
-		<id>161</id>
+		<id>164</id>
 		<type>change_hf_state</type>
 		<hfid>61</hfid>
 		<state>settled</state>
 		<site>9</site>
 	</historical_event>
 	<historical_event>
-		<id>162</id>
+		<id>165</id>
 		<type>change_hf_state</type>
 		<hfid>16</hfid>
 		<state>settled</state>
 		<site>1</site>
 	</historical_event>
 	<historical_event>
-		<id>163</id>
+		<id>166</id>
 		<type>add_hf_entity_link</type>
 		<civ>13</civ>
 		<histfig>59</histfig>
@@ -3273,7 +3285,11 @@
 		<position>mayor</position>
 	</historical_event>
 	<historical_event>
-		<id>164</id>
+		<id>167</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>168</id>
 		<type>add_hf_entity_link</type>
 		<civ>26</civ>
 		<histfig>95</histfig>
@@ -3281,7 +3297,7 @@
 		<position>boss</position>
 	</historical_event>
 	<historical_event>
-		<id>167</id>
+		<id>171</id>
 		<type>add_hf_entity_link</type>
 		<civ>18</civ>
 		<histfig>82</histfig>
@@ -3289,7 +3305,11 @@
 		<position>overseer</position>
 	</historical_event>
 	<historical_event>
-		<id>168</id>
+		<id>172</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>173</id>
 		<type>hist_figure_died</type>
 		<victim_hf>124</victim_hf>
 		<slayer_hf>97</slayer_hf>
@@ -3299,7 +3319,7 @@
 		<death_cause>struck</death_cause>
 	</historical_event>
 	<historical_event>
-		<id>169</id>
+		<id>174</id>
 		<type>add_hf_entity_link</type>
 		<civ>11</civ>
 		<histfig>51</histfig>
@@ -3307,7 +3327,11 @@
 		<position>mayor</position>
 	</historical_event>
 	<historical_event>
-		<id>170</id>
+		<id>175</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>176</id>
 		<type>add_hf_entity_link</type>
 		<civ>6</civ>
 		<histfig>21</histfig>
@@ -3315,7 +3339,7 @@
 		<position>mayor</position>
 	</historical_event>
 	<historical_event>
-		<id>171</id>
+		<id>177</id>
 		<type>add_hf_entity_link</type>
 		<civ>5</civ>
 		<histfig>13</histfig>
@@ -3323,7 +3347,11 @@
 		<position>mayor</position>
 	</historical_event>
 	<historical_event>
-		<id>172</id>
+		<id>178</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>179</id>
 		<type>add_hf_entity_link</type>
 		<civ>9</civ>
 		<histfig>33</histfig>
@@ -3331,7 +3359,11 @@
 		<position>mayor</position>
 	</historical_event>
 	<historical_event>
-		<id>174</id>
+		<id>180</id>
+		<type>written_content_composed</type>
+	</historical_event>
+	<historical_event>
+		<id>182</id>
 		<type>hist_figure_died</type>
 		<victim_hf>125</victim_hf>
 		<slayer_hf>98</slayer_hf>
@@ -3341,7 +3373,7 @@
 		<death_cause>struck</death_cause>
 	</historical_event>
 	<historical_event>
-		<id>175</id>
+		<id>183</id>
 		<type>add_hf_entity_link</type>
 		<civ>8</civ>
 		<histfig>29</histfig>
@@ -3349,7 +3381,7 @@
 		<position>mayor</position>
 	</historical_event>
 	<historical_event>
-		<id>176</id>
+		<id>184</id>
 		<type>add_hf_entity_link</type>
 		<civ>17</civ>
 		<histfig>75</histfig>
@@ -3367,6 +3399,10 @@
 		<title>The Fall of the Mountain Gate</title>
 		<page_start>1</page_start>
 		<page_end>40</page_end>
+		<reference>
+			<type>SITE</type>
+			<id>17</id>
+		</reference>
 		<type>Chronicle</type>
 		<author>44</author>
 	</written_content>
@@ -3375,8 +3411,127 @@
 		<title>The Secrets of Life and Death</title>
 		<page_start>1</page_start>
 		<page_end>40</page_end>
+		<reference>
+			<type>INTERACTION</type>
+		</reference>
 		<type>Chronicle</type>
 		<author>94</author>
+	</written_content>
+	<written_content>
+		<id>2</id>
+		<title>The Ashen Years</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<reference>
+			<type>ENTITY</type>
+			<id>0</id>
+		</reference>
+		<type>Chronicle</type>
+		<style>Serious</style>
+		<style>Mechanical</style>
+		<author>17</author>
+	</written_content>
+	<written_content>
+		<id>3</id>
+		<title>The Crown and Its Keeper</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<reference>
+			<type>HISTORICAL_FIGURE</type>
+			<id>9</id>
+		</reference>
+		<type>Biography</type>
+		<style>Florid</style>
+		<author>45</author>
+	</written_content>
+	<written_content>
+		<id>4</id>
+		<title>My Days Among Books</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<type>Autobiography</type>
+		<style>Melancholy</style>
+		<author>46</author>
+	</written_content>
+	<written_content>
+		<id>5</id>
+		<title>Flame Over the Hills</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<reference>
+			<type>HISTORICAL_FIGURE</type>
+			<id>96</id>
+		</reference>
+		<type>Poem</type>
+		<style>Melancholy</style>
+		<author>47</author>
+	</written_content>
+	<written_content>
+		<id>6</id>
+		<title>The Night They Came</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<reference>
+			<type>SITE</type>
+			<id>18</id>
+		</reference>
+		<type>ShortStory</type>
+		<style>Disjointed</style>
+		<style>Cruel</style>
+		<author>48</author>
+	</written_content>
+	<written_content>
+		<id>7</id>
+		<title>Roads and Halls</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<reference>
+			<type>SITE</type>
+			<id>5</id>
+		</reference>
+		<reference>
+			<type>SITE</type>
+			<id>6</id>
+		</reference>
+		<reference>
+			<type>SITE</type>
+			<id>1</id>
+		</reference>
+		<reference>
+			<type>SITE</type>
+			<id>11</id>
+		</reference>
+		<type>Atlas</type>
+		<author>45</author>
+	</written_content>
+	<written_content>
+		<id>8</id>
+		<title>On the Nature of Numbers</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<reference>
+			<type>KNOWLEDGE_SCHOLAR_FLAG</type>
+		</reference>
+		<type>Guide</type>
+		<style>Mechanical</style>
+		<author>47</author>
+	</written_content>
+	<written_content>
+		<id>9</id>
+		<title>What the Crown Is Worth</title>
+		<page_start>1</page_start>
+		<page_end>40</page_end>
+		<reference>
+			<type>ARTIFACT</type>
+			<id>3</id>
+		</reference>
+		<reference>
+			<type>WRITTEN_CONTENT</type>
+			<id>0</id>
+		</reference>
+		<type>Essay</type>
+		<style>Witty</style>
+		<author>18</author>
 	</written_content>
 </written_contents>
 </df_world>

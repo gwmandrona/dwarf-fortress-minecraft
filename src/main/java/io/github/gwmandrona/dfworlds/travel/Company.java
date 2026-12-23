@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.travel;
 
 import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
 import java.util.ArrayList;
@@ -21,9 +22,10 @@ import net.minecraft.world.entity.npc.villager.Villager;
  * whatever the player rides.
  *
  * @param mount  null on foot
+ * @param dead   those the player raised
  * @param behind names of companions who were told to wait, or are too far away
  */
-record Company(LivingEntity mount, List<Villager> companions, List<Mob> animals, List<String> behind) {
+record Company(LivingEntity mount, List<Villager> companions, List<Mob> animals, List<Mob> dead, List<String> behind) {
 	private static final double PETS_WITHIN = 24;
 
 	static Company of(ServerPlayer player) {
@@ -41,7 +43,9 @@ record Company(LivingEntity mount, List<Villager> companions, List<Mob> animals,
 		List<Mob> animals = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(PETS_WITHIN),
 			mob -> mob.isAlive() && mob != mount && !mob.isPassenger() && (mob.getLeashHolder() == player
 				|| mob instanceof TamableAnimal pet && pet.isOwnedBy(player) && !pet.isOrderedToSit() && !pet.isLeashed()));
-		return new Company(mount, companions, animals, behind);
+		List<Mob> dead = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(PETS_WITHIN),
+			mob -> mob.isAlive() && Necromancers.follows(mob, player));
+		return new Company(mount, companions, animals, dead, behind);
 	}
 
 	/** Such as "Nambi, your mount and 2 animals", or an empty string. */
@@ -52,6 +56,9 @@ record Company(LivingEntity mount, List<Villager> companions, List<Mob> animals,
 		}
 		if (!animals.isEmpty()) {
 			names.add(animals.size() == 1 ? animals.getFirst().getName().getString() : animals.size() + " animals");
+		}
+		if (!dead.isEmpty()) {
+			names.add(dead.size() == 1 ? "one of the dead" : dead.size() + " of the dead");
 		}
 		return join(names);
 	}
@@ -73,7 +80,7 @@ record Company(LivingEntity mount, List<Villager> companions, List<Mob> animals,
 			player.startRiding(mount, true, true);
 		}
 		int place = 0;
-		for (List<? extends Mob> group : List.of(companions, animals)) {
+		for (List<? extends Mob> group : List.of(companions, animals, dead)) {
 			for (Mob each : group) {
 				double angle = Math.toRadians(yaw + 90) + (place++ + 1) * 0.9;
 				BlockPos beside = SafeGround.near(level, ground, spot.getX() + (int) Math.round(Math.cos(angle) * 3),

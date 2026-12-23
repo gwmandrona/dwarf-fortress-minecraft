@@ -42,6 +42,7 @@ final class RumorMarks {
 			case BANDITS -> MapMarker.Color.ORANGE;
 			case TREASURE -> MapMarker.Color.PURPLE;
 			case RUIN -> MapMarker.Color.WHITE;
+			case NECROMANCER -> MapMarker.Color.LIME;
 		};
 	}
 }

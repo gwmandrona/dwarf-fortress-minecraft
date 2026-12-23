@@ -16,9 +16,6 @@ import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 /** What companions do instead of a villager's daily routine. A villager's base speed is high, so these multiply it by less than 1. */
 final class CompanionGoals {
@@ -70,7 +67,7 @@ final class CompanionGoals {
 				return Companions.isTravelling(villager) && canFight(villager) && !ShootGoal.isShooter(villager) && super.canContinueToUse();
 			}
 		});
-		goals.addGoal(4, new Follow(villager));
+		goals.addGoal(4, new FollowLeaderGoal(villager, () -> Companions.isWaiting(villager) ? null : Companions.leaderOf(villager), WALK, RUN));
 		targets.addGoal(1, new NearestAttackableTargetGoal<>(villager, Mob.class, 5, true, false,
 				(target, level) -> shouldFight(villager, target)) {
 			@Override
@@ -169,88 +166,6 @@ final class CompanionGoals {
 				level.getChunk(home);
 				villager.teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
 			}
-		}
-	}
-
-	/** Keeps near the leader, and catches up like a tamed wolf when left behind. */
-	private static final class Follow extends Goal {
-		private static final double START = 6;
-		private static final double STOP = 3;
-		private static final double HURRY = 10;
-		private static final double CATCH_UP = 20;
-
-		private final Villager villager;
-		private ServerPlayer leader;
-		private int nextPath;
-
-		Follow(Villager villager) {
-			this.villager = villager;
-			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
-		}
-
-		@Override
-		public boolean canUse() {
-			leader = follows();
-			return leader != null && villager.distanceTo(leader) > START;
-		}
-
-		@Override
-		public boolean canContinueToUse() {
-			leader = follows();
-			return leader != null && villager.distanceTo(leader) > STOP;
-		}
-
-		private ServerPlayer follows() {
-			ServerPlayer player = Companions.isWaiting(villager) ? null : Companions.leaderOf(villager);
-			return player == null || player.isSpectator() ? null : player;
-		}
-
-		@Override
-		public void start() {
-			nextPath = 0;
-		}
-
-		@Override
-		public void stop() {
-			villager.getNavigation().stop();
-		}
-
-		@Override
-		public void tick() {
-			villager.getLookControl().setLookAt(leader, 10, villager.getMaxHeadXRot());
-			if (--nextPath > 0) {
-				return;
-			}
-			nextPath = adjustedTickDelay(10);
-			double distance = villager.distanceTo(leader);
-			if (distance > CATCH_UP && catchUp(leader)) {
-				return;
-			}
-			villager.getNavigation().moveTo(leader, distance > HURRY ? RUN : WALK);
-		}
-
-		private boolean catchUp(Player leader) {
-			for (int attempt = 0; attempt < 10; attempt++) {
-				int x = villager.getRandom().nextInt(7) - 3;
-				int z = villager.getRandom().nextInt(7) - 3;
-				if (Math.max(Math.abs(x), Math.abs(z)) < 2) {
-					continue;
-				}
-				for (int y = -1; y <= 1; y++) {
-					BlockPos spot = leader.blockPosition().offset(x, y, z);
-					if (canStand(spot)) {
-						villager.getNavigation().stop();
-						villager.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, villager.getYRot(), villager.getXRot());
-						return true;
-					}
-				}
-			}
-			return false;
-		}
-
-		private boolean canStand(BlockPos spot) {
-			return WalkNodeEvaluator.getPathTypeStatic(villager, spot) == PathType.WALKABLE
-				&& villager.level().noCollision(villager, villager.getBoundingBox().move(spot.subtract(villager.blockPosition())));
 		}
 	}
 }

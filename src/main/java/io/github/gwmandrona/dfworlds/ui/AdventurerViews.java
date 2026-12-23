@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.ui;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
@@ -85,6 +86,7 @@ public final class AdventurerViews {
 		List<AdventurerView.Place> places = places();
 		String origin = Origins.of(player)
 			.map(o -> Names.race(o.race()) + " of " + Names.title(history.siteName(o.siteId()))).orElse("");
+		if (Necromancers.isNecromancer(player)) origin = origin.isEmpty() ? "necromancer" : origin + ", necromancer";
 		return new AdventurerView(player.getGameProfile().name(), origin, story.year(), here,
 			PlayerSkills.of(player), civilizations(), promises, places, party(),
 			MapMarkers.of(player.level()).of(player.getUUID()),

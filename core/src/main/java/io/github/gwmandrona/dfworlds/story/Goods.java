@@ -54,7 +54,7 @@ public final class Goods {
 	 */
 	public static int civilizationOf(History history, Site site) {
 		int group = site.ownerId() >= 0 ? site.ownerId() : site.civId();
-		Entity civilization = new WorldLookup(history.world()).civilizationOf(history.world().entity(group));
+		Entity civilization = WorldLookup.civilizationOf(history.world(), history.world().entity(group));
 		return civilization == null ? group : civilization.id();
 	}
 

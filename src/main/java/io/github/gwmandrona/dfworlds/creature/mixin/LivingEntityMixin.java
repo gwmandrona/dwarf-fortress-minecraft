@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature.mixin;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Kin;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Soldiers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
@@ -22,13 +23,15 @@ abstract class LivingEntityMixin {
 	@Inject(method = "canAttack", at = @At("RETURN"), cancellable = true)
 	private void dfworlds$keepPeace(LivingEntity target, CallbackInfoReturnable<Boolean> result) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (Surrender.hasSurrendered(self) || Surrender.hasSurrendered(target)) {
+		if (Surrender.hasSurrendered(self) || Surrender.hasSurrendered(target)
+				// A stray blow does not turn the dead against whoever called them.
+				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player)) {
 			result.setReturnValue(false);
 			return;
 		}
 		if (result.getReturnValue() && self.level() instanceof ServerLevel level && CreatureModule.isDfLevel(level)
 				&& self.getLastHurtByMob() != target && (MobRoles.areAtPeace(self, target) || Soldiers.spares(self, target)
-					|| Kin.spares(self, target))) {
+					|| Kin.spares(self, target) || Necromancers.spares(self, target))) {
 			result.setReturnValue(false);
 		}
 	}

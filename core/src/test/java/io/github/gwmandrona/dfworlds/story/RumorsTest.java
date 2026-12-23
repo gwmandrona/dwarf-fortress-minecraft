@@ -46,7 +46,7 @@ class RumorsTest {
 				kinds.add(rumor.kind());
 				Site there = history.site(rumor.siteId()).orElseThrow();
 				boolean standing = SiteFate.of(history, there).kind() == SiteFate.Kind.STANDING;
-				assertTrue(!standing || Outlaws.isCamp(there) || rumor.kind() == Rumors.Kind.BEAST, rumor + " points to a living town");
+				assertTrue(!standing || Outlaws.isCamp(there) || rumor.kind() == Rumors.Kind.BEAST || rumor.kind() == Rumors.Kind.NECROMANCER, rumor + " points to a living town");
 				assertFalse(rumor.words().contains("forgotten") && !rumor.words().contains("forgotten beast"), rumor.words());
 			}
 		}

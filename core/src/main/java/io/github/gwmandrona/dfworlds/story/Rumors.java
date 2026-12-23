@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.lore.Scribe;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
 
@@ -8,7 +9,7 @@ import java.util.*;
  * them is really there, because beasts and treasures come from open quests, which decide what is put into the world.
  */
 public final class Rumors {
-	public enum Kind { BEAST, BANDITS, TREASURE, RUIN }
+	public enum Kind { BEAST, BANDITS, TREASURE, RUIN, NECROMANCER }
 
 	/** World tiles that word travels. */
 	private static final int REACH = 12;
@@ -63,7 +64,7 @@ public final class Rumors {
 	}
 
 	private int effort(Site town, Rumor rumor) {
-		return distance(town, rumor) + (rumor.kind() == Kind.BEAST ? BEAST_DETOUR : 0);
+		return distance(town, rumor) + (rumor.kind() == Kind.BEAST || rumor.kind() == Kind.NECROMANCER ? BEAST_DETOUR : 0);
 	}
 
 	private int distance(Site town, Rumor rumor) {
@@ -87,6 +88,12 @@ public final class Rumors {
 					.findFirst().map(n -> " They follow " + n + ".").orElse("");
 			return new Rumor(site.id(), Kind.BANDITS, label("bandits", site), Names.sentences("bandits camp at " + place + "." + chief
 					+ (treasure == null ? " What they have robbed is there for the taking." : " They say " + treasure(treasure) + " is among their loot.")));
+		}
+		HistoricalFigure necromancer = site.type().contains("tower") ? history.livingAt(site.id()).stream().filter(Scribe::isNecromancer).findFirst().orElse(null) : null;
+		if (necromancer != null) {
+			String name = Names.within(necromancer.name());
+			return new Rumor(site.id(), Kind.NECROMANCER, label("necromancer", site), Names.sentences((name.isEmpty() ? "someone" : name) + " knows the secrets of life and death. The dead walk around "
+					+ place + " and do as they are told. They say it can be learned there, but nobody decent would."));
 		}
 		if (treasure != null) {
 			return new Rumor(site.id(), Kind.TREASURE, label("treasure", site), Names.sentences(treasure(treasure) + " is said to lie in " + place + "."

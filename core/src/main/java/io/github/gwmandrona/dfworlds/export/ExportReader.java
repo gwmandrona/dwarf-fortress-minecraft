@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -218,9 +219,7 @@ final class ExportReader implements LegendsXml.Handler {
 			case "artifacts" -> artifacts.add(artifact(node));
 			case "historical_events" -> events.add(event(node, gameType));
 			case "historical_event_collections" -> collections.add(collection(node));
-			case "written_contents" -> writtenContents.add(new WrittenContent(node.getInt("id"), node.get("title"),
-				firstOf(node.get("form"), node.get("type")).toLowerCase(Locale.ROOT),
-				node.has("author_hfid") ? node.getInt("author_hfid") : node.getInt("author")));
+			case "written_contents" -> writtenContents.add(writtenContent(node));
 			default -> {
 			}
 		}
@@ -343,11 +342,28 @@ final class ExportReader implements LegendsXml.Handler {
 			List.copyOf(relationships), node.ints("holds_artifact"), node.fields());
 	}
 
+	private static WrittenContent writtenContent(Node node) {
+		List<WrittenContent.Reference> references = node.children("reference").stream()
+			.map(r -> new WrittenContent.Reference(r.get("type").toUpperCase(Locale.ROOT), r.getInt("id"))).toList();
+		// Both files list the styles. The game's may add a strength, as in "melancholy:2".
+		List<String> styles = node.texts("style").stream().map(s -> s.split(":")[0].replace('_', ' ').trim().toLowerCase(Locale.ROOT))
+			.filter(s -> !s.isEmpty()).distinct().toList();
+		// DFHack writes "ShortStory" where the game writes "short story".
+		String form = firstOf(node.get("form"), node.get("type")).replaceAll("(\\p{Ll})(\\p{Lu})", "$1 $2").toLowerCase(Locale.ROOT);
+		return new WrittenContent(node.getInt("id"), node.get("title"), form,
+			node.has("author_hfid") ? node.getInt("author_hfid") : node.getInt("author"), styles, references);
+	}
+
 	private static Artifact artifact(Node node) {
 		Node item = node.child("item");
 		String name = firstOf(node.get("name"), item == null ? "" : item.get("name_string"));
+		Set<Integer> writings = new LinkedHashSet<>(node.ints("writing"));
+		if (item != null) {
+			writings.addAll(item.ints("page_written_content_id"));
+			writings.addAll(item.ints("writing_written_content_id"));
+		}
 		return new Artifact(node.getInt("id"), name, node.get("item_type"), node.get("item_subtype"), node.get("mat"),
-			node.get("item_description"), node.getInt("site_id"), node.getInt("holder_hfid"), node.fields());
+			node.get("item_description"), node.getInt("site_id"), node.getInt("holder_hfid"), List.copyOf(writings), node.fields());
 	}
 
 	private static HistoricalEvent event(Node node, String gameType) {

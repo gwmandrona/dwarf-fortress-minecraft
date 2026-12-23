@@ -20,6 +20,9 @@ public final class Compass {
 		return distance < 5 ? "right here" : distance + " steps to the " + name(dx, dz);
 	}
 
+	/** Such as "south-east". */
+	public static String toward(int dx, int dz) { return name(dx, dz); }
+
 	private static String name(int dx, int dz) {
 		return NAMES[Math.floorMod(Math.round(Math.atan2(dz, dx) / (Math.PI / 4)), 8)];
 	}

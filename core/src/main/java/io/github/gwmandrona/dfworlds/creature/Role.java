@@ -7,6 +7,8 @@ public enum Role {
 	GOBLIN(Kind.CIVILIZED, true),
 	/** An outlaw, hostile to everyone outside the gang. */
 	BANDIT(Kind.CIVILIZED, true),
+	/** Fights for a human, dwarven or elven civilization away from home, and leaves neutral players alone. */
+	SOLDIER(Kind.CIVILIZED, true),
 	TROLL(Kind.CIVILIZED, false),
 	UNDEAD(Kind.UNDEAD, false),
 	/** A megabeast or other named monster, hostile to every people. */

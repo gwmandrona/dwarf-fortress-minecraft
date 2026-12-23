@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -17,6 +18,18 @@ public final class SkillSheet {
 			}
 		});
 		this.experience = copy;
+	}
+
+	/** What a person from the exported history has learned. Both games count experience the same way. */
+	public static SkillSheet of(HistoricalFigure figure) {
+		Map<Skill, Integer> learned = new EnumMap<>(Skill.class);
+		for (HistoricalFigure.Skill skill : figure.skills()) {
+			Skill known = Skill.fromDwarfFortress(skill.name());
+			if (known != null) {
+				learned.merge(known, skill.totalXp(), Math::max);
+			}
+		}
+		return new SkillSheet(learned);
 	}
 
 	public int experience(Skill skill) {

@@ -23,6 +23,7 @@ public final class TalkScreen extends Screen {
 	private final Consumer<TalkView.Reply> onReply;
 	private int left;
 	private int top;
+	private int panelHeight;
 
 	TalkScreen(TalkView talk, Consumer<TalkView.Reply> onReply) {
 		super(Component.literal(talk.speaker()));
@@ -33,7 +34,13 @@ public final class TalkScreen extends Screen {
 	@Override
 	protected void init() {
 		left = (width - Look.WIDTH) / 2;
-		top = height - Look.TALK_HEIGHT - ABOVE_HOTBAR;
+		int lines = font.split(Component.literal(talk.words()), textWidth()).size();
+		panelHeight = Math.clamp(11 + 23 + lines * 9 + 5 + talk.replies().size() * 11 + 11, Look.TALK_HEIGHT, 2 * Look.TALK_HEIGHT - 30);
+		top = Math.max(0, height - panelHeight - ABOVE_HOTBAR);
+	}
+
+	private static int textWidth() {
+		return Look.WIDTH - PORTRAIT - 30;
 	}
 
 	@Override
@@ -56,7 +63,7 @@ public final class TalkScreen extends Screen {
 	}
 
 	private int replyTop() {
-		return top + Look.TALK_HEIGHT - 11 - talk.replies().size() * 11;
+		return top + panelHeight - 11 - talk.replies().size() * 11;
 	}
 
 	private int replyAt(double x, double y) {
@@ -88,18 +95,18 @@ public final class TalkScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
-		Look.talk(graphics, left, top);
+		Look.talk(graphics, left, top, panelHeight);
 		int y = top + 11;
-		graphics.fill(left + 11, y, left + 11 + PORTRAIT, top + Look.TALK_HEIGHT - 11, Look.HIGHLIGHT);
-		graphics.outline(left + 11, y, PORTRAIT, Look.TALK_HEIGHT - 22, Look.FAINT);
+		graphics.fill(left + 11, y, left + 11 + PORTRAIT, top + panelHeight - 11, Look.HIGHLIGHT);
+		graphics.outline(left + 11, y, PORTRAIT, panelHeight - 22, Look.FAINT);
 		Entity speaker = minecraft.level == null ? null : minecraft.level.getEntity(talk.entityId());
 		if (speaker != null) {
-			graphics.enableScissor(left + 12, y + 1, left + 10 + PORTRAIT, top + Look.TALK_HEIGHT - 12);
+			graphics.enableScissor(left + 12, y + 1, left + 10 + PORTRAIT, top + panelHeight - 12);
 			EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, left + 12, y + 14, left + 10 + PORTRAIT, y + 114, 46, 0.0625F, speaker);
 			graphics.disableScissor();
 		}
 		int x = left + 18 + PORTRAIT;
-		int width = Look.WIDTH - PORTRAIT - 30;
+		int width = textWidth();
 		Component name = Component.literal(talk.speaker()).withStyle(Style.EMPTY.withBold(true));
 		graphics.text(font, name, x, y, Look.INK, true);
 		graphics.text(font, talk.role(), x, y + 10, Look.FAINT, true);

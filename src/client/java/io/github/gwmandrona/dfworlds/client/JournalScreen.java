@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
+import io.github.gwmandrona.dfworlds.ui.Borders;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.WorldSketch;
@@ -86,6 +87,8 @@ public final class JournalScreen extends Screen {
 	private int left;
 	private int top;
 	private SketchTexture texture;
+	/** {@link io.github.gwmandrona.dfworlds.ui.Borders#cells()} of the borders on the map. */
+	private int[] realms = {};
 
 	/** @param sketch the world map, or null if it has not arrived yet */
 	JournalScreen(AdventurerView view, WorldSketch sketch, Tab tab) {
@@ -99,6 +102,9 @@ public final class JournalScreen extends Screen {
 
 	/** What the server knows after a change made here. */
 	void setView(AdventurerView view) {
+		if (!view.borders().equals(this.view.borders())) {
+			forgetTexture();
+		}
 		this.view = view;
 		if (awaitingMarker) {
 			awaitingMarker = false;
@@ -128,6 +134,11 @@ public final class JournalScreen extends Screen {
 
 	@Override
 	public void removed() {
+		forgetTexture();
+	}
+
+	/** The map is drawn again when it is next shown. */
+	private void forgetTexture() {
 		if (texture != null) {
 			texture.close();
 			texture = null;
@@ -508,10 +519,17 @@ public final class JournalScreen extends Screen {
 			return;
 		}
 		if (texture == null) {
-			texture = new SketchTexture(sketch);
+			realms = view.borders().cells();
+			// Lines thinner than a pixel on the screen would come and go.
+			texture = new SketchTexture(sketch.with(view.borders(), Math.max(1, Math.round(sketch.width() / (float) MAP))));
 		}
 		graphics.fill(x - 1, y - 1, x + MAP + 1, y + MAP + 1, Look.INK);
 		graphics.blit(GuiPipeline.TEXTURED, texture.location(), x, y, 0, 0, MAP, MAP, sketch.width(), sketch.height(), sketch.width(), sketch.height());
+		String realm = realmAt(graphics.mouseX() - x, graphics.mouseY() - y);
+		if (!realm.isEmpty() && !placing) {
+			// Whatever stands there says its own name instead.
+			graphics.setTooltipForNextFrame(Component.literal(realm), graphics.mouseX(), graphics.mouseY());
+		}
 		List<Integer> goals = view.promises().stream().filter(p -> p.state() != AdventurerView.State.KEPT).map(AdventurerView.Promise::placeId).toList();
 		for (AdventurerView.Place each : view.places()) {
 			int px = x + mapX(each.x());
@@ -631,6 +649,16 @@ public final class JournalScreen extends Screen {
 		if (over(graphics, px - 4, py - 4, 9, 9)) {
 			graphics.setTooltipForNextFrame(Component.literal(of.name()), graphics.mouseX(), graphics.mouseY());
 		}
+	}
+
+	/** Who holds the land at this spot on the map, or an empty string. */
+	private String realmAt(double mapX, double mapY) {
+		Borders borders = view.borders();
+		if (borders.realms().isEmpty() || mapX < 0 || mapY < 0 || mapX >= MAP || mapY >= MAP) {
+			return "";
+		}
+		int realm = realms[(int) (mapY * borders.height() / MAP) * borders.width() + (int) (mapX * borders.width() / MAP)];
+		return realm < 0 ? "" : borders.realms().get(realm).name();
 	}
 
 	private boolean overMap(double x, double y) {

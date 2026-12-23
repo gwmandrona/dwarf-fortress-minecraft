@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,9 +66,11 @@ public final class AdventurerViews {
 		List<AdventurerView.Promise> promises = new ArrayList<>();
 		addPromises(journal.accepted(), false, promises);
 		addPromises(journal.finished(), true, promises);
+		List<AdventurerView.Place> places = places();
 		return new AdventurerView(player.getGameProfile().name(), story.year(), here,
-			PlayerSkills.of(player), civilizations(), promises, places(), party(),
-			MapMarkers.of(player.level()).of(player.getUUID()));
+			PlayerSkills.of(player), civilizations(), promises, places, party(),
+			MapMarkers.of(player.level()).of(player.getUUID()),
+			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())));
 	}
 
 	static boolean hears(Villager companion, ServerPlayer player) {

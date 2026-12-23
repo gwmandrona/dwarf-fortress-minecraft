@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.test;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
+import io.github.gwmandrona.dfworlds.ui.Borders;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
@@ -27,7 +28,8 @@ public class InterfaceGameTest {
 			List.of(new AdventurerView.Place(7, "Home", "town", "Fine.", false, true, -3000, 4000, "right here", List.of("One.", "Two."))),
 			List.of(new AdventurerView.Companion(45, 12, "Nambi", "human of Home", AdventurerView.Reach.NEAR, true, 13.5F, 20, 6, "right here",
 				new SkillSheet(Map.of(Skill.SWORDSMAN, 900)), List.of(new AdventurerView.Gear("minecraft:iron_sword", "Iron Sword", true)))),
-			List.of(new MapMarker(1, "Cave", -20, 64, 30, MapMarker.Color.LIME, true)));
+			List.of(new MapMarker(1, "Cave", -20, 64, 30, MapMarker.Color.LIME, true)),
+			new Borders(3, 2, List.of(new Borders.Realm("The Golden Lanterns", 0xa3342b)), List.of(-1, 4, 0, 2)));
 		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
 		Payloads.Contents.CODEC.encode(buffer, new Payloads.Contents(view));
 		check(Payloads.Contents.CODEC.decode(buffer).view().equals(view), "the journal changed on the way");

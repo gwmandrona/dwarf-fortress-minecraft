@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.ui.Territory;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -55,6 +56,8 @@ public final class StoryLevel {
 	private final Map<Long, List<PlacedPlot>> plotsByChunk = new HashMap<>();
 	private final Map<Long, List<PlacedSite>> hallsByChunk = new HashMap<>();
 	private final Map<Integer, List<PlacedPlot>> plotsBySite = new HashMap<>();
+	/** Worked out when first asked for. */
+	private Territory territory;
 
 	/**
 	 * @param ground the highest solid block, which can be under water
@@ -172,6 +175,12 @@ public final class StoryLevel {
 	public Residents residents() { return residents; }
 	public QuestMaker questMaker() { return questMaker; }
 	public List<PlacedSite> places() { return places; }
+
+	/** Who holds which land now. */
+	public synchronized Territory territory() {
+		if (territory == null) territory = new Territory(history);
+		return territory;
+	}
 
 	/** Any quest this world has ever offered, so accepted ones can be looked up after they close. */
 	public Optional<Quest> quest(String key) { return Optional.ofNullable(quests.get(key)); }

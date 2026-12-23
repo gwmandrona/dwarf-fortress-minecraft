@@ -100,9 +100,9 @@ final class ExploredLand implements AutoCloseable {
 		ticks++;
 		ChunkPos here = player.chunkPosition();
 		if (level.getChunkSource().getChunkNow(here.x(), here.z()) != null) {
-			// Leaves count as sky, or every forest would be a cave.
-			underground = player.getBlockY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING, player.getBlockX(), player.getBlockZ()) - UNDERGROUND
-				&& !isUnderTree(level, player);
+			// Leaves count as sky, or every forest would be a cave. Light would not do, because it arrives later than the land.
+			underground = player.getBlockY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, player.getBlockX(), player.getBlockZ())
+				- UNDERGROUND;
 			if (!underground) {
 				for (int i = 0; i < CHUNKS_PER_TICK; i++) {
 					int[] offset = AROUND.get(next);
@@ -124,11 +124,6 @@ final class ExploredLand implements AutoCloseable {
 		if (ticks % SAVE_TICKS == 0) {
 			tidy(MapTile.indexOf(player.getBlockX()), MapTile.indexOf(player.getBlockZ()));
 		}
-	}
-
-	private static boolean isUnderTree(ClientLevel level, LocalPlayer player) {
-		return level.canSeeSky(player.blockPosition().above()) || level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-			player.getBlockX(), player.getBlockZ()) - UNDERGROUND <= player.getBlockY();
 	}
 
 	/** Colors one chunk as Minecraft's own maps do: by the block on top, lighter where the land rises to the north. */

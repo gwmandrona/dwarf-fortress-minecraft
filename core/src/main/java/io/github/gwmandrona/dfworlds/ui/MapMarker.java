@@ -4,7 +4,7 @@ package io.github.gwmandrona.dfworlds.ui;
  * A place the player marked on the world map.
  *
  * @param id       tells the markers of one player apart, or {@link #NEW} until it is saved
- * @param followed true if it shows above the hotbar
+ * @param followed true if the compass points to it
  */
 public record MapMarker(int id, String name, int x, int y, int z, Color color, boolean followed) {
 	public static final int NEW = -1;

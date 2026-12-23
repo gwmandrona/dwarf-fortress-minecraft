@@ -17,7 +17,10 @@ import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.ui.Sighting;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import io.github.gwmandrona.dfworlds.ui.PromiseMarks;
@@ -30,12 +33,19 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
@@ -239,8 +249,113 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitFor(client -> client.gui.screen() == null);
 			clearChat(context);
 			picture(context, "marks-in-play");
+			compassAndMap(context, game);
 			wounds(context, game);
+			awayFromTheLand(context, game);
 		}
+	}
+
+	/** The strip at the top and the map in the corner. */
+	private static void compassAndMap(ClientGameTestContext context, TestSingleplayerContext game) {
+		context.runOnClient(client -> {
+			check(AdventurerHud.marks().stream().filter(m -> m.name().equals("Jeweled cave")).count() == 1, "the pinned marker is not on the compass");
+			check(AdventurerHud.marks().size() == 4, "a promise is not on the compass");
+			check(AdventurerHud.explored().knows(client.player.getBlockX() + 40, client.player.getBlockZ()), "the land nearby is not on the map");
+			check(!AdventurerHud.explored().knows(client.player.getBlockX() + 130, client.player.getBlockZ()), "the map shows land nobody went to");
+		});
+		// Someone behind the player, and someone in front.
+		int[] foes = game.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100_000));
+			player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(6)).forEach(Entity::discard);
+			int[] ids = new int[2];
+			for (int i = 0; i < 2; i++) {
+				Mob foe = EntityTypes.HUSK.create(player.level(), EntitySpawnReason.EVENT);
+				foe.setNoAi(true);
+				foe.setCustomName(Component.literal(i == 0 ? "Husk" : "Ambusher"));
+				foe.setPos(player.getX() + (i == 0 ? 3 : -4), player.getY() + 0.5, player.getZ() + (i == 0 ? -6 : 8));
+				player.level().addFreshEntity(foe);
+				ids[i] = foe.getId();
+			}
+			player.connection.teleport(player.getX(), player.getY(), player.getZ(), 206, 5);
+			return ids;
+		});
+		game.getServer().runCommand("bossbar add dfworlds:test \"Tekkud, the dragon\"");
+		game.getServer().runCommand("bossbar set dfworlds:test players @p");
+		context.waitTicks(30);
+		clearChat(context);
+		picture(context, "compass-and-map");
+		context.runOnClient(client -> {
+			check(AdventurerHud.sightings().contains(new Sighting(foes[0], Sighting.Kind.ENEMY)), "the enemy in view is missing");
+			check(AdventurerHud.sightings().stream().noneMatch(s -> s.entityId() == foes[1]), "the ambusher was given away");
+			check(AdventurerHud.sightings().stream().anyMatch(s -> s.kind() == Sighting.Kind.PERSON), "no townspeople on the map");
+		});
+		game.getServer().runCommand("bossbar remove dfworlds:test");
+		for (AdventurerHud.Zoom zoom : List.of(AdventurerHud.Zoom.FAR, AdventurerHud.Zoom.OFF, AdventurerHud.Zoom.NEAR)) {
+			context.getInput().pressKey(InputConstants.KEY_M);
+			context.waitTicks(15);
+			check(context.computeOnClient(client -> AdventurerHud.zoom()) == zoom, "the key does not lead to " + zoom);
+			picture(context, "map-" + zoom.name().toLowerCase(Locale.ROOT));
+		}
+		context.getInput().pressKey(InputConstants.KEY_M);
+		game.getServer().runOnServer(server -> {
+			for (int id : foes) {
+				player(server).level().getEntity(id).discard();
+			}
+			player(server).removeEffect(MobEffects.NIGHT_VISION);
+		});
+		context.waitTicks(70);
+
+		// Pin a place straight from the world map.
+		int before = context.computeOnClient(client -> AdventurerHud.marks().size());
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitForScreen(JournalScreen.class);
+		openTab(context, JournalScreen.Tab.MAP);
+		picture(context, "map-place");
+		click(context, 1340, 836);
+		context.waitTicks(30);
+		picture(context, "map-place-pinned");
+		check(context.computeOnClient(client -> AdventurerHud.marks().size()) == before + 1, "the place was not pinned");
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitFor(client -> client.gui.screen() == null);
+
+		// The map is still there after it was put away and read again.
+		context.runOnClient(client -> {
+			Path folder = client.getSingleplayerServer().getWorldPath(LevelResource.ROOT).resolve("dfworlds-minimap");
+			int x = client.player.getBlockX(), z = client.player.getBlockZ();
+			AdventurerHud.explored().close();
+			ExploredLand again = new ExploredLand(folder);
+			check(again.knows(x, z) && again.knows(x + 40, z), "the map was not saved");
+			again.close();
+		});
+	}
+
+	/** Neither a cave nor the Nether may leave traces on the map of the land. */
+	private static void awayFromTheLand(ClientGameTestContext context, TestSingleplayerContext game) {
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitFor(client -> client.gui.screen() == null);
+		int[] deep = game.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.setGameMode(GameType.SPECTATOR);
+			int x = player.getBlockX(), z = player.getBlockZ() + 400;
+			return new int[] {x, story(server).ground().at(x, z) - 40, z};
+		});
+		game.getServer().runCommand("tp @p " + deep[0] + " " + deep[1] + " " + deep[2]);
+		context.waitTicks(100);
+		context.runOnClient(client -> {
+			check(AdventurerHud.explored().isUnderground(), "the player is not underground");
+			check(!AdventurerHud.explored().knows(deep[0], deep[2]), "a cave shows the land above");
+		});
+		picture(context, "map-underground");
+		game.getServer().runCommand("execute in minecraft:the_nether run tp @p 3000 200 3000");
+		context.waitTicks(100);
+		check(context.computeOnClient(client -> AdventurerHud.explored() == null), "the map shows outside of the land");
+		game.getServer().runCommand("execute in minecraft:overworld run tp @p " + deep[0] + " 250 " + deep[2]);
+		context.waitTicks(100);
+		context.runOnClient(client -> {
+			check(AdventurerHud.explored().knows(deep[0], deep[2]), "the map does not come back");
+			check(!AdventurerHud.explored().knows(3000, 3000), "the Nether is on the map");
+		});
 	}
 
 	/** Lasting wounds: seen beside the hotbar and in the journal, treated there, and by a healer. */

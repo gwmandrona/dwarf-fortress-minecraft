@@ -29,6 +29,8 @@ public final class Payloads {
 		PayloadTypeRegistry.serverboundPlay().register(SaveMarker.TYPE, SaveMarker.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RemoveMarker.TYPE, RemoveMarker.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Talk.TYPE, Talk.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Marks.TYPE, Marks.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Nearby.TYPE, Nearby.CODEC);
 		PayloadTypeRegistry.clientboundPlay().registerLarge(Contents.TYPE, Contents.CODEC, LARGEST);
 		PayloadTypeRegistry.clientboundPlay().registerLarge(Sketch.TYPE, Sketch.CODEC, LARGEST);
 	}
@@ -68,6 +70,46 @@ public final class Payloads {
 
 		@Override
 		public Type<Sketch> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * What the compass points to.
+	 *
+	 * @param world tells the worlds of one server apart, or is empty in a level that was not made from an export
+	 */
+	public record Marks(String world, List<CompassMark> marks) implements CustomPacketPayload {
+		public static final Type<Marks> TYPE = Payloads.type("compass");
+		public static final StreamCodec<FriendlyByteBuf, Marks> CODEC = StreamCodec.of((buffer, marks) -> {
+			buffer.writeUtf(marks.world);
+			writeList(buffer, marks.marks, (b, mark) -> {
+				b.writeUtf(mark.name());
+				b.writeInt(mark.rgb());
+				b.writeInt(mark.x());
+				b.writeInt(mark.y());
+				b.writeInt(mark.z());
+			});
+		}, buffer -> new Marks(buffer.readUtf(),
+			readList(buffer, b -> new CompassMark(b.readUtf(), b.readInt(), b.readInt(), b.readInt(), b.readInt()))));
+
+		@Override
+		public Type<Marks> type() {
+			return TYPE;
+		}
+	}
+
+	/** Who is near the player. Sent whenever that changes. */
+	public record Nearby(List<Sighting> sightings) implements CustomPacketPayload {
+		public static final Type<Nearby> TYPE = Payloads.type("nearby");
+		public static final StreamCodec<FriendlyByteBuf, Nearby> CODEC = StreamCodec.of(
+			(buffer, nearby) -> writeList(buffer, nearby.sightings, (b, sighting) -> {
+				b.writeVarInt(sighting.entityId());
+				b.writeEnum(sighting.kind());
+			}), buffer -> new Nearby(readList(buffer, b -> new Sighting(b.readVarInt(), b.readEnum(Sighting.Kind.class)))));
+
+		@Override
+		public Type<Nearby> type() {
 			return TYPE;
 		}
 	}

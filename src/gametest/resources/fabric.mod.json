@@ -19,6 +19,7 @@
 			"io.github.gwmandrona.dfworlds.story.InjuryGameTest",
 			"io.github.gwmandrona.dfworlds.test.DeepGameTest",
 			"io.github.gwmandrona.dfworlds.test.InterfaceGameTest",
+			"io.github.gwmandrona.dfworlds.test.LookoutGameTest",
 			"io.github.gwmandrona.dfworlds.test.ListeningGameTest",
 			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"

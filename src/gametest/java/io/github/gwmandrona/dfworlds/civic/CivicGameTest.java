@@ -1,0 +1,392 @@
+package io.github.gwmandrona.dfworlds.civic;
+
+import com.mojang.serialization.DynamicOps;
+import io.github.gwmandrona.dfworlds.creature.Crime;
+import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.Reputation;
+import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.faith.Faith;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.LivingGameTest;
+import io.github.gwmandrona.dfworlds.story.StoryData;
+import io.github.gwmandrona.dfworlds.story.StoryLevel;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.story.Stores;
+import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
+import io.github.gwmandrona.dfworlds.ui.AdventurerView;
+import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.gamerules.GameRules;
+
+/** Drinks, steals, stands trial and serves rulers in the sample world, on a real server. */
+public class CivicGameTest {
+	private static final String CIVIC = "dfworlds-test:civic";
+	/** Has the server to itself, because days only go by for a player who is alone. */
+	private static final String CELLS = "dfworlds-test:civic_cells";
+
+	private record Visit(ServerPlayer player, Town town) {
+		HistoricalFigure judge() {
+			return town.judge().orElseThrow();
+		}
+
+		Answer say(String id) {
+			return CivicModule.answer(player, town.story(), judge(), town.id(), id);
+		}
+
+		List<String> replies(HistoricalFigure speaker) {
+			return CivicModule.matters(player, town, speaker).stream().map(r -> r.id()).toList();
+		}
+
+		void leave(GameTestHelper helper) {
+			player.level().getServer().getPlayerList().remove(player);
+			helper.succeed();
+		}
+	}
+
+	private static ServerLevel export(GameTestHelper helper) {
+		return helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+	}
+
+	/** Puts a player before the stage of a town that has a ruler, a tavern and ordinary people. */
+	private static Visit visit(GameTestHelper helper) {
+		CreatureGameTest.prepare(helper);
+		ServerLevel level = export(helper);
+		StoryLevel story = StoryModule.storyOf(level).orElseThrow();
+		Town town = story.places().stream().flatMap(p -> Town.of(level, story, p.site().id()).stream())
+			.filter(t -> !t.race().equals("GOBLIN") && !t.rulers().isEmpty() && !t.subjects().isEmpty() && Taverns.tavernOf(story, t.id()).isPresent())
+			.findFirst().orElseThrow();
+		return new Visit(enter(helper, town), town);
+	}
+
+	private static ServerPlayer enter(GameTestHelper helper, Town town) {
+		ServerPlayer player = CreatureGameTest.survivor(helper, 2.5, 2.5);
+		BlockPos spot = Taverns.tavernOf(town.story(), town.id()).map(t -> t.at(1, 1, 1))
+			.orElseGet(() -> new BlockPos(town.place().centerX(), town.place().gateY() + 1, town.place().centerZ()));
+		town.level().getChunkAt(spot);
+		player.teleportTo(town.level(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), 180, 0, true);
+		// Until then nothing can hurt them.
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		player.hasChangedDimension();
+		return player;
+	}
+
+	private static void accuse(Visit visit, Reputation.Deed... deeds) {
+		for (Reputation.Deed deed : deeds) {
+			Standing.change(visit.player(), visit.town().civ(), deed.change());
+			Crime.WITNESSED.invoker().seen(visit.player(), visit.town().civ(), deed);
+		}
+	}
+
+	@GameTest
+	public void everythingRulersAndTavernsWantExists(GameTestHelper helper) {
+		for (String race : List.of("DWARF", "ELF", "HUMAN")) {
+			for (int ruler = 0; ruler < 300; ruler++) {
+				Demand demand = Demand.on(ruler, race, 20);
+				if (demand == null) continue;
+				helper.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.withDefaultNamespace(demand.item())), "Minecraft has no " + demand.item());
+				helper.assertTrue(!Purse.describe(demand).contains("ss") || demand.item().contains("glass"), "Bad plural: " + Purse.describe(demand));
+			}
+		}
+		for (Drink drink : Drink.values()) {
+			helper.assertTrue(BuiltInRegistries.MOB_EFFECT.containsKey(Identifier.withDefaultNamespace(drink.effect())), "Minecraft has no " + drink.effect());
+		}
+		helper.succeed();
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void thievesCanPayAndAreForgiven(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		int civ = visit.town().civ();
+		helper.assertFalse(visit.replies(visit.judge()).contains("civic.trial"), "Accused of nothing");
+		accuse(visit, Reputation.Deed.THEFT, Reputation.Deed.THEFT);
+		helper.assertValueEqual(-30, Standing.of(player, civ), "standing after two thefts");
+		HistoricalFigure subject = visit.town().subjects().getFirst();
+		helper.assertTrue(visit.replies(subject).contains("civic.trial"), "Nobody says who the judge is");
+		String directions = CivicModule.answer(player, visit.town().story(), subject, visit.town().id(), "civic.trial").words();
+		helper.assertTrue(directions.contains(visit.town().nameOf(visit.judge())), "Wrong: " + directions);
+		helper.assertTrue(visit.say("civic.trial").words().contains("theft (2)"), "Wrong charge");
+		helper.assertTrue(visit.say("civic.fine").words().startsWith("You are accused"), "Paid before the trial");
+		visit.say("civic.admit");
+		helper.assertTrue(visit.say("civic.fine").words().startsWith("You do not have"), "Paid without money");
+		player.getInventory().add(new ItemStack(Items.EMERALD, 20));
+		helper.assertTrue(visit.say("civic.fine").words().startsWith("That settles it"), "The fine was refused");
+		helper.assertValueEqual(8, player.getInventory().countItem(Items.EMERALD), "emeralds left");
+		helper.assertTrue(Justice.docket(player, civ).isClean(), "Still wanted");
+		helper.assertValueEqual(-15, Standing.of(player, civ), "standing after the fine");
+		visit.leave(helper);
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void liarsAreBelievedOrPunishedHarder(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		int civ = visit.town().civ();
+		accuse(visit, Reputation.Deed.THEFT);
+		Justice.deny(player, visit.town(), Justice.docket(player, civ), 0);
+		helper.assertTrue(Justice.docket(player, civ).isClean() && Standing.of(player, civ) == 0, "The acquittal changed nothing");
+		accuse(visit, Reputation.Deed.THEFT);
+		Justice.deny(player, visit.town(), Justice.docket(player, civ), 1);
+		helper.assertValueEqual(9, Sentence.of(Justice.docket(player, civ)).fine(), "fine for a liar");
+		helper.assertFalse(visit.say("civic.deny").words().contains("not so sure"), "Denied twice");
+		visit.say("civic.hammer");
+		helper.assertTrue(player.isAlive() && player.getHealth() == player.getMaxHealth() - 8 && player.hasEffect(MobEffects.WEAKNESS), "Health " + player.getHealth());
+		visit.leave(helper);
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void enemiesCanTurnThemselvesIn(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		int civ = visit.town().civ();
+		accuse(visit, Reputation.Deed.MURDER, Reputation.Deed.MURDER);
+		helper.assertTrue(Standing.isEnemy(player, civ), "Two murders are forgiven too easily");
+		HistoricalFigure subject = visit.town().subjects().getFirst();
+		helper.assertValueEqual(List.of("civic.trial"), visit.replies(subject), "what an enemy can say");
+		Answer sentence = CivicModule.answer(player, visit.town().story(), subject, visit.town().id(), "civic.admit");
+		helper.assertTrue(sentence.replies().stream().noneMatch(r -> r.id().equals("civic.fine")), "Murder has a price");
+		CivicModule.answer(player, visit.town().story(), subject, visit.town().id(), "civic.hammer");
+		helper.assertTrue(player.isAlive() && player.getHealth() >= 2, "Killed by the hammer");
+		helper.assertFalse(Standing.isEnemy(player, civ), "Still an enemy");
+		visit.leave(helper);
+	}
+
+	@GameTest(environment = CELLS, maxTicks = 1200)
+	public void guardsArrestInsteadOfKilling(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		ServerLevel level = visit.town().level();
+		int civ = visit.town().civ();
+		// Nobody can be found in a town whose land is still loading.
+		helper.runAfterDelay(40, () -> arrest(helper, visit, player, level, civ));
+	}
+
+	private static void arrest(GameTestHelper helper, Visit visit, ServerPlayer player, ServerLevel level, int civ) {
+		// Other tests leave people behind, and stop the clock.
+		List.copyOf(level.getServer().getPlayerList().getPlayers()).stream().filter(p -> p != player).forEach(level.getServer().getPlayerList()::remove);
+		boolean moves = level.getGameRules().get(GameRules.ADVANCE_TIME);
+		level.getGameRules().set(GameRules.ADVANCE_TIME, true, level.getServer());
+		IronGolem guard = EntityTypes.IRON_GOLEM.create(level, null, player.blockPosition(), EntitySpawnReason.EVENT, false, false);
+		MobRoles.joinCivilization(guard, civ, visit.town().race());
+		guard.setNoAi(true);
+		level.addFreshEntity(guard);
+		player.getInventory().add(new ItemStack(Items.EMERALD, 4));
+		accuse(visit, Reputation.Deed.THEFT, Reputation.Deed.THEFT, Reputation.Deed.THEFT, Reputation.Deed.THEFT);
+		guard.setTarget(player);
+		long before = Faith.day(level);
+		player.hurtServer(level, level.damageSources().mobAttack(guard), 1000);
+		helper.assertTrue(player.isAlive(), "Killed");
+		helper.runAfterDelay(1, () -> helper.succeedWhen(() -> {
+			helper.assertTrue(Justice.docket(player, civ).isClean(), "Not arrested yet");
+			helper.assertTrue(Faith.day(level) > before, "No time went by");
+			helper.assertFalse(Standing.isEnemy(player, civ), "Still an enemy");
+			helper.assertValueEqual(0, player.getInventory().countItem(Items.EMERALD), "emeralds left");
+			helper.assertTrue(player.isAlive() && visit.town().place().contains(player.getBlockX(), player.getBlockZ()), "Not let go in town");
+			helper.assertTrue(guard.getTarget() == null, "The guard is not done");
+			// Without charges, a guard's blow is as deadly as ever.
+			player.hurtServer(level, level.damageSources().mobAttack(guard), 1000);
+			helper.assertFalse(player.isAlive(), "Spared for no reason");
+			guard.discard();
+			level.getGameRules().set(GameRules.ADVANCE_TIME, moves, level.getServer());
+			level.getServer().getPlayerList().remove(player);
+			// The days in the cells count for history too.
+			LivingGameTest.startOver(level);
+		}));
+	}
+
+	/** The guards of a town can be fooled, but whoever draws first is to blame. */
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void defendingOneselfIsNoCrime(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		ServerLevel level = visit.town().level();
+		for (boolean attacksFirst : new boolean[] {true, false}) {
+			Villager villager = EntityTypes.VILLAGER.create(level, null, player.blockPosition(), EntitySpawnReason.EVENT, false, false);
+			MobRoles.joinCivilization(villager, visit.town().civ(), visit.town().race());
+			level.addFreshEntity(villager);
+			if (attacksFirst) {
+				player.hurtServer(level, level.damageSources().mobAttack(villager), 1);
+			}
+			villager.hurtServer(level, level.damageSources().playerAttack(player), 1);
+			helper.assertValueEqual(attacksFirst, Justice.docket(player, visit.town().civ()).isClean(), "innocence");
+			villager.discard();
+		}
+		visit.leave(helper);
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void rulersPayForWhatTheyDemand(GameTestHelper helper) {
+		CreatureGameTest.prepare(helper);
+		ServerLevel level = export(helper);
+		StoryLevel story = StoryModule.storyOf(level).orElseThrow();
+		Town town = null;
+		HistoricalFigure ruler = null;
+		for (StoryLevel.PlacedSite place : story.places()) {
+			Town here = Town.of(level, story, place.site().id()).orElse(null);
+			if (here == null) continue;
+			for (HistoricalFigure candidate : here.rulers()) {
+				if (Nobles.open(level, candidate) != null) {
+					town = here;
+					ruler = candidate;
+				}
+			}
+		}
+		helper.assertTrue(ruler != null, "Nobody demands anything today");
+		ServerPlayer player = enter(helper, town);
+		Demand demand = Nobles.open(level, ruler);
+		Visit visit = new Visit(player, town);
+		helper.assertTrue(visit.replies(ruler).contains("civic.demand"), "No demand among " + visit.replies(ruler));
+		CivicModule.answer(player, story, ruler, town.id(), "civic.promise");
+		StoryData.of(level).journal(player.getUUID()).visitedSites().add(town.id());
+		AdventurerView journal = AdventurerViews.of(player, story);
+		helper.assertTrue(journal.promises().stream().anyMatch(p -> p.title().equals("Bring " + Purse.describe(demand))), "The promise is not in the journal");
+		int id = town.id();
+		helper.assertTrue(journal.places().stream().filter(p -> p.id() == id).anyMatch(p -> p.known().stream().anyMatch(l -> l.contains(" demands "))),
+			"The demand is not in the journal");
+		for (int left = demand.count(); left > 0; left--) player.getInventory().add(new ItemStack(Purse.item(demand.item())));
+		helper.assertTrue(visit.replies(ruler).contains("civic.give"), "It cannot be handed over");
+		int trust = Standing.of(player, town.civ());
+		CivicModule.answer(player, story, ruler, town.id(), "civic.give");
+		helper.assertValueEqual(demand.reward(), player.getInventory().countItem(Items.EMERALD), "emeralds paid");
+		helper.assertValueEqual(0, Purse.count(player, Purse.item(demand.item())), "things left");
+		helper.assertValueEqual(trust + 6, Standing.of(player, town.civ()), "standing");
+		helper.assertTrue(Nobles.open(level, ruler) == null && CivicData.of(player).promised().isEmpty(), "Still waiting");
+		visit.leave(helper);
+	}
+
+	@GameTest(environment = CELLS, maxTicks = 1200)
+	public void brokenPromisesAndScapegoats(GameTestHelper helper) {
+		CreatureGameTest.prepare(helper);
+		ServerLevel level = export(helper);
+		StoryLevel story = StoryModule.storyOf(level).orElseThrow();
+		// Goes on day by day until somebody is blamed for something.
+		for (int day = 0; day < 60; day++) {
+			level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().addTicks(clock, 24_000));
+			for (StoryLevel.PlacedSite place : story.places()) {
+				Town town = Town.of(level, story, place.site().id()).orElse(null);
+				if (town == null || town.subjects().isEmpty()) continue;
+				for (HistoricalFigure ruler : town.rulers()) {
+					Demand lapsed = Demand.lapsed(ruler.id(), ruler.race(), Faith.day(level));
+					if (lapsed == null) continue;
+					ServerPlayer player = enter(helper, town);
+					Visit visit = new Visit(player, town);
+					CivicData.of(player).promised().add(lapsed.key());
+					Nobles.collect(player, story);
+					helper.assertValueEqual(-6, Standing.of(player, town.civ()), "standing after a broken promise");
+					helper.assertTrue(visit.replies(ruler).contains("civic.blamed"), "Nobody is blamed");
+					player.getInventory().add(new ItemStack(Items.EMERALD, lapsed.bail()));
+					String words = CivicModule.answer(player, story, ruler, town.id(), "civic.bail").words();
+					helper.assertTrue(words.startsWith("Paid in full"), "Wrong: " + words);
+					helper.assertValueEqual(-2, Standing.of(player, town.civ()), "standing after a rescue");
+					helper.assertFalse(visit.replies(ruler).contains("civic.blamed"), "Blamed again");
+					visit.leave(helper);
+					return;
+				}
+			}
+		}
+		helper.fail("Nobody was ever blamed");
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1600)
+	public void performersSingOfTheTownsPast(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		StoryLevel.PlacedPlot tavern = Taverns.tavernOf(visit.town().story(), visit.town().id()).orElseThrow();
+		Villager bard = Taverns.spawn(visit.town(), tavern.at(0, 1, -2));
+		StoryData.Journal journal = StoryData.of(visit.town().level()).journal(player.getUUID());
+		List<Integer> events = Taverns.pieceNow(visit.town()).verses().stream().map(Ballad.Verse::eventId).toList();
+		helper.assertFalse(events.isEmpty(), "Nothing to sing about");
+		Taverns.reply(player, bard, "civic.play");
+		helper.succeedWhen(() -> {
+			helper.assertTrue(journal.knownEvents().containsAll(events), "Heard only " + journal.knownEvents() + " of " + events);
+			helper.assertTrue(bard.blockPosition().closerThan(tavern.at(0, 1, -2), 3), "The bard walked off");
+			bard.discard();
+			visit.town().level().getServer().getPlayerList().remove(player);
+		});
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void talesAndRoundsCountOnceADay(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		int civ = visit.town().civ();
+		// How well it goes down depends on deeds, and in other tests someone of the same name does some.
+		String tale = Taverns.tale(player, visit.town(), 20);
+		int trust = Standing.of(player, civ);
+		helper.assertTrue(trust > 0 && player.getInventory().countItem(Items.EMERALD) > 0, "Nobody liked it: " + tale);
+		helper.assertTrue(Taverns.tale(player, visit.town(), 20).startsWith("You had your turn"), "Told twice");
+		Villager bard = Taverns.spawn(visit.town(), player.blockPosition());
+		helper.assertTrue(Taverns.round(player, visit.town(), bard).contains("not free"), "Free drinks");
+		player.getInventory().add(new ItemStack(Items.EMERALD, 10 - player.getInventory().countItem(Items.EMERALD)));
+		Taverns.round(player, visit.town(), bard);
+		Taverns.round(player, visit.town(), bard);
+		helper.assertValueEqual(trust + 2, Standing.of(player, civ), "standing after two rounds");
+		helper.assertTrue(player.getInventory().countItem(Items.HONEY_BOTTLE) == 2 && player.getInventory().countItem(Items.EMERALD) == 0, "Wrong change");
+		bard.discard();
+		visit.leave(helper);
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void keepersPourAndDrinksGoToTheHead(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		ServerLevel level = visit.town().level();
+		Villager keeper = EntityTypes.VILLAGER.create(level, null, player.blockPosition(), EntitySpawnReason.EVENT, false, false);
+		keeper.setVillagerData(keeper.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.BUTCHER));
+		keeper.setVillagerXp(1);
+		keeper.addTag(Stores.STAFF_TAG);
+		level.addFreshEntity(keeper);
+		int before = keeper.getOffers().size(), drinks = Drink.of(visit.town().race()).size();
+		Taverns.stock(player, keeper);
+		Taverns.stock(player, keeper);
+		helper.assertValueEqual(before + drinks, keeper.getOffers().size(), "offers");
+		keeper.discard();
+		ItemStack rum = Drinking.pour(Drink.DWARVEN_RUM);
+		rum.finishUsingItem(level, player);
+		helper.assertTrue(player.hasEffect(MobEffects.STRENGTH) && !player.hasEffect(MobEffects.NAUSEA), "Wrong effects after one");
+		for (int i = 0; i < 3; i++) Drinking.pour(Drink.DWARVEN_RUM).finishUsingItem(level, player);
+		helper.assertTrue(player.hasEffect(MobEffects.NAUSEA) && player.hasEffect(MobEffects.BLINDNESS), "Still standing");
+		player.removeAllEffects();
+		new ItemStack(Items.HONEY_BOTTLE).finishUsingItem(level, player);
+		helper.assertTrue(player.getActiveEffects().isEmpty(), "Honey is no drink");
+		visit.leave(helper);
+	}
+
+	@GameTest
+	public void affairsAreSavedWithTheWorld(GameTestHelper helper) {
+		CivicData data = new CivicData();
+		CivicData.Affairs affairs = data.affairs(UUID.randomUUID());
+		affairs.dockets().put(7, Docket.CLEAN.add(new Docket.Charge(Reputation.Deed.THEFT, 5, 3)).plead(Docket.Plea.ADMITTED));
+		affairs.promised().add("12:3");
+		affairs.tales().put(5, 9L);
+		data.hire(5, 2);
+		DynamicOps<Tag> ops = NbtOps.INSTANCE;
+		Tag saved = CivicData.CODEC.encodeStart(ops, data).getOrThrow();
+		CivicData loaded = CivicData.CODEC.parse(ops, saved).getOrThrow();
+		helper.assertValueEqual(saved, CivicData.CODEC.encodeStart(ops, loaded).getOrThrow(), "saved data");
+		helper.assertValueEqual(Set.of("12:3"), loaded.promised(), "promises");
+		helper.succeed();
+	}
+}

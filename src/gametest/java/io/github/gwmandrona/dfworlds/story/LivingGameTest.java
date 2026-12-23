@@ -50,7 +50,7 @@ public class LivingGameTest {
 	}
 
 	/** Puts the level back to the day of the export. Tests run in any order, so those that move history on have to do this. */
-	static void startOver(ServerLevel level) {
+	public static void startOver(ServerLevel level) {
 		level.getDataStorage().set(LivingData.TYPE, new LivingData());
 		StoryModule.setSource(null);
 		CreatureModule.worldChanged(level, ExportTerrain.of(level).orElseThrow().world());

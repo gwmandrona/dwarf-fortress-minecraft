@@ -96,6 +96,8 @@ Before you start, you choose your people, your hometown, and the skills and good
 
 You can pray to your world's gods at the altar of any temple. See [Gods and shrines](shrines.md).
 
+Rulers want things, crimes can be answered for in court, and taverns have songs and drink in the evening. See [Nobles, justice and taverns](civic-life.md).
+
 History goes on while you play, one Dwarf Fortress season for each hour. To change the speed, use `/gamerule dfworlds:season_minutes`. See [The living world](living-world.md).
 
 Now and then, someone in a town you are in is taken by a strange mood. Bring them what they ask for, and they make you a legendary artifact. See [Strange moods](strange-moods.md).

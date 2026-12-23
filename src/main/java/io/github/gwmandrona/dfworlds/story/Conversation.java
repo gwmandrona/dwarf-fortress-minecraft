@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.civic.Answer;
+import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Listening;
@@ -89,7 +91,7 @@ final class Conversation {
 		FirstSteps.talked(player);
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 		if (Standing.isEnemy(player, civilizationOf(home))) {
-			say(speaker, "I have nothing to say to an enemy of my people.", List.of(FAREWELL));
+			say(speaker, "I have nothing to say to an enemy of my people.", withFarewell(CivicModule.replies(player, story, speaker, home)));
 			return;
 		}
 		Moods moods = StoryModule.livingOf(level).map(LivingWorld::moods).orElse(null);
@@ -136,6 +138,11 @@ final class Conversation {
 	/** The player picked one of the replies they were shown. The id comes from the client, so nothing about it is certain. */
 	void reply(HistoricalFigure speaker, String id) {
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+		Answer civic = CivicModule.answer(player, story, speaker, home, id);
+		if (civic != null) {
+			say(speaker, civic.words(), civic.replies() == null ? usualReplies() : withFarewell(civic.replies()));
+			return;
+		}
 		if (Standing.isEnemy(player, civilizationOf(home))) return;
 		Moods moods = StoryModule.livingOf(level).map(LivingWorld::moods).orElse(null);
 		if (moods != null && moods.talk(player, speaker).isPresent()) {
@@ -301,6 +308,20 @@ final class Conversation {
 		return all;
 	}
 
+	private static List<TalkView.Reply> withFarewell(List<TalkView.Reply> replies) {
+		List<TalkView.Reply> all = new ArrayList<>(replies);
+		all.add(FAREWELL);
+		return all;
+	}
+
+	/** Matters of the town, whenever there is time for small talk. */
+	private List<TalkView.Reply> withCivics(HistoricalFigure speaker, List<TalkView.Reply> replies) {
+		if (replies.stream().noneMatch(r -> r.id().equals(FAITH))) return replies;
+		List<TalkView.Reply> all = new ArrayList<>(replies);
+		all.addAll(all.size() - 1, CivicModule.replies(player, story, speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1)));
+		return all;
+	}
+
 	/** A story of this place that the player has not heard, or an old one once they know them all. */
 	private String tellMore(int home) {
 		Teller teller = new Teller(story.history());
@@ -443,7 +464,7 @@ final class Conversation {
 			String role = heals ? "healer" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, withFaith(withWounds(speaker, replies)))));
+				home.isEmpty() ? role : role + " of " + home, words, withCivics(speaker, withFaith(withWounds(speaker, replies))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

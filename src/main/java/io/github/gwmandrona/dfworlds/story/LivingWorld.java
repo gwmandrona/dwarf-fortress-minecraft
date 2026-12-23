@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.living.Ambition;
@@ -280,6 +281,10 @@ final class LivingWorld {
 				figures.add(quest.targetId());
 			}
 		}
+		CivicModule.eachCreditor(level, story, ruler -> {
+			figures.add(ruler.id());
+			story.history().homeOf(ruler).ifPresent(site -> sites.add(site.id()));
+		});
 		// Whoever sets out after a rumor should find what they were told about.
 		for (int site : told.rumored()) {
 			sites.add(site);

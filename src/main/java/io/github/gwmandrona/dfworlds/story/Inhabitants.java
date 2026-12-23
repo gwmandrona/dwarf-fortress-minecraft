@@ -15,12 +15,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 
 /** Brings a site to life the first time a player comes near: its people, its beasts and its lost treasures. */
-final class Inhabitants {
+public final class Inhabitants {
 	private static final int WAKE_DISTANCE = 32;
 	/** Followed by the id of the site. */
 	static final String HOME_TAG = "dfworlds.home.";
 	/** Larger towns keep their most important people. */
-	static final int MAX_PEOPLE = 24;
+	public static final int MAX_PEOPLE = 24;
 
 	private Inhabitants() {}
 
@@ -113,7 +113,7 @@ final class Inhabitants {
 	}
 
 	/** The historical figure an entity stands for, or -1. */
-	static int figureId(Entity entity) {
+	public static int figureId(Entity entity) {
 		return idAfter(NamedCreatures.FIGURE_TAG, entity);
 	}
 

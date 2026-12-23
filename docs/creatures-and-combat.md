@@ -141,6 +141,31 @@ Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary
 | Ambusher | Unnoticed sneaking near enemies | Enemies notice you at half the distance |
 | Wound dresser | Treating wounds, with [lasting injuries](injuries.md) on | Treated wounds heal twice as fast |
 
+Nine more cover work and travel (`EverydaySkills`):
+
+| Skill | Improves by | Effect at Legendary |
+|---|---|---|
+| Miner | Digging with a pickaxe: 30 for ore, 1 to 10 for rock by hardness | +25% digging speed with a pickaxe |
+| Wood cutter | Chopping logs with an axe | +25% chopping speed with an axe |
+| Grower | Harvesting ripe crops, nether wart and cocoa | 25% chance of one more crop per plant |
+| Fisherman | Catching anything in open water | Fish come 25% sooner |
+| Cook | Taking cooked food from a furnace or smoker, or crafting a meal | +25% saturation from cooked food |
+| Metalsmith | Crafting metal gear (per ingot), and anvil work (per level paid) | Anvil work costs 25% fewer levels, at least one |
+| Appraiser | Trading | Villagers ask 15% less |
+| Persuader | Kept promises, reclaimed ruins, stories and news not heard before | +50% standing from kept promises, reclaimed ruins and mercy |
+| Swimmer | Distance swum | A third less slowed by water, like Depth Strider I |
+
+These are built so that repeating something trivial teaches nothing:
+
+- Blocks a player placed do not count, and rock counts once for each place, so stone generators do not work. `WorkedGround` remembers this for each chunk. A tree that grows where a log once stood counts again.
+- Food and metal that can be packed into blocks and unpacked again do not count. Meals are the item tag `dfworlds:meals`.
+- Fishing counts only in open water, and swimming by distance, not time. Renaming at an anvil does not count.
+- Creative players do not learn these skills.
+
+People from the export bring these skills too. Someone whose export entry names no job trades in what they do best.
+
+Skills are saved by enum name, so never rename one. The skills page lists each value of `Skill` by itself.
+
 Effects grow evenly from zero to Legendary and then stop. A new character plays exactly like vanilla, and gear still matters more than skill. Practice on harmless targets gives little experience, so farming cows is not the best route.
 
 ## Build order

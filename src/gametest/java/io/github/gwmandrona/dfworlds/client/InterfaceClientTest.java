@@ -26,6 +26,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -87,6 +88,24 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(JournalScreen.class);
 			context.waitTicks(60);
 			picture(context, "character");
+			// The button under the best skills leads to all of them.
+			click(context, 1266, 912);
+			click(context, 500, 250);
+			picture(context, "skills-combat");
+			click(context, 780, 250);
+			picture(context, "skills-everyday");
+			// Metalsmith, still to be learned.
+			click(context, 700, 700);
+			picture(context, "skills-unpracticed");
+			context.runOnClient(client -> {
+				for (Skill skill : Skill.values()) {
+					int lines = 0;
+					for (String words : List.of(skill.effect(14), skill.effect(15), skill.practice())) {
+						lines += client.font.split(Component.literal(words), 138).size();
+					}
+					check(lines <= 9, skill.title() + " does not fit on its page");
+				}
+			});
 			openTab(context, JournalScreen.Tab.PROMISES);
 			// The dragon, then its place on the map.
 			click(context, 640, 330);
@@ -241,6 +260,8 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		picture(context, "wounded");
 		context.getInput().pressKey(InputConstants.KEY_J);
 		context.waitForScreen(JournalScreen.class);
+		openTab(context, JournalScreen.Tab.SKILLS);
+		picture(context, "skills-with-wounds");
 		openTab(context, JournalScreen.Tab.PARTY);
 		picture(context, "party-wounded");
 		openTab(context, JournalScreen.Tab.WOUNDS);
@@ -323,6 +344,12 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		PlayerSkills.practice(player, Skill.SHIELD_USER, 800);
 		PlayerSkills.practice(player, Skill.ARCHER, 1250);
 		PlayerSkills.practice(player, Skill.AMBUSHER, 420);
+		PlayerSkills.practice(player, Skill.MINER, 4650);
+		PlayerSkills.practice(player, Skill.WOOD_CUTTER, 940);
+		PlayerSkills.practice(player, Skill.GROWER, 310);
+		PlayerSkills.practice(player, Skill.COOK, 1730);
+		PlayerSkills.practice(player, Skill.PERSUADER, 2150);
+		PlayerSkills.practice(player, Skill.SWIMMER, 260);
 		Standing.change(player, 1, 64);
 		Standing.change(player, 0, 31);
 		Standing.change(player, 3, -58);

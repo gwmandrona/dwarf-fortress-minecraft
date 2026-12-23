@@ -37,7 +37,7 @@ final class CreatureCommands {
 					}
 				}
 				if (sheet.equals(SkillSheet.EMPTY)) {
-					text.append(" none yet. They improve as you fight and sneak.");
+					text.append(" none yet. They improve as you use them.");
 				}
 				context.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
 				return 1;

@@ -16,6 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
@@ -36,6 +37,7 @@ import net.minecraft.world.item.Items;
 public final class JournalScreen extends Screen {
 	public enum Tab {
 		CHARACTER("You", new ItemStack(Items.IRON_SWORD)),
+		SKILLS("Skills", new ItemStack(Items.IRON_PICKAXE)),
 		PARTY("Party", new ItemStack(Items.SHIELD)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
@@ -52,6 +54,8 @@ public final class JournalScreen extends Screen {
 		}
 	}
 
+	/** As many as fit on the first page. */
+	private static final int BEST_SKILLS = 8;
 	private static final int MARGIN = 12;
 	private static final int PAGE = Look.WIDTH / 2 - MARGIN - 8;
 	private static final int MAP = Look.HEIGHT - 2 * MARGIN + 2;
@@ -66,6 +70,7 @@ public final class JournalScreen extends Screen {
 	}
 
 	private AdventurerView view;
+	private final SkillsPage skills;
 	private WorldSketch sketch;
 	private final List<Hit> hits = new ArrayList<>();
 	private Tab tab;
@@ -97,6 +102,7 @@ public final class JournalScreen extends Screen {
 	JournalScreen(AdventurerView view, WorldSketch sketch, Tab tab) {
 		super(Component.literal("Journal"));
 		this.view = view;
+		skills = new SkillsPage(this, view.skills(), Minecraft.getInstance().player);
 		this.sketch = sketch;
 		this.tab = tab;
 		place = view.places().stream().filter(p -> p.name().equals(view.place())).mapToInt(AdventurerView.Place::id).findFirst()
@@ -173,6 +179,7 @@ public final class JournalScreen extends Screen {
 		tabs(graphics, true);
 		switch (tab) {
 			case CHARACTER -> character(graphics);
+			case SKILLS -> skills.draw(graphics, view.skills(), left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PARTY -> party(graphics);
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
@@ -284,22 +291,17 @@ public final class JournalScreen extends Screen {
 		y = top + MARGIN;
 		heading(graphics, "Skills", x, y + 1, PAGE);
 		y += 17;
-		List<Skill> skills = new ArrayList<>(List.of(Skill.values()));
+		List<Skill> skills = new ArrayList<>(SkillsPage.known(minecraft.player));
 		// Only as many as fit. A skill nobody practiced comes last.
 		skills.sort(Comparator.comparingInt((Skill s) -> view.skills().experience(s)).reversed());
-		for (Skill skill : skills.subList(0, 9)) {
-			int experience = view.skills().experience(skill);
-			int level = view.skills().level(skill);
-			skill(graphics, skill, view.skills(), x, y);
-			int from = SkillLevels.experienceFor(level);
-			int next = level >= SkillLevels.MAX ? from + 1 : SkillLevels.experienceFor(level + 1);
-			graphics.fill(x, y + 11, x + PAGE, y + 13, Look.BAR_BACK);
-			graphics.fill(x, y + 11, x + (int) ((long) PAGE * Math.min(experience - from, next - from) / (next - from)), y + 13, Look.GOLD);
+		for (Skill skill : skills.subList(0, BEST_SKILLS)) {
+			SkillsPage.line(this, graphics, skill, view.skills(), x, y, PAGE);
 			y += 18;
 		}
+		button(graphics, "See all skills", x, top + Look.HEIGHT - MARGIN - 16, PAGE, () -> open(Tab.SKILLS));
 	}
 
-	private void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {
+	void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {
 		boolean none = sheet.experience(skill) == 0;
 		String rank = none ? "-" : SkillLevels.nameOf(sheet.level(skill));
 		text(graphics, skill.title(), x, y, none ? Look.FAINT : Look.INK);
@@ -786,6 +788,10 @@ public final class JournalScreen extends Screen {
 	void heading(GuiGraphicsExtractor graphics, String words, int x, int y, int width) {
 		graphics.text(font, Component.literal(words).withStyle(Style.EMPTY.withBold(true)), x, y, Look.INK, true);
 		graphics.fill(x, y + 10, x + width, y + 11, Look.GOLD);
+	}
+
+	void clickable(int x, int y, int width, int height, Runnable action) {
+		hits.add(new Hit(x, y, width, height, action));
 	}
 
 	void text(GuiGraphicsExtractor graphics, String words, int x, int y, int color) {

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.model.Entity;
@@ -39,7 +40,8 @@ final class Reclaiming {
 			player.getGameProfile().name());
 		data.add(deed);
 		data.markGrown(place.site().id(), level.getGameTime() / 24_000);
-		Standing.change(player, place.site().civId(), RECLAIM_STANDING);
+		Standing.earn(player, place.site().civId(), RECLAIM_STANDING);
+		EverydaySkills.reclaimedTown(player);
 		settle(level, story, place, bell, Math.min(beds, MAX_SETTLERS));
 		announce(level, story, deed);
 		return true;

@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,9 +38,13 @@ import net.minecraft.world.phys.AABB;
 /** Checks people who travel with a player, on a real server. */
 public class CompanionGameTest {
 	private static HistoricalFigure swordsman(int id, int civ) {
+		return fighter(id, civ, "SWORD");
+	}
+
+	private static HistoricalFigure fighter(int id, int civ, String skill) {
 		return new HistoricalFigure(id, "urist lancerock", "DWARF", "MALE", HistoricalFigure.MALE, 50, -1, "", false, false, List.of(),
 			List.of(new HistoricalFigure.EntityLink("member", civ, 100)), List.of(), List.of(),
-			List.of(new HistoricalFigure.Skill("SWORD", SkillLevels.experienceFor(5))), List.of(), List.of(), Fields.EMPTY);
+			List.of(new HistoricalFigure.Skill(skill, SkillLevels.experienceFor(5))), List.of(), List.of(), Fields.EMPTY);
 	}
 
 	/** Each test uses its own figure, civilization and player, because they share one level. */
@@ -138,6 +143,42 @@ public class CompanionGameTest {
 		helper.succeedWhen(() -> {
 			helper.assertFalse(zombie.isAlive(), "The companion has not killed the zombie");
 			helper.assertTrue(Companions.skillsOf(companion).experience(Skill.SWORDSMAN) > before, "The companion learned nothing");
+		});
+	}
+
+	/** The archer stands behind its leader at first, so it has to find a clear shot. */
+	@GameTest(maxTicks = 800)
+	public void archersShootPastTheirFriends(GameTestHelper helper) {
+		prepare(helper);
+		bridge(helper, 40);
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		put(helper, player, 5, 41);
+		HistoricalFigure figure = fighter(8060, 8060, "CROSSBOW");
+		Villager archer = (Villager) NamedCreatures.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(3, 41, 2)), figure);
+		Standing.change(player, 8060, Fellowship.TRUSTED);
+		helper.assertValueEqual(Fellowship.Answer.JOINS, Companions.ask(player, archer, figure, false), "answer");
+		helper.assertTrue(archer.getMainHandItem().is(Items.CROSSBOW), "A dwarven marksman came without a crossbow");
+		use(player, archer, new ItemStack(Items.BOW));
+		helper.assertTrue(archer.getMainHandItem().is(Items.BOW), "The archer does not take a bow");
+		Arrow stray = new Arrow(helper.getLevel(), archer, new ItemStack(Items.ARROW), null);
+		helper.assertFalse(player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().arrow(stray, archer), 5),
+			"A stray arrow hurt the leader");
+		int before = Companions.skillsOf(archer).experience(Skill.ARCHER);
+		// A wall, or the arrows push the zombie out of the reach that the archer guards.
+		for (int z = 0; z < 5; z++) {
+			for (int y = 41; y < 44; y++) {
+				helper.setBlock(15, y, z, Blocks.STONE);
+			}
+		}
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 14, 41, 2);
+		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+		double[] nearest = {100};
+		helper.onEachTick(() -> nearest[0] = Math.min(nearest[0], archer.distanceTo(zombie)));
+		helper.succeedWhen(() -> {
+			helper.assertFalse(zombie.isAlive(), "The archer has not killed the zombie, health " + zombie.getHealth());
+			helper.assertTrue(player.getHealth() == player.getMaxHealth(), "The leader was hurt");
+			helper.assertTrue(nearest[0] > 3, "The archer went as close as " + nearest[0]);
+			helper.assertTrue(Companions.skillsOf(archer).experience(Skill.ARCHER) > before, "The archer learned nothing");
 		});
 	}
 

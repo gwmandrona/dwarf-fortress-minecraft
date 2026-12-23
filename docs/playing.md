@@ -93,3 +93,5 @@ If you have several worlds in the folder, the mod uses the one you exported last
 You start beside a town if the export has a living one. `/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder in `dfworlds`. The Minecraft seed does not change the land.
 
 History goes on while you play, one Dwarf Fortress season for each hour. To change the speed, use `/gamerule dfworlds:season_minutes`. See [The living world](living-world.md).
+
+Fights are as in normal Minecraft. For wounds that last until they heal or are treated, use `/gamerule dfworlds:injuries true`, or turn on **Lasting injuries** under the game rules when you create the world. See [Lasting injuries](injuries.md).

@@ -59,6 +59,12 @@ public final class ExportLibrary {
 		return world;
 	}
 
+	/** Whether the export comes with rock layers, without loading it. */
+	public boolean hasGeology(String name) {
+		return find().stream().filter(files -> files.name().equals(name)).findFirst().map(files -> files.geology() != null)
+			.orElse(false);
+	}
+
 	private DfWorld read(String name) throws IOException {
 		for (ExportFiles files : find()) {
 			if (files.name().equals(name)) {

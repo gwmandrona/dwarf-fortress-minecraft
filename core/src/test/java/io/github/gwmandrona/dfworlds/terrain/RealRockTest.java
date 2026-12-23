@@ -1,0 +1,102 @@
+package io.github.gwmandrona.dfworlds.terrain;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.model.Coord;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The sample world with rock layers from tools/make_test_geology.lua: two profiles, side by side. */
+class RealRockTest {
+	private static final int HEIGHT = DfTerrain.MAX_Y - DfTerrain.MIN_Y;
+	private static final String PREFIX = "sample-00125-01-01";
+
+	@TempDir
+	static Path folder;
+	private static DfWorld world;
+	private static DfTerrain terrain;
+
+	@BeforeAll
+	static void load() throws IOException {
+		for (String file : new String[] {"/dfworlds/sample/" + PREFIX + "-legends.xml", "/dfworlds/sample/" + PREFIX + "-legends_plus.xml",
+				"/dfworlds/sample/" + PREFIX + "-world_map.csv", "/geology/" + PREFIX + "-geology.csv"}) {
+			try (InputStream in = RealRockTest.class.getResourceAsStream(file)) {
+				Files.copy(in, folder.resolve(file.substring(file.lastIndexOf('/') + 1)));
+			}
+		}
+		world = new ExportLibrary(folder).load(PREFIX);
+		terrain = new DfTerrain(world, 1);
+	}
+
+	/** Counts the blocks between two heights in the middle of a tile. */
+	private static Map<Block, Integer> count(int tileX, int tileY, int minY, int maxY) {
+		Map<Block, Integer> counts = new EnumMap<>(Block.class);
+		Block[] out = new Block[HEIGHT];
+		int[] centre = terrain.centreOf(new Coord(tileX, tileY));
+		for (int x = -60; x < 60; x += 3) {
+			for (int z = -60; z < 60; z += 3) {
+				terrain.fill(centre[0] + x, centre[1] + z, terrain.column(centre[0] + x, centre[1] + z), out);
+				for (int y = minY; y <= maxY; y++) {
+					counts.merge(out[y - DfTerrain.MIN_Y], 1, Integer::sum);
+				}
+			}
+		}
+		return counts;
+	}
+
+	@Test
+	void layersFollowTheExport() {
+		// Limestone, marble and gabbro are equally thick, so each fills about 100 blocks.
+		Map<Block, Integer> high = count(8, 16, 15, 30);
+		assertTrue(high.get(Block.LIMESTONE) > 10000, high.toString());
+		assertTrue(high.containsKey(Block.IRON_ORE) && high.containsKey(Block.COAL_ORE) && high.containsKey(Block.LAPIS_ORE), high.toString());
+		assertFalse(high.containsKey(Block.STONE), high.toString());
+		Map<Block, Integer> middle = count(8, 16, -110, -90);
+		assertTrue(middle.get(Block.CHALK) > 10000, middle.toString());
+		assertTrue(middle.containsKey(Block.REDSTONE_ORE) && !middle.containsKey(Block.IRON_ORE), middle.toString());
+		Map<Block, Integer> deep = count(8, 16, -200, -175);
+		assertTrue(deep.get(Block.GABBRO) > 10000, deep.toString());
+		assertTrue(deep.containsKey(Block.DEEP_DIAMOND_ORE) && !deep.containsKey(Block.REDSTONE_ORE), deep.toString());
+
+		Map<Block, Integer> east = count(24, 16, -190, -175);
+		assertTrue(east.get(Block.GRANITE) > 10000 && !east.containsKey(Block.GABBRO), east.toString());
+	}
+
+	@Test
+	void aTileWithoutLayersGetsMadeUpRock() {
+		DfTerrain madeUp = new DfTerrain(world, 1, false);
+		assertSameColumn(madeUp, terrain, new Coord(16, 8));
+	}
+
+	@Test
+	void turningRealRockOffGivesTheOldRock() throws IOException {
+		DfTerrain madeUp = new DfTerrain(world, 1, false);
+		DfTerrain sample = new DfTerrain(new ExportLibrary(folder.resolve("none")).load(ExportLibrary.SAMPLE), 1);
+		for (int i = 1; i < 32; i++) {
+			assertSameColumn(sample, madeUp, new Coord(i, i));
+		}
+	}
+
+	private static void assertSameColumn(DfTerrain a, DfTerrain b, Coord tile) {
+		int[] centre = a.centreOf(tile);
+		Block[] first = new Block[HEIGHT];
+		Block[] second = new Block[HEIGHT];
+		Column column = a.column(centre[0], centre[1]);
+		assertEquals(column, b.column(centre[0], centre[1]));
+		a.fill(centre[0], centre[1], column, first);
+		b.fill(centre[0], centre[1], column, second);
+		assertArrayEquals(first, second);
+	}
+}

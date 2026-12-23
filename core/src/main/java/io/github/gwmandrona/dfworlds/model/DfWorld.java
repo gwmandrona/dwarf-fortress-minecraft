@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 /** A whole exported world. It does not change after it is loaded, so any thread can read it. */
@@ -18,6 +19,8 @@ public final class DfWorld {
 		public int currentYear;
 		/** Row by row, so the tile at (x, y) is number y * width + x. */
 		public List<WorldTile> tiles = List.of();
+		/** Null if the export has no geology file. */
+		public RockLayers geology;
 		public List<Region> regions = List.of();
 		public List<UndergroundRegion> undergroundRegions = List.of();
 		public List<Landmass> landmasses = List.of();
@@ -45,6 +48,7 @@ public final class DfWorld {
 	private final int height;
 	private final int currentYear;
 	private final List<WorldTile> tiles;
+	private final Optional<RockLayers> geology;
 	private final Map<Integer, Region> regions;
 	private final List<UndergroundRegion> undergroundRegions;
 	private final List<Landmass> landmasses;
@@ -71,6 +75,7 @@ public final class DfWorld {
 		height = from.height;
 		currentYear = from.currentYear;
 		tiles = List.copyOf(from.tiles);
+		geology = Optional.ofNullable(from.geology);
 		regions = index(from.regions, Region::id);
 		undergroundRegions = List.copyOf(from.undergroundRegions);
 		landmasses = List.copyOf(from.landmasses);
@@ -113,6 +118,11 @@ public final class DfWorld {
 
 	public int height() {
 		return height;
+	}
+
+	/** The rock under each tile, or empty if the player did not run the mod's DFHack script. */
+	public Optional<RockLayers> geology() {
+		return geology;
 	}
 
 	/** The year the world was exported. */

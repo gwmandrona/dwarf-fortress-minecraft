@@ -85,13 +85,14 @@ final class ExportReader implements LegendsXml.Handler {
 		if (!missing.isEmpty()) {
 			throw new IOException("missing " + String.join(" and ", missing));
 		}
-		return new ExportReader().read(files.prefix(), source(files.legends()), source(files.legendsPlus()), source(files.worldMap()));
+		return new ExportReader().read(files.prefix(), source(files.legends()), source(files.legendsPlus()), source(files.worldMap()),
+			files.geology() == null ? null : source(files.geology()));
 	}
 
 	static DfWorld readSample() throws IOException {
 		String prefix = "sample-00125-01-01";
 		return new ExportReader().read(prefix, resource(prefix + ExportFiles.LEGENDS),
-			resource(prefix + ExportFiles.LEGENDS_PLUS), resource(prefix + ExportFiles.WORLD_MAP));
+			resource(prefix + ExportFiles.LEGENDS_PLUS), resource(prefix + ExportFiles.WORLD_MAP), null);
 	}
 
 	private static Source source(Path file) {
@@ -108,7 +109,7 @@ final class ExportReader implements LegendsXml.Handler {
 		};
 	}
 
-	private DfWorld read(String prefix, Source legends, Source legendsPlus, Source worldMap) throws IOException {
+	private DfWorld read(String prefix, Source legends, Source legendsPlus, Source worldMap, Source geology) throws IOException {
 		try (InputStream in = worldMap.open()) {
 			WorldMapCsv map = WorldMapCsv.read(in);
 			world.width = map.width();
@@ -116,6 +117,13 @@ final class ExportReader implements LegendsXml.Handler {
 			world.tiles = map.tiles();
 		} catch (IOException e) {
 			throw new IOException("world_map.csv: " + e.getMessage(), e);
+		}
+		if (geology != null) {
+			try (InputStream in = geology.open()) {
+				world.geology = GeologyCsv.read(in, world.width, world.height);
+			} catch (IOException e) {
+				throw new IOException("geology.csv: " + e.getMessage(), e);
+			}
 		}
 		try (InputStream in = legendsPlus.open()) {
 			LegendsXml.read(in, this);

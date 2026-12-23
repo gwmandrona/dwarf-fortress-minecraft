@@ -19,7 +19,11 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 
 	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE, TENT, FIRE }
 
-	/** Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up. */
+	/**
+	 * Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up.
+	 *
+	 * @param ownerId the figure who lives there or, for a temple, who is worshipped there. Otherwise -1.
+	 */
 	public record Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId) {}
 
 	public static TownPlan of(History history, Residents residents, Site site) {
@@ -36,7 +40,8 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		for (Structure s : site.structures()) {
 			int[] cell = cells.next();
 			Use use = use(s.type());
-			plots.add(new Plot(use, Names.title(s.name()), cell[0], cell[1], 13, 13, use == Use.TOWER ? 4 : 2, -1));
+			int god = use == Use.TEMPLE ? history.gods().of(site, s).map(HistoricalFigure::id).orElse(-1) : -1;
+			plots.add(new Plot(use, Names.title(s.name()), cell[0], cell[1], 13, 13, use == Use.TOWER ? 4 : 2, god));
 			if (plots.size() > 12 || !cells.hasNext()) break;
 		}
 		List<HistoricalFigure> people = residents.of(site.id());
@@ -47,9 +52,28 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 			plots.add(new Plot(Use.HOME, owner < 0 ? "" : "Home of " + history.figureName(owner), cell[0], cell[1],
 					7 + 2 * random.nextInt(2), 7 + 2 * random.nextInt(3), 1 + random.nextInt(2), owner));
 		}
+		// Last of all, so that everything else stands where it always did.
+		if (fate.kind() == SiteFate.Kind.STANDING && plots.stream().noneMatch(p -> p.use() == Use.TEMPLE)) {
+			addShrine(history, site, cells.hasNext() ? cells.next() : null, underground, plots);
+		}
 		int radius = plots.stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) + MAX_WIDTH / 2).max().orElse(0);
 		TownPlan plan = new TownPlan(site.id(), fate, List.copyOf(plots), underground, radius);
 		return underground ? new TownPlan(site.id(), fate, plan.plots(), true, Halls.reach(plan)) : plan;
+	}
+
+	/** A small one for the god of a place without a temple. It takes a spare house if there is no free cell. */
+	private static void addShrine(History history, Site site, int[] free, boolean underground, List<Plot> plots) {
+		HistoricalFigure god = history.gods().patron(site).orElse(null);
+		if (god == null) return;
+		int ring = plots.stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z()))).max().orElse(0);
+		// Another ring would move the outer passages of halls that players may have seen already.
+		boolean fits = free != null && !(underground && Math.max(Math.abs(free[0]), Math.abs(free[1])) > ring);
+		int spare = plots.size() - 1;
+		while (!fits && spare >= 0 && (plots.get(spare).use() != Use.HOME || plots.get(spare).ownerId() >= 0)) spare--;
+		if (!fits && spare < 0) return;
+		int x = fits ? free[0] : plots.get(spare).x(), z = fits ? free[1] : plots.get(spare).z();
+		if (!fits) plots.remove(spare);
+		plots.add(new Plot(Use.TEMPLE, "Shrine of " + Names.title(god.name()), x, z, 9, 9, 1, god.id()));
 	}
 
 	/** True if people live inside the rock there, behind a gate. */

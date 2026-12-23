@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.faith.Gods;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
 
@@ -25,6 +26,8 @@ public final class History {
 	private final Map<Integer, List<HistoricalEvent>> kills = new HashMap<>();
 	private final Map<Integer, Integer> lastSettledAt = new HashMap<>();
 	private final Map<Integer, List<HistoricalFigure>> livingAt = new HashMap<>();
+	/** Worked out when first asked for. */
+	private Gods gods;
 
 	public History(DfWorld world) {
 		this.world = world;
@@ -62,6 +65,12 @@ public final class History {
 	}
 
 	public DfWorld world() { return world; }
+
+	public synchronized Gods gods() {
+		if (gods == null) gods = new Gods(this);
+		return gods;
+	}
+
 	/** False if the export came without DFHack's file, which is the one that says who owns each site. */
 	public boolean ownersKnown() { return ownersKnown; }
 	public Optional<Site> site(int id) { return Optional.ofNullable(world.site(id)); }

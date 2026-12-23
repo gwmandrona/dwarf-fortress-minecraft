@@ -117,6 +117,11 @@ public final class Crime {
 		}
 	}
 
+	/** Breaking the altar of a temple. */
+	public static void desecrated(ServerPlayer player, int civId) {
+		report(player, civId, Reputation.Deed.DESECRATION, null);
+	}
+
 	private static void report(ServerPlayer player, int civId, Reputation.Deed deed, LivingEntity victim) {
 		if (isSeen(player, civId, victim)) {
 			Standing.change(player, civId, deed.change());

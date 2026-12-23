@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.embark.Origins;
+import io.github.gwmandrona.dfworlds.faith.Temples;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -166,6 +167,7 @@ public final class AdventurerViews {
 			data.deeds().stream().filter(d -> d.siteId() == id).forEach(d -> lines.add(d.tell(history)));
 			boolean reclaimed = data.reclaimed(id).isPresent();
 			boolean visited = journal.visitedSites().contains(id);
+			if (visited) lines.addAll(Temples.describe(player, story, place));
 			places.add(new AdventurerView.Place(id, Names.title(place.site().name()), place.site().type().toLowerCase(Locale.ROOT),
 				!visited ? "You have only heard of it." : reclaimed ? "Its people have come home." : place.plan().fate().describe(history),
 				place.plan().fate().kind().ruined() && !reclaimed, visited, place.centerX(), place.centerZ(), direction(id), lines));

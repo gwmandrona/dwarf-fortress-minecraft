@@ -21,11 +21,15 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 /** Everything that happened in a level since the export, and how much of it can already be seen there. */
 final class LivingData extends SavedData {
-	/** What of one site has been put into the level. {@code shown} is the state its buildings are in. */
-	record Seen(int season, SiteFate.Kind shown) {
+	/**
+	 * What of one site has been put into the level. {@code shown} is the state its buildings are in. {@code halls} tells if
+	 * its halls are in that state too. In saves from before halls could be damaged, they are still as exported.
+	 */
+	record Seen(int season, SiteFate.Kind shown, boolean halls) {
 		static final Codec<Seen> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("season").forGetter(Seen::season),
-			Codec.STRING.xmap(SiteFate.Kind::valueOf, SiteFate.Kind::name).fieldOf("shown").forGetter(Seen::shown)
+			Codec.STRING.xmap(SiteFate.Kind::valueOf, SiteFate.Kind::name).fieldOf("shown").forGetter(Seen::shown),
+			Codec.BOOL.optionalFieldOf("halls", false).forGetter(Seen::halls)
 		).apply(i, Seen::new));
 	}
 

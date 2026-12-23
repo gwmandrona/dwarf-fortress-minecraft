@@ -57,6 +57,11 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		return UNDERGROUND.contains(site.type().toLowerCase(Locale.ROOT));
 	}
 
+	/** The same plan with its buildings in another state of repair. */
+	TownPlan shownAs(SiteFate.Kind kind) {
+		return new TownPlan(siteId, new SiteFate(kind, -1, -1), plots, underground, radius);
+	}
+
 	/** Tents around a fire. */
 	private static TownPlan camp(History history, Residents residents, Site site, SiteFate fate) {
 		List<Plot> plots = new ArrayList<>();

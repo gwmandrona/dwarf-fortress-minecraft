@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.story.Builder.Part;
 import io.github.gwmandrona.dfworlds.story.Builder.Sink;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Plot;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Use;
+import java.util.function.Function;
 
 /**
  * Carves a dwarven settlement into the rock: a great hall under the gate, passages on a grid, and a room for every plot.
@@ -19,13 +20,39 @@ public final class Halls {
 	private static final int CELL = TownPlan.CELL;
 	private static final int GREAT_HALL = TownPlan.MAX_WIDTH / 2;
 
+	/**
+	 * A part of a settlement that is damaged or repaired as a whole. Plots go by their place in the plan. Passages are cut
+	 * into stretches, each around one crossing, so that one changed block does not count for all of them.
+	 */
+	public record Section(Kind kind, int x, int z) {
+		public enum Kind { PLOT, PASSAGE, GREAT_HALL, WAY_DOWN,
+			/** The platform at the foot of the way down. It never changes, so what grows there from the cavern does not matter. */
+			CAVERN }
+
+		static final Section GREAT_HALL = new Section(Kind.GREAT_HALL, 0, 0);
+		static final Section WAY_DOWN = new Section(Kind.WAY_DOWN, 0, 0);
+		static final Section CAVERN = new Section(Kind.CAVERN, 0, 0);
+
+		public static Section of(Plot plot) { return new Section(Kind.PLOT, plot.x(), plot.z()); }
+
+		static Section passage(int x, int z) { return new Section(Kind.PASSAGE, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)); }
+	}
+
 	private Halls() {}
 
 	/** @param drop blocks from the gate's floor down to the floor of the halls, at least {@link #GREAT_HALL_HEIGHT} */
 	public static void carve(TownPlan plan, int drop, Sink sink) {
-		boolean ruined = plan.fate().kind().ruined();
-		passages(reach(plan), ruined, sink);
+		carve(plan, drop, section -> sink);
+	}
+
+	/** The same with a sink for each section. Where two sections meet, the block belongs to whichever sets it last. */
+	public static void carve(TownPlan plan, int drop, Function<Section, Sink> sinks) {
+		SiteFate.Kind fate = plan.fate().kind();
+		boolean ruined = fate.ruined();
+		passages(plan, sinks);
+		Sink sink = sinks.apply(Section.GREAT_HALL);
 		box(0, 0, GREAT_HALL, GREAT_HALL, GREAT_HALL_HEIGHT, sink);
+		if (ruined) wearGreatHall(new Builder.Wear(fate, plan.siteId() * 31L, GREAT_HALL_HEIGHT), sink);
 		for (int side = -1; side <= 1; side += 2) {
 			for (int across = -1; across <= 1; across++) {
 				for (int y = 1; y < PASSAGE_HEIGHT; y++) {
@@ -36,7 +63,7 @@ public final class Halls {
 			}
 		}
 		for (Plot plot : plan.plots()) {
-			if (plot.use() != Use.GATE) room(plot, plan, sink);
+			if (plot.use() != Use.GATE) room(plot, plan, sinks.apply(Section.of(plot)));
 		}
 		stair(drop, ruined, sink);
 	}
@@ -48,7 +75,10 @@ public final class Halls {
 	}
 
 	/** Passages three wide run between the rows of rooms, lined with stone so that no water or gravel gets in. */
-	private static void passages(int reach, boolean ruined, Sink sink) {
+	private static void passages(TownPlan plan, Function<Section, Sink> sinks) {
+		int reach = reach(plan);
+		boolean ruined = plan.fate().kind().ruined();
+		Builder.Wear wear = new Builder.Wear(plan.fate().kind(), plan.siteId() * 31L, PASSAGE_HEIGHT);
 		for (int x = -reach; x <= reach; x++) {
 			for (int z = -reach; z <= reach; z++) {
 				int offX = Math.abs(Math.floorMod(x, CELL) - CELL / 2), offZ = Math.abs(Math.floorMod(z, CELL) - CELL / 2);
@@ -56,12 +86,36 @@ public final class Halls {
 				if (nearest > 2) continue;
 				// The outermost line of blocks is always wall, so the passages end instead of opening into rock.
 				boolean open = nearest <= 1 && Math.max(Math.abs(x), Math.abs(z)) < reach;
-				sink.set(x, 0, z, open ? Part.FLOOR : Part.WALL);
-				for (int y = 1; y < PASSAGE_HEIGHT; y++) sink.set(x, y, z, open ? Part.AIR : Part.WALL);
+				Sink sink = sinks.apply(Section.passage(x, z));
+				sink.set(x, 0, z, mark(wear, x, 0, z, open ? Part.FLOOR : Part.WALL));
+				for (int y = 1; y < PASSAGE_HEIGHT; y++) sink.set(x, y, z, mark(wear, x, y, z, open ? Part.AIR : Part.WALL));
 				sink.set(x, PASSAGE_HEIGHT, z, Part.WALL);
+				// Never in the middle of a passage or in front of a door, so every room can still be reached.
+				boolean aside = nearest == 1 && Math.floorMod(x, CELL) != 0 && Math.floorMod(z, CELL) != 0;
+				if (ruined && open && aside && wear.chance(x, 1, z, 4) < 0.15) sink.set(x, 1, z, Part.RUBBLE);
 				if (!ruined && offX == 0 && offZ == 0) sink.set(x, PASSAGE_HEIGHT - 1, z, Part.LIGHT);
 			}
 		}
+	}
+
+	private static void wearGreatHall(Builder.Wear wear, Sink sink) {
+		for (int x = -GREAT_HALL; x <= GREAT_HALL; x++) {
+			for (int z = -GREAT_HALL; z <= GREAT_HALL; z++) {
+				int ring = Math.max(Math.abs(x), Math.abs(z)), across = Math.min(Math.abs(x), Math.abs(z));
+				sink.set(x, 0, z, mark(wear, x, 0, z, ring < GREAT_HALL ? Part.FLOOR : across == GREAT_HALL ? Part.CORNER : Part.WALL));
+				for (int y = 1; ring == GREAT_HALL && y < GREAT_HALL_HEIGHT; y++) {
+					sink.set(x, y, z, mark(wear, x, y, z, across == GREAT_HALL ? Part.CORNER : Part.WALL));
+				}
+				// Along the walls, away from the stair and the four ways out.
+				if (ring == GREAT_HALL - 1 && across > 1 && wear.chance(x, 1, z, 4) < 0.3) sink.set(x, 1, z, Part.RUBBLE);
+			}
+		}
+	}
+
+	/** Wear that never leaves a hole, because rock, or somebody's room, lies behind. */
+	private static Part mark(Builder.Wear wear, int x, int y, int z, Part part) {
+		Part worn = wear.apply(x, y, z, part);
+		return worn != Part.AIR || part == Part.AIR ? worn : wear.fate() == SiteFate.Kind.RAVAGED ? Part.SCORCHED : Part.RUBBLE;
 	}
 
 	private static void room(Plot plot, TownPlan plan, Sink sink) {
@@ -113,9 +167,18 @@ public final class Halls {
 
 	/** Digs the way down to the caverns. Call this after {@link #carve}, because it opens the end of a passage. */
 	public static void descend(TownPlan plan, DeepStair way, Sink sink) {
+		descend(plan, way, section -> sink);
+	}
+
+	/** The same with a sink for each section, as in {@link #carve(TownPlan, int, Function)}. */
+	public static void descend(TownPlan plan, DeepStair way, Function<Section, Sink> sinks) {
 		boolean ruined = plan.fate().kind().ruined();
 		// Built as if it left the halls to the south, and mirrored if it does not.
-		Sink out = way.side() > 0 ? sink : (x, y, z, part) -> sink.set(x, y, -z, part.mirrored());
+		Function<Section, Sink> facing = section -> {
+			Sink sink = sinks.apply(section);
+			return way.side() > 0 ? sink : (x, y, z, part) -> sink.set(x, y, -z, part.mirrored());
+		};
+		Sink out = facing.apply(Section.WAY_DOWN), cavern = facing.apply(Section.CAVERN);
 		int start = reach(plan), end = start + way.length();
 		for (int z = start; z <= end; z++) {
 			for (int x = -2; x <= 2; x++) {
@@ -126,14 +189,12 @@ public final class Halls {
 			}
 			if (!ruined && (z - start) % 8 == 4) out.set(way.line(), PASSAGE_HEIGHT - 1, z, Part.LIGHT);
 		}
+		platform(way.drop(), (x, y, z, part) -> cavern.set(way.line() + 2 + x, y, end + 4 + z, part));
 		shaft(way.drop(), ruined, (x, y, z, part) -> out.set(way.line() + 2 + x, y, end + 4 + z, part));
 	}
 
-	/**
-	 * A stair with a gate at the top, at (-2, -3), and a level platform at its foot. Relative to the middle of the stair
-	 * and the floor of the halls.
-	 */
-	private static void shaft(int drop, boolean ruined, Sink sink) {
+	/** Level ground around the foot of the stair, with room to stand. */
+	private static void platform(int drop, Sink sink) {
 		int platform = DeepStair.PLATFORM;
 		for (int x = -platform; x <= platform; x++) {
 			for (int z = -platform; z <= platform; z++) {
@@ -142,6 +203,10 @@ public final class Halls {
 				for (int y = 1; y <= 3; y++) sink.set(x, y - drop, z, Part.AIR);
 			}
 		}
+	}
+
+	/** A stair with a gate at the top, at (-2, -3). Relative to the middle of the stair and the floor of the halls. */
+	private static void shaft(int drop, boolean ruined, Sink sink) {
 		for (int x = -3; x <= 3; x++) {
 			for (int z = -3; z <= 3; z++) {
 				int ring = Math.max(Math.abs(x), Math.abs(z));

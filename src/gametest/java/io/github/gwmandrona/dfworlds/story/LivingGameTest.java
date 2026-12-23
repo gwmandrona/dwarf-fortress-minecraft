@@ -33,6 +33,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.phys.AABB;
 
 /** Lets history go on in a real server, and looks for its traces. */
@@ -100,6 +101,73 @@ public class LivingGameTest {
 
 		Aftermath.show(level, story, town, SiteFate.Kind.RAVAGED, SiteFate.Kind.STANDING);
 		check(level.getBlockState(plain.at(0, 1, plain.plot().depth() / 2)).getBlock() instanceof DoorBlock, "Settlers did not repair the home");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 600)
+	public void fallenHallsShowItButKeepWhatPlayersChanged(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		// A cavern everywhere, 30 blocks below the halls.
+		StoryLevel story = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> 200, (x, z) -> 200, (x, z) -> OptionalInt.of(150));
+		StoryLevel.PlacedSite halls = story.places().stream().filter(p -> p.plan().underground()
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
+		raise(level, story, halls);
+		DeepStair way = halls.wayDown().orElseThrow();
+		// The tunnel is north or south of the halls, further out than the rest.
+		int x = halls.centerX() + way.x(), z = halls.centerZ() + way.z(halls.plan());
+		for (int cx = x - 8 >> 4; cx <= x + 8 >> 4; cx++) {
+			for (int cz = Math.min(z, halls.centerZ()) - 8 >> 4; cz <= Math.max(z, halls.centerZ()) + 8 >> 4; cz++) {
+				TownPlacer.decorate(level.getChunk(cx, cz), story);
+			}
+		}
+		List<StoryLevel.PlacedPlot> rooms = story.plotsOf(halls.site().id()).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).toList();
+		StoryLevel.PlacedPlot changed = rooms.get(0), plain = rooms.get(1);
+		StoryLevel.PlacedPlot gate = story.plotsOf(halls.site().id()).stream().filter(p -> p.plot().use() == TownPlan.Use.GATE).findFirst().orElseThrow();
+		BlockPos middle = new BlockPos(halls.centerX(), halls.hallY(), halls.centerZ());
+		BlockPos lantern = middle.offset(4, Halls.GREAT_HALL_HEIGHT - 1, 4), torch = middle.offset(8, 1, 8), crossing = middle.offset(-8, 3, -8);
+		BlockPos iron = new BlockPos(x - 2, halls.hallY() + 1, z - 3 * way.side());
+		level.setBlockAndUpdate(changed.at(0, 1, 0), Blocks.JUKEBOX.defaultBlockState());
+		level.setBlockAndUpdate(torch, Blocks.TORCH.defaultBlockState());
+
+		Aftermath.show(level, story, halls, SiteFate.Kind.STANDING, SiteFate.Kind.RAVAGED);
+		check(level.getBlockState(plain.at(0, 1, plain.plot().depth() / 2)).isAir(), "The fallen room still has a door");
+		check(level.getBlockState(changed.at(0, 1, changed.plot().depth() / 2)).getBlock() instanceof DoorBlock, "A room a player changed was damaged");
+		check(level.getBlockState(changed.at(0, 1, 0)).is(Blocks.JUKEBOX), "The player's jukebox is gone");
+		check(level.getBlockState(gate.at(0, 1, gate.plot().depth() / 2)).isAir(), "The gate still has a door");
+		check(level.getBlockState(new BlockPos(halls.centerX() - 1, halls.gateY(), halls.centerZ() - 2)).getBlock() instanceof StairBlock, "The stair is gone");
+		check(level.getBlockState(lantern).isAir(), "The great hall is still lit");
+		check(level.getBlockState(crossing).isAir(), "The passages are still lit");
+		check(level.getBlockState(torch).is(Blocks.TORCH) && level.getBlockState(torch.above(2)).is(Blocks.LANTERN), "A passage a player lit was damaged");
+		check(level.getBlockState(iron).isAir() && level.getBlockState(iron.above()).isAir(), "The way to the caverns is shut");
+
+		Stores.chest(level, plain.at(1, 1, -1));
+		// As in halls that were already in ruins when the mod did not mark the great hall yet.
+		level.setBlockAndUpdate(middle.offset(6, 2, 4), Blocks.STONE_BRICKS.defaultBlockState());
+		Aftermath.show(level, story, halls, SiteFate.Kind.RAVAGED, SiteFate.Kind.STANDING);
+		check(level.getBlockState(plain.at(0, 1, plain.plot().depth() / 2)).getBlock() instanceof DoorBlock, "Settlers did not repair the room");
+		check(level.getBlockState(plain.at(1, 1, -1)).is(Blocks.CHEST), "Repairs took the chest");
+		check(level.getBlockState(gate.at(0, 1, gate.plot().depth() / 2)).getBlock() instanceof DoorBlock, "Settlers did not repair the gate");
+		check(level.getBlockState(lantern).is(Blocks.LANTERN) && level.getBlockState(crossing).is(Blocks.LANTERN), "The halls stay dark");
+		check(level.getBlockState(iron).is(Blocks.IRON_DOOR), "The gate to the caverns stays open");
+		helper.succeed();
+	}
+
+	/** Barrels are never emptied or removed, so a shop has to be repaired around them. */
+	@GameTest(maxTicks = 600)
+	public void shopsAreRepairedAroundTheirBarrels(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		// Higher than the other copies.
+		StoryLevel story = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> 240, (x, z) -> 240, (x, z) -> OptionalInt.empty());
+		StoryLevel.PlacedPlot shop = story.places().stream().filter(p -> !p.plan().underground() && p.plan().fate().kind() == SiteFate.Kind.STANDING)
+			.flatMap(p -> story.plotsOf(p.site().id()).stream()).filter(p -> !Builder.barrels(p.plot()).isEmpty()).findFirst().orElseThrow();
+		raise(level, story, shop.place());
+		BlockPos door = shop.at(0, 1, shop.plot().depth() / 2);
+		int[] barrel = Builder.barrels(shop.plot()).getFirst();
+		Aftermath.show(level, story, shop.place(), SiteFate.Kind.STANDING, SiteFate.Kind.SACKED);
+		check(level.getBlockState(door).isAir(), "The shop was not damaged");
+		check(level.getBlockState(shop.at(barrel[0], barrel[1], barrel[2])).is(Blocks.BARREL), "The barrel is gone");
+		Aftermath.show(level, story, shop.place(), SiteFate.Kind.SACKED, SiteFate.Kind.STANDING);
+		check(level.getBlockState(door).getBlock() instanceof DoorBlock, "The shop was not repaired");
 		helper.succeed();
 	}
 

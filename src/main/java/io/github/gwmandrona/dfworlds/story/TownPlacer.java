@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
@@ -26,11 +27,19 @@ public final class TownPlacer {
 		for (StoryLevel.PlacedSite site : level.hallsIn(chunk.getPos())) {
 			ChunkWriter out = new ChunkWriter(chunk);
 			Palette palette = Palette.of(level, site);
-			Builder.Sink sink = (x, y, z, part) ->
-				put(out::set, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part);
-			Halls.carve(site.plan(), site.gateY() - site.hallY(), sink);
-			site.wayDown().ifPresent(way -> Halls.descend(site.plan(), way, sink));
+			halls(site, palette, site.plan().fate().kind(), section -> out::set);
 		}
+	}
+
+	/** Every block of a site's halls in the given state of repair, each handed to the section it belongs to. */
+	static void halls(StoryLevel.PlacedSite site, Palette palette, SiteFate.Kind fate, Function<Halls.Section, BiConsumer<BlockPos, BlockState>> out) {
+		TownPlan plan = site.plan().shownAs(fate);
+		Function<Halls.Section, Builder.Sink> sinks = section -> {
+			BiConsumer<BlockPos, BlockState> blocks = out.apply(section);
+			return (x, y, z, part) -> put(blocks, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part);
+		};
+		Halls.carve(plan, site.gateY() - site.hallY(), sinks);
+		site.wayDown().ifPresent(way -> Halls.descend(plan, way, sinks));
 	}
 
 	/** Every block of one building in the given state of repair, doors and beds complete. */

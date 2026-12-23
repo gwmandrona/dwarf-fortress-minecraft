@@ -14,16 +14,14 @@ final class SkillsPage {
 	private static final int TALLEST_ROW = 18;
 
 	private final JournalScreen journal;
-	private final SkillSheet skills;
 	private Skill chosen;
 
 	SkillsPage(JournalScreen journal, SkillSheet skills) {
 		this.journal = journal;
-		this.skills = skills;
 		chosen = Arrays.stream(Skill.values()).max(Comparator.comparingInt(skills::experience)).orElseThrow();
 	}
 
-	void draw(GuiGraphicsExtractor graphics, int left, int right, int top, int bottom, int width) {
+	void draw(GuiGraphicsExtractor graphics, SkillSheet skills, int left, int right, int top, int bottom, int width) {
 		int half = (width - 4) / 2;
 		for (Skill.Group group : Skill.Group.values()) {
 			int x = left + group.ordinal() * (half + 4);
@@ -43,18 +41,16 @@ final class SkillsPage {
 			journal.clickable(left - 3, y - 2, width + 6, row, () -> chosen = skill);
 			y += row;
 		}
-		explain(graphics, right, top + 1, width);
+		explain(graphics, skills, right, top + 1, width);
 	}
 
 	/** One skill with its rank and how far the next one is. Takes 13 pixels of height. */
 	static void line(JournalScreen journal, GuiGraphicsExtractor graphics, Skill skill, SkillSheet skills, int x, int y, int width) {
-		int color = skills.experience(skill) == 0 ? Look.FAINT : Look.INK;
-		journal.text(graphics, skill.title(), x, y, color);
-		journal.textRight(graphics, rank(skills, skill), x + width, y, color);
+		journal.skill(graphics, skill, skills, x, y);
 		bar(graphics, skill, skills, x, y + 10, width, 2);
 	}
 
-	private void explain(GuiGraphicsExtractor graphics, int x, int y, int width) {
+	private void explain(GuiGraphicsExtractor graphics, SkillSheet skills, int x, int y, int width) {
 		int experience = skills.experience(chosen);
 		int level = skills.level(chosen);
 		journal.heading(graphics, chosen.title(), x, y, width);
@@ -92,10 +88,6 @@ final class SkillsPage {
 
 	private static List<Skill> of(Skill.Group group) {
 		return Arrays.stream(Skill.values()).filter(skill -> skill.group() == group).toList();
-	}
-
-	private static String rank(SkillSheet skills, Skill skill) {
-		return skills.experience(skill) == 0 ? "-" : SkillLevels.nameOf(skills.level(skill));
 	}
 
 	private static String number(int amount) {

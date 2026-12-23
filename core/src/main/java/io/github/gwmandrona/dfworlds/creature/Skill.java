@@ -10,20 +10,20 @@ public enum Skill {
 	FIGHTER(Group.COMBAT, "Fighter", 0.10, "%d%% faster attacks.", "Hit things up close, with any weapon or none."),
 	SHIELD_USER(Group.COMBAT, "Shield user", 0.50, "A disabled shield recovers %d%% sooner.", "Block attacks with a shield."),
 	ARMOR_USER(Group.COMBAT, "Armor user", 0.20, "%d%% less knockback while you wear armor.", "Take hits while you wear armor."),
-	AMBUSHER(Group.COMBAT, "Ambusher", 0.50, "Enemies notice you from %d%% less far while you sneak.", "Sneak near enemies without being noticed."),
+	AMBUSHER(Group.COMBAT, "Ambusher", 0.50, "%d%% harder to notice while you sneak.", "Sneak near enemies without being noticed."),
 	MINER(Group.EVERYDAY, "Miner", 0.25, "%d%% faster digging with a pickaxe.",
 		"Dig stone and ore with a pickaxe. Ore and hard rock teach the most. Blocks you placed teach nothing."),
 	WOOD_CUTTER(Group.EVERYDAY, "Wood cutter", 0.25, "%d%% faster chopping with an axe.",
 		"Chop trees with an axe. Logs you placed teach nothing."),
 	GROWER(Group.EVERYDAY, "Grower", 0.25, "%d%% chance of one more crop from each plant.", "Harvest ripe crops."),
 	FISHERMAN(Group.EVERYDAY, "Fisherman", 0.25, "Fish come to your line %d%% sooner.", "Catch things with a fishing rod in open water."),
-	COOK(Group.EVERYDAY, "Cook", 0.25, "Cooked food gives you %d%% more saturation, so you get hungry later.",
-		"Take cooked food out of a furnace or smoker, or make bread, stews, pies and cakes. Filling meals teach the most."),
-	METALSMITH(Group.EVERYDAY, "Metalsmith", 0.25, "Work at an anvil costs %d%% fewer levels, but always at least one.",
-		"Make metal tools, weapons and armor, and repair or improve gear at an anvil. Only renaming teaches nothing."),
+	COOK(Group.EVERYDAY, "Cook", 0.25, "%d%% more saturation from cooked food.",
+		"Take cooked food out of a furnace or smoker, or make bread, stews, pies and cakes."),
+	METALSMITH(Group.EVERYDAY, "Metalsmith", 0.25, "Anvil work costs %d%% fewer levels.",
+		"Make metal tools, weapons and armor. Repair or improve gear at an anvil."),
 	APPRAISER(Group.EVERYDAY, "Appraiser", 0.15, "Villagers ask %d%% less of you in trades.", "Trade with villagers and wandering traders."),
-	PERSUADER(Group.EVERYDAY, "Persuader", 0.50, "Kept promises, mercy and rebuilt towns earn you %d%% more goodwill.",
-		"Keep your promises, bring ruins back to life, and ask people for stories and news you have not heard."),
+	PERSUADER(Group.EVERYDAY, "Persuader", 0.50, "Good deeds earn you %d%% more goodwill.",
+		"Keep promises, rebuild ruined towns, and ask people for stories and news you have not heard."),
 	SWIMMER(Group.EVERYDAY, "Swimmer", 1 / 3.0, "Water slows you %d%% less.", "Swim with your head down, as you do when you sprint in water.");
 
 	public enum Group {
@@ -47,7 +47,11 @@ public enum Skill {
 	private final String effect;
 	private final String practice;
 
-	/** @param effect what it gives, with a place for the bonus in percent */
+	/**
+	 * The skills page has room for nine lines of about 24 letters: the effect twice, then the practice.
+	 *
+	 * @param effect what it gives, with a place for the bonus in percent
+	 */
 	Skill(Group group, String title, double bonusAtLegendary, String effect, String practice) {
 		this.group = group;
 		this.title = title;

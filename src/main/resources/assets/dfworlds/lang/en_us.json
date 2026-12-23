@@ -1,6 +1,7 @@
 {
 	"generator.dfworlds.dwarf_fortress": "Dwarf Fortress",
 	"journal.dfworlds.no_world": "This world was not made from a Dwarf Fortress export.",
+	"journal.dfworlds.too_many_markers": "Your map has no room for more markers.",
 	"key.dfworlds.journal": "Open Journal",
 	"gamerule.dfworlds.season_minutes": "Minutes of play per Dwarf Fortress season",
 	"gamerule.dfworlds.season_minutes.description": "How fast history moves on. 0 stops it.",

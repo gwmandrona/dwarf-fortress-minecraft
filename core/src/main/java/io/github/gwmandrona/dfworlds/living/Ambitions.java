@@ -100,14 +100,19 @@ public final class Ambitions {
 			: wishes.get(Math.floorMod(ruler.id() * 0x9E3779B9 >>> 9, wishes.size()));
 	}
 
-	/** True if this people made the artifact and a beast, a bandit or a ruin has it now. */
+	/** True if this people made the artifact and a beast, a bandit, a ruin or another people has it now. */
 	private boolean isStolenFrom(Entity realm, Artifact artifact) {
 		if (artifact.name().isBlank()) return false;
 		HistoricalFigure holder = history.world().figure(artifact.holderId());
 		boolean gone = holder != null ? Beasts.isBeast(holder) || Outlaws.isBandit(history, holder)
-			: history.site(artifact.siteId()).filter(s -> !isStanding(s)).isPresent();
+			: history.site(artifact.siteId()).filter(s -> !isStanding(s) || isForeign(realm, s)).isPresent();
 		return gone && history.eventsAbout(artifact).stream().filter(e -> e.isType(Events.CREATED)).findFirst()
 			.flatMap(e -> history.site(History.id(e, History.SITE))).filter(s -> s.civId() == realm.id()).isPresent();
+	}
+
+	private boolean isForeign(Entity realm, Site site) {
+		Entity holder = lookup.civilizationOf(site);
+		return holder != null && holder.id() != realm.id();
 	}
 
 	/** Somebody else's settlement closest to one of ours. */

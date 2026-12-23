@@ -68,6 +68,16 @@ final class Stores {
 		}
 	}
 
+	/** The goods in the shops belong to whoever holds the town, so stealing from them offends the new rulers. */
+	static void handOver(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, int owner) {
+		for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) {
+			for (int[] at : Builder.barrels(placed.plot())) {
+				BlockEntity block = level.getBlockEntity(placed.at(at[0], at[1], at[2]));
+				if (block instanceof Container) Crime.markOwned(block, owner);
+			}
+		}
+	}
+
 	/** Gives a villager a trade for good. One without any experience would lose it for want of a workplace. */
 	private static void employ(ServerLevel level, Villager villager, ResourceKey<VillagerProfession> trade) {
 		villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), trade));

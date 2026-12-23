@@ -24,14 +24,18 @@ public final class Events {
 	static final String ATTACKED = "attacked site";
 	public static final String PLUNDERED = "plundered site";
 	public static final String SEIZED = "site taken over";
+	/** A conqueror sets someone over a town. */
+	static final String GOVERNOR = "new site leader";
 	static final String DESTROYED = "destroyed site";
 	public static final String BEAST_ATTACKED = "hf attacked site";
 	static final String BEAST_DESTROYED = "hf destroyed site";
 	static final String ABANDONED = "site died";
-	static final String RECLAIMED = "reclaim site";
+	public static final String RECLAIMED = "reclaim site";
 	static final String CREATED = "artifact created";
 	static final String CLAIMED = "artifact possessed";
 	static final String RECOVERED = "artifact recovered";
+	/** On {@link #RECOVERED}: the ruler who sent for the artifact. */
+	static final String SENT_BY = "sent_by_hfid";
 	/** An artifact goes back to a town. */
 	static final String STORED = "artifact stored";
 	/** Dwarf Fortress exports a war without saying when it was declared, so this one is ours. */

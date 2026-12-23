@@ -115,7 +115,7 @@ final class Raids {
 			data.setAssault(now.waiting(wait));
 			return;
 		}
-		BlockPos start = edgeOf(place);
+		BlockPos start = edgeOf(level, place);
 		if (start == null) {
 			// Nowhere to stand yet. Look again in a moment.
 			data.setAssault(now.waiting(SECOND));
@@ -143,7 +143,7 @@ final class Raids {
 		int came = 0;
 		for (int i = 0; i < raid.size(); i++) {
 			HistoricalFigure figure = i == 0 ? leader : null;
-			BlockPos pos = i == 0 ? start : around(start, 5);
+			BlockPos pos = i == 0 ? start : around(level, start, 5);
 			Mob raider = raid.isBeast() ? NamedCreatures.spawn(level, pos, figure)
 				: NamedCreatures.spawnSoldier(level, pos, figure, raid.attackerId(), race);
 			if (raider == null) continue;
@@ -153,7 +153,7 @@ final class Raids {
 				raider.addTag(Inhabitants.HOME_TAG + place.site().id());
 				data.embody(figure.id(), place.site().id());
 			}
-			March.sendTo(raider, middleOf(place));
+			March.sendTo(raider, middleOf(level, place));
 			came++;
 		}
 		return came;
@@ -162,7 +162,7 @@ final class Raids {
 	private void defend(Raid raid, StoryLevel.PlacedSite place) {
 		String race = Goods.peopleOf(living.story().history(), place.site());
 		for (int i = 0; i < Math.clamp(raid.size() / 2, 2, 5); i++) {
-			Mob guard = NamedCreatures.spawnSoldier(level, around(middleOf(place), 4), null, raid.defenderId(), race);
+			Mob guard = NamedCreatures.spawnSoldier(level, around(level, middleOf(level, place), 4), null, raid.defenderId(), race);
 			if (guard != null) guard.addTag(DEFENDER_TAG);
 		}
 	}
@@ -195,7 +195,7 @@ final class Raids {
 			for (Mob raider : fighters(place, RAIDER_TAG)) {
 				// Hurting a beast until it leaves is help too.
 				if (raider.getLastHurtByPlayer() instanceof ServerPlayer player) now = now.helpedBy(player.getGameProfile().name());
-				BlockPos away = edgeOf(place);
+				BlockPos away = edgeOf(level, place);
 				if (away != null) March.sendTo(raider, away);
 			}
 		}
@@ -235,30 +235,30 @@ final class Raids {
 	private static String title(StoryLevel.PlacedSite place) { return Names.title(place.site().name()); }
 
 	/** For a town underground, this is at its gate. Raiders do not get through the doors. */
-	private BlockPos middleOf(StoryLevel.PlacedSite place) {
-		return top(place.centerX(), place.centerZ());
+	static BlockPos middleOf(ServerLevel level, StoryLevel.PlacedSite place) {
+		return top(level, place.centerX(), place.centerZ());
 	}
 
 	/** Dry ground outside the town, away from players, or null. */
-	private BlockPos edgeOf(StoryLevel.PlacedSite place) {
+	static BlockPos edgeOf(ServerLevel level, StoryLevel.PlacedSite place) {
 		RandomSource random = level.getRandom();
 		for (int attempt = 0; attempt < 24; attempt++) {
 			// Closer in when the chunks further out are not running.
 			double distance = place.plan().radius() + EDGE * (1 - attempt / 32.0), angle = random.nextDouble() * Math.PI * 2;
 			int x = place.centerX() + (int) (Math.cos(angle) * distance), z = place.centerZ() + (int) (Math.sin(angle) * distance);
 			if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) continue;
-			BlockPos pos = top(x, z);
+			BlockPos pos = top(level, x, z);
 			if (level.getFluidState(pos.below()).isEmpty() && level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), EDGE, false) == null) return pos;
 		}
 		return null;
 	}
 
-	private BlockPos around(BlockPos pos, int reach) {
+	static BlockPos around(ServerLevel level, BlockPos pos, int reach) {
 		RandomSource random = level.getRandom();
-		return top(pos.getX() + random.nextIntBetweenInclusive(-reach, reach), pos.getZ() + random.nextIntBetweenInclusive(-reach, reach));
+		return top(level, pos.getX() + random.nextIntBetweenInclusive(-reach, reach), pos.getZ() + random.nextIntBetweenInclusive(-reach, reach));
 	}
 
-	private BlockPos top(int x, int z) {
+	private static BlockPos top(ServerLevel level, int x, int z) {
 		return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
 	}
 }

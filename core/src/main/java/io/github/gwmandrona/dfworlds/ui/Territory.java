@@ -11,10 +11,12 @@ import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -31,19 +33,21 @@ public final class Territory {
 
 	private final int width;
 	private final int height;
+	private final WorldScale scale;
+	private final double cell;
 	private final Map<Integer, Claim> claims = new HashMap<>();
 	private final Map<Integer, Integer> inks = new HashMap<>();
 
 	public Territory(History history) {
 		DfWorld world = history.world();
-		WorldScale scale = WorldScale.of(world);
+		scale = WorldScale.of(world);
 		WorldLookup lookup = new WorldLookup(world);
 		int perTile = Math.clamp(FINEST / Math.max(world.width(), world.height()), 1, 12);
 		width = world.width() * perTile;
 		height = world.height() * perTile;
 		// Every civilization keeps its color, whatever land it wins or loses.
 		world.entities().stream().filter(e -> e.type().equals("civilization")).forEach(e -> inks.put(e.id(), INKS[inks.size() % INKS.length]));
-		double cell = (double) scale.blocksPerTile() / perTile;
+		cell = (double) scale.blocksPerTile() / perTile;
 		for (Site site : world.sites()) {
 			Entity holder = lookup.civilizationOf(site);
 			if (holder == null || Outlaws.isCamp(site) || SiteFate.of(history, site).kind() != SiteFate.Kind.STANDING) continue;
@@ -61,6 +65,18 @@ public final class Territory {
 			case "fortress", "mountain halls", "forest retreat" -> 4;
 			default -> 2.5;
 		};
+	}
+
+	/** Who rules this block, whether or not a player knows them. Empty in the wilderness. */
+	public Optional<Entity> holderAt(int blockX, int blockZ) {
+		double x = (blockX - scale.blockX(0)) / cell, y = (blockZ - scale.blockZ(0)) / cell;
+		return claims.values().stream().filter(claim -> share(claim, x, y) < 1)
+			.min(Comparator.comparingDouble(claim -> share(claim, x, y))).map(Claim::holder);
+	}
+
+	/** 0 at the settlement and 1 where its reach ends. */
+	private static double share(Claim claim, double x, double y) {
+		return Math.hypot(x - claim.x(), y - claim.y()) / claim.reach();
 	}
 
 	/**
@@ -83,7 +99,7 @@ public final class Territory {
 			});
 			for (int y = Math.max(0, (int) (claim.y() - claim.reach())); y < Math.min(height, claim.y() + claim.reach()); y++) {
 				for (int x = Math.max(0, (int) (claim.x() - claim.reach())); x < Math.min(width, claim.x() + claim.reach()); x++) {
-					double distance = Math.hypot(x + 0.5 - claim.x(), y + 0.5 - claim.y()) / claim.reach();
+					double distance = share(claim, x + 0.5, y + 0.5);
 					if (distance >= nearest[y * width + x]) continue;
 					nearest[y * width + x] = distance;
 					cells[y * width + x] = realm;

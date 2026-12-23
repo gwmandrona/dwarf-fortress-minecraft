@@ -13,11 +13,15 @@ import io.github.gwmandrona.dfworlds.injury.Wound;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Healers;
 import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.travel.Journeys;
+import io.github.gwmandrona.dfworlds.travel.Peril;
 import io.github.gwmandrona.dfworlds.ui.Sighting;
+import io.github.gwmandrona.dfworlds.ui.TravelView;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -55,6 +59,8 @@ import net.minecraft.world.item.Items;
 public class InterfaceClientTest implements FabricClientGameTest {
 	/** Ashenlantern, a human town with a promise to offer. */
 	private static final int TOWN = 5;
+	/** A town that the player has seen, far enough for a journey. */
+	private static final int GOAL = 18;
 	/** A swordfighter from another town of the same people. */
 	private static final int FOLLOWER = 45;
 
@@ -267,6 +273,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			picture(context, "marks-in-play");
 			compassAndMap(context, game);
 			wounds(context, game);
+			travel(context, game);
 			awayFromTheLand(context, game);
 		}
 	}
@@ -346,10 +353,55 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		});
 	}
 
-	/** Neither a cave nor the Nether may leave traces on the map of the land. */
-	private static void awayFromTheLand(ClientGameTestContext context, TestSingleplayerContext game) {
+	/** Across the world by the map, first in peace and then into an ambush. */
+	private static void travel(ClientGameTestContext context, TestSingleplayerContext game) {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitFor(client -> client.gui.screen() == null);
+		// Time stands still in the rest of this test.
+		game.getServer().runCommand("gamerule advance_time true");
+		int hours = game.getServer().computeOnServer(server -> (int) (player(server).level().getDefaultClockTime() / 1000));
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitForScreen(JournalScreen.class);
+		openTab(context, JournalScreen.Tab.MAP);
+		StoryLevel.PlacedSite goal = game.getServer().computeOnServer(server -> story(server).place(GOAL).orElseThrow());
+		int[] onMap = context.computeOnClient(client -> {
+			JournalScreen journal = (JournalScreen) client.gui.screen();
+			int size = Look.HEIGHT - 2 * StoneScreen.MARGIN + 2;
+			return new int[] {journal.left + StoneScreen.MARGIN - 1 + journal.drawnMap().pointX(goal.centerX(), size),
+				journal.top + StoneScreen.MARGIN - 1 + journal.drawnMap().pointY(goal.centerZ(), size)};
+		});
+		click(context, 4 * onMap[0] + 2, 4 * onMap[1] + 2);
+		picture(context, "travel-place");
+		click(context, 1340, 756);
+		context.waitTicks(10);
+		picture(context, "travel-offer");
+		game.getServer().runCommand("gamerule dfworlds:ambushes false");
+		click(context, 1340, 836);
+		context.waitForScreen(TravelScreen.class);
+		context.waitTicks(25);
+		picture(context, "travel-underway");
+		context.waitFor(client -> client.gui.screen() == null, 1400);
+		context.waitTicks(20);
+		picture(context, "travel-arrived");
+		game.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			check(goal.distance(player.getBlockX(), player.getBlockZ()) < 80, "the player is elsewhere");
+			check(Companions.partyOf(player).getFirst().body().distanceTo(player) < 12, "the companion was left behind");
+			check(player.level().getDefaultClockTime() / 1000 > hours, "no time went by");
+			StoryLevel.PlacedSite camp = story(server).places().stream().filter(p -> Outlaws.isCamp(p.site())).findFirst().orElseThrow();
+			check(Journeys.setOutInto(player, new TravelView.Goal(false, TOWN), new Peril(Peril.Kind.BANDITS, camp.site().ownerId(), camp.site().id(), 1)),
+				"there is no room for an ambush");
+		});
+		context.waitForScreen(TravelScreen.class);
+		context.waitFor(client -> client.gui.screen() == null, 1400);
+		context.waitTicks(15);
+		picture(context, "travel-ambush");
+		game.getServer().runCommand("gamemode creative @p");
+		game.getServer().runCommand("gamerule advance_time false");
+	}
+
+	/** Neither a cave nor the Nether may leave traces on the map of the land. */
+	private static void awayFromTheLand(ClientGameTestContext context, TestSingleplayerContext game) {
 		int[] deep = game.getServer().computeOnServer(server -> {
 			ServerPlayer player = player(server);
 			player.setGameMode(GameType.SPECTATOR);

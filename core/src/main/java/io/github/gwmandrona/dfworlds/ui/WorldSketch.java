@@ -74,6 +74,16 @@ public record WorldSketch(int width, int height, int blocksPerPixel, int originX
 		return new WorldSketch(width, height, blocksPerPixel, -scale.blockX(0) / step, -scale.blockZ(0) / step, pixels);
 	}
 
+	/** Where a block is on this map when the map is drawn this many pixels wide. */
+	public int pointX(int blockX, int drawnWidth) {
+		return (int) ((blockX / (double) blocksPerPixel + originX) * drawnWidth / width);
+	}
+
+	/** The same from the top, for a block's z. */
+	public int pointY(int blockZ, int drawnHeight) {
+		return (int) ((blockZ / (double) blocksPerPixel + originY) * drawnHeight / height);
+	}
+
 	/** The same map with borders drawn in. @param line how many pixels wide they are */
 	public WorldSketch with(Borders borders, int line) {
 		if (borders.realms().isEmpty()) return this;

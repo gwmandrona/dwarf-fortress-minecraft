@@ -37,6 +37,7 @@ public class DfWorldsClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		EmbarkClient.init();
+		TravelClient.init();
 		journalKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.dfworlds.journal", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY));
 		WoundFigure.init();

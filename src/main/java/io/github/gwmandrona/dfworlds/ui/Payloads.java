@@ -224,6 +224,15 @@ public final class Payloads {
 			b.writeUtf(c.wounds());
 		});
 		writeList(buffer, view.markers(), Payloads::write);
+		Borders borders = view.borders();
+		buffer.writeVarInt(borders.width());
+		buffer.writeVarInt(borders.height());
+		writeList(buffer, borders.realms(), (b, realm) -> {
+			b.writeUtf(realm.name());
+			b.writeInt(realm.rgb());
+		});
+		// Shifted by one, because a small number takes one byte and -1 takes five.
+		writeList(buffer, borders.runs(), (b, run) -> b.writeVarInt(run + 1));
 	}
 
 	private static AdventurerView read(FriendlyByteBuf buffer) {
@@ -239,7 +248,9 @@ public final class Payloads {
 			readList(buffer, b -> new AdventurerView.Companion(b.readVarInt(), b.readInt(), b.readUtf(), b.readUtf(),
 				b.readEnum(AdventurerView.Reach.class), b.readBoolean(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readUtf(),
 				readSkills(b), readList(b, each -> new AdventurerView.Gear(each.readUtf(), each.readUtf(), each.readBoolean())), b.readUtf())),
-			readList(buffer, Payloads::readMarker));
+			readList(buffer, Payloads::readMarker),
+			new Borders(buffer.readVarInt(), buffer.readVarInt(), readList(buffer, b -> new Borders.Realm(b.readUtf(), b.readInt())),
+				readList(buffer, b -> b.readVarInt() - 1)));
 	}
 
 	private static <T> void writeList(FriendlyByteBuf buffer, List<T> items, BiConsumer<FriendlyByteBuf, T> writer) {

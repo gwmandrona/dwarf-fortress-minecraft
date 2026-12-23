@@ -25,6 +25,11 @@ import java.util.zip.InflaterInputStream;
 public record WorldSketch(int width, int height, int blocksPerPixel, int originX, int originY, int[] pixels) {
 	private static final int LONGEST_SIDE = 600;
 	private static final int INK = 0xff4a3420;
+	private static final int SEA = 0xffb9bfa8;
+	private static final int WAVE = 0xff9fab9c;
+	/** How strongly the land of a realm takes its color. */
+	private static final double TINT = 0.22;
+	private static final double LINE = 0.85;
 
 	public static WorldSketch of(DfWorld world, DfTerrain terrain) {
 		WorldScale scale = WorldScale.of(world);
@@ -58,7 +63,7 @@ public record WorldSketch(int width, int height, int blocksPerPixel, int originX
 					pixels[y * width + x] = INK;
 				} else if (sea) {
 					// Lines that follow the shore, as old charts have them.
-					pixels[y * width + x] = fromCoast == 2 || fromCoast == 4 ? 0xff9fab9c : 0xffb9bfa8;
+					pixels[y * width + x] = fromCoast == 2 || fromCoast == 4 ? WAVE : SEA;
 				} else {
 					Column northWest = x > 0 && y > 0 ? columns[(y - 1) * width + x - 1] : here;
 					double light = 1 + Math.clamp((here.groundY() - northWest.groundY()) / (double) blocksPerPixel * 0.5, -0.32, 0.18);
@@ -67,6 +72,40 @@ public record WorldSketch(int width, int height, int blocksPerPixel, int originX
 			}
 		}
 		return new WorldSketch(width, height, blocksPerPixel, -scale.blockX(0) / step, -scale.blockZ(0) / step, pixels);
+	}
+
+	/** The same map with borders drawn in. @param line how many pixels wide they are */
+	public WorldSketch with(Borders borders, int line) {
+		if (borders.realms().isEmpty()) return this;
+		int[] cells = borders.cells();
+		int[] drawn = pixels.clone();
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				int pixel = pixels[y * width + x], realm = realmAt(borders, cells, x, y);
+				if (realm < 0 || pixel == SEA || pixel == WAVE || pixel == INK) continue;
+				boolean edge = false;
+				for (int step = 1; step <= line && !edge; step++) {
+					edge = realmAt(borders, cells, x - step, y) != realm || realmAt(borders, cells, x + step, y) != realm
+						|| realmAt(borders, cells, x, y - step) != realm || realmAt(borders, cells, x, y + step) != realm;
+				}
+				drawn[y * width + x] = mix(pixel, borders.realms().get(realm).rgb(), edge ? LINE : TINT);
+			}
+		}
+		return new WorldSketch(width, height, blocksPerPixel, originX, originY, drawn);
+	}
+
+	/** The realm at this pixel, as an index into {@link Borders#realms}, or -1. Off the map, the land goes on as it was. */
+	private int realmAt(Borders borders, int[] cells, int x, int y) {
+		int cx = Math.clamp(x, 0, width - 1) * borders.width() / width, cy = Math.clamp(y, 0, height - 1) * borders.height() / height;
+		return cells[cy * borders.width() + cx];
+	}
+
+	private static int mix(int below, int ink, double share) {
+		int mixed = 0xff;
+		for (int shift = 16; shift >= 0; shift -= 8) {
+			mixed = mixed << 8 | (int) Math.round((below >> shift & 255) * (1 - share) + (ink >> shift & 255) * share);
+		}
+		return mixed;
 	}
 
 	/** Compressed, for sending. */

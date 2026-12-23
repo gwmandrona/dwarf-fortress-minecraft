@@ -11,7 +11,7 @@ import java.util.List;
  * @param place where the player is, or an empty string in the wilds
  */
 public record AdventurerView(String name, int year, String place, SkillSheet skills, List<Civilization> civilizations,
-		List<Promise> promises, List<Place> places, List<Companion> party, List<MapMarker> markers) {
+		List<Promise> promises, List<Place> places, List<Companion> party, List<MapMarker> markers, Borders borders) {
 	/** @param people such as "dwarves" */
 	public record Civilization(String name, String people, int score) {
 		public Reputation.Rank rank() {

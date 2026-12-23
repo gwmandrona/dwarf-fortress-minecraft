@@ -19,6 +19,8 @@ public final class CreatureModule {
 		Standing.init();
 		Crime.init();
 		Surrender.init();
+		Necromancy.init();
+		NightDangers.init();
 		PlayerSkills.init();
 		CreatureCommands.init();
 	}

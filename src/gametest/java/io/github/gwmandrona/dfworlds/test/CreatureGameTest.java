@@ -57,7 +57,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Checks the behavior on real mobs in a running server. */
 public class CreatureGameTest {
-	private static void prepare(GameTestHelper helper) {
+	static void prepare(GameTestHelper helper) {
 		CreatureModule.setDfLevels(level -> level == helper.getLevel() || ExportTerrain.isExport(level));
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
@@ -219,7 +219,7 @@ public class CreatureGameTest {
 	}
 
 	/** Joins a real survival player. The test framework's own mock player is always in creative mode, and mobs ignore those. */
-	private static ServerPlayer survivor(GameTestHelper helper, double x, double z) {
+	static ServerPlayer survivor(GameTestHelper helper, double x, double z) {
 		MinecraftServer server = helper.getLevel().getServer();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "survivor"), false);
 		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());

@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -34,7 +36,8 @@ public final class NamedCreatures {
 	/** Spawns the figure, or returns null if Minecraft refuses the spawn. The caller checks that the figure is alive. */
 	public static Mob spawn(ServerLevel level, BlockPos pos, HistoricalFigure figure) {
 		String race = figure.race().toUpperCase(Locale.ROOT);
-		Body body = bodyFor(race);
+		Body body = isNecromancer(figure) && isInTower(level, pos)
+			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0) : bodyFor(race);
 		Mob mob = body.type().create(level, null, pos, EntitySpawnReason.EVENT, false, false);
 		if (mob == null) {
 			return null;
@@ -86,6 +89,18 @@ public final class NamedCreatures {
 
 	static boolean isNamedFigure(Mob mob) {
 		return mob.entityTags().stream().anyMatch(tag -> tag.startsWith(FIGURE_TAG));
+	}
+
+	/** The export lists the secrets a figure has learned. The secret of life and death makes a necromancer. */
+	private static boolean isNecromancer(HistoricalFigure figure) {
+		return figure.fields().all("interaction_knowledge").stream().anyMatch(secret -> secret.startsWith("SECRET"));
+	}
+
+	/** Elsewhere, necromancers hide what they are and live like anyone else. */
+	private static boolean isInTower(ServerLevel level, BlockPos pos) {
+		WorldLookup lookup = ExportedWorld.of(level).lookup();
+		Site site = lookup.nearestSite(pos.getX(), pos.getZ());
+		return site != null && site.type().contains("tower") && lookup.distanceTo(site, pos.getX(), pos.getZ()) == 0;
 	}
 
 	private static Body bodyFor(String race) {

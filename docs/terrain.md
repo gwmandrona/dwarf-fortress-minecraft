@@ -5,7 +5,7 @@ The export gives one value per world tile, and a tile is 256 blocks wide. Everyt
 | Part | Where it comes from |
 | --- | --- |
 | Coasts, land height, biomes, lakes, volcanoes | Exported per tile, then smoothed and roughened between tiles |
-| River courses | Exported tile by tile. Bends, width and depth are generated, and rivers never run uphill |
+| River courses | Exported tile by tile, with the width a river has in a fortress: 4 blocks for a stream, up to 47 for the greatest rivers. Bends and depth are generated, and rivers never run uphill |
 | Roads | Exported tile by tile, with a plank bridge where one crosses a river |
 | Which tiles have each cavern layer | Exported |
 | Cavern shapes, cavern lakes, giant mushrooms, passages down | Generated |

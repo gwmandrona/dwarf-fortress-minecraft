@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
@@ -104,6 +105,42 @@ class DfTerrainTest {
 		}
 		assertTrue(wet > 1000);
 		assertTrue(leaks.isEmpty(), leaks.size() + " of " + wet + ", such as " + leaks.stream().limit(5).toList());
+	}
+
+	@Test
+	void greatRiversHoldTheirWater() {
+		assertNoLeaks(new DfTerrain(SyntheticWorld.withGreatRivers(), 1), SyntheticWorld.withGreatRivers());
+	}
+
+	@Test
+	void riversAreAsWideAsInTheGame() {
+		assertEquals(5, riverWidth(4000), 2);
+		assertEquals(24, riverWidth(20000), 3);
+		assertEquals(47, riverWidth(90000), 7);
+	}
+
+	/** A straight river from north to south across a flat world. */
+	private static double riverWidth(int flow) {
+		TerrainInput in = new TerrainInput(9, 9);
+		for (int i = 0; i < 81; i++) {
+			in.biome[i] = Biome.GRASSLAND_TEMPERATE.ordinal();
+			in.elevation[i] = 110;
+			if (i % 9 == 4) {
+				in.riverDirs[i] = TerrainInput.NORTH | TerrainInput.SOUTH;
+				in.riverFlow[i] = flow;
+			}
+		}
+		DfTerrain terrain = new DfTerrain(in, new WorldScale(9, 9, 256), 1);
+		int wet = 0;
+		int rows = 0;
+		for (int z = -500; z < 500; z += 10) {
+			rows++;
+			for (int x = -200; x < 200; x++) {
+				wet += terrain.column(x, z).isWater() ? 1 : 0;
+			}
+		}
+		// Bends make this a little more than the true width, because a row crosses them at a slant.
+		return (double) wet / rows;
 	}
 
 	@Test

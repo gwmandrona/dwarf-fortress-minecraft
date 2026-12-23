@@ -19,11 +19,13 @@ import java.util.stream.Stream;
  * @param legends     the game's own export
  * @param legendsPlus DFHack's additions to it
  * @param worldMap    DFHack's map tiles
+ * @param geology     rock layers from the mod's own DFHack script, or null, because this file is optional
  */
-record ExportFiles(String name, String prefix, Path legends, Path legendsPlus, Path worldMap, FileTime modified) {
+record ExportFiles(String name, String prefix, Path legends, Path legendsPlus, Path worldMap, Path geology, FileTime modified) {
 	static final String LEGENDS = "-legends.xml";
 	static final String LEGENDS_PLUS = "-legends_plus.xml";
 	static final String WORLD_MAP = "-world_map.csv";
+	static final String GEOLOGY = "-geology.csv";
 
 	/** Finds the exports in the folder and in the folders directly inside it, newest first. */
 	static List<ExportFiles> findAll(Path folder) throws IOException {
@@ -47,24 +49,27 @@ record ExportFiles(String name, String prefix, Path legends, Path legendsPlus, P
 		Map<String, Path[]> byPrefix = new HashMap<>();
 		for (Path file : list(folder)) {
 			String fileName = file.getFileName().toString();
-			String[] endings = {LEGENDS, LEGENDS_PLUS, WORLD_MAP};
+			String[] endings = {LEGENDS, LEGENDS_PLUS, WORLD_MAP, GEOLOGY};
 			for (int i = 0; i < endings.length; i++) {
 				if (fileName.endsWith(endings[i])) {
 					String prefix = fileName.substring(0, fileName.length() - endings[i].length());
-					byPrefix.computeIfAbsent(prefix, key -> new Path[3])[i] = file;
+					byPrefix.computeIfAbsent(prefix, key -> new Path[4])[i] = file;
 				}
 			}
 		}
 		List<ExportFiles> found = new ArrayList<>();
 		for (Map.Entry<String, Path[]> entry : byPrefix.entrySet()) {
 			Path[] files = entry.getValue();
+			if (files[0] == null && files[1] == null && files[2] == null) {
+				continue;
+			}
 			FileTime modified = FileTime.fromMillis(0);
 			for (Path file : files) {
 				if (file != null && Files.getLastModifiedTime(file).compareTo(modified) > 0) {
 					modified = Files.getLastModifiedTime(file);
 				}
 			}
-			found.add(new ExportFiles(name == null ? entry.getKey() : name, entry.getKey(), files[0], files[1], files[2], modified));
+			found.add(new ExportFiles(name == null ? entry.getKey() : name, entry.getKey(), files[0], files[1], files[2], files[3], modified));
 		}
 		return found;
 	}

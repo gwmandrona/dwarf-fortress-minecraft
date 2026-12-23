@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.model.WorldTile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -125,6 +127,9 @@ public class StoryGameTest {
 			if (!place.plan().fate().kind().ruined() && !story.residents().of(place.site().id()).isEmpty()) living++;
 		}
 		check(living > 5, "Only " + living + " living towns");
+		for (StoryLevel.PlacedSite place : story.places()) {
+			if (place.plan().underground()) checkWayDown(level, place);
+		}
 
 		StoryLevel.PlacedSite town = story.places().stream().filter(p -> p.site().type().equals("town")).findFirst().orElseThrow();
 		int reach = town.plan().radius();
@@ -159,6 +164,31 @@ public class StoryGameTest {
 		});
 	}
 
+	/** The gate opens for a button, and the stair ends in open cavern. */
+	private static void checkWayDown(ServerLevel level, StoryLevel.PlacedSite place) {
+		String name = place.site().name();
+		DeepStair way = place.wayDown().orElseThrow(() -> new IllegalStateException("No way down from " + name));
+		BlockPos stair = new BlockPos(place.centerX() + way.x(), place.hallY(), place.centerZ() + way.z(place.plan()));
+		BlockPos gate = stair.offset(-2, 1, -3 * way.side());
+		if (place.plan().fate().kind().ruined()) {
+			check(level.getBlockState(gate).isAir() && level.getBlockState(gate.above()).isAir(), "The gate of a ruin is shut: " + name);
+		} else {
+			BlockPos button = gate.offset(1, 1, -way.side());
+			check(level.getBlockState(gate).is(Blocks.IRON_DOOR) && level.getBlockState(gate.above()).is(Blocks.IRON_DOOR), "No gate in " + name);
+			check(level.getBlockState(button).getBlock() instanceof ButtonBlock, "No button outside the gate, but " + level.getBlockState(button));
+			check(level.getBlockState(gate.offset(1, 1, way.side())).getBlock() instanceof ButtonBlock, "No button inside the gate");
+			((ButtonBlock) level.getBlockState(button).getBlock()).press(level.getBlockState(button), level, button, null);
+			check(level.getBlockState(gate).getValue(DoorBlock.OPEN), "The button does not open the gate of " + name);
+		}
+		BlockPos foot = stair.below(way.drop());
+		int open = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-12, 1, -12), foot.offset(12, 3, 12))) {
+			if (Math.max(Math.abs(pos.getX() - foot.getX()), Math.abs(pos.getZ() - foot.getZ())) > DeepStair.PLATFORM && level.getBlockState(pos).isAir()) open++;
+		}
+		check(open > 300, "Only " + open + " blocks of cavern around the foot of the stair in " + name);
+		check(level.getBlockState(foot.offset(0, 0, 4)).isSolid(), "No floor at the foot of the stair");
+	}
+
 	@GameTest(maxTicks = 400)
 	public void historyCanBePlayed(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -166,7 +196,7 @@ public class StoryGameTest {
 		WorldScale.Area area = WorldScale.of(world).areaOf(world.site(TOWN));
 		level.getChunk(area.minX() >> 4, area.minZ() >> 4);
 		int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, area.minX(), area.minZ()) - 1;
-		StoryLevel story = new StoryLevel(world, (x, z) -> ground, (x, z) -> ground);
+		StoryLevel story = new StoryLevel(world, (x, z) -> ground, (x, z) -> ground, (x, z) -> OptionalInt.empty());
 		// The test world stays on disk between runs, so forget what earlier ones did.
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());
 		StoryModule.setSource(l -> l == level ? Optional.of(story) : StoryModule.EXPORTS.apply(l));

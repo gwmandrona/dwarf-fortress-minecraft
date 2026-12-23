@@ -10,8 +10,24 @@ import java.util.*;
 public final class Builder {
 	public enum Part { AIR, LADDER, FOUNDATION, FLOOR, WALL, CORNER, WINDOW, ROOF, DOOR, LIGHT, BED, TABLE, SHELF, ALTAR, GRAVE,
 		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP, CLOTH, CAMPFIRE,
+		/** Opens for a button and not for a hand. Like DOOR, this is the lower half. */
+		IRON_DOOR,
+		/** On the named side of a wall. */
+		BUTTON_NORTH, BUTTON_SOUTH,
 		/** A stair block that rises towards the named side. */
-		STEP_NORTH, STEP_EAST, STEP_SOUTH, STEP_WEST }
+		STEP_NORTH, STEP_EAST, STEP_SOUTH, STEP_WEST;
+
+		/** The same part with north and south swapped. */
+		Part mirrored() {
+			return switch (this) {
+				case STEP_NORTH -> STEP_SOUTH;
+				case STEP_SOUTH -> STEP_NORTH;
+				case BUTTON_NORTH -> BUTTON_SOUTH;
+				case BUTTON_SOUTH -> BUTTON_NORTH;
+				default -> this;
+			};
+		}
+	}
 
 	@FunctionalInterface
 	public interface Sink {

@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
@@ -51,6 +52,9 @@ public record Palette(Block foundation, Block floor, Block wall, Block corner, B
 			case ROOF -> roof.defaultBlockState();
 			// Facing is the way a person looks as they walk in from the south.
 			case DOOR -> door.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH);
+			case IRON_DOOR -> Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH);
+			case BUTTON_NORTH -> Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACING, Direction.NORTH);
+			case BUTTON_SOUTH -> Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACING, Direction.SOUTH);
 			case LADDER -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST);
 			case LIGHT -> Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
 			case BED -> Blocks.BED.red().defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);

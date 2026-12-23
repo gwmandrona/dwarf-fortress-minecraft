@@ -25,14 +25,16 @@ public final class TownPlacer {
 		for (StoryLevel.PlacedSite site : level.hallsIn(chunk.getPos())) {
 			ChunkWriter out = new ChunkWriter(chunk);
 			Palette palette = Palette.of(level, site);
-			Halls.carve(site.plan(), site.gateY() - site.hallY(), (x, y, z, part) ->
-				put(out, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part));
+			Builder.Sink sink = (x, y, z, part) ->
+				put(out, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part);
+			Halls.carve(site.plan(), site.gateY() - site.hallY(), sink);
+			site.wayDown().ifPresent(way -> Halls.descend(site.plan(), way, sink));
 		}
 	}
 
 	private static void put(ChunkWriter out, Palette palette, BlockPos pos, Builder.Part part) {
 		BlockState state = palette.state(part);
-		if (part == Builder.Part.DOOR) {
+		if (part == Builder.Part.DOOR || part == Builder.Part.IRON_DOOR) {
 			out.set(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
 		} else if (part == Builder.Part.BED) {
 			out.set(pos.north(), state.setValue(BedBlock.PART, BedPart.HEAD));

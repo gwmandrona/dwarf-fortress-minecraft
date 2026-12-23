@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -67,7 +68,9 @@ public final class AdventurerViews {
 		addPromises(journal.accepted(), false, promises);
 		addPromises(journal.finished(), true, promises);
 		List<AdventurerView.Place> places = places();
-		return new AdventurerView(player.getGameProfile().name(), story.year(), here,
+		String origin = Origins.of(player)
+			.map(o -> Names.race(o.race()) + " of " + Names.title(history.siteName(o.siteId()))).orElse("");
+		return new AdventurerView(player.getGameProfile().name(), origin, story.year(), here,
 			PlayerSkills.of(player), civilizations(), promises, places, party(),
 			MapMarkers.of(player.level()).of(player.getUUID()),
 			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())));

@@ -175,6 +175,7 @@ public final class Payloads {
 
 	private static void write(FriendlyByteBuf buffer, AdventurerView view) {
 		buffer.writeUtf(view.name());
+		buffer.writeUtf(view.origin());
 		buffer.writeVarInt(view.year());
 		buffer.writeUtf(view.place());
 		write(buffer, view.skills());
@@ -237,9 +238,10 @@ public final class Payloads {
 
 	private static AdventurerView read(FriendlyByteBuf buffer) {
 		String name = buffer.readUtf();
+		String origin = buffer.readUtf();
 		int year = buffer.readVarInt();
 		String place = buffer.readUtf();
-		return new AdventurerView(name, year, place, readSkills(buffer),
+		return new AdventurerView(name, origin, year, place, readSkills(buffer),
 			readList(buffer, b -> new AdventurerView.Civilization(b.readUtf(), b.readUtf(), b.readByte())),
 			readList(buffer, b -> new AdventurerView.Promise(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(),
 				b.readEnum(AdventurerView.State.class), b.readInt(), b.readUtf())),

@@ -8,9 +8,10 @@ import java.util.List;
  * Everything the journal screens show about one player, worked out on the server. It holds only what the player has
  * found or been told, so the client never learns about a place before the player does.
  *
- * @param place where the player is, or an empty string in the wilds
+ * @param origin such as "human of Goldenwood", or an empty string for an outsider
+ * @param place  where the player is, or an empty string in the wilds
  */
-public record AdventurerView(String name, int year, String place, SkillSheet skills, List<Civilization> civilizations,
+public record AdventurerView(String name, String origin, int year, String place, SkillSheet skills, List<Civilization> civilizations,
 		List<Promise> promises, List<Place> places, List<Companion> party, List<MapMarker> markers, Borders borders) {
 	/** @param people such as "dwarves" */
 	public record Civilization(String name, String people, int score) {

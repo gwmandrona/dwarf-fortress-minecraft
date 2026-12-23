@@ -75,6 +75,12 @@ public class EmbarkClientTest implements FabricClientGameTest {
 			context.waitFor(client -> client.gui.screen() == null, 1200);
 			context.waitTicks(200);
 			picture(context, "embark-arrived");
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitForScreen(JournalScreen.class);
+			context.waitTicks(5);
+			picture(context, "embark-journal");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(client -> client.gui.screen() == null);
 
 			game.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();

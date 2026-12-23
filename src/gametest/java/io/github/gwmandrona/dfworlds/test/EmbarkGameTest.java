@@ -16,9 +16,11 @@ import io.github.gwmandrona.dfworlds.embark.Loadout;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.embark.People;
 import io.github.gwmandrona.dfworlds.embark.Peoples;
+import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
@@ -111,6 +113,7 @@ public class EmbarkGameTest {
 		helper.assertValueEqual(8, player.getInventory().countItem(Items.BREAD), "bread");
 		helper.assertValueEqual(1, player.getInventory().countItem(Items.STONE_SWORD), "swords");
 		helper.assertTrue(Origins.of(player).orElseThrow().siteId() == town, "The origin was forgotten");
+		helper.assertValueEqual("human of " + Names.title(home.site().name()), AdventurerViews.of(player, story).origin(), "origin in the journal");
 		helper.assertFalse(EmbarkModule.setOut(player, town, loadout), "The player could choose twice");
 		// The land around the player only comes to life a moment later.
 		// The land around the player only comes to life a moment later.

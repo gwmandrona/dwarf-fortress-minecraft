@@ -12,6 +12,7 @@ import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.WorldSketch;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +21,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -34,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** The adventurer's journal: who you are, who travels with you, what you promised, what you have learned, and where it all is. */
-public final class JournalScreen extends Screen {
+public final class JournalScreen extends StoneScreen {
 	public enum Tab {
 		CHARACTER("You", new ItemStack(Items.IRON_SWORD)),
 		SKILLS("Skills", new ItemStack(Items.IRON_PICKAXE)),
@@ -56,23 +56,16 @@ public final class JournalScreen extends Screen {
 
 	/** As many as fit on the first page. */
 	private static final int BEST_SKILLS = 8;
-	private static final int MARGIN = 12;
-	private static final int PAGE = Look.WIDTH / 2 - MARGIN - 8;
+	/** As many as fit below the portrait. One fewer fits when the player's origin is there too. */
+	private static final int MOST_CIVILIZATIONS = 5;
 	private static final int MAP = Look.HEIGHT - 2 * MARGIN + 2;
 
 	/** Dark enough to stand out on the pale map. */
 	private static final int MAP_GOAL = 0xff8a2f1c;
 
-	private record Hit(int x, int y, int width, int height, Runnable action) {
-		boolean contains(double px, double py) {
-			return px >= x && px < x + width && py >= y && py < y + height;
-		}
-	}
-
 	private AdventurerView view;
 	private final SkillsPage skills;
 	private WorldSketch sketch;
-	private final List<Hit> hits = new ArrayList<>();
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
 	private int listScroll;
@@ -92,8 +85,6 @@ public final class JournalScreen extends Screen {
 	private boolean sure;
 	/** True from saving a new marker until the server has given it an id. */
 	private boolean awaitingMarker;
-	private int left;
-	private int top;
 	private SketchTexture texture;
 	/** {@link io.github.gwmandrona.dfworlds.ui.Borders#cells()} of the borders on the map. */
 	private int[] realms = {};
@@ -128,17 +119,11 @@ public final class JournalScreen extends Screen {
 
 	@Override
 	protected void init() {
-		left = (width - Look.WIDTH) / 2;
-		top = (height - Look.HEIGHT - Look.TAB + 4) / 2 + Look.TAB - 4;
+		super.init();
 		if (draft != null) {
 			// The window changed its size.
 			edit(draft.named(draftName.getValue()));
 		}
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
 	}
 
 	@Override
@@ -160,20 +145,11 @@ public final class JournalScreen extends Screen {
 			placeMarker(event.x(), event.y());
 			return true;
 		}
-		// What was drawn last is on top.
-		for (Hit hit : List.copyOf(hits).reversed()) {
-			if (hit.contains(event.x(), event.y())) {
-				hit.action().run();
-				return true;
-			}
-		}
 		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
-		super.extractRenderState(graphics);
-		hits.clear();
+	protected void draw(GuiGraphicsExtractor graphics) {
 		tabs(graphics, false);
 		Look.panel(graphics, left, top, tab != Tab.MAP);
 		tabs(graphics, true);
@@ -242,16 +218,8 @@ public final class JournalScreen extends Screen {
 
 	private void tabs(GuiGraphicsExtractor graphics, boolean selected) {
 		for (Tab each : Tab.values()) {
-			if ((each == tab) != selected || each == Tab.WOUNDS && !hasWoundsTab()) {
-				continue;
-			}
-			int x = left + 10 + each.ordinal() * (Look.TAB + 2);
-			int y = top - Look.TAB + (selected ? 6 : 4);
-			Look.tab(graphics, x, y, selected);
-			graphics.item(each.icon, x + 6, y + 6);
-			hits.add(new Hit(x, y, Look.TAB, Look.TAB - 4, () -> open(each)));
-			if (over(graphics, x, y, Look.TAB, Look.TAB - 4)) {
-				graphics.setTooltipForNextFrame(Component.literal(each.title), graphics.mouseX(), graphics.mouseY());
+			if ((each == tab) == selected && (each != Tab.WOUNDS || hasWoundsTab())) {
+				tab(graphics, each.ordinal(), each.title, each.icon, selected, () -> open(each));
 			}
 		}
 	}
@@ -271,13 +239,24 @@ public final class JournalScreen extends Screen {
 		fy = lines(graphics, view.place().isEmpty() ? "In the wilds" : "In " + view.place(), fx, fy, PAGE - 54, Look.INK) + 2;
 		long kept = view.promises().stream().filter(p -> p.state() == AdventurerView.State.KEPT).count();
 		long seen = view.places().stream().filter(AdventurerView.Place::visited).count();
-		fy = lines(graphics, seen + " places seen", fx, fy, PAGE - 54, Look.FAINT) + 1;
+		fy = lines(graphics, seen + (seen == 1 ? " place seen" : " places seen"), fx, fy, PAGE - 54, Look.FAINT) + 1;
 		lines(graphics, kept + (kept == 1 ? " promise kept" : " promises kept"), fx, fy, PAGE - 54, Look.FAINT);
 
 		y += 70;
+		List<AdventurerView.Civilization> civilizations = new ArrayList<>(view.civilizations());
+		int room = MOST_CIVILIZATIONS;
+		if (!view.origin().isEmpty()) {
+			text(graphics, font.plainSubstrByWidth(capital(view.origin()), PAGE + 6), x, y, Look.INK);
+			y += 14;
+			room--;
+		}
+		while (civilizations.size() > room) {
+			// Those who care least about the player go first.
+			civilizations.remove(Collections.min(civilizations, Comparator.comparingInt(c -> Math.abs(c.score()))));
+		}
 		heading(graphics, "Standing", x, y, PAGE);
 		y += 14;
-		for (AdventurerView.Civilization civilization : view.civilizations().stream().limit(5).toList()) {
+		for (AdventurerView.Civilization civilization : civilizations) {
 			String name = civilization.name().startsWith("The ") ? civilization.name().substring(4) : civilization.name();
 			text(graphics, font.plainSubstrByWidth(name, PAGE + 6), x, y, Look.INK);
 			String rank = civilization.rank().title();
@@ -323,10 +302,10 @@ public final class JournalScreen extends Screen {
 			if (each == chosen) {
 				graphics.fill(x - 3, y - 3, x + PAGE + 3, y + 30, Look.HIGHLIGHT);
 			}
-			hits.add(new Hit(x - 3, y - 3, PAGE + 6, 33, () -> {
+			clickable(x - 3, y - 3, PAGE + 6, 33, () -> {
 				companion = each.figureId();
 				sure = false;
-			}));
+			});
 			text(graphics, font.plainSubstrByWidth(each.name(), PAGE), x, y, Look.INK);
 			boolean lost = each.reach() == AdventurerView.Reach.LOST;
 			text(graphics, lost ? "Out of sight" : each.waiting() ? "Waiting" : "Following", x, y + 10, Look.FAINT);
@@ -362,7 +341,7 @@ public final class JournalScreen extends Screen {
 		text(graphics, "Armor " + chosen.armor(), fx, fy + 10, Look.INK);
 		if (!chosen.wounds().isEmpty()) {
 			text(graphics, "Wounded", fx, fy + 20, Look.BAD);
-			if (over(graphics, fx, fy + 20, PAGE - 46, 9)) {
+			if (hovered(graphics, fx, fy + 20, PAGE - 46, 9)) {
 				graphics.setTooltipForNextFrame(Component.literal(capital(chosen.wounds())), graphics.mouseX(), graphics.mouseY());
 			}
 		}
@@ -373,7 +352,7 @@ public final class JournalScreen extends Screen {
 		for (AdventurerView.Gear gear : chosen.gear()) {
 			graphics.fill(gx, y - 4, gx + 18, y + 14, Look.HIGHLIGHT);
 			graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(gear.item()))), gx + 1, y - 3);
-			if (over(graphics, gx, y - 4, 18, 18)) {
+			if (hovered(graphics, gx, y - 4, 18, 18)) {
 				graphics.setTooltipForNextFrame(Component.literal(gear.name() + (gear.lent() ? " (from you)" : " (their own)")), graphics.mouseX(), graphics.mouseY());
 			}
 			gx += 18;
@@ -454,7 +433,7 @@ public final class JournalScreen extends Screen {
 			graphics.fill(x, y + 1, x + 6, y + 7, Look.INK);
 			graphics.fill(x + 1, y + 2, x + 5, y + 6, mark);
 			int index = i;
-			hits.add(new Hit(x - 3, y - 3, PAGE + 6, rowHeight, () -> promise = index));
+			clickable(x - 3, y - 3, PAGE + 6, rowHeight, () -> promise = index);
 			for (FormattedCharSequence line : title) {
 				graphics.text(font, line, x + 12, y, each.state() == AdventurerView.State.KEPT ? Look.FAINT : Look.INK, true);
 				y += 9;
@@ -502,10 +481,10 @@ public final class JournalScreen extends Screen {
 			icon(graphics, each, x, y + 3);
 			text(graphics, each.name(), x + 12, y, Look.INK);
 			text(graphics, each.type() + (each.ruined() ? ", in ruins" : each.visited() ? "" : ", not seen"), x + 12, y + 9, Look.FAINT);
-			hits.add(new Hit(x - 3, y - 3, PAGE + 6, 21, () -> {
+			clickable(x - 3, y - 3, PAGE + 6, 21, () -> {
 				place = each.id();
 				textScroll = 0;
-			}));
+			});
 			y += 21;
 		}
 		AdventurerView.Place chosen = view.place(place);
@@ -558,13 +537,13 @@ public final class JournalScreen extends Screen {
 			if (each.id() == place && marker == MapMarker.NEW && draft == null) {
 				graphics.outline(px - 7, py - 7, 15, 15, 0xff2b1a0a);
 			}
-			hits.add(new Hit(px - 5, py - 5, 11, 11, () -> {
+			clickable(px - 5, py - 5, 11, 11, () -> {
 				stopEditing();
 				place = each.id();
 				marker = MapMarker.NEW;
 				sure = false;
-			}));
-			if (over(graphics, px - 5, py - 5, 11, 11)) {
+			});
+			if (hovered(graphics, px - 5, py - 5, 11, 11)) {
 				graphics.setTooltipForNextFrame(Component.literal(each.name()), graphics.mouseX(), graphics.mouseY());
 			}
 		}
@@ -632,7 +611,7 @@ public final class JournalScreen extends Screen {
 		for (MapMarker.Color color : MapMarker.Color.values()) {
 			graphics.fill(cx, y + 40, cx + 13, y + 53, 0xff000000 | color.rgb());
 			graphics.outline(cx - 1, y + 39, 15, 15, draft.color() == color ? Look.INK : Look.BAR_BACK);
-			hits.add(new Hit(cx - 1, y + 39, 15, 15, () -> draft = draft.colored(color)));
+			clickable(cx - 1, y + 39, 15, 15, () -> draft = draft.colored(color));
 			cx += 17;
 		}
 		whereabouts(graphics, draft, x, y + 61, width);
@@ -658,12 +637,12 @@ public final class JournalScreen extends Screen {
 		if (of == draft) {
 			return;
 		}
-		hits.add(new Hit(px - 4, py - 4, 9, 9, () -> {
+		clickable(px - 4, py - 4, 9, 9, () -> {
 			stopEditing();
 			marker = of.id();
 			sure = false;
-		}));
-		if (over(graphics, px - 4, py - 4, 9, 9)) {
+		});
+		if (hovered(graphics, px - 4, py - 4, 9, 9)) {
 			graphics.setTooltipForNextFrame(Component.literal(of.name()), graphics.mouseX(), graphics.mouseY());
 		}
 	}
@@ -771,40 +750,6 @@ public final class JournalScreen extends Screen {
 
 	private void sprite(GuiGraphicsExtractor graphics, String name, int x, int y) {
 		graphics.blit(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("textures/map/decorations/" + name + ".png"), x, y, 0, 0, 8, 8, 8, 8);
-	}
-
-	private static boolean over(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-		return graphics.mouseX() >= x && graphics.mouseX() < x + width && graphics.mouseY() >= y && graphics.mouseY() < y + height;
-	}
-
-	void button(GuiGraphicsExtractor graphics, String label, int x, int y, int width, Runnable action) {
-		boolean hovered = over(graphics, x, y, width, 16);
-		graphics.fill(x, y, x + width, y + 16, hovered ? Look.FAINT : Look.HIGHLIGHT);
-		graphics.outline(x, y, width, 16, Look.FAINT);
-		text(graphics, label, x + (width - font.width(label)) / 2, y + 4, Look.INK);
-		hits.add(new Hit(x, y, width, 16, action));
-	}
-
-	void heading(GuiGraphicsExtractor graphics, String words, int x, int y, int width) {
-		graphics.text(font, Component.literal(words).withStyle(Style.EMPTY.withBold(true)), x, y, Look.INK, true);
-		graphics.fill(x, y + 10, x + width, y + 11, Look.GOLD);
-	}
-
-	void clickable(int x, int y, int width, int height, Runnable action) {
-		hits.add(new Hit(x, y, width, height, action));
-	}
-
-	void text(GuiGraphicsExtractor graphics, String words, int x, int y, int color) {
-		graphics.text(font, words, x, y, color, true);
-	}
-
-	/** Draws wrapped text and returns the y below it. */
-	int lines(GuiGraphicsExtractor graphics, String words, int x, int y, int width, int color) {
-		for (FormattedCharSequence line : font.split(Component.literal(words), width)) {
-			graphics.text(font, line, x, y, color, true);
-			y += 9;
-		}
-		return y;
 	}
 
 	private static String capital(String words) {

@@ -46,9 +46,18 @@ final class Upkeep {
 			} else {
 				welcome(level, story, told, place);
 			}
+			Garrison.update(level, story, living, place, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
 			data.see(site, new LivingData.Seen(living.seasons(), shown));
 		}
-		if (level.getGameTime() % 100 == 0) dismiss(level, story, place);
+		if (level.getGameTime() % 100 == 0) {
+			dismiss(level, story, place);
+			Garrison.recall(level, place, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
+		}
+	}
+
+	/** Makes the next {@link #visit} bring the site up to date, even if no season has passed. */
+	void refresh(int site) {
+		data.seen(site).ifPresent(seen -> data.see(site, new LivingData.Seen(-1, seen.shown())));
 	}
 
 	/** A save from before history went on has people in it already. */
@@ -83,7 +92,8 @@ final class Upkeep {
 	/** Takes away the bodies of people who died or moved somewhere else in the meantime. */
 	private void dismiss(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		boolean fallen = place.plan().fate().kind().ruined();
-		for (Mob mob : level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> isGone(story, m) || living.raids().isLeftOver(m) || fallen && m.entityTags().contains(Stores.STAFF_TAG))) {
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> isGone(story, m) || living.raids().isLeftOver(m)
+				|| Garrison.isRelieved(story, living, place, m) || fallen && m.entityTags().contains(Stores.STAFF_TAG))) {
 			// Not a death: that would frighten those around it.
 			if (level.getNearestPlayer(mob, IN_SIGHT) == null) mob.discard();
 		}

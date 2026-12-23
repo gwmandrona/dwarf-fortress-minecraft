@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Needs;
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -72,6 +73,8 @@ public final class Inhabitants {
 				story.history().figure(quest.targetId()).ifPresent(all::add);
 			}
 		}
+		// Without their body, nobody could find them out.
+		story.residents().of(site).stream().filter(Curses::isMask).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).toList().forEach(all::add);
 		return List.copyOf(all);
 	}
@@ -101,6 +104,7 @@ public final class Inhabitants {
 				child.setAge(-(int) Math.min(Integer.MAX_VALUE, years * 4L * Math.max(1, level.getGameRules().get(HistoryRules.SEASON_MINUTES)) * 1200));
 			}
 			Stores.employ(level, body, figure);
+			if (body != null && Curses.isMask(figure)) body.addTag(Curses.MASK_TAG);
 		}
 		if (body != null) body.addTag(HOME_TAG + place.site().id());
 	}

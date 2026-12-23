@@ -10,6 +10,7 @@ import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.embark.FirstSteps;
 import io.github.gwmandrona.dfworlds.faith.Temples;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
@@ -166,6 +167,10 @@ final class Conversation {
 			return;
 		}
 		if (enemy) return;
+		if (id.startsWith(Vampires.REPLY)) {
+			accuse(speaker, id);
+			return;
+		}
 		if (id.startsWith(ACCEPT)) {
 			String key = id.substring(ACCEPT.length());
 			Quest quest = story.questMaker().open(data.deeds()).stream()
@@ -217,7 +222,31 @@ final class Conversation {
 			.withClickEvent(new ClickEvent.RunCommand("/df give " + r.id())))));
 	}
 
+	/** Whatever is said about the deaths in this town. Someone who is found out has no more to say. */
+	private void accuse(HistoricalFigure speaker, String id) {
+		Moods.Answer answer = StoryModule.livingOf(level).flatMap(l -> l.vampires().answer(player, speaker, id)).orElse(null);
+		if (answer == null) {
+			Listening.end(player);
+			return;
+		}
+		List<TalkView.Reply> replies = new ArrayList<>(answer.replies());
+		if (!replies.isEmpty()) replies.add(new TalkView.Reply(PersonalTalk.BACK, "Let us talk of something else."));
+		replies.add(FAREWELL);
+		say(speaker, answer.words(), replies);
+	}
+
+	/** While a vampire is about, nobody has ears for other news. */
+	private List<TalkView.Reply> withDeaths(HistoricalFigure speaker, List<TalkView.Reply> replies) {
+		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+		if (StoryModule.livingOf(level).filter(l -> l.vampires().isTheTalkOf(home)).isEmpty()) return replies;
+		return replies.stream().map(r -> r.id().equals(NEWS) ? new TalkView.Reply(Vampires.DEATHS, "What do you know about the deaths?") : r).toList();
+	}
+
 	private void askAlong(HistoricalFigure speaker, Villager villager) {
+		if (Curses.isMask(speaker)) {
+			say(speaker, "My place is here. My people need me.");
+			return;
+		}
 		switch (Companions.ask(player, villager, speaker, story.residents().isLeader(speaker))) {
 			case JOINS -> {
 				Society.befriend(player, speaker.id(), 10, "You took me along.");
@@ -464,7 +493,7 @@ final class Conversation {
 
 	/** Talk of the town's past, a different memory each day. */
 	private String smallTalk(HistoricalFigure speaker, int home) {
-		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home)).orElse(null);
+		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home))).orElse(null);
 		if (gossip != null) return gossip;
 		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(List.of());
 		if (memories.isEmpty()) return "Quiet days, stranger. May they last.";
@@ -493,7 +522,7 @@ final class Conversation {
 			String role = heals ? "healer" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, withCivics(speaker, withFaith(withWounds(speaker, replies))))));
+				home.isEmpty() ? role : role + " of " + home, words, withCivics(speaker, withFaith(withWounds(speaker, withDeaths(speaker, replies)))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Ingredient;
@@ -103,6 +104,9 @@ final class Moods {
 
 	private boolean isAllowed() { return level.getGameRules().get(HistoryRules.STRANGE_MOODS); }
 
+	/** Whoever is in a mood now. */
+	Optional<Integer> maker() { return data.struggle().map(s -> s.mood().figureId()); }
+
 	private static void show(Struggle now, Mob body) {
 		ServerLevel level = (ServerLevel) body.level();
 		level.sendParticles(now.isWorking() ? ParticleTypes.ENCHANT : ParticleTypes.WITCH, body.getX(), body.getY() + 2.1, body.getZ(), 6, 0.3, 0.2, 0.3, 0.1);
@@ -133,7 +137,7 @@ final class Moods {
 		List<HistoricalFigure> lots = new ArrayList<>();
 		for (Villager villager : level.getEntities(EntityTypeTest.forClass(Villager.class), v -> v.isAlive() && !v.isBaby() && Inhabitants.homeId(v) == town.site().id())) {
 			HistoricalFigure figure = living.story().world().figure(Inhabitants.figureId(villager));
-			if (figure == null || !figure.isAlive() || Companions.isTravelling(villager) || living.madnessOf(figure.id()).isPresent()
+			if (figure == null || !figure.isAlive() || Curses.isMask(figure) || Companions.isTravelling(villager) || living.madnessOf(figure.id()).isPresent()
 				|| living.story().residents().isLeader(figure)) continue;
 			int weight = Ambitions.isMaker(figure) ? MAKER_WEIGHT : OTHER_WEIGHT;
 			for (int i = 0; i < weight; i++) lots.add(figure);

@@ -7,7 +7,7 @@ import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.util.*;
 
 /** Makes new names out of the export's own, so newcomers sound like their people. */
-final class NameMaker {
+public final class NameMaker {
 	private final Map<String, List<String>> firsts = new HashMap<>();
 	private final Map<String, List<String>> lasts = new HashMap<>();
 	private final List<String> beastFirsts = new ArrayList<>();
@@ -15,7 +15,7 @@ final class NameMaker {
 	private final List<String> thingFirsts = new ArrayList<>();
 	private final List<String> thingLasts = new ArrayList<>();
 
-	NameMaker(DfWorld export) {
+	public NameMaker(DfWorld export) {
 		for (HistoricalFigure figure : export.figures()) {
 			if (figure.deity() || figure.force()) continue;
 			// There are too few beasts of each kind to name another one after them.
@@ -34,7 +34,7 @@ final class NameMaker {
 	}
 
 	/** Empty if the export names nobody of this race. */
-	Optional<String> person(String race, Random random) {
+	public Optional<String> person(String race, Random random) {
 		return join(firsts.getOrDefault(race, List.of()), lasts.getOrDefault(race, List.of()), random);
 	}
 

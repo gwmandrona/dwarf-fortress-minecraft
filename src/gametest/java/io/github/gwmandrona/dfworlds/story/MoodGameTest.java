@@ -44,7 +44,7 @@ public class MoodGameTest {
 	/** Raids use the air below. */
 	private static final int GROUND = 260;
 
-	private record Scene(ServerLevel level, StoryLevel.PlacedSite town, ServerPlayer player, LivingData data) {
+	record Scene(ServerLevel level, StoryLevel.PlacedSite town, ServerPlayer player, LivingData data) {
 		LivingWorld living() { return StoryModule.livingOf(level).orElseThrow(); }
 		Struggle struggle() { return data.struggle().orElseThrow(() -> new IllegalStateException("Nobody is in a mood")); }
 		HistoricalFigure maker() { return living().story().world().figure(struggle().mood().figureId()); }
@@ -77,7 +77,11 @@ public class MoodGameTest {
 	}
 
 	/** A town high above the land with its people at home, a player in its middle, and someone in a mood. */
-	private static Scene prepare(GameTestHelper helper) {
+	static Scene prepare(GameTestHelper helper) {
+		return prepare(helper, "hillocks");
+	}
+
+	static Scene prepare(GameTestHelper helper, String type) {
 		ServerLevel level = helper.getLevel().getServer().getLevel(
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
 		LivingData data = new LivingData();
@@ -87,7 +91,7 @@ public class MoodGameTest {
 		StoryModule.setSource(l -> l == level ? Optional.of(story) : StoryModule.EXPORTS.apply(l));
 		LivingWorld living = StoryModule.livingOf(level).orElseThrow();
 		StoryLevel.PlacedSite town = living.story().places().stream().filter(p -> p.plan().fate().kind() == SiteFate.Kind.STANDING
-			&& p.site().type().equals("hillocks")).findFirst().orElseThrow();
+			&& p.site().type().equals(type)).findFirst().orElseThrow();
 		int reach = town.plan().radius() + 40;
 		for (int cx = town.centerX() - reach >> 4; cx <= town.centerX() + reach >> 4; cx++) {
 			for (int cz = town.centerZ() - reach >> 4; cz <= town.centerZ() + reach >> 4; cz++) level.setChunkForced(cx, cz, true);

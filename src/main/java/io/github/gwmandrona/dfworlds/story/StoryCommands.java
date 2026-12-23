@@ -3,7 +3,9 @@ package io.github.gwmandrona.dfworlds.story;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.gwmandrona.dfworlds.creature.Listening;
+import io.github.gwmandrona.dfworlds.curse.Moon;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.travel.Journeys;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
@@ -18,7 +20,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, news, accept, give, pass, raid and mood. */
+/** /df story, quests, journal, news, accept, give, pass, raid, mood, vampire and moon. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -40,6 +42,10 @@ final class StoryCommands {
 				.executes(c -> run(c, StoryCommands::raid)))
 			.then(Commands.literal("mood").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::mood)))
+			.then(Commands.literal("vampire").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, StoryCommands::vampire)))
+			.then(Commands.literal("moon").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, (story, player) -> Journeys.passTime(player.level(), (int) Moon.untilFull(player.level().getDefaultClockTime())))))
 			.then(Commands.literal("give").then(Commands.argument("reply", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> give(story, player, StringArgument.getString(c, "reply"))))))
 			.then(Commands.literal("accept").then(Commands.argument("quest", StringArgument.greedyString()).executes(c -> run(c,
@@ -79,6 +85,13 @@ final class StoryCommands {
 		boolean struck = story.placeAt(player.getBlockX(), player.getBlockZ())
 			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().moods().strike(place)).orElse(false);
 		if (!struck) player.sendSystemMessage(Component.literal("Nobody can be struck now. Stand in a town where named people live, and wait for any other mood to end."));
+	}
+
+	private static void vampire(StoryLevel story, ServerPlayer player) {
+		boolean hunting = story.placeAt(player.getBlockX(), player.getBlockZ())
+			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().vampires().hunt(place)).orElse(false);
+		player.sendSystemMessage(Component.literal(hunting ? "Someone here is not who they seem. They will hunt at night."
+			: "No vampire can hunt here now. Stand in a town where at least " + Vampires.FEWEST_PEOPLE + " grown people with names live, and wait for any other hunt to end."));
 	}
 
 	/** For players whose game lacks the conversation screen. */

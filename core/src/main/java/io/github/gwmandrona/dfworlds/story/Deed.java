@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
+
 /**
  * Something a player did that changed the world. Deeds continue the exported history,
  * so they are kept as facts (ids) and only turned into sentences when shown.
@@ -10,6 +12,12 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		SLEW,
 		/** Subject is a figure who died without a player's help. */
 		DIED,
+		/** Subject is a figure whom a vampire killed at night. */
+		DRAINED,
+		/** Subject is the false name of a vampire that a player saw through. */
+		UNMASKED,
+		/** Subject is the false name of a vampire who left. */
+		FLED,
 		/** Subject is an artifact. */
 		RETURNED,
 		/** Subject is an artifact that its maker gave to the player. */
@@ -27,6 +35,9 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		return "In the year " + year + ", " + switch (kind) {
 			case DIED -> history.figureName(subjectId) + " died" + (siteId >= 0 ? " in " + site : "");
 			case SLEW -> player + " slew " + history.figureName(subjectId) + (siteId >= 0 ? " in " + site : "");
+			case DRAINED -> history.figureName(subjectId) + " was found drained of blood in " + site;
+			case UNMASKED -> player + " saw through " + history.figureName(subjectId) + " in " + site + ", who was " + vampire(history);
+			case FLED -> history.figureName(subjectId) + " vanished from " + site + ", and was " + vampire(history);
 			case RETURNED -> player + " brought " + history.artifact(subjectId).map(a -> Names.within(a.name()))
 					.filter(n -> !n.isEmpty()).orElse("a lost treasure") + " home to " + site;
 			case GIFTED -> player + " was given " + history.artifact(subjectId).map(a -> Names.within(a.name()))
@@ -35,5 +46,14 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case BECAME_VILLAGE -> history.siteName(subjectId) + " grew into a village under " + player;
 			case BECAME_TOWN -> history.siteName(subjectId) + " grew into a town under " + player;
 		} + ".";
+	}
+
+	private String vampire(History history) {
+		return history.figure(subjectId).map(Curses::vampireBehind).map(id -> "the vampire " + history.figureName(id)).orElse("a vampire");
+	}
+
+	/** True if a figure is no longer among the living, or never was who they seemed to be. */
+	public boolean endsLife() {
+		return kind == Kind.SLEW || kind == Kind.DIED || kind == Kind.DRAINED || kind == Kind.UNMASKED || kind == Kind.FLED;
 	}
 }

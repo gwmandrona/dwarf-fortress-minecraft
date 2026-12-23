@@ -1,8 +1,11 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.curse.WereKind;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -28,6 +31,10 @@ public final class NamedCreatures {
 
 	private static final Set<String> CITIZENS = Set.of("DWARF", "HUMAN", "ELF", "GNOME", "KOBOLD");
 
+	private static final double VAMPIRE_HEALTH = 60;
+	private static final double VAMPIRE_DAMAGE = 9;
+	private static final double VAMPIRE_SPEED = 0.42;
+
 	private record Body(EntityType<? extends Mob> type, Role role, double scale, double health, double damage) {
 	}
 
@@ -37,8 +44,38 @@ public final class NamedCreatures {
 	/** Spawns the figure, or returns null if Minecraft refuses the spawn. The caller checks that the figure is alive. */
 	public static Mob spawn(ServerLevel level, BlockPos pos, HistoricalFigure figure) {
 		String race = figure.race().toUpperCase(Locale.ROOT);
-		Body body = isNecromancer(figure) && isInTower(level, pos)
-			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0) : bodyFor(race, figure.id());
+		return spawn(level, pos, figure, race, isNecromancer(figure) && isInTower(level, pos)
+			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0) : bodyFor(race, figure.id()));
+	}
+
+	/**
+	 * Spawns a werebeast under a full moon. It attacks everyone.
+	 *
+	 * @param figure whoever turned into it, or null for a stranger
+	 */
+	public static Mob spawnWerebeast(ServerLevel level, BlockPos pos, HistoricalFigure figure, WereKind kind) {
+		String race = kind.name();
+		Mob mob = spawn(level, pos, figure, race, bodyFor(race, -1), Curses.WERE_TAG);
+		if (mob != null && figure == null) {
+			mob.setCustomName(Component.literal(capitalized(kind.title())));
+		}
+		return mob;
+	}
+
+	/** Spawns a vampire who no longer hides. They fight to the end, and everyone's hand is against them. */
+	public static Mob spawnVampire(ServerLevel level, BlockPos pos, HistoricalFigure vampire) {
+		Mob mob = spawn(level, pos, vampire, vampire.race().toUpperCase(Locale.ROOT), new Body(EntityTypes.VINDICATOR, Role.UNDEAD, 1, 0, 0), Curses.VAMPIRE_TAG);
+		if (mob != null) {
+			setBase(mob, Attributes.MAX_HEALTH, VAMPIRE_HEALTH);
+			setBase(mob, Attributes.ATTACK_DAMAGE, VAMPIRE_DAMAGE);
+			setBase(mob, Attributes.MOVEMENT_SPEED, VAMPIRE_SPEED);
+			mob.setHealth(mob.getMaxHealth());
+			mob.setCustomName(Component.literal(capitalized(vampire.name()) + ", Vampire"));
+		}
+		return mob;
+	}
+
+	private static Mob spawn(ServerLevel level, BlockPos pos, HistoricalFigure figure, String race, Body body, String... tags) {
 		Mob mob = body.type().create(level, null, pos, EntitySpawnReason.EVENT, false, false);
 		if (mob == null) {
 			return null;
@@ -54,8 +91,11 @@ public final class NamedCreatures {
 		} else {
 			MobRoles.joinCivilization(mob, civilizationOf(figure), race);
 		}
-		mob.addTag(FIGURE_TAG + figure.id());
-		mob.setCustomName(Component.literal(capitalized(figure.name())));
+		List.of(tags).forEach(mob::addTag);
+		if (figure != null) {
+			mob.addTag(FIGURE_TAG + figure.id());
+			mob.setCustomName(Component.literal(capitalized(figure.name())));
+		}
 		mob.setPersistenceRequired();
 		return level.addFreshEntity(mob) ? mob : null;
 	}
@@ -144,6 +184,8 @@ public final class NamedCreatures {
 			case GIANT -> EntityTypes.VINDICATOR;
 			case SPIDER -> EntityTypes.SPIDER;
 			case STATUE -> EntityTypes.IRON_GOLEM;
+			case WOLF -> EntityTypes.WOLF;
+			case BEAR -> EntityTypes.POLAR_BEAR;
 		};
 		return new Body(type, Role.BEAST, kind.scale(), kind.health(), kind.damage());
 	}

@@ -24,6 +24,10 @@
 	"gamerule.dfworlds.raids.description": "Without them, towns are only attacked while you are away.",
 	"gamerule.dfworlds.strange_moods": "Strange moods strike people near you",
 	"gamerule.dfworlds.strange_moods.description": "They lose their mind if nobody brings what they ask for. Without this, it only happens far away.",
+	"gamerule.dfworlds.vampires": "Vampires hunt in towns near you",
+	"gamerule.dfworlds.vampires.description": "Someone in town kills at night until you find out who it is, or until they move on.",
+	"gamerule.dfworlds.werebeasts": "The full moon brings werebeasts",
+	"gamerule.dfworlds.werebeasts.description": "They attack one night in eight. Without this, nobody transforms, not even you.",
 	"gamerule.dfworlds.change_seen_towns": "Wars can damage towns you have seen",
 	"gamerule.dfworlds.change_seen_towns.description": "Buildings you changed, and everything you built, are never damaged."
 }

@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.List;
@@ -125,6 +126,7 @@ final class Upkeep {
 		// Companions stay with their player, wherever history says they live.
 		if (figure == null || Companions.isTravelling(mob)) return false;
 		int home = Inhabitants.homeId(mob);
-		return !figure.isAlive() || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
+		// In saves from before vampires hid, one may still go by their true name.
+		return !figure.isAlive() || home >= 0 && Curses.isHiding(figure) || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
 	}
 }

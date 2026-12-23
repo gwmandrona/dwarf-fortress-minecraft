@@ -11,6 +11,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **People are struck by strange moods.** They make artifacts or lose their mind. In a town you are in, you can help. See [Strange moods](strange-moods.md).
+- **Vampires hide among people.** They kill at night until somebody finds them out. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.
 
 | Setting or command | What it does |
@@ -59,6 +60,7 @@ Nothing is decided by chance in a town that a player is in. Instead, a season ca
 - Companions, who neither die nor vanish by chance while they travel with a player
 - Ruins a player reclaimed, and artifacts a player returned or is about to be given
 - Someone in a strange mood near a player, and their town
+- A town where a vampire hunts, and everyone in it
 - Whoever and whatever an open promise is about: the target, its place and the giver's town
 - Any building a player changed. A town building is only damaged or repaired if every block of it is still as it was built. In a mountain, the same goes for each room, the great hall, and each stretch of passage around a crossing. Containers are never touched.
 

@@ -119,14 +119,14 @@ public class MoodClientTest implements FabricClientGameTest {
 		if (!condition) throw new AssertionError(message);
 	}
 
-	private static void visit(MinecraftServer server) {
+	static void visit(MinecraftServer server) {
 		ServerPlayer player = player(server);
 		var place = StoryModule.storyOf(player.level()).orElseThrow().place(TOWN).orElseThrow();
 		player.teleportTo(player.level(), place.centerX() + 0.5, place.gateY() + 1, place.centerZ() + 0.5, Set.of(), 0, 0, true);
 	}
 
 	/** Two steps in front of this person, or one where there is no room, with no door or wall between. */
-	private static void face(MinecraftServer server, UUID who) {
+	static void face(MinecraftServer server, UUID who) {
 		ServerPlayer player = player(server);
 		Entity maker = player.level().getEntity(who);
 		BlockPos at = maker.blockPosition();

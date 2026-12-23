@@ -142,4 +142,37 @@ class ChroniclerTest {
 		assertTrue(armies >= 3 && beasts >= 3 && armies + beasts < 150, armies + " armies and " + beasts + " beasts");
 		assertEquals(chronicler.history().world().figures().toString(), new Chronicler(sample, log, 11).history().world().figures().toString());
 	}
+
+	@Test
+	void rulersFetchStolenArtifactsAndConquerorsMoveIn() {
+		int fetched = 0, wars = 0, conquests = 0;
+		for (long seed = 1; seed <= 4; seed++) {
+			Chronicler chronicler = new Chronicler(sample, List.of(), seed);
+			for (int season = 0; season < 800; season++) {
+				List<HistoricalEvent> passed = chronicler.pass(Shield.NONE, List.of());
+				DfWorld now = chronicler.history().world();
+				for (HistoricalEvent e : passed) {
+					String told = new Teller(chronicler.history()).tell(e).orElse("");
+					if (e.isType(Events.RECOVERED)) {
+						fetched++;
+						assertTrue(told.contains(" recovered ") && told.contains(" for "), told);
+						Artifact artifact = now.artifact(e.fields().getInt("artifact_id"));
+						assertTrue(artifact.holderId() < 0 || now.figure(artifact.holderId()) != null, "Lost on the way home");
+					}
+					if (e.isType(Events.WAR) && e.fields().get("reason").equals("RECOVER")) {
+						wars++;
+						assertTrue(told.contains(" over "), told);
+					}
+					if (e.isType(Events.SEIZED)) conquests++;
+					if (e.isType(Events.GOVERNOR)) {
+						assertTrue(told.contains(" was made ruler of "), told);
+						assertEquals(e.fields().getInt("site_id"), passed.stream().filter(m -> m.isType(Events.MOVED)
+							&& m.fields().getInt("hfid") == e.fields().getInt("new_leader_hfid")).findFirst().orElseThrow().fields().getInt("site_id"));
+					}
+				}
+			}
+		}
+		System.out.println("In 800 years: " + fetched + " artifacts fetched, " + wars + " wars over one, " + conquests + " conquests");
+		assertTrue(fetched >= 3 && wars >= 1 && conquests >= 4, fetched + " fetched, " + wars + " wars, " + conquests + " conquests");
+	}
 }

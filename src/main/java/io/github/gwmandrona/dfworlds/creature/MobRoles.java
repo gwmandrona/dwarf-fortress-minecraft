@@ -62,6 +62,11 @@ public final class MobRoles {
 		setHeight(mob, heightOf(race));
 	}
 
+	/** Puts someone under another civilization, for example because it conquered their town. They stay who they are. */
+	public static void serve(Mob mob, int civId) {
+		mob.setAttached(CreatureData.CIVILIZATION, civId);
+	}
+
 	static void setHeight(Mob mob, double height) {
 		AttributeInstance scale = mob.getAttribute(Attributes.SCALE);
 		if (scale != null) {

@@ -53,6 +53,15 @@ class CreatureRulesTest {
 	}
 
 	@Test
+	void soldiersFightOnlyTheirCivilizationsEnemies() {
+		Member soldier = new Member(Role.SOLDIER, 1);
+		assertEnemies(true, soldier, HUMAN, WAR);
+		assertEnemies(false, soldier, HUMAN, UNKNOWN);
+		assertEnemies(false, soldier, DWARF, WAR);
+		assertEnemies(true, soldier, GOBLIN, UNKNOWN);
+	}
+
+	@Test
 	void banditsFightEveryoneOutsideTheirGang() {
 		Member bandit = new Member(Role.BANDIT, 50);
 		assertEnemies(true, bandit, DWARF, PEACE);

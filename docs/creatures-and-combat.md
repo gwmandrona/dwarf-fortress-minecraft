@@ -19,6 +19,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Iron golem | Town guard stand-in | Defends its town from enemies and known criminals. |
 | Pillager | Goblin bowman | Hostile to other peoples. Fights in squads, and runs when most of the squad is dead. **first** |
 | Vindicator | Goblin axe fighter | As above, in melee. Fights undead too. **first** |
+| Pillager, vindicator | Soldier of a human, dwarven or elven army | Fights whoever its civilization is at war with. Leaves a neutral player alone until hit. |
 | Ravager | Troll | Siege brute that stays with goblins. Does not lose its nerve. **first** |
 | Piglin (scaled down) | Kobold | Sneaks up from behind, steals from your backpack, and runs. Never fights. |
 | Zombie, skeleton | Animated dead | Attacks every living thing, never flees. Common in evil regions and near necromancer towers. **first** |
@@ -71,7 +72,8 @@ Each civilization keeps a score for each player from -100 to 100. `/df standing`
 | Attack a townsperson or guard | -10 for each victim, at most once in 30 seconds |
 | Take from a container that belongs to a town | -15 |
 | Kill a townsperson, or an enemy who surrendered | -40 |
-| Kill a goblin or troll | +2 with every civilization at war with it |
+| Kill a soldier | -5 with its civilization |
+| Kill a goblin, troll or soldier | +2 with every civilization at war with it |
 | Let an enemy go who surrendered | +10 with its civilization |
 
 Crimes count only if one of the civilization's people sees them. The victim of an attack counts as a witness while alive. At -50 or below you are its enemy: guards attack you and villagers refuse to trade.
@@ -81,6 +83,10 @@ A goblin who is alone runs when badly hurt. If you still bring it down to a fift
 ## Bandits
 
 Bandits are illagers who attack players and everyone outside their gang, goblins included. They run and surrender like goblins, and killing one is no crime. `NamedCreatures.spawnBandit` makes them; the towns code decides who and where.
+
+## Soldiers
+
+`NamedCreatures.spawnSoldier` makes a fighter for a civilization's army. A goblin army is made of goblins, who attack every player as usual. Other soldiers fight only their civilization's enemies. If a player hits one, all soldiers of that civilization fight back for two minutes. `March.sendTo` walks a fighter to a place, with stops for the enemies it meets. Who marches, when and where is up to the living-world code.
 
 ## Thieves and the night
 

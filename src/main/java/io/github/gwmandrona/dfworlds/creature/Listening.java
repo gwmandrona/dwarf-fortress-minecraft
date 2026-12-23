@@ -15,6 +15,8 @@ import net.minecraft.world.entity.schedule.Activity;
 public final class Listening {
 	/** How far away a player can still talk to someone. */
 	public static final double TALKING_DISTANCE = 8;
+	/** On someone who has no thought for anything but their work, and stays where they are. */
+	public static final String ABSORBED_TAG = "dfworlds.mood";
 	/** How long someone waits for more after speaking in the chat, where nothing tells when the player is done. */
 	private static final int CHAT_TICKS = 200;
 	private static final int ALARM_TICKS = 100;
@@ -60,11 +62,12 @@ public final class Listening {
 
 	/** Called every tick after a mob has decided where to go, and before it moves. */
 	public static void holdStill(Mob mob) {
-		if (TALKS.isEmpty()) {
+		boolean absorbed = mob.entityTags().contains(ABSORBED_TAG);
+		if (TALKS.isEmpty() && !absorbed) {
 			return;
 		}
 		ServerPlayer player = TALKS.values().stream().filter(talk -> talk.speaker() == mob && !talk.isOver()).map(Talk::player).findFirst().orElse(null);
-		if (player == null || isInDanger(mob)) {
+		if (player == null && !absorbed || isInDanger(mob)) {
 			return;
 		}
 		mob.getNavigation().stop();
@@ -73,7 +76,7 @@ public final class Listening {
 		}
 		// Stopping the path does not cancel the step already being taken.
 		mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0);
-		if (!mob.isSleeping()) {
+		if (player != null && !mob.isSleeping()) {
 			mob.getLookControl().setLookAt(player, 30, 30);
 		}
 	}

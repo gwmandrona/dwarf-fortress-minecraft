@@ -106,7 +106,7 @@ final class Inhabitants {
 		Container chest = Stores.chest(level, pos);
 		for (int slot = 0; chest != null && slot < chest.getContainerSize(); slot++) {
 			if (chest.getItem(slot).isEmpty()) {
-				chest.setItem(slot, Relics.create(artifact, history));
+				chest.setItem(slot, Relics.create(level, artifact, history));
 				return;
 			}
 		}

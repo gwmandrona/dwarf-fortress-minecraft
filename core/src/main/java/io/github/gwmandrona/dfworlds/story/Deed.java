@@ -12,6 +12,8 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		DIED,
 		/** Subject is an artifact. */
 		RETURNED,
+		/** Subject is an artifact that its maker gave to the player. */
+		GIFTED,
 		/** Subject is a site. */
 		RECLAIMED,
 		/** Subject is a site. */
@@ -27,6 +29,8 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case SLEW -> player + " slew " + history.figureName(subjectId) + (siteId >= 0 ? " in " + site : "");
 			case RETURNED -> player + " brought " + history.artifact(subjectId).map(a -> Names.within(a.name()))
 					.filter(n -> !n.isEmpty()).orElse("a lost treasure") + " home to " + site;
+			case GIFTED -> player + " was given " + history.artifact(subjectId).map(a -> Names.within(a.name()))
+					.filter(n -> !n.isEmpty()).orElse("a treasure") + " in " + site;
 			case RECLAIMED -> player + " reclaimed the ruins of " + history.siteName(subjectId);
 			case BECAME_VILLAGE -> history.siteName(subjectId) + " grew into a village under " + player;
 			case BECAME_TOWN -> history.siteName(subjectId) + " grew into a town under " + player;

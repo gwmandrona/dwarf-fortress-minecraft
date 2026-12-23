@@ -32,6 +32,8 @@ public final class Present {
 	private final Map<Integer, Set<Integer>> livingAt = new HashMap<>();
 	private final Map<Integer, Integer> people = new HashMap<>();
 	private final Map<Integer, Integer> civilizations = new HashMap<>();
+	/** Those who lost their mind and are still alive. */
+	private final Map<Integer, Madness> mad = new LinkedHashMap<>();
 	private final Set<Vacancy> vacancies = new LinkedHashSet<>();
 	private int seasons;
 	private int nextEvent;
@@ -81,7 +83,8 @@ public final class Present {
 			case FIGURE -> addFigure(event);
 			case ARTIFACT -> {
 				int id = f.getInt("artifact_id");
-				artifacts.put(id, new Artifact(id, f.get("name"), f.get("item_type"), f.get("item_subtype"), f.get("mat"), "", site, -1, Fields.EMPTY));
+				artifacts.put(id, new Artifact(id, f.get("name"), f.get("item_type"), f.get("item_subtype"), f.get("mat"),
+					f.has("description") ? f.get("description") : "", site, -1, f));
 				nextArtifact = Math.max(nextArtifact, id + 1);
 			}
 			case DIED -> die(f.getInt("hfid"), f.getInt("slayer_hfid"), event.year(), site);
@@ -109,6 +112,8 @@ public final class Present {
 			}
 			case CLAIMED, RECOVERED -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
 			case STORED -> give(f.getInt("artifact_id"), -1, site);
+			case GIVEN -> give(f.getInt("artifact_id"), -1, -1);
+			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
 	}
@@ -139,6 +144,7 @@ public final class Present {
 		HistoricalFigure figure = figures.get(id);
 		if (figure == null || !figure.isAlive()) return;
 		int home = homes.getOrDefault(id, -1);
+		mad.remove(id);
 		settle(id, -1);
 		figure = figures.get(id);
 		replace(figure, year, figure.siteLinks(), figure.entityLinks(), figure.figureLinks(), figure.heldArtifactIds());
@@ -274,6 +280,9 @@ public final class Present {
 
 	/** Everything told since the export, oldest first. */
 	public List<HistoricalEvent> told() { return Collections.unmodifiableList(told); }
+
+	/** Those who lost their mind to a strange mood and are still alive. */
+	public Map<Integer, Madness> mad() { return Collections.unmodifiableMap(mad); }
 
 	int nextFigure() { return nextFigure; }
 	int nextArtifact() { return nextArtifact; }

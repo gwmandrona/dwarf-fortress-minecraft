@@ -31,7 +31,14 @@ public final class Events {
 	static final String BEAST_DESTROYED = "hf destroyed site";
 	static final String ABANDONED = "site died";
 	public static final String RECLAIMED = "reclaim site";
+	/** Has {@link #MOOD} if a strange mood brought it about, and "helper" if a player brought what it took. */
 	static final String CREATED = "artifact created";
+	/** Holds the {@link StrangeMood.Kind}. */
+	static final String MOOD = "mood";
+	/** A strange mood came to nothing. Holds the {@link Madness} as "madness". */
+	public static final String WENT_MAD = "went mad";
+	/** An artifact leaves its town in the hands of a player. */
+	static final String GIVEN = "artifact given";
 	static final String CLAIMED = "artifact possessed";
 	static final String RECOVERED = "artifact recovered";
 	/** On {@link #RECOVERED}: the ruler who sent for the artifact. */

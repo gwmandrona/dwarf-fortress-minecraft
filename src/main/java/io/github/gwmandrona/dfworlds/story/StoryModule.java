@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
+import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -86,6 +87,7 @@ public final class StoryModule {
 			HistoricalFigure figure = story == null ? null : story.world().figure(Inhabitants.figureId(entity));
 			// Using someone who has surrendered lets them go, which the creature code handles.
 			if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)
+				|| livingOf(reader.level()).flatMap(l -> l.madnessOf(figure.id())).filter(m -> m == Madness.BERSERK).isPresent()
 				|| entity instanceof LivingEntity living && Surrender.hasSurrendered(living)) return InteractionResult.PASS;
 			new Conversation(reader.level(), story, reader, entity).talk(figure);
 			return InteractionResult.SUCCESS;
@@ -157,7 +159,7 @@ public final class StoryModule {
 			String player = cause.getEntity() instanceof ServerPlayer p ? p.getGameProfile().name() : "";
 			StoryData.of(level).add(new Deed(byPlayer ? Deed.Kind.SLEW : Deed.Kind.DIED, figure, site, year, player));
 			for (Artifact artifact : story.world().artifacts()) {
-				if (artifact.holderId() == figure) entity.spawnAtLocation(level, Relics.create(artifact, story.history()));
+				if (artifact.holderId() == figure) entity.spawnAtLocation(level, Relics.create(level, artifact, story.history()));
 			}
 		});
 	}

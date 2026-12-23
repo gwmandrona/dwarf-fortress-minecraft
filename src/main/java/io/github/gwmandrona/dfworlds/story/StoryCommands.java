@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.gwmandrona.dfworlds.creature.Listening;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
@@ -13,9 +15,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, news, accept and pass. */
+/** /df story, quests, journal, news, accept, give, pass, raid and mood. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -35,6 +38,10 @@ final class StoryCommands {
 					(story, player) -> StoryModule.livingOf(player.level()).orElseThrow().passNow(IntegerArgument.getInteger(c, "seasons"))))))
 			.then(Commands.literal("raid").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::raid)))
+			.then(Commands.literal("mood").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, StoryCommands::mood)))
+			.then(Commands.literal("give").then(Commands.argument("reply", StringArgument.greedyString()).executes(c -> run(c,
+				(story, player) -> give(story, player, StringArgument.getString(c, "reply"))))))
 			.then(Commands.literal("accept").then(Commands.argument("quest", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> new Conversation(player.level(), story, player).accept(StringArgument.getString(c, "quest"))))))));
 	}
@@ -66,6 +73,24 @@ final class StoryCommands {
 		boolean coming = story.placeAt(player.getBlockX(), player.getBlockZ())
 			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().raidNow(place.site().id())).orElse(false);
 		if (!coming) player.sendSystemMessage(Component.literal("Nobody can attack here now. Stand in a town where people live."));
+	}
+
+	private static void mood(StoryLevel story, ServerPlayer player) {
+		boolean struck = story.placeAt(player.getBlockX(), player.getBlockZ())
+			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().moods().strike(place)).orElse(false);
+		if (!struck) player.sendSystemMessage(Component.literal("Nobody can be struck now. Stand in a town where named people live, and wait for any other mood to end."));
+	}
+
+	/** For players whose game lacks the conversation screen. */
+	private static void give(StoryLevel story, ServerPlayer player, String reply) {
+		for (Entity near : player.level().getEntities(player, player.getBoundingBox().inflate(Listening.TALKING_DISTANCE))) {
+			HistoricalFigure figure = story.world().figure(Inhabitants.figureId(near));
+			Moods moods = StoryModule.livingOf(player.level()).orElseThrow().moods();
+			if (figure != null && reply.startsWith(Moods.GIVE) && moods.talk(player, figure).isPresent()) {
+				StoryModule.reply(player, near, reply);
+				return;
+			}
+		}
 	}
 
 	private static void news(StoryLevel story, ServerPlayer player) {

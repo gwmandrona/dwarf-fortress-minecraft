@@ -92,6 +92,19 @@ final class Conversation {
 			say(speaker, "I have nothing to say to an enemy of my people.", List.of(FAREWELL));
 			return;
 		}
+		Moods moods = StoryModule.livingOf(level).map(LivingWorld::moods).orElse(null);
+		if (moods != null) {
+			Moods.Answer strange = moods.talk(player, speaker).orElse(null);
+			if (strange != null) {
+				speakStrangely(speaker, strange);
+				return;
+			}
+			String gift = moods.claim(player, speaker, home).orElse(null);
+			if (gift != null) {
+				say(speaker, gift);
+				return;
+			}
+		}
 		for (String key : List.copyOf(journal.accepted())) {
 			Quest quest = story.quest(key).orElse(null);
 			// Anyone from the same town can pass on the thanks, in case the one who asked has died.
@@ -124,6 +137,12 @@ final class Conversation {
 	void reply(HistoricalFigure speaker, String id) {
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 		if (Standing.isEnemy(player, civilizationOf(home))) return;
+		Moods moods = StoryModule.livingOf(level).map(LivingWorld::moods).orElse(null);
+		if (moods != null && moods.talk(player, speaker).isPresent()) {
+			moods.give(player, speaker, id);
+			speakStrangely(speaker, moods.talk(player, speaker).orElseThrow());
+			return;
+		}
 		if (id.startsWith(ACCEPT)) {
 			String key = id.substring(ACCEPT.length());
 			Quest quest = story.questMaker().open(data.deeds()).stream()
@@ -155,6 +174,16 @@ final class Conversation {
 		} else if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
 			command(speaker, villager, id);
 		}
+	}
+
+	/** Someone in a strange mood has no time for anything else. */
+	private void speakStrangely(HistoricalFigure speaker, Moods.Answer answer) {
+		List<TalkView.Reply> replies = new ArrayList<>(answer.replies());
+		replies.add(FAREWELL);
+		say(speaker, answer.words(), replies);
+		if (body != null) return;
+		answer.replies().forEach(r -> player.sendSystemMessage(Component.literal("[" + r.text() + "]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
+			.withClickEvent(new ClickEvent.RunCommand("/df give " + r.id())))));
 	}
 
 	private void askAlong(HistoricalFigure speaker, Villager villager) {
@@ -385,6 +414,8 @@ final class Conversation {
 
 	/** Talk of the town's past, a different memory each day. */
 	private String smallTalk(HistoricalFigure speaker, int home) {
+		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home)).orElse(null);
+		if (gossip != null) return gossip;
 		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(List.of());
 		if (memories.isEmpty()) return "Quiet days, stranger. May they last.";
 		var event = memories.get((int) Math.floorMod(level.getGameTime() / 24_000 + speaker.id(), (long) memories.size()));
@@ -410,6 +441,7 @@ final class Conversation {
 			String home = story.history().homeOf(speaker).map(s -> story.history().siteName(s.id())).orElse("");
 			boolean heals = isHealer(speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1));
 			String role = heals ? "healer" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
+			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
 				home.isEmpty() ? role : role + " of " + home, words, withFaith(withWounds(speaker, replies)))));
 			return;

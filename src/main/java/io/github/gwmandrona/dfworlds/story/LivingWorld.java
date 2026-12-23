@@ -7,9 +7,11 @@ import io.github.gwmandrona.dfworlds.living.Ambition;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
 import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.living.Shield;
+import io.github.gwmandrona.dfworlds.living.StrangeMood;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -17,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
@@ -35,12 +38,14 @@ final class LivingWorld {
 	private static final String[] SEASONS = {"Spring", "Summer", "Autumn", "Winter"};
 
 	/** What the background work gives back. {@code timePassed} is false for the end of a raid. */
-	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons, Optional<Raid> raid, boolean timePassed) {}
+	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
+		Map<Integer, Madness> mad, Optional<Raid> raid, boolean timePassed) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
 	private final Upkeep upkeep;
 	private final Raids raids;
+	private final Moods moods;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -50,12 +55,14 @@ final class LivingWorld {
 	private Ambitions ambitions;
 	private List<HistoricalEvent> since;
 	private int seasons;
+	private Map<Integer, Madness> mad = Map.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
 		this.level = level;
 		data = LivingData.of(level);
 		upkeep = new Upkeep(this, data);
 		raids = new Raids(this, level, data);
+		moods = new Moods(this, level, data);
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -70,10 +77,24 @@ final class LivingWorld {
 	StoryLevel story() { return story; }
 	Upkeep upkeep() { return upkeep; }
 	Raids raids() { return raids; }
+	Moods moods() { return moods; }
 	/** Everything worth telling that happened since the export, oldest first. */
 	List<HistoricalEvent> since() { return since; }
 	int seasons() { return seasons; }
 	Ambition ambitionOf(HistoricalFigure figure) { return ambitions.of(figure); }
+
+	/** What became of someone who lost their mind to a strange mood and is still alive. */
+	Optional<Madness> madnessOf(int figure) { return Optional.ofNullable(mad.get(figure)); }
+	/** True for those who made an artifact in a strange mood. Whoever was possessed learned nothing from it. */
+	boolean isLegendary(int figure) {
+		return since.stream().anyMatch(e -> e.isType("artifact created") && History.id(e, "hist_figure_id") == figure
+			&& !History.text(e, "mood").isEmpty() && !History.text(e, "mood").equals("POSSESSED"));
+	}
+	/** Only while nothing is being worked out, as in {@link Moods#tick}. */
+	Optional<StrangeMood> inspire(int figure, Random dice) {
+		if (next != null) finish();
+		return chronicler == null ? Optional.empty() : chronicler.inspire(figure, dice);
+	}
 
 	String date() {
 		return SEASONS[seasons % 4] + " of the year " + story.year();
@@ -86,6 +107,7 @@ final class LivingWorld {
 		}
 		raids.tick(ticks);
 		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
+		if (next == null) moods.tick(ticks);
 		if (next == null && data.addTicks(ticks) >= seasonTicks() && !raids.isUnderWay()) begin();
 	}
 
@@ -102,6 +124,8 @@ final class LivingWorld {
 		for (int i = 0; i < count && chronicler != null; i++) {
 			// No time to fight it out.
 			raids.settle();
+			if (next != null) finish();
+			moods.settle();
 			if (next != null) finish();
 			begin();
 			finish();
@@ -126,6 +150,11 @@ final class LivingWorld {
 		start(false, (writer, shield, deeds) -> writer.conclude(raid, held, helper, shield, deeds));
 	}
 
+	/** Writes the end of a strange mood into history. See {@link Chronicler#conclude(StrangeMood, List, String, Madness, Shield, List)}. */
+	void conclude(StrangeMood mood, List<String> items, String helper, Madness madness) {
+		start(false, (writer, shield, deeds) -> writer.conclude(mood, items, helper, madness, shield, deeds));
+	}
+
 	private interface Chapter {
 		List<HistoricalEvent> write(Chronicler writer, Shield shield, List<Deed> deeds);
 	}
@@ -146,7 +175,7 @@ final class LivingWorld {
 
 	private static Turn turn(Chronicler writer, StoryLevel before, List<HistoricalEvent> events, Map<String, Quest> promised, boolean timePassed) {
 		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons(),
-			writer.raid(), timePassed);
+			Map.copyOf(writer.present().mad()), writer.raid(), timePassed);
 	}
 
 	private void finish() {
@@ -169,6 +198,7 @@ final class LivingWorld {
 		show(turn);
 		if (!turn.timePassed()) {
 			level.players().forEach(player -> report(player, turn.events()));
+			moods.concluded(turn.events());
 			// The victors move in at once.
 			turn.events().stream().filter(e -> e.isType(Events.SEIZED)).forEach(e -> upkeep.refresh(History.id(e, History.SITE)));
 			return;
@@ -182,6 +212,7 @@ final class LivingWorld {
 		ambitions = turn.ambitions();
 		since = turn.since();
 		seasons = turn.seasons();
+		mad = turn.mad();
 		CreatureModule.worldChanged(level, story.world());
 	}
 
@@ -214,7 +245,7 @@ final class LivingWorld {
 		}
 	}
 
-	private static boolean isIn(ServerPlayer player, StoryLevel.PlacedSite place) {
+	static boolean isIn(ServerPlayer player, StoryLevel.PlacedSite place) {
 		return place.distance(player.getBlockX(), player.getBlockZ()) <= place.plan().radius() + PRESENCE;
 	}
 
@@ -226,6 +257,11 @@ final class LivingWorld {
 			watched.add(site);
 			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
 		}
+		artifacts.addAll(data.gifts().keySet());
+		data.struggle().ifPresent(now -> {
+			sites.add(now.mood().siteId());
+			figures.add(now.mood().figureId());
+		});
 		// Their fate is the player's to share.
 		story.world().figures().stream().map(HistoricalFigure::id).filter(id -> Companions.isCompanion(level, id)).forEach(figures::add);
 		for (Deed deed : told.deeds()) {

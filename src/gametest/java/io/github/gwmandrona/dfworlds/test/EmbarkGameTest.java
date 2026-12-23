@@ -15,6 +15,8 @@ import io.github.gwmandrona.dfworlds.embark.Good;
 import io.github.gwmandrona.dfworlds.embark.Loadout;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.embark.People;
+import io.github.gwmandrona.dfworlds.embark.Peoples;
+import io.github.gwmandrona.dfworlds.story.SiteFate;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.netty.buffer.Unpooled;
@@ -37,10 +39,12 @@ import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
-/** Starts new characters in the sample world, on a real server. */
+/**
+ * Starts new characters in the sample world, on a real server. These tests run apart from the others, because history
+ * leaves every town alone that a player is in.
+ */
 public class EmbarkGameTest {
-	private static final int DWARVES = 0, GOBLINS = 3;
-	private static final int FORTRESS = 1, HUMAN_TOWN = 5, GOBLIN_FORTRESS = 13, RUIN = 17, KOBOLD_CAVE = 16, CAMP = 25;
+	private static final int KOBOLD_CAVE = 16;
 
 	/** A player in the exported world who has yet to choose. */
 	private static ServerPlayer newcomer(GameTestHelper helper) {
@@ -50,6 +54,21 @@ public class EmbarkGameTest {
 		player.teleportTo(export, 0.5, 200, 0.5, Set.of(), 0, 0, true);
 		EmbarkModule.startChoosing(player);
 		return player;
+	}
+
+	private static People people(StoryLevel story, String race) {
+		return new Peoples(story.history(), story.residents()).living().stream().filter(p -> p.race().equals(race)).findFirst().orElseThrow();
+	}
+
+	/** Other tests let history pass in this level, so ask who lives where now. */
+	private static int home(ServerPlayer player, String race) {
+		return people(StoryModule.storyOf(player.level()).orElseThrow(), race).homes().getFirst().siteId();
+	}
+
+	/** Ends the test, and takes the player out of the towns that later tests use. */
+	private static void leave(GameTestHelper helper, ServerPlayer player) {
+		player.level().getServer().getPlayerList().remove(player);
+		helper.succeed();
 	}
 
 	@GameTest
@@ -74,14 +93,15 @@ public class EmbarkGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
 	public void charactersStartAtHomeWithTheirThings(GameTestHelper helper) {
 		ServerPlayer player = newcomer(helper);
 		StoryLevel story = StoryModule.storyOf(player.level()).orElseThrow();
 		Loadout loadout = new Loadout(Map.of(Skill.SWORDSMAN, 3),
 			Map.of(Good.STONE_SWORD, 1, Good.SHIELD, 1, Good.LEATHER_CHESTPLATE, 1, Good.BREAD, 2, Good.DOG, 1));
-		helper.assertTrue(EmbarkModule.setOut(player, HUMAN_TOWN, loadout), "The choice was refused");
-		StoryLevel.PlacedSite home = story.place(HUMAN_TOWN).orElseThrow();
+		int town = home(player, "HUMAN");
+		helper.assertTrue(EmbarkModule.setOut(player, town, loadout), "The choice was refused");
+		StoryLevel.PlacedSite home = story.place(town).orElseThrow();
 		helper.assertTrue(home.distance(player.getBlockX(), player.getBlockZ()) <= 16, "The player is not in the middle of town");
 		helper.assertTrue(player.level().noCollision(player) && !player.isInWater(), "The player is stuck in something");
 		helper.assertTrue(player.blockPosition().equals(player.getRespawnConfig().respawnData().pos()), "Death would not lead home");
@@ -90,59 +110,75 @@ public class EmbarkGameTest {
 			"The armor is not worn");
 		helper.assertValueEqual(8, player.getInventory().countItem(Items.BREAD), "bread");
 		helper.assertValueEqual(1, player.getInventory().countItem(Items.STONE_SWORD), "swords");
-		helper.assertTrue(Origins.of(player).orElseThrow().siteId() == HUMAN_TOWN, "The origin was forgotten");
-		helper.assertFalse(EmbarkModule.setOut(player, HUMAN_TOWN, loadout), "The player could choose twice");
+		helper.assertTrue(Origins.of(player).orElseThrow().siteId() == town, "The origin was forgotten");
+		helper.assertFalse(EmbarkModule.setOut(player, town, loadout), "The player could choose twice");
 		// The land around the player only comes to life a moment later.
-		helper.succeedWhen(() -> helper.assertTrue(player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(12),
-			wolf -> wolf.isOwnedBy(player)).size() == 1, "The dog stayed behind"));
+		// The land around the player only comes to life a moment later.
+		helper.succeedWhen(() -> {
+			helper.assertTrue(player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(12),
+				wolf -> wolf.isOwnedBy(player)).size() == 1, "The dog stayed behind");
+			player.level().getServer().getPlayerList().remove(player);
+		});
 	}
 
 	/** The way in is a gate on the mountainside. */
-	@GameTest(maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
 	public void dwarvesStartBeforeTheGate(GameTestHelper helper) {
 		ServerPlayer player = newcomer(helper);
 		StoryLevel story = StoryModule.storyOf(player.level()).orElseThrow();
-		helper.assertTrue(EmbarkModule.setOut(player, FORTRESS, Loadout.usual("DWARF")), "The choice was refused");
+		People dwarves = people(story, "DWARF");
+		// Not every dwarven town is inside a mountain, but the oldest ones are.
+		int fortress = dwarves.homes().stream().map(People.Home::siteId).filter(id -> story.place(id).orElseThrow().plan().underground())
+			.findFirst().orElse(dwarves.homes().getFirst().siteId());
+		helper.assertTrue(EmbarkModule.setOut(player, fortress, Loadout.usual("DWARF")), "The choice was refused");
 		helper.assertTrue(player.level().noCollision(player) && !player.isInWater(), "The player is stuck in something");
-		int gate = story.place(FORTRESS).orElseThrow().gateY();
+		int gate = story.place(fortress).orElseThrow().gateY();
 		helper.assertTrue(Math.abs(player.getBlockY() - gate) <= 12, "The player is at " + player.getBlockY() + " and the gate at " + gate);
-		helper.assertValueEqual(Reputation.Rank.RESPECTED, Standing.rank(player, DWARVES), "rank at home");
-		helper.assertValueEqual(Reputation.Rank.ENEMY, Standing.rank(player, GOBLINS), "rank with those at war");
-		helper.succeed();
+		helper.assertValueEqual(Reputation.Rank.RESPECTED, Standing.rank(player, dwarves.civId()), "rank at home");
+		People goblins = people(story, "GOBLIN");
+		helper.assertValueEqual(dwarves.enemies().contains(goblins.name()), Standing.isEnemy(player, goblins.civId()), "being an enemy of goblins");
+		leave(helper, player);
 	}
 
-	@GameTest(maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
 	public void impossibleChoicesAreRefused(GameTestHelper helper) {
 		ServerPlayer player = newcomer(helper);
-		for (int site : new int[] {RUIN, KOBOLD_CAVE, CAMP, 9999}) {
+		for (int site : new int[] {KOBOLD_CAVE, 9999}) {
 			helper.assertFalse(EmbarkModule.setOut(player, site, Loadout.EMPTY), "Someone came from site " + site);
 		}
-		helper.assertFalse(EmbarkModule.setOut(player, HUMAN_TOWN, Loadout.EMPTY.with(Good.EMERALD, 5)), "Too many emeralds were allowed");
-		helper.assertFalse(EmbarkModule.setOut(player, HUMAN_TOWN, Loadout.usual("DWARF")), "Humans got dwarven ale");
+		for (StoryLevel.PlacedSite place : StoryModule.storyOf(player.level()).orElseThrow().places()) {
+			if (place.plan().fate().kind() != SiteFate.Kind.STANDING) {
+				helper.assertFalse(EmbarkModule.setOut(player, place.site().id(), Loadout.EMPTY), "Someone came from the ruins of " + place.site().name());
+			}
+		}
+		int town = home(player, "HUMAN");
+		helper.assertFalse(EmbarkModule.setOut(player, town, Loadout.EMPTY.with(Good.EMERALD, 5)), "Too many emeralds were allowed");
+		helper.assertFalse(EmbarkModule.setOut(player, town, Loadout.usual("DWARF")), "Humans got dwarven ale");
 		helper.assertTrue(Origins.isChoosing(player), "A refusal ended the choice");
-		helper.succeed();
+		leave(helper, player);
 	}
 
-	@GameTest(maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
 	public void outsidersBelongNowhere(GameTestHelper helper) {
 		ServerPlayer player = newcomer(helper);
 		BlockPos before = player.blockPosition();
 		helper.assertTrue(EmbarkModule.setOut(player, -1, Loadout.usual("")), "The choice was refused");
 		helper.assertTrue(Origins.of(player).isEmpty() && !Origins.isChoosing(player), "An outsider has an origin");
 		helper.assertTrue(player.blockPosition().equals(before), "An outsider was moved");
-		helper.assertValueEqual(0, Standing.of(player, DWARVES), "standing");
+		helper.assertValueEqual(0, Standing.of(player, 0), "standing");
 		helper.assertFalse(PlayerSkills.of(player).equals(SkillSheet.EMPTY), "An outsider learned nothing");
-		helper.succeed();
+		leave(helper, player);
 	}
 
-	@GameTest(maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
 	public void goblinsSpareTheirOwnUntilHit(GameTestHelper helper) {
 		prepare(helper);
 		ServerPlayer player = newcomer(helper);
-		helper.assertTrue(EmbarkModule.setOut(player, GOBLIN_FORTRESS, Loadout.EMPTY), "The choice was refused");
+		helper.assertTrue(EmbarkModule.setOut(player, home(player, "GOBLIN"), Loadout.EMPTY), "The choice was refused");
 		Vec3 spot = helper.absoluteVec(new Vec3(5.5, 1, 5.5));
 		player.teleportTo(helper.getLevel(), spot.x, spot.y, spot.z, Set.of(), 0, 0, true);
-		Mob goblin = NamedCreatures.spawnSoldier(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), null, GOBLINS, "GOBLIN");
+		Mob goblin = NamedCreatures.spawnSoldier(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), null,
+			Origins.of(player).orElseThrow().civId(), "GOBLIN");
 		helper.runAfterDelay(80, () -> {
 			helper.assertTrue(goblin.getTarget() == null, "A goblin attacks its own");
 			goblin.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1);

@@ -38,6 +38,8 @@ public final class Chronicler {
 	private History history;
 	private Ambitions ambitions;
 
+	private Raid raid;
+
 	private Shield shield;
 	private Random random;
 	private int clock;
@@ -87,8 +89,51 @@ public final class Chronicler {
 		oldAge();
 		newcomers();
 		successions();
+		raid = raids();
 		// Last, because the year turns with it.
 		happen(SEASON);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** The attack that the last season brought to a town with a player in it, if any. */
+	public Optional<Raid> raid() { return Optional.ofNullable(raid); }
+
+	/**
+	 * Writes down how a raid ended. No time passes.
+	 *
+	 * @param held   true if the town was not taken
+	 * @param helper a player who fought for the town, or an empty string
+	 * @param deeds  what players did since the last season or raid, such as killing the leader
+	 */
+	public List<HistoricalEvent> conclude(Raid raid, boolean held, String helper, Shield shield, List<Deed> deeds) {
+		this.shield = shield;
+		// Told events are counted too, so that two raids in one season differ.
+		random = new Random(seed * 31 + present.seasons() * 1_009L + present.told().size());
+		events = new ArrayList<>();
+		// After everything else this season, which was worked out before the raid came.
+		clock = SEASON_LENGTH / 2;
+		deeds.forEach(this::record);
+		int town = raid.siteId(), owner = present.site(town).ownerId();
+		int lost = (int) (present.people(town) * (held ? 0.03 : 0.2));
+		if (raid.isBeast()) {
+			happen(BEAST_ATTACKED, "attacker_hfid", raid.leaderId(), "defender_civ_id", raid.defenderId(), "site_civ_id", owner, "site_id", town,
+				"lost", lost, "held", held, "helper", helper);
+			if (!held && present.figure(raid.leaderId()).isAlive() && ambitions.of(present.figure(raid.leaderId())).kind() == Ambition.Kind.HOARD) {
+				loot(present.site(town)).ifPresent(a -> happen(CLAIMED, "artifact_id", a.id(), "hist_figure_id", raid.leaderId(), "site_id", town));
+			}
+		} else {
+			happen(ATTACKED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "site_civ_id", owner, "site_id", town,
+				"attacker_general_hfid", raid.leaderId(), "defender_general_hfid", -1, "lost", lost, "held", held, "helper", helper);
+			// The player saw the town stand, so it is never razed. One they care about does not change hands either.
+			boolean mayFall = !shield.sites().contains(town) && realms().getOrDefault(raid.defenderId(), List.of()).size() > 1;
+			if (!held && mayFall && chance(0.4)) {
+				happen(SEIZED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "new_site_civ_id", raid.attackerId(), "site_id", town);
+			} else if (!held) {
+				happen(PLUNDERED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "site_id", town, "lost", 0);
+			}
+		}
+		successions();
 		remember();
 		return List.copyOf(events);
 	}
@@ -181,11 +226,16 @@ public final class Chronicler {
 
 	private static boolean involves(EventCollection war, int civ) { return war.aggressorId() == civ || war.defenderId() == civ; }
 
+	/** Nothing is decided by chance in towns a player cares about, or is in. */
+	private boolean isSafe(Site site) {
+		return site != null && (shield.sites().contains(site.id()) || shield.watched().contains(site.id()));
+	}
+
 	private int strength(List<Site> sites) { return sites.stream().mapToInt(s -> present.people(s.id())).sum(); }
 
 	/** The enemy settlement closest to home that may be attacked. */
 	private Optional<Site> target(List<Site> ours, List<Site> theirs) {
-		return theirs.stream().filter(s -> !shield.sites().contains(s.id())).filter(s -> reach(ours, s) <= MARCH)
+		return theirs.stream().filter(s -> !isSafe(s)).filter(s -> reach(ours, s) <= MARCH)
 			.min(Comparator.comparingInt((Site s) -> reach(ours, s)).thenComparingInt(Site::id));
 	}
 
@@ -196,7 +246,7 @@ public final class Chronicler {
 	private void march(Map<Integer, List<Site>> realms, int attacker, int defender) {
 		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
 		// Usually the nearest town, but not always, so a border fortress does not take every blow.
-		Site target = chance(0.3) ? any(theirs).filter(s -> !shield.sites().contains(s.id()) && reach(ours, s) <= MARCH).orElse(null)
+		Site target = chance(0.3) ? any(theirs).filter(s -> !isSafe(s) && reach(ours, s) <= MARCH).orElse(null)
 			: target(ours, theirs).orElse(null);
 		if (target == null || present.people(target.id()) == 0) return;
 		double attack = strength(ours) * 0.35 * (0.5 + random.nextDouble());
@@ -226,6 +276,27 @@ public final class Chronicler {
 				happen(DESTROYED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "refuge_site_id", refuge(theirs, target));
 			}
 		}
+	}
+
+	/** At most one a season. Players should fear raids, not tire of them. */
+	private Raid raids() {
+		Map<Integer, List<Site>> realms = realms();
+		for (int town : new TreeSet<>(shield.watched())) {
+			Site site = present.site(town);
+			int holder = site == null ? -1 : present.holderOf(site);
+			if (holder < 0) continue;
+			int size = Math.clamp(4 + present.people(town) / 50, 4, 12);
+			for (EventCollection war : present.wars()) {
+				int enemy = war.aggressorId() == holder ? war.defenderId() : war.defenderId() == holder ? war.aggressorId() : -1;
+				if (!realms.containsKey(enemy) || reach(realms.get(enemy), site) > MARCH || !chance(0.25)) continue;
+				return new Raid(town, enemy, holder, any(soldiers(realms.get(enemy))).map(HistoricalFigure::id).orElse(-1), size);
+			}
+			for (HistoricalFigure beast : loneBeasts()) {
+				boolean near = Ambitions.distance(present.site(present.homeOf(beast.id())), site) <= PROWL;
+				if (near && !shield.figures().contains(beast.id()) && chance(0.08)) return new Raid(town, -1, holder, beast.id(), 1);
+			}
+		}
+		return null;
 	}
 
 	private static int refuge(List<Site> among, Site from) {
@@ -271,7 +342,7 @@ public final class Chronicler {
 
 	private void beasts() {
 		List<HistoricalFigure> beasts = loneBeasts();
-		List<Site> towns = present.sites().stream().filter(s -> present.holderOf(s) >= 0 && !shield.sites().contains(s.id())).toList();
+		List<Site> towns = present.sites().stream().filter(s -> present.holderOf(s) >= 0 && !isSafe(s)).toList();
 		// A world full of werebeasts should not lose a town a week.
 		double odds = Math.min(0.08, (2 + towns.size() / 20.0) / Math.max(1, beasts.size()));
 		for (HistoricalFigure beast : beasts) {
@@ -301,7 +372,7 @@ public final class Chronicler {
 	/** A new beast takes an empty lair, so there is always something to fear. */
 	private void arrive() {
 		List<Site> empty = present.sites().stream().filter(s -> List.of("lair", "cave", "labyrinth").contains(s.type().toLowerCase(Locale.ROOT))
-			&& present.livingAt(s.id()).isEmpty() && s.ownerId() < 0 && !shield.sites().contains(s.id())).toList();
+			&& present.livingAt(s.id()).isEmpty() && s.ownerId() < 0 && !isSafe(s)).toList();
 		any(empty).ifPresent(lair -> any(beastRaces).ifPresent(race -> names.beast(random).ifPresent(name -> {
 			int id = present.nextFigure();
 			happen(FIGURE, "hfid", id, "name", name, "race", race, "sex", -1, "birth_year", -1, "job", "standard", "site_id", lair.id(), "civ_id", -1);
@@ -319,7 +390,7 @@ public final class Chronicler {
 			boolean beast = Beasts.isBeast(killer);
 			avenger(id).ifPresent(hero -> {
 				int den = present.homeOf(id);
-				if (shield.sites().contains(den)) return;
+				if (isSafe(present.site(den))) return;
 				if (chance(beast ? 0.3 : 0.5)) {
 					List<Integer> hoard = killer.heldArtifactIds();
 					kill(killer, hero, den, "struck");
@@ -345,7 +416,7 @@ public final class Chronicler {
 	private void towns() {
 		Map<Integer, List<Site>> realms = realms();
 		for (Site ruin : history.world().sites()) {
-			if (present.people(ruin.id()) > 0 || shield.sites().contains(ruin.id()) || !isSettlement(ruin)) continue;
+			if (present.people(ruin.id()) > 0 || isSafe(ruin) || !isSettlement(ruin)) continue;
 			// Its founders come back sooner than strangers, and sooner still if their ruler wants it.
 			for (Map.Entry<Integer, List<Site>> realm : realms.entrySet()) {
 				boolean founder = realm.getKey() == ruin.civId();
@@ -360,7 +431,7 @@ public final class Chronicler {
 		for (List<Site> realm : realms.values()) {
 			for (Site site : realm) {
 				int people = present.people(site.id());
-				if (realm.size() > 1 && people > 0 && people < Present.capacity(site) / 6 && !shield.sites().contains(site.id()) && chance(0.05)) {
+				if (realm.size() > 1 && people > 0 && people < Present.capacity(site) / 6 && !isSafe(site) && chance(0.05)) {
 					happen(ABANDONED, "civ_id", present.holderOf(site), "site_id", site.id(), "refuge_site_id", refuge(realm, site));
 				}
 			}
@@ -392,7 +463,7 @@ public final class Chronicler {
 			})));
 		}
 		for (Site town : present.sites()) {
-			if (present.holderOf(town) >= 0 && !Outlaws.isCamp(town) && !shield.sites().contains(town.id()) && chance(0.006)) murder(town);
+			if (present.holderOf(town) >= 0 && !Outlaws.isCamp(town) && !isSafe(town) && chance(0.006)) murder(town);
 		}
 	}
 

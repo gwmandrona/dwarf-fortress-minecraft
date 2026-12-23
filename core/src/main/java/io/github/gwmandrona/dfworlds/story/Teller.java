@@ -27,9 +27,9 @@ public final class Teller {
 			case "reclaim site" -> entity(e, "civ_id", "site_civ_id") + " reclaimed the ruins of " + site;
 			case "destroyed site" -> entity(e, "attacker_civ_id") + " destroyed " + site;
 			case "hf destroyed site" -> figure(e, "attacker_hfid") + " laid waste to " + site;
-			case "hf attacked site" -> figure(e, "attacker_hfid") + " attacked " + site;
+			case "hf attacked site" -> figure(e, "attacker_hfid") + " attacked " + site + outcome(e);
 			case "site died", "site abandoned" -> site + " was abandoned";
-			case "attacked site" -> entity(e, "attacker_civ_id") + " attacked " + site;
+			case "attacked site" -> entity(e, "attacker_civ_id") + " attacked " + site + outcome(e);
 			case "plundered site" -> entity(e, "attacker_civ_id") + " plundered " + site;
 			case "site taken over" -> entity(e, "attacker_civ_id") + " seized " + site;
 			case "hf abducted" -> figure(e, "snatcher_hfid") + " carried off " + figure(e, "target_hfid") + " from " + site;
@@ -72,6 +72,13 @@ public final class Teller {
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
 			default -> "";
 		};
+	}
+
+	/** Only attacks that a player saw say how they went. */
+	private static String outcome(HistoricalEvent e) {
+		if (!History.text(e, "held").equals("true")) return "";
+		String helper = History.text(e, "helper");
+		return helper.isEmpty() ? " and was driven off" : ", and " + helper + " helped to drive them off";
 	}
 
 	/** Why a war began, if the reason names something. */

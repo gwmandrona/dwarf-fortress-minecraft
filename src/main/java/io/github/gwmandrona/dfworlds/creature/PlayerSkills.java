@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
@@ -123,10 +124,12 @@ public final class PlayerSkills {
 	}
 
 	private static void boostArrow(AbstractArrow arrow, ServerLevel level) {
-		if (arrow.getOwner() instanceof ServerPlayer archer && CreatureModule.isDfLevel(level)
+		SkillSheet skills = arrow.getOwner() instanceof ServerPlayer player ? of(player)
+			: arrow.getOwner() instanceof Villager companion && Companions.isTravelling(companion) ? Companions.skillsOf(companion) : null;
+		if (skills != null && CreatureModule.isDfLevel(level)
 				&& !arrow.hasAttached(CreatureData.ARROW_BOOSTED)) {
 			arrow.setAttached(CreatureData.ARROW_BOOSTED, true);
-			arrow.setBaseDamage(((AbstractArrowAccessor) arrow).dfworlds$baseDamage() * (1 + of(archer).bonus(Skill.ARCHER)));
+			arrow.setBaseDamage(((AbstractArrowAccessor) arrow).dfworlds$baseDamage() * (1 + skills.bonus(Skill.ARCHER)));
 		}
 	}
 

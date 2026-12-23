@@ -120,8 +120,9 @@ Each building of a tomb holds a mummy that stands still. Opening or breaking a c
 A named townsperson joins a player whose standing with their civilization is 10 or more, which one kept promise gives. Rulers and children stay home. A player can lead two companions, or three once a civilization honors them.
 
 - They follow, open doors, and catch up when left more than 20 blocks behind. They can be told to wait.
-- They fight whoever attacks them or their leader, whatever the leader attacks, and their people's enemies. They keep away from creepers. Below 30% health they stop fighting, and they heal slowly between fights.
-- They bring the skills the export gives them and a weapon to match, and improve with use. Archers fight with a sword for now.
+- They fight whoever attacks them or their leader, whatever the leader attacks, and their people's enemies. They keep away from creepers, except that archers shoot them. Below 30% health they stop fighting, and they heal slowly between fights.
+- They bring the skills the export gives them and a weapon to match, and improve with use.
+- Those who know archery best bring a crossbow if they are dwarves and a bow otherwise, and you can hand anyone either one. Archers keep their distance, never run out of arrows, and aim better with skill. They hold their fire while a friend is in the way, and a companion's stray arrow never hurts you, other companions, townspeople or pets.
 - Sneak and use a weapon, a piece of armor or food on them to hand it over. They give gear back when you part, and drop it if they die. Minecraft does not draw armor on villagers, so it protects without being seen.
 - After parting they go back to where they joined, once no player is near. They also leave a leader who becomes an enemy of their people.
 
@@ -175,7 +176,7 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 3. Done: predators, wild animals that flee, and agitation in savage regions.
 4. Done: crime, standing and surrender.
 5. Done: kobold thieves, necromancers, bogeymen and mummies.
-6. Done: soldiers, and companions who follow, fight and build their own skills. Next: companions who shoot.
+6. Done: soldiers, and companions who follow, fight, shoot and build their own skills.
 7. Done: health bars and powers for named beasts. Forgotten beasts wait in the caverns.
 
 ## References

@@ -11,9 +11,11 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
@@ -31,9 +33,13 @@ public class BeastGameTest {
 		HistoricalFigure figure = new HistoricalFigure(id, "smunstu the test", race, "MALE", HistoricalFigure.MALE, 1, -1, "", false,
 			false, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), Fields.EMPTY);
 		Mob mob = NamedCreatures.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(3, y + 1, 4)), figure);
-		// It stays where it is, so only its breath can reach far.
-		mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
 		return mob;
+	}
+
+	/** Keeps it where it is, so only its breath can reach far. A ravager sets its base speed every tick, so changing that does nothing. */
+	private static void root(Mob mob) {
+		mob.getAttribute(Attributes.MOVEMENT_SPEED).addPermanentModifier(new AttributeModifier(
+			Identifier.fromNamespaceAndPath("dfworlds-test", "rooted"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 	}
 
 	private static ServerPlayer visitor(GameTestHelper helper, int x, int y) {
@@ -43,15 +49,19 @@ public class BeastGameTest {
 		return player;
 	}
 
-	/** Runs apart from the other tests, so that the dragon has nobody else to go for. */
-	@GameTest(environment = "dfworlds-test:beast_fire", maxTicks = 400)
+	/**
+	 * Runs apart from the other tests, or the dragon may go for someone else's companion. A new player cannot be hurt for
+	 * three seconds, so sometimes only the second breath counts.
+	 */
+	@GameTest(environment = "dfworlds-test:beast_fire", maxTicks = 600)
 	public void dragonsBreatheFireAndShowTheirHealth(GameTestHelper helper) {
 		Mob dragon = beast(helper, 9001, "DRAGON", 50);
+		root(dragon);
 		ServerPlayer player = visitor(helper, 11, 50);
 		helper.assertFalse(dragon.hurtServer(helper.getLevel(), dragon.damageSources().lava(), 10), "Lava hurt a dragon");
 		helper.succeedWhen(() -> {
-			helper.assertTrue(Megabeasts.showsBar(dragon, player) || !player.isAlive(), "No health bar");
-			helper.assertTrue(player.isOnFire() || !player.isAlive(), "The dragon breathed no fire at " + player.position() + ", target " + dragon.getTarget() + " from " + dragon.position());
+			helper.assertTrue(Megabeasts.showsBar(dragon, player), "No health bar");
+			helper.assertTrue(player.isOnFire(), "The dragon breathed no fire, its target is " + dragon.getTarget() + " from " + dragon.position());
 		});
 	}
 
@@ -59,6 +69,7 @@ public class BeastGameTest {
 	@GameTest(environment = "dfworlds-test:beast_wall", maxTicks = 300)
 	public void wallsStopABreath(GameTestHelper helper) {
 		Mob beast = beast(helper, 9002, "DRAGON", 70);
+		root(beast);
 		ServerPlayer player = visitor(helper, 11, 70);
 		for (int z = 0; z < 8; z++) {
 			for (int y = 71; y < 77; y++) {

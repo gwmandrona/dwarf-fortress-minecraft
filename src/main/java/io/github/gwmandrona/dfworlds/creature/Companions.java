@@ -27,7 +27,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -68,10 +73,11 @@ public final class Companions {
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) ->
 			// The sweep of a sword should not hurt friends.
-			!(source.getEntity() instanceof ServerPlayer player && isCompanionOf(victim, player)));
+			!(source.getEntity() instanceof ServerPlayer player && isCompanionOf(victim, player))
+				&& !(source.getEntity() instanceof Villager fighter && isTravelling(fighter) && isFriend(fighter, victim)));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, dealt, taken, blocked) -> {
 			if (taken > 0 && source.getEntity() instanceof Villager fighter && isTravelling(fighter)) {
-				learn(fighter);
+				learn(fighter, source.getDirectEntity() instanceof AbstractArrow);
 			}
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -141,6 +147,15 @@ public final class Companions {
 		return bond != null && bond.leader().equals(player.getUUID());
 	}
 
+	/** Whom a companion never hurts, not even with a stray arrow. */
+	static boolean isFriend(Villager companion, LivingEntity other) {
+		if (other instanceof Player || isTravelling(other)) {
+			return true;
+		}
+		return other != companion.getTarget() && !MobRoles.areEnemies(companion, other)
+			&& (other instanceof AbstractVillager || other instanceof IronGolem || other instanceof TamableAnimal pet && pet.isTame());
+	}
+
 	/** True if the companion was told to stay where it is. */
 	public static boolean isWaiting(LivingEntity entity) {
 		Bond bond = entity.getAttached(BOND);
@@ -171,7 +186,7 @@ public final class Companions {
 		}
 		villager.getNavigation().stop();
 		// Villagers sometimes hold up something they sell, so this may replace it.
-		arm(villager);
+		arm(villager, figure.race());
 		addGoals(villager);
 		return answer;
 	}
@@ -234,7 +249,7 @@ public final class Companions {
 		}
 		Equippable wearable = offered.get(DataComponents.EQUIPPABLE);
 		EquipmentSlot slot;
-		if (PlayerSkills.weaponSkill(offered) != null) {
+		if (PlayerSkills.weaponSkill(offered) != null || ShootGoal.isBow(offered)) {
 			slot = EquipmentSlot.MAINHAND;
 		} else if (wearable != null && wearable.slot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
 			slot = wearable.slot();
@@ -254,7 +269,7 @@ public final class Companions {
 	}
 
 	/** Everyone brings a weapon of their own, of the kind they know best. It is never dropped. */
-	private static void arm(Villager villager) {
+	private static void arm(Villager villager, String race) {
 		SkillSheet skills = skillsOf(villager);
 		Item weapon = Items.IRON_SWORD;
 		int best = skills.level(Skill.SWORDSMAN);
@@ -268,16 +283,21 @@ public final class Companions {
 		}
 		if (skills.level(Skill.MACEMAN) > best) {
 			weapon = Items.MACE;
+			best = skills.level(Skill.MACEMAN);
+		}
+		if (skills.level(Skill.ARCHER) > best) {
+			// Dwarves make crossbows, the others bows.
+			weapon = race.equalsIgnoreCase("DWARF") ? Items.CROSSBOW : Items.BOW;
 		}
 		villager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
 		villager.setDropChance(EquipmentSlot.MAINHAND, 0);
 		updateWeaponBonus(villager);
 	}
 
-	private static void learn(Villager fighter) {
-		Skill weapon = PlayerSkills.weaponSkill(fighter.getMainHandItem());
+	private static void learn(Villager fighter, boolean shot) {
+		Skill weapon = shot ? Skill.ARCHER : PlayerSkills.weaponSkill(fighter.getMainHandItem());
 		SkillSheet before = skillsOf(fighter);
-		SkillSheet after = before.practice(Skill.FIGHTER, PlayerSkills.REAL_FIGHT);
+		SkillSheet after = shot ? before : before.practice(Skill.FIGHTER, PlayerSkills.REAL_FIGHT);
 		if (weapon != null) {
 			after = after.practice(weapon, PlayerSkills.REAL_FIGHT);
 		}

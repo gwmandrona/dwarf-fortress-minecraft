@@ -53,15 +53,21 @@ final class CompanionGoals {
 				return Companions.isTravelling(villager) && super.canUse();
 			}
 		});
-		goals.addGoal(3, new MeleeAttackGoal(villager, RUN, true) {
+		goals.addGoal(3, new ShootGoal(villager, RUN) {
 			@Override
 			public boolean canUse() {
 				return Companions.isTravelling(villager) && canFight(villager) && super.canUse();
 			}
+		});
+		goals.addGoal(3, new MeleeAttackGoal(villager, RUN, true) {
+			@Override
+			public boolean canUse() {
+				return Companions.isTravelling(villager) && canFight(villager) && !ShootGoal.isShooter(villager) && super.canUse();
+			}
 
 			@Override
 			public boolean canContinueToUse() {
-				return Companions.isTravelling(villager) && canFight(villager) && super.canContinueToUse();
+				return Companions.isTravelling(villager) && canFight(villager) && !ShootGoal.isShooter(villager) && super.canContinueToUse();
 			}
 		});
 		goals.addGoal(4, new Follow(villager));
@@ -86,7 +92,8 @@ final class CompanionGoals {
 
 	/** Companions defend their leader and themselves, help with whatever the leader attacks, and attack their people's enemies. */
 	private static boolean shouldFight(Villager companion, LivingEntity target) {
-		if (target instanceof Creeper || Companions.isTravelling(target) || !isInReach(companion, target)) {
+		// Hitting a creeper with a sword gets everyone blown up. Shooting it does not.
+		if (target instanceof Creeper && !ShootGoal.isShooter(companion) || Companions.isTravelling(target) || !isInReach(companion, target)) {
 			return false;
 		}
 		if (target instanceof Mob mob && mob.getTarget() == companion || MobRoles.areEnemies(companion, target)) {

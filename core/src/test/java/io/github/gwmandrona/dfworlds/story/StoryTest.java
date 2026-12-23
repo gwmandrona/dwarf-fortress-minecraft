@@ -287,6 +287,27 @@ class StoryTest {
 		assertTrue(DeepStair.find(plan, 0, 0, hallY, (x, z) -> 74, (x, z) -> OptionalInt.of(0)).isEmpty());
 	}
 
+	/** Walks from the square, only along what is kept clear, to every door. */
+	@Test
+	void streetsLeadToEveryDoor() {
+		TownPlan plan = TownPlan.of(history, residents, site(TOWN, "town", "oakhall", 1, CIV));
+		Set<List<Integer>> seen = new HashSet<>();
+		ArrayDeque<List<Integer>> next = new ArrayDeque<>(List.of(List.of(0, 0)));
+		while (!next.isEmpty()) {
+			List<Integer> at = next.poll();
+			int x = at.get(0), z = at.get(1);
+			boolean wall = plan.plots().stream().anyMatch(p -> Math.abs(x - p.x()) <= p.width() / 2 && Math.abs(z - p.z()) <= p.depth() / 2);
+			if (wall || !Streets.covers(plan, false, x, z, 0) || !seen.add(at)) continue;
+			assertTrue(Math.max(Math.abs(x), Math.abs(z)) <= Streets.reach(plan));
+			next.addAll(List.of(List.of(x + 1, z), List.of(x - 1, z), List.of(x, z + 1), List.of(x, z - 1)));
+		}
+		for (TownPlan.Plot plot : plan.plots()) assertTrue(seen.contains(List.of(plot.x(), plot.z() + plot.depth() / 2 + 1)), "No street to " + plot);
+		assertFalse(Streets.covers(plan, false, 0, Streets.reach(plan) + 3, 2));
+		// Trees still grow behind the houses.
+		TownPlan.Plot small = new TownPlan.Plot(TownPlan.Use.HOME, "", 16, 0, 7, 7, 1, -1);
+		assertFalse(Streets.covers(new TownPlan(TOWN, plan.fate(), List.of(small), false, 40), false, 12, -4, 0));
+	}
+
 	private static Map<List<Integer>, Map.Entry<Halls.Section, Builder.Part>> halls(TownPlan plan, SiteFate.Kind fate) {
 		Map<List<Integer>, Map.Entry<Halls.Section, Builder.Part>> blocks = new HashMap<>();
 		Halls.carve(plan.shownAs(fate), 30, section -> (x, y, z, part) -> blocks.put(List.of(x, y, z), Map.entry(section, part)));

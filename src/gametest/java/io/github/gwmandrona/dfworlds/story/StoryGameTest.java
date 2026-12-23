@@ -131,6 +131,7 @@ public class StoryGameTest {
 		}
 		check(living > 5, "Only " + living + " living towns");
 		for (StoryLevel.PlacedSite place : story.places()) {
+			checkStreets(level, story, place);
 			if (place.plan().underground()) checkWayDown(level, place);
 			if (place.plan().fate().kind() == SiteFate.Kind.STANDING && !Outlaws.isCamp(place.site())) checkFallAndRepair(level, story, place);
 		}
@@ -184,6 +185,26 @@ public class StoryGameTest {
 			boolean door = level.getBlockState(plot.at(0, 1, plot.plot().depth() / 2)).getBlock() instanceof DoorBlock;
 			check(door == whole, (whole ? "Not repaired: " : "Not damaged: ") + plot);
 		}
+	}
+
+	private static void checkStreets(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		int reach = place.plan().radius(), blocked = 0, walked = 0;
+		BlockPos first = null;
+		for (int x = place.centerX() - reach; x <= place.centerX() + reach; x++) {
+			for (int z = place.centerZ() - reach; z <= place.centerZ() + reach; z++) {
+				int ground = story.dry().at(x, z);
+				for (int y = ground + 1; y <= ground + 2; y++) {
+					BlockPos pos = new BlockPos(x, y, z);
+					if (!story.isOverStreet(pos) || story.isBuilt(pos)) continue;
+					walked++;
+					if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
+					blocked++;
+					if (first == null) first = pos;
+				}
+			}
+		}
+		check(blocked == 0, blocked + " of " + walked + " blocks of street are blocked in " + place.site().name() + ", such as " + first
+			+ (first == null ? "" : " by " + level.getBlockState(first)));
 	}
 
 	/** The gate opens for a button, and the stair ends in open cavern. */

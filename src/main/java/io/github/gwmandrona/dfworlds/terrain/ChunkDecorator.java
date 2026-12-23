@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.model.DfWorld;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 /**
@@ -17,10 +18,15 @@ public interface ChunkDecorator {
 	void decorate(ChunkAccess chunk, DfWorld world, SurfaceHeight ground);
 
 	/**
-	 * True for blocks that trees, boulders and other growth have to leave alone. It is asked for each block they place, on
+	 * True if trees, boulders and other growth may not put {@code state} here. It is asked for each block they place, on
 	 * world generation threads, so it has to be quick.
 	 */
-	default boolean reserves(BlockPos pos, DfWorld world, SurfaceHeight ground) {
+	default boolean reserves(BlockPos pos, BlockState state, DfWorld world, SurfaceHeight ground) {
+		return false;
+	}
+
+	/** True if no tree, boulder or other large growth may start here. A tree is left out whole, not cut off. */
+	default boolean staysClear(BlockPos pos, DfWorld world, SurfaceHeight ground) {
 		return false;
 	}
 
@@ -42,9 +48,16 @@ public interface ChunkDecorator {
 			}
 		}
 
-		static boolean reserve(BlockPos pos, DfWorld world, SurfaceHeight ground) {
+		static boolean reserve(BlockPos pos, BlockState state, DfWorld world, SurfaceHeight ground) {
 			for (ChunkDecorator decorator : ALL) {
-				if (decorator.reserves(pos, world, ground)) return true;
+				if (decorator.reserves(pos, state, world, ground)) return true;
+			}
+			return false;
+		}
+
+		static boolean stayClear(BlockPos pos, DfWorld world, SurfaceHeight ground) {
+			for (ChunkDecorator decorator : ALL) {
+				if (decorator.staysClear(pos, world, ground)) return true;
 			}
 			return false;
 		}

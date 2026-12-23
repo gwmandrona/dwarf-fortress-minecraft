@@ -29,6 +29,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 
 /** Towns, history and quests. Called once when the mod starts. */
@@ -53,8 +55,16 @@ public final class StoryModule {
 			}
 
 			@Override
-			public boolean reserves(BlockPos pos, DfWorld world, SurfaceHeight ground) {
-				return ground instanceof DfTerrain terrain && storyOf(world, terrain).isBuilt(pos);
+			public boolean reserves(BlockPos pos, BlockState state, DfWorld world, SurfaceHeight ground) {
+				// Snow only lies on top.
+				if (state.is(Blocks.SNOW) || !(ground instanceof DfTerrain terrain)) return false;
+				StoryLevel story = storyOf(world, terrain);
+				return story.isBuilt(pos) || story.isOverStreet(pos) && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, pos).isEmpty();
+			}
+
+			@Override
+			public boolean staysClear(BlockPos pos, DfWorld world, SurfaceHeight ground) {
+				return ground instanceof DfTerrain terrain && storyOf(world, terrain).isByStreet(pos);
 			}
 		});
 		Discovery discovery = new Discovery();

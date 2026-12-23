@@ -23,7 +23,6 @@ import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -37,6 +36,8 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.SimpleBlockFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -141,9 +142,14 @@ public final class DfChunkGenerator extends ChunkGenerator {
 		}, Util.backgroundExecutor().forName("buildTerrain"));
 	}
 
-	/** Growth may not replace what a decorator built. Snow may, because it only lies on top. */
+	/** Growth may not replace what a decorator built, or block the way to it. */
 	public boolean keepsOut(BlockPos pos, BlockState state) {
-		return !state.is(Blocks.SNOW) && ChunkDecorator.Registered.reserve(pos, export().world(), export().terrain());
+		return ChunkDecorator.Registered.reserve(pos, state, export().world(), export().terrain());
+	}
+
+	/** Grass and flowers are single blocks, and may grow anywhere that {@link #keepsOut} allows. */
+	public boolean mayStart(Feature feature, BlockPos pos) {
+		return feature instanceof SimpleBlockFeature || !ChunkDecorator.Registered.stayClear(pos, export().world(), export().terrain());
 	}
 
 	private void fill(ChunkAccess chunk) {

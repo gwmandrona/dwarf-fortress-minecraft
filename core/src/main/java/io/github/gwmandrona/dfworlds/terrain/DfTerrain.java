@@ -366,7 +366,7 @@ public final class DfTerrain implements SurfaceHeight {
 		underground.fill(blockX, blockZ, column, tile, craterDistance(blockX, blockZ), out, this::column);
 		double patch = relief.at(blockX / 9.0, blockZ / 9.0);
 		SurfaceRules.paint(column, climate[tile], patch, out);
-		plants.grow(blockX, blockZ, column, patch, this::column, (x, z) -> in.reserved(scale, x, z), out);
+		plants.grow(blockX, blockZ, column, patch, this::column, (x, z) -> in.settled(scale, x, z), out);
 	}
 
 	/** Y of the highest block that {@link #fill} can place in this column. */

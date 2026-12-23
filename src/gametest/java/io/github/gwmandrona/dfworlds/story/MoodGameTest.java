@@ -162,7 +162,11 @@ public class MoodGameTest {
 				check(Standing.of(scene.player(), scene.town().site().ownerId()) > before, "No thanks for the help");
 				scene.data().setStruggle(scene.struggle().waiting(20));
 			})
-			.thenWaitUntil(() -> helper.assertTrue(!scene.data().gifts().isEmpty(), "Nothing was made"))
+			.thenWaitUntil(() -> {
+				boolean made = !scene.data().gifts().isEmpty();
+				check(made || scene.body(ids[0]).entityTags().contains(Listening.ABSORBED_TAG), "They leave before anything is made");
+				helper.assertTrue(made, "Nothing was made");
+			})
 			.thenExecute(() -> {
 				ids[1] = scene.data().gifts().keySet().iterator().next();
 				check(scene.data().struggle().isEmpty(), "The mood goes on");

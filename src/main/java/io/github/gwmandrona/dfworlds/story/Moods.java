@@ -84,6 +84,7 @@ final class Moods {
 		HistoricalFigure maker = living.story().world().figure(now.mood().figureId());
 		if (maker == null || !maker.isAlive() || StoryData.of(level).isGone(maker.id()) || !isAllowed()) {
 			forget(now);
+			release();
 			return;
 		}
 		Mob body = bodyOf(maker.id());
@@ -156,6 +157,7 @@ final class Moods {
 		data.struggle().ifPresent(now -> end(now, now.isWorking()));
 	}
 
+	/** They stay at their work until {@link #concluded}, because it takes a moment to write history. */
 	private void end(Struggle now, boolean complete) {
 		forget(now);
 		if (complete) {
@@ -173,7 +175,6 @@ final class Moods {
 	private void forget(Struggle now) {
 		data.setStruggle(null);
 		now.markers().forEach((player, marker) -> MapMarkers.of(level).remove(UUID.fromString(player), marker));
-		release();
 	}
 
 	/** Lets people move again whose mood is over, also those who were not loaded when it ended. */
@@ -185,6 +186,7 @@ final class Moods {
 
 	/** Called once history tells how a mood ended. */
 	void concluded(List<HistoricalEvent> events) {
+		release();
 		for (HistoricalEvent event : events) {
 			String helper = History.text(event, "helper");
 			if (event.isType("artifact created") && !helper.isEmpty()) {

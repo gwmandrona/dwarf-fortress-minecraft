@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.injury.Wounds;
 import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.ArrayList;
@@ -49,6 +50,8 @@ final class Conversation {
 	private static final String STORY = "story";
 	private static final String TRADE = "trade";
 	private static final String NEWS = "news";
+	/** Leads to everything about the speaker, so the usual replies stay few. */
+	private static final String ABOUT = "about";
 	private static final String WISH = "wish";
 	private static final String RUMOR = "rumor";
 	private static final TalkView.Reply FAREWELL = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
@@ -71,6 +74,7 @@ final class Conversation {
 	private final StoryData.Journal journal;
 	/** The speaker's body, or null to talk through the chat. */
 	private final Entity body;
+	private final PersonalTalk personal;
 
 	Conversation(ServerLevel level, StoryLevel story, ServerPlayer player) {
 		this(level, story, player, null);
@@ -85,6 +89,7 @@ final class Conversation {
 		if (body instanceof LivingEntity living) Listening.begin(player, living, this.body != null);
 		data = StoryData.of(level);
 		journal = data.journal(player.getUUID());
+		personal = new PersonalTalk(level, story, player);
 	}
 
 	void talk(HistoricalFigure speaker) {
@@ -94,6 +99,11 @@ final class Conversation {
 			say(speaker, "I have nothing to say to an enemy of my people.", withFarewell(CivicModule.replies(player, story, speaker, home)));
 			return;
 		}
+		if (personal.isHated(speaker)) {
+			say(speaker, "I remember what you did. Leave me alone.", personal.amends(speaker, FAREWELL));
+			return;
+		}
+		personal.meet(speaker);
 		for (String key : List.copyOf(journal.accepted())) {
 			Quest quest = story.quest(key).orElse(null);
 			// Anyone from the same town can pass on the thanks, in case the one who asked has died.
@@ -110,7 +120,7 @@ final class Conversation {
 			if (body instanceof Villager villager && !villager.isBaby() && !Companions.isTravelling(villager)) {
 				replies.add(replies.size() - 1, new TalkView.Reply(JOIN, "Come with me."));
 			}
-			say(speaker, smallTalk(speaker, home), replies);
+			say(speaker, personal.greeting(speaker) + personal.onTheirMind(speaker).orElseGet(() -> smallTalk(speaker, home)), replies);
 		} else if (journal.accepted().contains(offer.get().key())) {
 			say(speaker, "Is it done? " + direction(offer.get()));
 		} else {
@@ -125,12 +135,14 @@ final class Conversation {
 	/** The player picked one of the replies they were shown. The id comes from the client, so nothing about it is certain. */
 	void reply(HistoricalFigure speaker, String id) {
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+		boolean enemy = Standing.isEnemy(player, civilizationOf(home));
+		if (!enemy && personal.isHated(speaker) && !id.equals(PersonalTalk.GIFT)) return;
 		Answer civic = CivicModule.answer(player, story, speaker, home, id);
 		if (civic != null) {
 			say(speaker, civic.words(), civic.replies() == null ? usualReplies() : withFarewell(civic.replies()));
 			return;
 		}
-		if (Standing.isEnemy(player, civilizationOf(home))) return;
+		if (enemy) return;
 		if (id.startsWith(ACCEPT)) {
 			String key = id.substring(ACCEPT.length());
 			Quest quest = story.questMaker().open(data.deeds()).stream()
@@ -147,8 +159,16 @@ final class Conversation {
 			say(speaker, news(home));
 		} else if (id.equals(RUMOR)) {
 			say(speaker, rumor(home));
+		} else if (id.equals(ABOUT)) {
+			say(speaker, personal.howAreYou(speaker), personal.replies(speaker, FAREWELL));
 		} else if (id.equals(WISH)) {
-			say(speaker, StoryModule.livingOf(level).map(l -> l.ambitionOf(speaker).say(story.history())).orElse("To be left in peace."));
+			say(speaker, StoryModule.livingOf(level).map(l -> l.ambitionOf(speaker).say(story.history())).orElse("To be left in peace."),
+				personal.replies(speaker, FAREWELL));
+		} else if (id.equals(PersonalTalk.BACK)) {
+			say(speaker, "Gladly. What do you want to know?",
+				body instanceof Villager villager && Companions.isCompanionOf(villager, player) ? companionReplies(villager) : usualReplies());
+		} else if (personal.answers(id)) {
+			say(speaker, personal.answer(speaker, id), personal.replies(speaker, FAREWELL));
 		} else if (id.equals(TRADE) && body instanceof Villager villager) {
 			villager.mobInteract(player, InteractionHand.MAIN_HAND);
 		} else if (id.equals(HEAL)) {
@@ -166,8 +186,11 @@ final class Conversation {
 
 	private void askAlong(HistoricalFigure speaker, Villager villager) {
 		switch (Companions.ask(player, villager, speaker, story.residents().isLeader(speaker))) {
-			case JOINS -> say(speaker, "Then I am with you. If you have a better weapon, armor or food for me, crouch and hand it over.",
+			case JOINS -> {
+				Society.befriend(player, speaker.id(), 10, "You took me along.");
+				say(speaker, "Then I am with you. If you have a better weapon, armor or food for me, crouch and hand it over.",
 				companionReplies(villager));
+			}
 			case STRANGER -> say(speaker, "I hardly know you. Do something for my people first.");
 			case HAS_DUTIES -> say(speaker, "My place is here. My people need me.");
 			case TOO_YOUNG -> say(speaker, "I am not old enough.");
@@ -202,7 +225,8 @@ final class Conversation {
 
 	private static List<TalkView.Reply> companionReplies(Villager villager) {
 		return List.of(Companions.isWaiting(villager) ? new TalkView.Reply(FOLLOW, "Follow me.") : new TalkView.Reply(WAIT, "Wait here."),
-			new TalkView.Reply(STATUS, "How are you holding up?"), new TalkView.Reply(PART, "Our ways part here."), FAREWELL);
+			new TalkView.Reply(STATUS, "How are you holding up?"), new TalkView.Reply(PART, "Our ways part here."),
+			new TalkView.Reply(ABOUT, "Tell me about yourself."), FAREWELL);
 	}
 
 	private static String condition(Villager villager) {
@@ -256,7 +280,7 @@ final class Conversation {
 
 	/** Puts what can be said about wounds before the farewell, for as long as anyone has them. */
 	private List<TalkView.Reply> withWounds(HistoricalFigure speaker, List<TalkView.Reply> replies) {
-		if (replies.size() < 2 || !Injuries.isOn(player)) return replies;
+		if (replies.size() < 2 || !Injuries.isOn(player) || personal.isPersonal(replies)) return replies;
 		List<TalkView.Reply> all = new ArrayList<>(replies);
 		if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
 			if (!Injuries.of(villager).untreated().isEmpty()) all.add(all.size() - 1, new TalkView.Reply(DRESS, "Let me see to your wounds."));
@@ -342,7 +366,7 @@ final class Conversation {
 	private List<TalkView.Reply> usualReplies() {
 		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(STORY, "Tell me about this place."),
 			new TalkView.Reply(NEWS, "What news is there?"), new TalkView.Reply(RUMOR, "Have you heard any rumors?"),
-			new TalkView.Reply(WISH, "What do you want most?")));
+			new TalkView.Reply(ABOUT, "Tell me about yourself.")));
 		if (body instanceof Villager villager && !villager.isBaby() && !villager.getOffers().isEmpty()) {
 			replies.add(new TalkView.Reply(TRADE, "Show me what you have to trade."));
 		}
@@ -366,6 +390,7 @@ final class Conversation {
 		journal.finished().add(quest.key());
 		data.setDirty();
 		Standing.earn(player, civilizationOf(quest.giverSiteId()), QUEST_STANDING);
+		personal.keptPromise(quest, speaker);
 		EverydaySkills.keptPromise(player);
 		player.giveExperiencePoints(quest.renown() * 4);
 		ItemStack reward = new ItemStack(Items.EMERALD, Math.min(64, quest.renown() / 4));

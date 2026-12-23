@@ -20,6 +20,7 @@ The journal has these tabs:
 - **You:** the people and hometown you picked at the start, your best skills, and what the civilizations that care most about you think.
 - **Skills:** every skill with its rank, how far the next rank is, what it gives and how to practice it.
 - **Party:** everyone who travels with you, with their health, gear and skills. Tell them to wait, to follow you, or part ways, as long as they are within 48 blocks. Hover over their gear to see what they give back when you part. For a companion you left behind, it says where you last saw them.
+- **Relationships:** everyone you have talked with, how much they like you and why, their mood while they are near, and what they told you about themselves. See [The lives of townspeople](town-life.md).
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
 - **Places and history:** every place you have seen or heard of, and the stories you know about it.
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show a small body beside the hotbar while you are wounded.

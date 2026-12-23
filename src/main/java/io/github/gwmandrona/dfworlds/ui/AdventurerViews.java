@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.ui;
 
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
@@ -10,6 +11,11 @@ import io.github.gwmandrona.dfworlds.faith.Temples;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.society.Society;
+import io.github.gwmandrona.dfworlds.society.Tastes;
+import io.github.gwmandrona.dfworlds.society.Ties;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.story.Deed;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -23,9 +29,11 @@ import io.github.gwmandrona.dfworlds.story.Teller;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,6 +41,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 
@@ -40,6 +49,8 @@ import net.minecraft.world.item.ItemStack;
 public final class AdventurerViews {
 	/** As many as fit on the page. */
 	private static final int MAX_CIVILIZATIONS = 5;
+	/** Enough for anyone, and it keeps the journal quick to send. */
+	private static final int MAX_PEOPLE = 200;
 	/** How many blocks away a companion still hears an order. */
 	private static final double EARSHOT = 48;
 	private static final List<EquipmentSlot> GEAR = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD,
@@ -77,7 +88,7 @@ public final class AdventurerViews {
 		return new AdventurerView(player.getGameProfile().name(), origin, story.year(), here,
 			PlayerSkills.of(player), civilizations(), promises, places, party(),
 			MapMarkers.of(player.level()).of(player.getUUID()),
-			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())));
+			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())), people());
 	}
 
 	/** The name of someone from the world's history, as the journal writes it. */
@@ -117,6 +128,31 @@ public final class AdventurerViews {
 				body.getMaxHealth(), body.getArmorValue(), direction, Companions.skillsOf(body), gear, Injuries.of(body).describe()));
 		}
 		return party;
+	}
+
+	/** Whoever the player has talked with or hurt, the closest friends first. */
+	private List<AdventurerView.Person> people() {
+		long today = Society.day(player.level());
+		Map<Integer, Mob> near = new HashMap<>();
+		for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(EARSHOT))) near.put(NamedCreatures.figureId(mob), mob);
+		List<AdventurerView.Person> people = new ArrayList<>();
+		Society.acquaintances(player).forEach((id, regard) -> {
+			HistoricalFigure figure = history.world().figure(id);
+			// Some have heard of the player and are thankful, but the two have never met.
+			if (figure == null || regard.talkedOn() < 0 && regard.score() >= 0) return;
+			boolean alive = figure.isAlive() && !data.isGone(id);
+			Site home = history.homeOf(figure).orElse(null);
+			Mob body = alive ? near.get(id) : null;
+			long days = today - regard.talkedOn();
+			String met = regard.talkedOn() < 0 ? "Never talked" : days <= 0 ? "Talked today" : days == 1 ? "Talked yesterday" : "Talked " + days + " days ago";
+			people.add(new AdventurerView.Person(id, body == null ? -1 : body.getId(), Names.title(history.figureName(id)),
+				Names.race(figure.race()) + (home == null ? "" : " of " + Names.title(history.siteName(home.id()))),
+				!alive || home == null ? "" : direction(home.id()), alive, body == null ? "" : Society.moodOf(player.level(), id).title(), regard.score(), met,
+				regard.toldTaste() ? Tastes.of(figure).name() : "", regard.toldTies() ? Ties.describe(history, Society.tiesOf(player.level(), id)) : List.of(),
+				regard.memories()));
+		});
+		people.sort(Comparator.comparing((AdventurerView.Person p) -> !p.alive()).thenComparing(p -> -p.friendship()));
+		return people.subList(0, Math.min(MAX_PEOPLE, people.size()));
 	}
 
 	/** The civilizations with the strongest feelings about the player, friends first. */

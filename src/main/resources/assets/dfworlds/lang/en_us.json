@@ -4,6 +4,8 @@
 	"key.dfworlds.journal": "Open Journal",
 	"gamerule.dfworlds.season_minutes": "Minutes of play per Dwarf Fortress season",
 	"gamerule.dfworlds.season_minutes.description": "How fast history moves on. 0 stops it.",
+	"gamerule.dfworlds.raids": "Raids come to the town you are in",
+	"gamerule.dfworlds.raids.description": "Without them, towns are only attacked while you are away.",
 	"gamerule.dfworlds.change_seen_towns": "Wars can damage towns you have seen",
 	"gamerule.dfworlds.change_seen_towns.description": "Buildings you changed, and everything you built, are never damaged."
 }

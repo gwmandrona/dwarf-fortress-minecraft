@@ -61,7 +61,7 @@ Goblins in DF are cowardly and usually run once most of their force is defeated.
 
 ## Named people and beasts
 
-`NamedCreatures.spawn` gives a historical figure a body. Dwarves, humans, elves, gnomes and kobolds become villagers of a fitting height, and goblins become vindicators. Any other race becomes a *beast*: large, tough, and hostile to every people. A bronze colossus is a big iron golem, spiders are big spiders, and the rest, dragons included, are big ravagers for now.
+`NamedCreatures.spawn` gives a historical figure a body. Dwarves, humans, elves, gnomes and kobolds become villagers of a fitting height, and goblins become vindicators. Any other race becomes a *beast*: large, tough, and hostile to every people. See Megabeasts below for their bodies and powers.
 
 ## Crime, standing and surrender
 
@@ -87,6 +87,21 @@ Bandits are illagers who attack players and everyone outside their gang, goblins
 ## Soldiers
 
 `NamedCreatures.spawnSoldier` makes a fighter for a civilization's army. A goblin army is made of goblins, who attack every player as usual. Other soldiers fight only their civilization's enemies. If a player hits one, all soldiers of that civilization fight back for two minutes. `March.sendTo` walks a fighter to a place, with stops for the enemies it meets. Who marches, when and where is up to the living-world code.
+
+## Megabeasts
+
+A named beast shows a health bar to players within 40 blocks once it has a clear view of them. Killing one gives 300 experience.
+
+| Beast | Body | Power |
+|---|---|---|
+| Dragon, demon | Large ravager | Breathes fire. Fire and lava do not hurt it. |
+| Hydra | Large ravager | Bites everyone within 3 blocks at once |
+| Bronze colossus | Large iron golem | Arrows glance off. Fire does not hurt it. |
+| Giant, cyclops, ettin | Vindicator more than twice normal size | None |
+| Titan, forgotten beast | Large ravager | One of fire breath, poison breath or arrow-proof hide, decided by its id |
+| Any other | Large ravager or spider | None |
+
+A breath attack starts with a second of smoke. The stream reaches 11 blocks and turns slowly, so running sideways, a wall or a shield helps. It never sets blocks on fire. `BeastKind` holds the numbers, which are guesses until someone plays them.
 
 ## Thieves and the night
 
@@ -129,7 +144,7 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 4. Done: crime, standing and surrender.
 5. Done: kobold thieves, necromancers and bogeymen. Next: mummies.
 6. Done: soldiers, and companions who follow, fight and build their own skills. Next: companions who shoot.
-7. Megabeasts and forgotten beasts from the export.
+7. Done: health bars and powers for named beasts. Next: forgotten beasts in the caverns.
 
 ## References
 

@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.terrain;
 import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.River;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.UndergroundRegion;
 import io.github.gwmandrona.dfworlds.model.WorldConstruction;
@@ -23,6 +24,15 @@ final class SyntheticWorld {
 	}
 
 	static DfWorld create() {
+		return create(false);
+	}
+
+	/** The same world, with rivers that carry far more water the lower they get. */
+	static DfWorld withGreatRivers() {
+		return create(true);
+	}
+
+	private static DfWorld create(boolean greatRivers) {
 		Noise noise = new Noise(77);
 		int n = SIZE * SIZE;
 		int[] elevation = new int[n];
@@ -95,6 +105,16 @@ final class SyntheticWorld {
 		world.constructions = List.of(new WorldConstruction(1, "Test road", "road", road));
 		world.sites = List.of(new Site(1, "town", "Testtown", TOWN,
 			new Site.Bounds(TOWN.x() * 16 + 4, TOWN.y() * 16 + 4, TOWN.x() * 16 + 11, TOWN.y() * 16 + 11), -1, -1, List.of(), null));
+		if (greatRivers) {
+			List<River.Point> points = new ArrayList<>();
+			for (int i = 0; i < n; i++) {
+				if (rivers[i] != 0) {
+					int flow = (int) Math.clamp(40000 * (1 - (elevation[i] - 100) / 90.0), 500, 40000);
+					points.add(new River.Point(i % SIZE, i / SIZE, flow, 8, elevation[i]));
+				}
+			}
+			world.rivers = List.of(new River("All rivers", points, null));
+		}
 		return world.build();
 	}
 

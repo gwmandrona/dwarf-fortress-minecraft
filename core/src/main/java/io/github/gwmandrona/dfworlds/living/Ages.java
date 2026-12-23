@@ -1,0 +1,37 @@
+package io.github.gwmandrona.dfworlds.living;
+
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Beasts;
+import java.util.Locale;
+
+/** How long people live. The ranges are Dwarf Fortress's own. */
+final class Ages {
+	static final int ADULT = 18;
+	private static final int NEVER = Integer.MAX_VALUE;
+
+	private Ages() {
+	}
+
+	/**
+	 * The year a figure dies of old age if nothing else happens first. Always the same for the same figure.
+	 *
+	 * @param exported people already past their time then are given a few more years, so they do not all die at once
+	 */
+	static int lastYear(HistoricalFigure figure, int exported) {
+		int[] range = switch (figure.race().toUpperCase(Locale.ROOT)) {
+			case "DWARF" -> new int[] {150, 170};
+			case "HUMAN", "KOBOLD" -> new int[] {60, 120};
+			case "ELF", "GOBLIN" -> null;
+			default -> new int[] {60, 100};
+		};
+		if (range == null || Beasts.isBeast(figure) || isUndying(figure)) return NEVER;
+		int luck = Math.floorMod(figure.id() * 0x9E3779B9 >>> 7, 1000);
+		int year = figure.birthYear() + range[0] + luck % (range[1] - range[0] + 1);
+		return year > exported ? year : exported + luck % 15;
+	}
+
+	/** Necromancers and vampires do not age. */
+	private static boolean isUndying(HistoricalFigure figure) {
+		return !figure.fields().all("interaction_knowledge").isEmpty() || figure.fields().has("active_interaction");
+	}
+}

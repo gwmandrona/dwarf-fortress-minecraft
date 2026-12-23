@@ -1,0 +1,323 @@
+package io.github.gwmandrona.dfworlds.living;
+
+import static io.github.gwmandrona.dfworlds.living.Events.*;
+
+import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.story.Beasts;
+import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.SiteFate;
+import java.util.*;
+
+/**
+ * The world as it is now: the export, changed by every event since. Events are the only way to change it, so a saved
+ * game needs only the events, and applying them again always gives the same world. Not safe to share between threads,
+ * unlike the {@link DfWorld} it makes.
+ */
+public final class Present {
+	/** A town without its leader. {@code before} held the office last. */
+	record Vacancy(int entityId, int assignmentId, int before) {
+	}
+
+	private static final int SETTLERS = 25;
+
+	private final DfWorld export;
+	private final Map<Integer, HistoricalFigure> figures = new LinkedHashMap<>();
+	private final Map<Integer, Entity> entities = new LinkedHashMap<>();
+	private final Map<Integer, Site> sites = new LinkedHashMap<>();
+	private final Map<Integer, Artifact> artifacts = new LinkedHashMap<>();
+	private final Map<Integer, EventCollection> collections = new LinkedHashMap<>();
+	private final List<HistoricalEvent> told = new ArrayList<>();
+	private final Map<Integer, Integer> homes = new HashMap<>();
+	/** Living people and beasts by home, so a season does not have to look at everyone who ever lived. */
+	private final Map<Integer, Set<Integer>> livingAt = new HashMap<>();
+	private final Map<Integer, Integer> people = new HashMap<>();
+	private final Map<Integer, Integer> civilizations = new HashMap<>();
+	private final Set<Vacancy> vacancies = new LinkedHashSet<>();
+	private int seasons;
+	private int nextEvent;
+	private int nextFigure;
+	private int nextArtifact;
+	private int nextCollection;
+
+	public Present(DfWorld export, List<HistoricalEvent> since) {
+		this.export = export;
+		export.figures().forEach(f -> figures.put(f.id(), f));
+		export.entities().forEach(e -> entities.put(e.id(), e));
+		export.sites().forEach(s -> sites.put(s.id(), s));
+		export.artifacts().forEach(a -> artifacts.put(a.id(), a));
+		export.eventCollections().forEach(c -> collections.put(c.id(), c));
+		nextEvent = 1 + export.events().stream().mapToInt(HistoricalEvent::id).max().orElse(-1);
+		nextFigure = 1 + figures.keySet().stream().mapToInt(i -> i).max().orElse(-1);
+		nextArtifact = 1 + artifacts.keySet().stream().mapToInt(i -> i).max().orElse(-1);
+		nextCollection = 1 + collections.keySet().stream().mapToInt(i -> i).max().orElse(-1);
+		History history = new History(export);
+		for (HistoricalFigure figure : figures.values()) {
+			if (!figure.isAlive() || figure.deity() || figure.force()) continue;
+			history.homeOf(figure).ifPresent(home -> settle(figure.id(), home.id()));
+		}
+		for (Site site : sites.values()) {
+			if (SiteFate.of(history, site).kind() == SiteFate.Kind.STANDING) people.put(site.id(), capacity(site) * 3 / 4);
+		}
+		since.forEach(this::apply);
+	}
+
+	/** Records something new, and changes the world to match. */
+	HistoricalEvent happen(int year, int seconds, String type, Object... fields) {
+		HistoricalEvent event = new HistoricalEvent(nextEvent, type, "", year, seconds, fields(fields));
+		apply(event);
+		return event;
+	}
+
+	private void apply(HistoricalEvent event) {
+		nextEvent = Math.max(nextEvent, event.id() + 1);
+		if (!isHidden(event)) told.add(event);
+		Fields f = event.fields();
+		int site = f.getInt("site_id");
+		switch (event.type()) {
+			case SEASON -> {
+				seasons++;
+				people.replaceAll((id, count) -> count + Math.max(0, (capacity(sites.get(id)) - count + 30) / 40));
+			}
+			case FIGURE -> addFigure(event);
+			case ARTIFACT -> {
+				int id = f.getInt("artifact_id");
+				artifacts.put(id, new Artifact(id, f.get("name"), f.get("item_type"), f.get("item_subtype"), f.get("mat"), "", site, -1, Fields.EMPTY));
+				nextArtifact = Math.max(nextArtifact, id + 1);
+			}
+			case DIED -> die(f.getInt("hfid"), f.getInt("slayer_hfid"), event.year(), site);
+			case MOVED -> settle(f.getInt("hfid"), site);
+			case APPOINTED -> appoint(f.getInt("civ_id"), f.getInt("assignment_id"), f.getInt("hfid"));
+			case WAR -> {
+				int id = nextCollection++;
+				collections.put(id, new EventCollection(id, "war", f.get("name"), event.year(), -1, f.getInt("aggressor_ent_id"),
+					f.getInt("defender_ent_id"), -1, -1, List.of(event.id()), List.of(), Fields.EMPTY));
+			}
+			case PEACE -> collections.replaceAll((id, war) -> isWar(war, f.getInt("source"), f.getInt("destination"))
+				? new EventCollection(id, war.type(), war.name(), war.startYear(), event.year(), war.aggressorId(), war.defenderId(),
+					war.siteId(), war.parentId(), war.eventIds(), war.childIds(), war.fields()) : war);
+			case ATTACKED, PLUNDERED, BEAST_ATTACKED -> lose(site, f.getInt("lost"));
+			case SEIZED -> own(site, f.getInt("attacker_civ_id"));
+			case DESTROYED, BEAST_DESTROYED, ABANDONED -> {
+				own(site, -1);
+				people.remove(site);
+				int refuge = f.getInt("refuge_site_id");
+				for (int figure : List.copyOf(livingAt(site))) settle(figure, refuge);
+			}
+			case RECLAIMED -> {
+				own(site, f.getInt("civ_id"));
+				people.put(site, SETTLERS);
+			}
+			case CLAIMED, RECOVERED -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
+			case STORED -> give(f.getInt("artifact_id"), -1, site);
+			default -> { }
+		}
+	}
+
+	private void addFigure(HistoricalEvent event) {
+		Fields f = event.fields();
+		int id = f.getInt("hfid");
+		nextFigure = Math.max(nextFigure, id + 1);
+		int sex = f.getInt("sex");
+		List<HistoricalFigure.FigureLink> family = new ArrayList<>();
+		HistoricalFigure parent = figures.get(f.getInt("parent_hfid"));
+		if (parent != null) {
+			family.add(new HistoricalFigure.FigureLink(parent.sex() == HistoricalFigure.FEMALE ? "mother" : "father", parent.id(), 100));
+			List<HistoricalFigure.FigureLink> theirs = new ArrayList<>(parent.figureLinks());
+			theirs.add(new HistoricalFigure.FigureLink("child", id, 100));
+			replace(parent, parent.deathYear(), parent.siteLinks(), parent.entityLinks(), theirs, parent.heldArtifactIds());
+		}
+		int rival = f.getInt("rival_hfid");
+		int civ = f.getInt("civ_id");
+		figures.put(id, new HistoricalFigure(id, f.get("name"), f.get("race"), sex == HistoricalFigure.FEMALE ? "FEMALE" : sex == HistoricalFigure.MALE ? "MALE" : "DEFAULT",
+			sex, f.getInt("birth_year"), -1, f.get("job"), false, false, List.of(),
+			civ < 0 ? List.of() : List.of(new HistoricalFigure.EntityLink("member", civ, 100)), List.of(), family, List.of(),
+			rival < 0 ? List.of() : List.of(new HistoricalFigure.Relationship("jealous_relationship_grudge", rival)), List.of(), Fields.EMPTY));
+		settle(id, f.getInt("site_id"));
+	}
+
+	private void die(int id, int slayer, int year, int site) {
+		HistoricalFigure figure = figures.get(id);
+		if (figure == null || !figure.isAlive()) return;
+		int home = homes.getOrDefault(id, -1);
+		settle(id, -1);
+		figure = figures.get(id);
+		replace(figure, year, figure.siteLinks(), figure.entityLinks(), figure.figureLinks(), figure.heldArtifactIds());
+		HistoricalFigure killer = figures.get(slayer);
+		for (int artifact : List.copyOf(figure.heldArtifactIds())) {
+			give(artifact, killer != null && killer.isAlive() ? slayer : -1, site >= 0 ? site : home);
+		}
+		for (HistoricalFigure.EntityLink link : figure.entityLinks()) vacate(link.entityId(), id);
+	}
+
+	private void vacate(int entityId, int figureId) {
+		Entity entity = entities.get(entityId);
+		if (entity == null || entity.assignments().stream().noneMatch(a -> a.figureId() == figureId)) return;
+		for (Entity.Assignment office : entity.assignments()) {
+			if (office.figureId() == figureId) vacancies.add(new Vacancy(entityId, office.id(), figureId));
+		}
+		hold(entity, a -> a.figureId() == figureId, -1);
+	}
+
+	private void appoint(int entityId, int assignmentId, int figureId) {
+		Entity entity = entities.get(entityId);
+		HistoricalFigure figure = figures.get(figureId);
+		if (entity == null || figure == null) return;
+		hold(entity, a -> a.id() == assignmentId, figureId);
+		vacancies.removeIf(v -> v.entityId() == entityId && v.assignmentId() == assignmentId);
+		if (figure.entityLinks().stream().noneMatch(l -> l.entityId() == entityId)) {
+			List<HistoricalFigure.EntityLink> links = new ArrayList<>(figure.entityLinks());
+			links.add(new HistoricalFigure.EntityLink("member", entityId, 100));
+			replace(figure, figure.deathYear(), figure.siteLinks(), links, figure.figureLinks(), figure.heldArtifactIds());
+		}
+	}
+
+	private void hold(Entity e, java.util.function.Predicate<Entity.Assignment> which, int figureId) {
+		List<Entity.Assignment> offices = e.assignments().stream()
+			.map(a -> which.test(a) ? new Entity.Assignment(a.id(), a.positionId(), figureId, a.squadId()) : a).toList();
+		entities.put(e.id(), new Entity(e.id(), e.name(), e.race(), e.type(), e.links(), e.positions(), offices, e.childIds(), e.memberIds(),
+			e.worshipIds(), e.fields()));
+	}
+
+	/** Gives an artifact to a person or a place, and takes it from whoever had it. */
+	private void give(int artifactId, int holder, int site) {
+		Artifact a = artifacts.get(artifactId);
+		if (a == null) return;
+		carry(a.holderId(), artifactId, false);
+		carry(holder, artifactId, true);
+		artifacts.put(a.id(), new Artifact(a.id(), a.name(), a.itemType(), a.itemSubtype(), a.material(), a.description(),
+			holder >= 0 ? -1 : site, holder, a.fields()));
+	}
+
+	private void carry(int figureId, int artifactId, boolean has) {
+		HistoricalFigure figure = figures.get(figureId);
+		if (figure == null) return;
+		List<Integer> held = new ArrayList<>(figure.heldArtifactIds());
+		held.remove((Integer) artifactId);
+		if (has) held.add(artifactId);
+		replace(figure, figure.deathYear(), figure.siteLinks(), figure.entityLinks(), figure.figureLinks(), held);
+	}
+
+	/** Moves a figure to a new home, or to none. */
+	private void settle(int figureId, int siteId) {
+		HistoricalFigure figure = figures.get(figureId);
+		if (figure == null) return;
+		Integer before = siteId >= 0 ? homes.put(figureId, siteId) : homes.remove(figureId);
+		if (before != null && livingAt.containsKey(before)) livingAt.get(before).remove(figureId);
+		if (siteId >= 0) livingAt.computeIfAbsent(siteId, k -> new LinkedHashSet<>()).add(figureId);
+		// The first link is the home, so the export's own links only matter until someone moves.
+		if (siteId >= 0 && (figure.siteLinks().isEmpty() || figure.siteLinks().getFirst().siteId() != siteId)) {
+			replace(figure, figure.deathYear(), List.of(new HistoricalFigure.SiteLink("home site building", siteId, -1, -1)),
+				figure.entityLinks(), figure.figureLinks(), figure.heldArtifactIds());
+		}
+	}
+
+	private void replace(HistoricalFigure f, int death, List<HistoricalFigure.SiteLink> siteLinks, List<HistoricalFigure.EntityLink> entityLinks,
+			List<HistoricalFigure.FigureLink> figureLinks, List<Integer> held) {
+		figures.put(f.id(), new HistoricalFigure(f.id(), f.name(), f.race(), f.caste(), f.sex(), f.birthYear(), death, f.associatedType(),
+			f.deity(), f.force(), f.spheres(), List.copyOf(entityLinks), List.copyOf(siteLinks), List.copyOf(figureLinks), f.skills(),
+			f.relationships(), List.copyOf(held), f.fields()));
+	}
+
+	private void own(int siteId, int owner) {
+		Site s = sites.get(siteId);
+		if (s != null) sites.put(siteId, new Site(s.id(), s.type(), s.name(), s.coord(), s.bounds(), s.civId(), owner, s.structures(), s.fields()));
+	}
+
+	private void lose(int siteId, int lost) {
+		if (lost > 0) people.computeIfPresent(siteId, (id, count) -> Math.max(1, count - lost));
+	}
+
+	/** Roughly how many people such a place can feed. The export does not say how many live there. */
+	static int capacity(Site site) {
+		return switch (site.type().toLowerCase(Locale.ROOT)) {
+			case "town", "city", "dark fortress" -> 400;
+			case "fortress", "mountain halls", "forest retreat" -> 200;
+			case "hamlet", "hillocks", "dark pits" -> 80;
+			default -> 40;
+		};
+	}
+
+	/** The world as it is now, ready to share. */
+	public DfWorld toWorld() {
+		DfWorld.Builder w = new DfWorld.Builder();
+		w.name = export.name();
+		w.englishName = export.englishName();
+		w.width = export.width();
+		w.height = export.height();
+		w.currentYear = year();
+		w.tiles = export.tiles();
+		w.regions = List.copyOf(export.regions());
+		w.undergroundRegions = export.undergroundRegions();
+		w.landmasses = export.landmasses();
+		w.mountainPeaks = export.mountainPeaks();
+		w.rivers = export.rivers();
+		w.constructions = List.copyOf(export.constructions());
+		w.creatures = List.copyOf(export.creatures());
+		w.sites = List.copyOf(sites.values());
+		w.entities = List.copyOf(entities.values());
+		w.figures = List.copyOf(figures.values());
+		w.artifacts = List.copyOf(artifacts.values());
+		List<HistoricalEvent> events = new ArrayList<>(export.events());
+		events.addAll(told);
+		w.events = events;
+		w.eventCollections = List.copyOf(collections.values());
+		w.eras = export.eras();
+		w.writtenContents = List.copyOf(export.writtenContents());
+		return w.build();
+	}
+
+	/** Seasons since the export. */
+	public int seasons() { return seasons; }
+	public int year() { return export.currentYear() + seasons / 4; }
+	/** 0 is spring. */
+	public int season() { return seasons % 4; }
+
+	/** Everything told since the export, oldest first. */
+	public List<HistoricalEvent> told() { return Collections.unmodifiableList(told); }
+
+	int nextFigure() { return nextFigure; }
+	int nextArtifact() { return nextArtifact; }
+	Collection<Site> sites() { return sites.values(); }
+	Collection<Artifact> artifacts() { return artifacts.values(); }
+	Collection<Entity> entities() { return entities.values(); }
+	Set<Vacancy> vacancies() { return vacancies; }
+	Site site(int id) { return sites.get(id); }
+	Entity entity(int id) { return entities.get(id); }
+	HistoricalFigure figure(int id) { return figures.get(id); }
+	Artifact artifact(int id) { return artifacts.get(id); }
+	int homeOf(int figureId) { return homes.getOrDefault(figureId, -1); }
+	/** Sites that have anyone named living in them. */
+	Set<Integer> inhabited() { return livingAt.keySet(); }
+	Set<Integer> livingAt(int siteId) { return livingAt.getOrDefault(siteId, Set.of()); }
+
+	List<HistoricalFigure> residents(int siteId) {
+		return livingAt(siteId).stream().map(figures::get).filter(f -> !Beasts.isBeast(f)).toList();
+	}
+
+	/** How many live in a settlement, named or not. 0 for ruins and the wilds. */
+	public int people(int siteId) { return people.getOrDefault(siteId, 0); }
+
+	/** The civilization that a group such as a town's government belongs to, or -1. */
+	int civilizationOf(int entityId) {
+		return civilizations.computeIfAbsent(entityId, id -> {
+			Entity current = entities.get(id);
+			for (int steps = 0; current != null && steps < 8; steps++) {
+				if (current.type().equals("civilization")) return current.id();
+				current = current.links().stream().filter(l -> l.type().equals("PARENT")).findFirst().map(l -> entities.get(l.targetId())).orElse(null);
+			}
+			return -1;
+		});
+	}
+
+	/** The civilization that holds a settlement, or -1. */
+	int holderOf(Site site) { return people(site.id()) > 0 ? civilizationOf(site.ownerId()) : -1; }
+
+	private static boolean isWar(EventCollection war, int a, int b) {
+		return war.type().equals("war") && war.endYear() == -1
+			&& (war.aggressorId() == a && war.defenderId() == b || war.aggressorId() == b && war.defenderId() == a);
+	}
+
+	List<EventCollection> wars() {
+		return collections.values().stream().filter(c -> c.type().equals("war") && c.endYear() == -1).toList();
+	}
+}

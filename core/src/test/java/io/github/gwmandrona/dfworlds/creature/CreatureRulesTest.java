@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.gwmandrona.dfworlds.creature.Allegiance.Diplomacy;
 import io.github.gwmandrona.dfworlds.creature.Allegiance.Member;
 import io.github.gwmandrona.dfworlds.creature.Allegiance.Relation;
+import io.github.gwmandrona.dfworlds.model.Fields;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class CreatureRulesTest {
@@ -50,6 +54,15 @@ class CreatureRulesTest {
 		assertEnemies(true, TROLL, HUMAN, UNKNOWN);
 		assertEnemies(false, GOBLIN, DWARF, PEACE);
 		assertEnemies(false, GOBLIN, TROLL, UNKNOWN);
+	}
+
+	@Test
+	void soldiersFightOnlyTheirCivilizationsEnemies() {
+		Member soldier = new Member(Role.SOLDIER, 1);
+		assertEnemies(true, soldier, HUMAN, WAR);
+		assertEnemies(false, soldier, HUMAN, UNKNOWN);
+		assertEnemies(false, soldier, DWARF, WAR);
+		assertEnemies(true, soldier, GOBLIN, UNKNOWN);
 	}
 
 	@Test
@@ -166,5 +179,27 @@ class CreatureRulesTest {
 		assertEquals(0.25, Skill.AXEMAN.bonus(15), 1e-9);
 		assertEquals(0.25, Skill.AXEMAN.bonus(20), 1e-9);
 		assertEquals(sheet, new SkillSheet(sheet.asMap()));
+	}
+
+	@Test
+	void peopleJoinThoseTheyTrust() {
+		assertEquals(Fellowship.Answer.STRANGER, Fellowship.ask(0, 0, true, false));
+		assertEquals(Fellowship.Answer.JOINS, Fellowship.ask(Fellowship.TRUSTED, 1, true, false));
+		assertEquals(Fellowship.Answer.PARTY_FULL, Fellowship.ask(Fellowship.TRUSTED, 2, true, false));
+		assertEquals(Fellowship.Answer.JOINS, Fellowship.ask(100, 2, true, false));
+		assertEquals(Fellowship.Answer.PARTY_FULL, Fellowship.ask(100, 3, true, false));
+		assertEquals(Fellowship.Answer.HAS_DUTIES, Fellowship.ask(100, 0, true, true));
+		assertEquals(Fellowship.Answer.TOO_YOUNG, Fellowship.ask(100, 0, false, false));
+	}
+
+	@Test
+	void exportedSkillsCarryOver() {
+		HistoricalFigure veteran = new HistoricalFigure(1, "urist", "DWARF", "MALE", 1, 1, -1, "", false, false, List.of(),
+			List.of(), List.of(), List.of(), List.of(new HistoricalFigure.Skill("HAMMER", 1100),
+				new HistoricalFigure.Skill("MACE", 500), new HistoricalFigure.Skill("MINING", 14500)),
+			List.of(), List.of(), Fields.EMPTY);
+		SkillSheet sheet = SkillSheet.of(veteran);
+		assertEquals(2, sheet.level(Skill.MACEMAN));
+		assertEquals(Map.of(Skill.MACEMAN, 1100), sheet.asMap());
 	}
 }

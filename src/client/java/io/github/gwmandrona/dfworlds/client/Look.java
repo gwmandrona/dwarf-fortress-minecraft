@@ -31,8 +31,12 @@ final class Look {
 		}
 	}
 
-	static void talk(GuiGraphicsExtractor graphics, int x, int y) {
-		blit(graphics, x, y, 0, 208, WIDTH, TALK_HEIGHT);
+	/** @param height from {@link #TALK_HEIGHT} to almost twice that. The middle of the stone is drawn twice to fill it. */
+	static void talk(GuiGraphicsExtractor graphics, int x, int y, int height) {
+		int upper = TALK_HEIGHT - 20;
+		blit(graphics, x, y, 0, 208, WIDTH, upper);
+		int lower = height - upper;
+		blit(graphics, x, y + upper, 0, 208 + TALK_HEIGHT - lower, WIDTH, lower);
 	}
 
 	static void tab(GuiGraphicsExtractor graphics, int x, int y, boolean selected) {

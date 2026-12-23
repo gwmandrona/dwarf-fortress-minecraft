@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -67,6 +68,11 @@ public final class NamedCreatures {
 	 * @return the bandit, or null if Minecraft refuses the spawn
 	 */
 	public static Mob spawnBandit(ServerLevel level, BlockPos pos, HistoricalFigure figure, int gangId, String race) {
+		return spawnFighter(level, pos, figure, Role.BANDIT, gangId, race, "Bandit", figure == null ? Items.STONE_AXE : Items.IRON_AXE);
+	}
+
+	private static Mob spawnFighter(ServerLevel level, BlockPos pos, HistoricalFigure figure, Role role, int civId, String race,
+			String title, Item axe) {
 		// Leaders fight up close, and about a third of the others shoot.
 		boolean shoots = figure == null && level.getRandom().nextInt(3) == 0;
 		EntityType<? extends Mob> type = shoots ? EntityTypes.PILLAGER : EntityTypes.VINDICATOR;
@@ -74,17 +80,38 @@ public final class NamedCreatures {
 		if (mob == null) {
 			return null;
 		}
-		mob.setAttached(CreatureData.ROLE, Role.BANDIT);
-		MobRoles.joinCivilization(mob, gangId, race);
-		mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(shoots ? Items.CROSSBOW : figure == null ? Items.STONE_AXE : Items.IRON_AXE));
+		mob.setAttached(CreatureData.ROLE, role);
+		MobRoles.joinCivilization(mob, civId, race);
+		mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(shoots ? Items.CROSSBOW : axe));
 		if (figure == null) {
-			mob.setCustomName(Component.literal("Bandit"));
+			mob.setCustomName(Component.literal(title));
 		} else {
 			mob.addTag(FIGURE_TAG + figure.id());
 			mob.setCustomName(Component.literal(capitalized(figure.name())));
 		}
 		mob.setPersistenceRequired();
 		return level.addFreshEntity(mob) ? mob : null;
+	}
+
+	/**
+	 * Spawns a fighter for a civilization at war. It attacks its civilization's enemies, but a player only if they are one
+	 * or hit a soldier first. Goblins are goblins wherever they go, so those still attack every player.
+	 *
+	 * @param figure the named leader, or null for an ordinary soldier
+	 * @param civId  the civilization's entity id in the export
+	 * @param race   creature id, such as DWARF
+	 * @return the soldier, or null if Minecraft refuses the spawn
+	 */
+	public static Mob spawnSoldier(ServerLevel level, BlockPos pos, HistoricalFigure figure, int civId, String race) {
+		boolean goblin = race.equalsIgnoreCase("GOBLIN");
+		return spawnFighter(level, pos, figure, goblin ? Role.GOBLIN : Role.SOLDIER, civId, race, goblin ? "Goblin" : "Soldier",
+			figure == null ? Items.IRON_AXE : Items.DIAMOND_AXE);
+	}
+
+	/** The historical figure's id, or -1 if the mob is nobody in particular. */
+	static int figureId(Mob mob) {
+		return mob.entityTags().stream().filter(tag -> tag.startsWith(FIGURE_TAG)).findFirst()
+			.map(tag -> Integer.parseInt(tag.substring(FIGURE_TAG.length()))).orElse(-1);
 	}
 
 	static boolean isNamedFigure(Mob mob) {

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -19,10 +20,18 @@ public final class CreatureModule {
 		Standing.init();
 		Crime.init();
 		Surrender.init();
+		Soldiers.init();
+		March.init();
+		Companions.init();
 		Necromancy.init();
 		NightDangers.init();
 		PlayerSkills.init();
 		CreatureCommands.init();
+	}
+
+	/** History went on in this level: wars may have begun or ended, and towns changed hands. */
+	public static void worldChanged(ServerLevel level, DfWorld now) {
+		ExportedWorld.replace(level, now);
 	}
 
 	/** Creature behavior and skills work only in levels this accepts: by default, those made from an export. */

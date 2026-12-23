@@ -56,7 +56,7 @@ final class MobBehavior {
 			Wildlife.addGoals(animal);
 		}
 		MobAccessor access = (MobAccessor) mob;
-		if (role == Role.GOBLIN || role == Role.BANDIT) {
+		if (role == Role.GOBLIN || role == Role.BANDIT || role == Role.SOLDIER) {
 			access.dfworlds$goals().addGoal(0, new WaitAfterSurrenderGoal(mob));
 			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
 		}
@@ -64,11 +64,13 @@ final class MobBehavior {
 			access.dfworlds$goals().addGoal(1, new StealAndRunGoal(mob));
 		}
 		// Citizens and grazers have no attack of their own, so a target would do nothing for them.
-		if (role.isGoblinSide() || role == Role.BANDIT || role == Role.GUARD || role == Role.UNDEAD || role == Role.BEAST || role == Role.PREDATOR) {
+		if (role.isGoblinSide() || role == Role.BANDIT || role == Role.SOLDIER || role == Role.GUARD || role == Role.UNDEAD
+				|| role == Role.BEAST || role == Role.PREDATOR) {
+			access.dfworlds$goals().addGoal(4, new MarchGoal(mob));
 			access.dfworlds$targets().addGoal(3, new NearestAttackableTargetGoal<>(mob, LivingEntity.class, 10, true, false,
 				(target, level) -> target != mob && !hasLostNerve(mob) && MobRoles.areEnemies(mob, target)));
 		}
-		if (role == Role.GUARD || role.isGoblinSide()) {
+		if (role == Role.GUARD || role == Role.SOLDIER || role.isGoblinSide()) {
 			access.dfworlds$targets().addGoal(2, new NearestAttackableTargetGoal<>(mob, Player.class, 10, true, false,
 				(target, level) -> target instanceof ServerPlayer player && Standing.isEnemy(player, MobRoles.civilizationOf(mob))));
 		}

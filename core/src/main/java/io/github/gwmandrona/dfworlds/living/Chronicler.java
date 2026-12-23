@@ -1,0 +1,466 @@
+package io.github.gwmandrona.dfworlds.living;
+
+import static io.github.gwmandrona.dfworlds.living.Events.*;
+
+import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.story.Beasts;
+import io.github.gwmandrona.dfworlds.story.Deed;
+import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.Outlaws;
+import java.util.*;
+
+/**
+ * Continues history one season at a time. Rulers, avengers and beasts act on their {@link Ambition}, and everything they
+ * do becomes an event. A light version of what Dwarf Fortress does while it makes a world, not a copy of it.
+ *
+ * <p>Two rules keep a world from emptying: no people loses its last home, and ruins near living towns are resettled.
+ */
+public final class Chronicler {
+	private static final int SEASON_LENGTH = 100_800;
+	/** How far, in world tiles, armies and beasts go. */
+	private static final int MARCH = 14;
+	private static final int PROWL = 9;
+	private static final int MOST_WARS = 2;
+	/** Larger towns keep a longer list of names in the export, but only this many are replaced as they die. */
+	private static final int MOST_NAMED = 24;
+	private static final int FEWEST_NAMED = 4;
+	/** What someone with nothing special about them does, for newcomers. */
+	private static final List<String> JOBS = List.of("standard", "farmer", "trader", "axeman", "swordsman", "bowman", "blacksmith", "mason", "weaver");
+
+	private final Present present;
+	private final long seed;
+	private final int exportYear;
+	private final NameMaker names;
+	private final Map<Integer, Integer> namedAtExport = new HashMap<>();
+	private final List<String> beastRaces;
+	private final int beastsAtExport;
+
+	private History history;
+	private Ambitions ambitions;
+
+	private Shield shield;
+	private Random random;
+	private int clock;
+	private List<HistoricalEvent> events;
+
+	/** @param since what has happened since the export, as {@link #pass} returned it */
+	public Chronicler(DfWorld export, List<HistoricalEvent> since, long seed) {
+		this.seed = seed;
+		exportYear = export.currentYear();
+		names = new NameMaker(export);
+		Present start = new Present(export, List.of());
+		start.inhabited().forEach(site -> namedAtExport.put(site, start.residents(site).size()));
+		List<HistoricalFigure> beasts = export.figures().stream().filter(f -> f.isAlive() && isLoneBeast(start, f)).toList();
+		beastRaces = beasts.stream().map(HistoricalFigure::race).toList();
+		beastsAtExport = beasts.size();
+		present = since.isEmpty() ? start : new Present(export, since);
+		remember();
+	}
+
+	private void remember() {
+		history = new History(present.toWorld());
+		ambitions = new Ambitions(history);
+	}
+
+	/** The world after the last season that passed. */
+	public History history() { return history; }
+	public Ambitions ambitions() { return ambitions; }
+	public Present present() { return present; }
+
+	/**
+	 * Lets one season go by.
+	 *
+	 * @param deeds what players did since the last season
+	 * @return everything that happened, to be saved and handed to a new Chronicler after a restart
+	 */
+	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds) {
+		this.shield = shield;
+		random = new Random(seed * 31 + present.seasons());
+		events = new ArrayList<>();
+		clock = 0;
+		deeds.forEach(this::record);
+		wars();
+		beasts();
+		avengers();
+		towns();
+		makers();
+		oldAge();
+		newcomers();
+		successions();
+		// Last, because the year turns with it.
+		happen(SEASON);
+		remember();
+		return List.copyOf(events);
+	}
+
+	private HistoricalEvent happen(String type, Object... fields) {
+		clock = Math.min(SEASON_LENGTH - 1, clock + random.nextInt(400));
+		HistoricalEvent event = present.happen(present.year(), present.season() * SEASON_LENGTH + clock, type, fields);
+		events.add(event);
+		return event;
+	}
+
+	private boolean chance(double odds) { return random.nextDouble() < odds; }
+
+	private <T> Optional<T> any(List<T> from) {
+		return from.isEmpty() ? Optional.empty() : Optional.of(from.get(random.nextInt(from.size())));
+	}
+
+	// --- What players did --------------------------------------------------------------------------------------------
+
+	private void record(Deed deed) {
+		switch (deed.kind()) {
+			case SLEW, DIED -> {
+				HistoricalFigure figure = present.figure(deed.subjectId());
+				if (figure == null || !figure.isAlive()) return;
+				happen(DIED, "hfid", figure.id(), "slayer_hfid", -1, "cause", deed.kind() == Deed.Kind.SLEW ? "struck" : "", "site_id", deed.siteId(),
+					PLAYER, deed.player());
+			}
+			case RETURNED -> happen(STORED, "artifact_id", deed.subjectId(), "hist_figure_id", -1, "site_id", deed.siteId(), PLAYER, deed.player());
+			case RECLAIMED -> {
+				Site site = present.site(deed.subjectId());
+				if (site != null) happen(RECLAIMED, "civ_id", site.civId(), "site_id", site.id(), PLAYER, deed.player());
+			}
+			case BECAME_VILLAGE, BECAME_TOWN -> { }
+		}
+	}
+
+	// --- War and peace -----------------------------------------------------------------------------------------------
+
+	private void wars() {
+		Map<Integer, List<Site>> realms = realms();
+		for (EventCollection war : present.wars()) {
+			if (!realms.containsKey(war.aggressorId()) || !realms.containsKey(war.defenderId())) continue;
+			int seasons = (present.year() - Math.max(war.startYear(), exportYear)) * 4;
+			if (chance(Math.min(0.12, seasons * 0.005))) {
+				happen(PEACE, "source", war.defenderId(), "destination", war.aggressorId(), "site_id", realms.get(war.defenderId()).getFirst().id());
+			} else {
+				if (chance(0.2)) march(realms, war.aggressorId(), war.defenderId());
+				if (chance(0.1)) march(realms, war.defenderId(), war.aggressorId());
+			}
+		}
+		for (int civ : List.copyOf(realms.keySet())) {
+			Entity realm = present.entity(civ);
+			HistoricalFigure ruler = ambitions.rulerOf(realm).map(r -> present.figure(r.id())).filter(HistoricalFigure::isAlive).orElse(null);
+			if (ruler != null) rule(realms, realm, ambitions.of(ruler));
+		}
+	}
+
+	/** Settlements by the civilization that holds them. */
+	private Map<Integer, List<Site>> realms() {
+		Map<Integer, List<Site>> realms = new TreeMap<>();
+		for (Site site : present.sites()) {
+			int holder = present.holderOf(site);
+			if (holder >= 0) realms.computeIfAbsent(holder, k -> new ArrayList<>()).add(site);
+		}
+		return realms;
+	}
+
+	private void rule(Map<Integer, List<Site>> realms, Entity realm, Ambition ambition) {
+		int enemy = switch (ambition.kind()) {
+			case PUNISH -> ambition.targetId();
+			case CONQUER -> present.holderOf(present.site(ambition.targetId()));
+			case AVENGE -> {
+				HistoricalFigure killer = present.figure(ambition.targetId());
+				Site home = killer == null ? null : present.site(present.homeOf(killer.id()));
+				yield home == null || Beasts.isBeast(killer) ? -1 : present.holderOf(home);
+			}
+			default -> -1;
+		};
+		if (enemy < 0 || enemy == realm.id() || !realms.containsKey(enemy)) return;
+		List<EventCollection> wars = present.wars();
+		boolean already = wars.stream().anyMatch(w -> involves(w, realm.id()) && involves(w, enemy));
+		if (already || wars.stream().filter(w -> involves(w, realm.id())).count() >= MOST_WARS) return;
+		if (wars.stream().filter(w -> involves(w, enemy)).count() >= MOST_WARS + 1) return;
+		if (target(realms.get(realm.id()), realms.get(enemy)).isEmpty() || strength(realms.get(realm.id())) * 3 < strength(realms.get(enemy))) return;
+		if (!chance(0.008 * Ambitions.aggression(realm))) return;
+		String name = names.thing(random).map(n -> "the war of " + n).orElse("");
+		happen(WAR, "name", name, "aggressor_ent_id", realm.id(), "defender_ent_id", enemy, "site_id", realms.get(enemy).getFirst().id(),
+			"reason", ambition.kind().name(), "target", ambition.targetId());
+	}
+
+	private static boolean involves(EventCollection war, int civ) { return war.aggressorId() == civ || war.defenderId() == civ; }
+
+	private int strength(List<Site> sites) { return sites.stream().mapToInt(s -> present.people(s.id())).sum(); }
+
+	/** The enemy settlement closest to home that may be attacked. */
+	private Optional<Site> target(List<Site> ours, List<Site> theirs) {
+		return theirs.stream().filter(s -> !shield.sites().contains(s.id())).filter(s -> reach(ours, s) <= MARCH)
+			.min(Comparator.comparingInt((Site s) -> reach(ours, s)).thenComparingInt(Site::id));
+	}
+
+	private static int reach(List<Site> from, Site to) {
+		return from.stream().mapToInt(s -> Ambitions.distance(s, to)).min().orElse(Integer.MAX_VALUE);
+	}
+
+	private void march(Map<Integer, List<Site>> realms, int attacker, int defender) {
+		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
+		// Usually the nearest town, but not always, so a border fortress does not take every blow.
+		Site target = chance(0.3) ? any(theirs).filter(s -> !shield.sites().contains(s.id()) && reach(ours, s) <= MARCH).orElse(null)
+			: target(ours, theirs).orElse(null);
+		if (target == null || present.people(target.id()) == 0) return;
+		double attack = strength(ours) * 0.35 * (0.5 + random.nextDouble());
+		double defence = (present.people(target.id()) + strength(theirs) * 0.1) * (0.5 + random.nextDouble());
+		boolean won = attack > defence;
+		int lost = (int) (present.people(target.id()) * (won ? 0.3 : 0.1));
+		int general = any(soldiers(ours)).map(HistoricalFigure::id).orElse(-1);
+		happen(ATTACKED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_civ_id", target.ownerId(), "site_id", target.id(),
+			"attacker_general_hfid", general, "defender_general_hfid", -1, "lost", lost);
+		List<HistoricalFigure> defenders = soldiers(List.of(target));
+		List<HistoricalFigure> attackers = soldiers(ours);
+		any(attackers).ifPresent(killer -> any(defenders).filter(v -> v.id() != killer.id()).ifPresent(v -> kill(v, killer, target.id(), "struck")));
+		if (!won) any(defenders).filter(HistoricalFigure::isAlive).filter(k -> present.figure(k.id()).isAlive())
+			.ifPresent(killer -> any(attackers).ifPresent(v -> kill(v, killer, target.id(), "struck")));
+		if (!won) return;
+		double fate = random.nextDouble();
+		// Nobody loses their last home.
+		if (theirs.size() <= 1 || fate < 0.45) {
+			happen(PLUNDERED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "lost", lost / 4);
+			loot(target).ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", ours.getFirst().id()));
+		} else {
+			theirs.remove(target);
+			if (fate < 0.75) {
+				happen(SEIZED, "attacker_civ_id", attacker, "defender_civ_id", defender, "new_site_civ_id", attacker, "site_id", target.id());
+				ours.add(target);
+			} else {
+				happen(DESTROYED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "refuge_site_id", refuge(theirs, target));
+			}
+		}
+	}
+
+	private static int refuge(List<Site> among, Site from) {
+		return among.stream().filter(s -> s.id() != from.id()).min(Comparator.comparingInt((Site s) -> Ambitions.distance(s, from)).thenComparingInt(Site::id))
+			.map(Site::id).orElse(-1);
+	}
+
+	/** An artifact kept in this place that may be carried off. */
+	private Optional<Artifact> loot(Site site) {
+		return any(present.artifacts().stream().filter(a -> a.siteId() == site.id() && a.holderId() < 0 && !shield.artifacts().contains(a.id())).toList());
+	}
+
+	/** Grown residents who may die, the ones who fight for a living if there are any. */
+	private List<HistoricalFigure> soldiers(List<Site> sites) {
+		List<HistoricalFigure> grown = sites.stream().flatMap(s -> grown(s.id()).stream()).toList();
+		List<HistoricalFigure> trained = grown.stream().filter(f -> f.associatedType() != null && f.associatedType().matches(".*(man|guard|lord|hunter|ranger)")).toList();
+		return trained.isEmpty() ? grown : trained;
+	}
+
+	private List<HistoricalFigure> grown(int site) {
+		return present.residents(site).stream().filter(f -> f.birthYear() + Ages.ADULT <= present.year() && !shield.figures().contains(f.id())).toList();
+	}
+
+	private boolean kill(HistoricalFigure victim, HistoricalFigure slayer, int site, String cause) {
+		if (shield.figures().contains(victim.id()) || !present.figure(victim.id()).isAlive()) return false;
+		happen(DIED, "hfid", victim.id(), "slayer_hfid", slayer == null ? -1 : slayer.id(), "slayer_race", slayer == null ? "" : slayer.race(),
+			"cause", cause, "site_id", site);
+		return true;
+	}
+
+	// --- Beasts and those who hunt them ------------------------------------------------------------------------------
+
+	/** Some beasts rule a people, as demons rule goblins. They have other things to do. */
+	private static boolean isLoneBeast(Present present, HistoricalFigure figure) {
+		Site home = present.site(present.homeOf(figure.id()));
+		return Beasts.isBeast(figure) && home != null && present.people(home.id()) == 0;
+	}
+
+	private List<HistoricalFigure> loneBeasts() {
+		return List.copyOf(present.inhabited()).stream().flatMap(s -> present.livingAt(s).stream()).map(present::figure)
+			.filter(f -> isLoneBeast(present, f)).sorted(Comparator.comparingInt(HistoricalFigure::id)).toList();
+	}
+
+	private void beasts() {
+		List<HistoricalFigure> beasts = loneBeasts();
+		List<Site> towns = present.sites().stream().filter(s -> present.holderOf(s) >= 0 && !shield.sites().contains(s.id())).toList();
+		// A world full of werebeasts should not lose a town a week.
+		double odds = Math.min(0.08, (2 + towns.size() / 20.0) / Math.max(1, beasts.size()));
+		for (HistoricalFigure beast : beasts) {
+			if (!chance(odds)) continue;
+			Site lair = present.site(present.homeOf(beast.id()));
+			List<Site> near = towns.stream().filter(s -> Ambitions.distance(s, lair) <= PROWL && present.people(s.id()) > 0).toList();
+			any(near).ifPresent(town -> prowl(beast, town));
+		}
+		if (beasts.size() * 2 < beastsAtExport && chance(0.06)) arrive();
+	}
+
+	private void prowl(HistoricalFigure beast, Site town) {
+		int holder = present.holderOf(town);
+		happen(BEAST_ATTACKED, "attacker_hfid", beast.id(), "defender_civ_id", holder, "site_civ_id", town.ownerId(), "site_id", town.id(),
+			"lost", 2 + random.nextInt(6));
+		List<HistoricalFigure> defenders = grown(town.id());
+		any(defenders).ifPresent(v -> kill(v, beast, town.id(), beast.race().equals("DRAGON") ? "burned in dragon fire" : "struck"));
+		if (chance(0.06) && !shield.figures().contains(beast.id())) {
+			any(defenders.stream().filter(f -> present.figure(f.id()).isAlive()).toList()).ifPresent(hero -> kill(beast, hero, town.id(), "struck"));
+		} else if (ambitions.of(beast).kind() == Ambition.Kind.HOARD && chance(0.5)) {
+			loot(town).ifPresent(a -> happen(CLAIMED, "artifact_id", a.id(), "hist_figure_id", beast.id(), "site_id", town.id()));
+		} else if (chance(0.15) && Present.capacity(town) <= 80 && realms().get(holder).size() > 1) {
+			happen(BEAST_DESTROYED, "attacker_hfid", beast.id(), "defender_civ_id", holder, "site_id", town.id(), "refuge_site_id", refuge(realms().get(holder), town));
+		}
+	}
+
+	/** A new beast takes an empty lair, so there is always something to fear. */
+	private void arrive() {
+		List<Site> empty = present.sites().stream().filter(s -> List.of("lair", "cave", "labyrinth").contains(s.type().toLowerCase(Locale.ROOT))
+			&& present.livingAt(s.id()).isEmpty() && s.ownerId() < 0 && !shield.sites().contains(s.id())).toList();
+		any(empty).ifPresent(lair -> any(beastRaces).ifPresent(race -> names.beast(random).ifPresent(name -> {
+			int id = present.nextFigure();
+			happen(FIGURE, "hfid", id, "name", name, "race", race, "sex", -1, "birth_year", -1, "job", "standard", "site_id", lair.id(), "civ_id", -1);
+			happen(MOVED, "hfid", id, "state", "settled", "reason", "lair", "site_id", lair.id());
+		})));
+	}
+
+	/** People whose family was killed go after the killer. */
+	private void avengers() {
+		Set<Integer> killers = new TreeSet<>();
+		present.inhabited().forEach(s -> present.livingAt(s).stream().filter(f -> !history.killsBy(f).isEmpty()).forEach(killers::add));
+		for (int id : killers) {
+			HistoricalFigure killer = present.figure(id);
+			if (shield.figures().contains(id) || !killer.isAlive() || !chance(0.025)) continue;
+			boolean beast = Beasts.isBeast(killer);
+			avenger(id).ifPresent(hero -> {
+				int den = present.homeOf(id);
+				if (shield.sites().contains(den)) return;
+				if (chance(beast ? 0.3 : 0.5)) {
+					List<Integer> hoard = killer.heldArtifactIds();
+					kill(killer, hero, den, "struck");
+					int home = present.homeOf(hero.id());
+					for (int artifact : hoard) happen(STORED, "artifact_id", artifact, "hist_figure_id", hero.id(), "site_id", home);
+				} else {
+					kill(hero, killer, den, "struck");
+				}
+			});
+		}
+	}
+
+	private Optional<HistoricalFigure> avenger(int killer) {
+		return any(history.killsBy(killer).stream().map(e -> present.figure(History.id(e, "hfid", "victim_hf"))).filter(Objects::nonNull)
+			.flatMap(v -> v.figureLinks().stream()).map(l -> present.figure(l.figureId())).filter(Objects::nonNull).distinct()
+			.filter(f -> f.isAlive() && !Beasts.isBeast(f) && f.birthYear() + Ages.ADULT <= present.year() && !shield.figures().contains(f.id()))
+			.filter(f -> present.people(present.homeOf(f.id())) > 0)
+			.filter(f -> ambitions.of(f).kind() == Ambition.Kind.AVENGE && ambitions.of(f).targetId() == killer).toList());
+	}
+
+	// --- Towns and the people in them --------------------------------------------------------------------------------
+
+	private void towns() {
+		Map<Integer, List<Site>> realms = realms();
+		for (Site ruin : history.world().sites()) {
+			if (present.people(ruin.id()) > 0 || shield.sites().contains(ruin.id()) || !isSettlement(ruin)) continue;
+			// Its founders come back sooner than strangers, and sooner still if their ruler wants it.
+			for (Map.Entry<Integer, List<Site>> realm : realms.entrySet()) {
+				boolean founder = realm.getKey() == ruin.civId();
+				if (reach(realm.getValue(), ruin) > (founder ? MARCH : 4) || strength(realm.getValue()) < 60) continue;
+				boolean wanted = ambitions.rulerOf(present.entity(realm.getKey())).map(ambitions::of)
+					.filter(a -> a.kind() == Ambition.Kind.RECLAIM && a.targetId() == ruin.id()).isPresent();
+				if (!chance(wanted ? 0.03 : founder ? 0.008 : 0.001)) continue;
+				resettle(realm.getKey(), realm.getValue(), ruin);
+				break;
+			}
+		}
+		for (List<Site> realm : realms.values()) {
+			for (Site site : realm) {
+				int people = present.people(site.id());
+				if (realm.size() > 1 && people > 0 && people < Present.capacity(site) / 6 && !shield.sites().contains(site.id()) && chance(0.05)) {
+					happen(ABANDONED, "civ_id", present.holderOf(site), "site_id", site.id(), "refuge_site_id", refuge(realm, site));
+				}
+			}
+		}
+	}
+
+	/** Places people build to live in, not tombs, lairs or camps. */
+	private boolean isSettlement(Site site) {
+		return Present.capacity(site) > 40;
+	}
+
+	private void resettle(int civ, List<Site> realm, Site ruin) {
+		happen(RECLAIMED, "civ_id", civ, "site_civ_id", civ, "site_id", ruin.id());
+		List<HistoricalFigure> settlers = new ArrayList<>(grown(refuge(realm, ruin)));
+		Collections.shuffle(settlers, random);
+		for (HistoricalFigure settler : settlers.subList(0, Math.min(3, settlers.size() / 2))) {
+			happen(MOVED, "hfid", settler.id(), "state", "settled", "reason", "none", "site_id", ruin.id());
+		}
+	}
+
+	private void makers() {
+		if (chance(0.15)) {
+			List<HistoricalFigure> makers = present.sites().stream().filter(s -> present.holderOf(s) >= 0).flatMap(s -> grown(s.id()).stream())
+				.filter(Ambitions::isMaker).toList();
+			any(makers).ifPresent(maker -> names.thing(random).ifPresent(name -> any(List.copyOf(present.artifacts())).ifPresent(like -> {
+				int id = present.nextArtifact(), site = present.homeOf(maker.id());
+				happen(ARTIFACT, "artifact_id", id, "name", name, "item_type", like.itemType(), "item_subtype", like.itemSubtype(), "mat", like.material(), "site_id", site);
+				happen(CREATED, "artifact_id", id, "hist_figure_id", maker.id(), "site_id", site);
+			})));
+		}
+		for (Site town : present.sites()) {
+			if (present.holderOf(town) >= 0 && !Outlaws.isCamp(town) && !shield.sites().contains(town.id()) && chance(0.006)) murder(town);
+		}
+	}
+
+	private void murder(Site town) {
+		List<HistoricalFigure> people = grown(town.id());
+		if (people.size() < FEWEST_NAMED) return;
+		any(people.stream().filter(f -> f.relationships().stream().anyMatch(r -> r.type().contains("grudge") && people.contains(present.figure(r.figureId())))).toList())
+			.ifPresent(killer -> killer.relationships().stream().filter(r -> r.type().contains("grudge")).map(r -> present.figure(r.figureId()))
+				.filter(people::contains).findFirst().ifPresent(v -> kill(v, killer, town.id(), "murdered")));
+	}
+
+	private void oldAge() {
+		for (int site : List.copyOf(present.inhabited())) {
+			for (int id : List.copyOf(present.livingAt(site))) {
+				if (id % 4 == present.season() && Ages.lastYear(present.figure(id), exportYear) <= present.year()) {
+					kill(present.figure(id), null, site, "old age");
+				}
+			}
+		}
+	}
+
+	/** Children come of age, so towns never run out of names. */
+	private void newcomers() {
+		for (Site town : List.copyOf(present.sites())) {
+			if (present.people(town.id()) == 0) continue;
+			int wanted = Math.clamp(namedAtExport.getOrDefault(town.id(), 0), present.holderOf(town) >= 0 ? FEWEST_NAMED : 0, MOST_NAMED);
+			List<HistoricalFigure> here = present.residents(town.id());
+			if (here.size() >= wanted || !chance(0.4)) continue;
+			int birth = present.year() - Ages.ADULT - random.nextInt(6);
+			int holder = present.holderOf(town);
+			Optional<HistoricalFigure> parent = any(here.stream().filter(f -> f.birthYear() + Ages.ADULT <= birth).toList());
+			String race = parent.or(() -> any(here)).map(HistoricalFigure::race)
+				.orElseGet(() -> present.entity(holder >= 0 ? holder : town.ownerId()) == null ? "" : present.entity(holder >= 0 ? holder : town.ownerId()).race());
+			names.person(race, random).ifPresent(name -> happen(FIGURE, "hfid", present.nextFigure(), "name", name, "race", race,
+				"sex", random.nextInt(2), "birth_year", birth, "job", any(JOBS).orElseThrow(), "site_id", town.id(),
+				"civ_id", holder >= 0 ? holder : town.ownerId(), "parent_hfid", parent.map(HistoricalFigure::id).orElse(-1),
+				"rival_hfid", chance(0.12) ? any(here).map(HistoricalFigure::id).orElse(-1) : -1));
+		}
+	}
+
+	private void successions() {
+		Set<Integer> busy = new HashSet<>();
+		present.entities().forEach(e -> e.assignments().forEach(a -> busy.add(a.figureId())));
+		for (Present.Vacancy vacancy : List.copyOf(present.vacancies())) {
+			Entity entity = present.entity(vacancy.entityId());
+			successor(entity, present.figure(vacancy.before()), busy).ifPresent(heir -> {
+				busy.add(heir.id());
+				Entity.Assignment office = entity.assignments().stream().filter(a -> a.id() == vacancy.assignmentId()).findFirst().orElseThrow();
+				happen(APPOINTED, "civ_id", entity.id(), "hfid", heir.id(), "link", "position", "position_id", office.positionId(), "assignment_id", office.id(),
+					"site_id", present.homeOf(heir.id()));
+			});
+		}
+	}
+
+	/** A child of the last holder, else whoever has done most among those who can hold the office. */
+	private Optional<HistoricalFigure> successor(Entity entity, HistoricalFigure before, Set<Integer> busy) {
+		List<HistoricalFigure> able = new ArrayList<>();
+		int civ = present.civilizationOf(entity.id());
+		boolean realm = entity.type().equals("civilization");
+		for (Site site : present.sites()) {
+			boolean theirs = site.ownerId() == entity.id() || realm && present.holderOf(site) == civ
+				|| !entity.type().equals("sitegovernment") && !realm && present.holderOf(site) == civ && civ >= 0;
+			if (theirs && present.people(site.id()) > 0) able.addAll(grown(site.id()));
+		}
+		able.removeIf(f -> busy.contains(f.id()));
+		Set<Integer> children = new HashSet<>();
+		before.figureLinks().stream().filter(l -> l.type().equals("child")).forEach(l -> children.add(l.figureId()));
+		return able.stream().min(Comparator.comparing((HistoricalFigure f) -> !children.contains(f.id()))
+			.thenComparing(f -> !f.race().equals(before.race())).thenComparingInt(f -> -history.killsBy(f.id()).size()).thenComparingInt(HistoricalFigure::id));
+	}
+}

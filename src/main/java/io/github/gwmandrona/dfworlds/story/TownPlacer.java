@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
@@ -26,28 +27,34 @@ public final class TownPlacer {
 			ChunkWriter out = new ChunkWriter(chunk);
 			Palette palette = Palette.of(level, site);
 			Builder.Sink sink = (x, y, z, part) ->
-				put(out, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part);
+				put(out::set, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part);
 			Halls.carve(site.plan(), site.gateY() - site.hallY(), sink);
 			site.wayDown().ifPresent(way -> Halls.descend(site.plan(), way, sink));
 		}
 	}
 
-	private static void put(ChunkWriter out, Palette palette, BlockPos pos, Builder.Part part) {
+	/** Every block of one building in the given state of repair, doors and beds complete. */
+	static void blocks(StoryLevel.PlacedPlot placed, Palette palette, SiteFate.Kind fate, BiConsumer<BlockPos, BlockState> out) {
+		TownPlan.Plot plot = placed.plot();
+		long seed = placed.place().site().id() * 31L + plot.x() * 1_009L + plot.z();
+		Builder.build(plot, fate, seed, (x, y, z, part) -> put(out, palette, placed.at(x, y, z), part));
+	}
+
+	private static void put(BiConsumer<BlockPos, BlockState> out, Palette palette, BlockPos pos, Builder.Part part) {
 		BlockState state = palette.state(part);
 		if (part == Builder.Part.DOOR || part == Builder.Part.IRON_DOOR) {
-			out.set(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+			out.accept(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
 		} else if (part == Builder.Part.BED) {
-			out.set(pos.north(), state.setValue(BedBlock.PART, BedPart.HEAD));
+			out.accept(pos.north(), state.setValue(BedBlock.PART, BedPart.HEAD));
 		}
-		out.set(pos, state);
+		out.accept(pos, state);
 	}
 
 	private static void place(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed) {
 		TownPlan.Plot plot = placed.plot();
 		Palette palette = Palette.of(level, placed.place());
 		if (plot.use() != TownPlan.Use.DEN) prepareGround(out, level, placed, palette);
-		long seed = placed.place().site().id() * 31L + plot.x() * 1_009L + plot.z();
-		Builder.build(plot, placed.place().plan().fate().kind(), seed, (x, y, z, part) -> put(out, palette, placed.at(x, y, z), part));
+		blocks(placed, palette, placed.place().plan().fate().kind(), out::set);
 	}
 
 	private static void prepareGround(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed, Palette palette) {

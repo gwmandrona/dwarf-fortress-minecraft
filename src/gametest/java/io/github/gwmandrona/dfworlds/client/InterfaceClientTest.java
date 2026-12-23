@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
@@ -21,6 +22,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -29,6 +31,8 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 public class InterfaceClientTest implements FabricClientGameTest {
 	/** Ashenlantern, a human town with a promise to offer. */
 	private static final int TOWN = 5;
+	/** A swordfighter from another town of the same people. */
+	private static final int FOLLOWER = 45;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -102,8 +106,36 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			picture(context, "talk-story");
 			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "the story taught nothing");
+			game.getServer().runOnServer(server -> server.getCommands().performPrefixedCommand(
+				player(server).createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS), "df pass 4"));
+			known = game.getServer().computeOnServer(server -> known(server));
 			context.getInput().pressKey(InputConstants.KEY_2);
+			context.waitTicks(10);
+			picture(context, "talk-news");
+			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "a year brought no news");
+			context.getInput().pressKey(InputConstants.KEY_3);
+			context.waitTicks(10);
+			picture(context, "talk-wish");
+			context.getInput().pressKey(InputConstants.KEY_4);
 			context.waitForScreen(MerchantScreen.class);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(client -> client.gui.screen() == null);
+
+			game.getServer().runOnServer(InterfaceClientTest::meetAFollower);
+			context.waitTicks(40);
+			clearChat(context);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitForScreen(TalkScreen.class);
+			context.waitTicks(3);
+			picture(context, "talk-join");
+			// Tell me about this place, come with me, farewell.
+			context.getInput().pressKey(InputConstants.KEY_2);
+			context.waitTicks(10);
+			picture(context, "talk-joined");
+			check(game.getServer().computeOnServer(server -> Companions.isCompanion(player(server).level(), FOLLOWER)), "nobody joined");
+			context.getInput().pressKey(InputConstants.KEY_2);
+			context.waitTicks(10);
+			picture(context, "talk-condition");
 		}
 	}
 
@@ -194,5 +226,20 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		giver.teleportTo(player.getX(), player.getY(), player.getZ() - 2.6);
 		player.connection.teleport(player.getX(), player.getY(), player.getZ(), 180, 20);
 		return quest.key();
+	}
+
+	/** A townsperson with no plea and no office, who trusts the player. */
+	private static void meetAFollower(MinecraftServer server) {
+		ServerPlayer player = player(server);
+		for (Villager villager : player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(6))) {
+			villager.discard();
+		}
+		Villager follower = (Villager) NamedCreatures.spawn(player.level(), player.blockPosition(), story(server).world().figure(FOLLOWER));
+		follower.setNoAi(true);
+		follower.setYRot(0);
+		follower.setYHeadRot(0);
+		follower.setYBodyRot(0);
+		follower.teleportTo(player.getX(), player.getY(), player.getZ() - 2.6);
+		player.connection.teleport(player.getX(), player.getY(), player.getZ(), 180, 20);
 	}
 }

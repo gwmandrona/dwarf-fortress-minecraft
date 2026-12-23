@@ -1,13 +1,21 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.Skill;
+import io.github.gwmandrona.dfworlds.creature.SkillLevels;
+import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -26,7 +34,15 @@ final class Conversation {
 	private static final String ACCEPT = "accept:";
 	private static final String STORY = "story";
 	private static final String TRADE = "trade";
+	private static final String NEWS = "news";
+	private static final String WISH = "wish";
 	private static final TalkView.Reply FAREWELL = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
+	/** For companions, and those who might become one. */
+	private static final String JOIN = "join";
+	private static final String WAIT = "wait";
+	private static final String FOLLOW = "follow";
+	private static final String STATUS = "status";
+	private static final String PART = "part";
 
 	private final ServerLevel level;
 	private final StoryLevel story;
@@ -61,10 +77,18 @@ final class Conversation {
 			// Anyone from the same town can pass on the thanks, in case the one who asked has died.
 			if (quest != null && quest.giverSiteId() == home && tryFinish(quest, speaker)) return;
 		}
+		if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
+			say(speaker, Companions.isWaiting(villager) ? "I am still here. Shall we go?" : "What is it?", companionReplies(villager));
+			return;
+		}
 		Optional<Quest> offer = story.questMaker().open(data.deeds()).stream()
 			.filter(q -> q.giverId() == speaker.id() && q.targetSiteId() >= 0).findFirst();
 		if (offer.isEmpty()) {
-			say(speaker, smallTalk(speaker, home));
+			List<TalkView.Reply> replies = usualReplies();
+			if (body instanceof Villager villager && !villager.isBaby() && !Companions.isTravelling(villager)) {
+				replies.add(replies.size() - 1, new TalkView.Reply(JOIN, "Come with me."));
+			}
+			say(speaker, smallTalk(speaker, home), replies);
 		} else if (journal.accepted().contains(offer.get().key())) {
 			say(speaker, "Is it done? " + direction(offer.get()));
 		} else {
@@ -92,9 +116,61 @@ final class Conversation {
 			}
 		} else if (id.equals(STORY)) {
 			say(speaker, tellMore(home));
+		} else if (id.equals(NEWS)) {
+			say(speaker, news(home));
+		} else if (id.equals(WISH)) {
+			say(speaker, StoryModule.livingOf(level).map(l -> l.ambitionOf(speaker).say(story.history())).orElse("To be left in peace."));
 		} else if (id.equals(TRADE) && body instanceof Villager villager) {
 			villager.mobInteract(player, InteractionHand.MAIN_HAND);
+		} else if (id.equals(JOIN) && body instanceof Villager villager && !Companions.isTravelling(villager)) {
+			askAlong(speaker, villager);
+		} else if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
+			command(speaker, villager, id);
 		}
+	}
+
+	private void askAlong(HistoricalFigure speaker, Villager villager) {
+		switch (Companions.ask(player, villager, speaker, story.residents().isLeader(speaker))) {
+			case JOINS -> say(speaker, "Then I am with you. If you have a better weapon, armor or food for me, crouch and hand it over.",
+				companionReplies(villager));
+			case STRANGER -> say(speaker, "I hardly know you. Do something for my people first.");
+			case HAS_DUTIES -> say(speaker, "My place is here. My people need me.");
+			case TOO_YOUNG -> say(speaker, "I am not old enough.");
+			case PARTY_FULL -> say(speaker, "You have company enough already.");
+		}
+	}
+
+	private void command(HistoricalFigure speaker, Villager villager, String id) {
+		switch (id) {
+			case WAIT -> {
+				Companions.setWaiting(villager, true);
+				say(speaker, "I will wait here.", companionReplies(villager));
+			}
+			case FOLLOW -> {
+				Companions.setWaiting(villager, false);
+				say(speaker, "Lead on.", companionReplies(villager));
+			}
+			case STATUS -> say(speaker, condition(villager), companionReplies(villager));
+			case PART -> {
+				Companions.part(villager);
+				say(speaker, "It was an honor. I will find my own way home.", List.of(FAREWELL));
+			}
+			default -> { }
+		}
+	}
+
+	private static List<TalkView.Reply> companionReplies(Villager villager) {
+		return List.of(Companions.isWaiting(villager) ? new TalkView.Reply(FOLLOW, "Follow me.") : new TalkView.Reply(WAIT, "Wait here."),
+			new TalkView.Reply(STATUS, "How are you holding up?"), new TalkView.Reply(PART, "Our ways part here."), FAREWELL);
+	}
+
+	private static String condition(Villager villager) {
+		float health = villager.getHealth() / villager.getMaxHealth();
+		StringBuilder words = new StringBuilder(health > 0.9 ? "Not a scratch." : health > 0.3 ? "I have a few wounds." : "I am badly hurt.");
+		SkillSheet skills = Companions.skillsOf(villager);
+		String known = Arrays.stream(Skill.values()).filter(skill -> skills.level(skill) > 0)
+			.map(skill -> skill.title().toLowerCase(Locale.ROOT) + " (" + SkillLevels.nameOf(skills.level(skill)) + ")").collect(Collectors.joining(", "));
+		return words.append(known.isEmpty() ? " I am still learning to fight." : " I know the ways of the " + known + ".").toString();
 	}
 
 	/** A story of this place that the player has not heard, or an old one once they know them all. */
@@ -111,8 +187,20 @@ final class Conversation {
 		return teller.tell(event).orElseThrow();
 	}
 
+	/** What happened lately, near enough for word to have come here. Each answer brings something the player has not heard. */
+	private String news(int home) {
+		HistoricalEvent event = story.history().site(home)
+			.flatMap(town -> StoryModule.livingOf(level).flatMap(l -> News.heardIn(story.history(), l.since(), town).stream()
+				.filter(e -> !journal.knownEvents().contains(e.id())).findFirst())).orElse(null);
+		if (event == null) return "Nothing you have not heard already.";
+		journal.knownEvents().add(event.id());
+		data.setDirty();
+		return new Teller(story.history()).tell(event).orElseThrow();
+	}
+
 	private List<TalkView.Reply> usualReplies() {
-		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(STORY, "Tell me about this place.")));
+		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(STORY, "Tell me about this place."),
+			new TalkView.Reply(NEWS, "What news is there?"), new TalkView.Reply(WISH, "What do you want most?")));
 		if (body instanceof Villager villager && !villager.isBaby() && !villager.getOffers().isEmpty()) {
 			replies.add(new TalkView.Reply(TRADE, "Show me what you have to trade."));
 		}
@@ -128,7 +216,7 @@ final class Conversation {
 			ItemStack relic = heldRelic(quest.targetId());
 			if (relic.isEmpty()) return false;
 			relic.shrink(1);
-			data.add(quest.deed(story.year(level.getGameTime()), player.getGameProfile().name()));
+			data.add(quest.deed(story.year(), player.getGameProfile().name()));
 			done = true;
 		}
 		if (!done) return false;

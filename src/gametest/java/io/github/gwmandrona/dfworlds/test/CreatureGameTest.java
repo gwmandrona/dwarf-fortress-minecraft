@@ -166,7 +166,7 @@ public class CreatureGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(beast.getTarget() == dwarf || !dwarf.isAlive(), "The beast ignores the dwarf"));
 	}
 
-	private static int civilization(String race) {
+	static int civilization(String race) {
 		return DfWorldsMod.world().entities().stream()
 			.filter(entity -> entity.type().equals("civilization") && entity.race().equals(race)).findFirst().orElseThrow().id();
 	}

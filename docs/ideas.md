@@ -27,5 +27,5 @@ They came first, and all four now have a first version. Idea 5 has a simple one 
 ## Limits that shape these
 
 - The export has no street layouts, so buildings are generated from each site's type, size and structures.
-- Dwarf Fortress history stops at the export. After that, only play in Minecraft changes the world.
+- Dwarf Fortress history stops at the export. After that, the mod continues it with a [lighter simulation](living-world.md) of its own.
 - Exports of old worlds hold a very large number of figures and events, so the mod should pick out what matters near the player instead of showing everything.

@@ -19,6 +19,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Iron golem | Town guard stand-in | Defends its town from enemies and known criminals. |
 | Pillager | Goblin bowman | Hostile to other peoples. Fights in squads, and runs when most of the squad is dead. **first** |
 | Vindicator | Goblin axe fighter | As above, in melee. Fights undead too. **first** |
+| Pillager, vindicator | Soldier of a human, dwarven or elven army | Fights whoever its civilization is at war with. Leaves a neutral player alone until hit. |
 | Ravager | Troll | Siege brute that stays with goblins. Does not lose its nerve. **first** |
 | Piglin (scaled down) | Kobold | Sneaks up from behind, steals from your backpack, and runs. Never fights. |
 | Zombie, skeleton | Animated dead | Attacks every living thing, never flees. Common in evil regions and near necromancer towers. **first** |
@@ -71,7 +72,8 @@ Each civilization keeps a score for each player from -100 to 100. `/df standing`
 | Attack a townsperson or guard | -10 for each victim, at most once in 30 seconds |
 | Take from a container that belongs to a town | -15 |
 | Kill a townsperson, or an enemy who surrendered | -40 |
-| Kill a goblin or troll | +2 with every civilization at war with it |
+| Kill a soldier | -5 with its civilization |
+| Kill a goblin, troll or soldier | +2 with every civilization at war with it |
 | Let an enemy go who surrendered | +10 with its civilization |
 
 Crimes count only if one of the civilization's people sees them. The victim of an attack counts as a witness while alive. At -50 or below you are its enemy: guards attack you and villagers refuse to trade.
@@ -82,11 +84,27 @@ A goblin who is alone runs when badly hurt. If you still bring it down to a fift
 
 Bandits are illagers who attack players and everyone outside their gang, goblins included. They run and surrender like goblins, and killing one is no crime. `NamedCreatures.spawnBandit` makes them; the towns code decides who and where.
 
+## Soldiers
+
+`NamedCreatures.spawnSoldier` makes a fighter for a civilization's army. A goblin army is made of goblins, who attack every player as usual. Other soldiers fight only their civilization's enemies. If a player hits one, all soldiers of that civilization fight back for two minutes. `March.sendTo` walks a fighter to a place, with stops for the enemies it meets. Who marches, when and where is up to the living-world code.
+
 ## Thieves and the night
 
 - **Kobolds** come to players who are outside at night, away from towns, in lands that are not evil. They take up to eight of one item from the backpack, never from the hotbar or armor. Look at one within 8 blocks and it runs off. Killing it always returns the loot.
 - **Necromancers** are evokers. A person who dies within 24 blocks of one rises two seconds later, players included. Each keeps up to about six servants. A figure from the export who has learned a secret appears as a necromancer only inside a tower, and like anyone else elsewhere.
 - **Bogeymen** are packs of three to five vexes. They hunt a player who is alone outside at night in evil lands, away from towns, at most once a night. They vanish at dawn or once the player is under a roof.
+
+## Companions
+
+A named townsperson joins a player whose standing with their civilization is 10 or more, which one kept promise gives. Rulers and children stay home. A player can lead two companions, or three once a civilization honors them.
+
+- They follow, open doors, and catch up when left more than 20 blocks behind. They can be told to wait.
+- They fight whoever attacks them or their leader, whatever the leader attacks, and their people's enemies. They keep away from creepers. Below 30% health they stop fighting, and they heal slowly between fights.
+- They bring the skills the export gives them and a weapon to match, and improve with use. Archers fight with a sword for now.
+- Sneak and use a weapon, a piece of armor or food on them to hand it over. They give gear back when you part, and drop it if they die. Minecraft does not draw armor on villagers, so it protects without being seen.
+- After parting they go back to where they joined, once no player is near. They also leave a leader who becomes an enemy of their people.
+
+`Companions.isCompanion(level, figureId)` tells other code who is away from home.
 
 ## Skills
 
@@ -110,8 +128,8 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 3. Done: predators, wild animals that flee, and agitation in savage regions.
 4. Done: crime, standing and surrender.
 5. Done: kobold thieves, necromancers and bogeymen. Next: mummies.
-6. Megabeasts and forgotten beasts from the export.
-7. Companions who follow, fight and build their own skills.
+6. Done: soldiers, and companions who follow, fight and build their own skills. Next: companions who shoot.
+7. Megabeasts and forgotten beasts from the export.
 
 ## References
 

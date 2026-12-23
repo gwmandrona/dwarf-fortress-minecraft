@@ -1,0 +1,59 @@
+package io.github.gwmandrona.dfworlds.living;
+
+import io.github.gwmandrona.dfworlds.model.Fields;
+import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Names of the events that continue the exported history. Most are Dwarf Fortress's own, so everything that reads the
+ * exported ones reads these too. Those that start with {@link #HIDDEN} only change the world and are never told.
+ */
+public final class Events {
+	static final String HIDDEN = "dfworlds ";
+	/** A season went by: towns grow. */
+	static final String SEASON = HIDDEN + "season";
+	/** Someone new enters history. */
+	static final String FIGURE = HIDDEN + "figure";
+	/** A new artifact, always followed by the event that tells who made it. */
+	static final String ARTIFACT = HIDDEN + "artifact";
+
+	static final String DIED = "hf died";
+	static final String MOVED = "change hf state";
+	static final String APPOINTED = "add hf entity link";
+	static final String ATTACKED = "attacked site";
+	static final String PLUNDERED = "plundered site";
+	static final String SEIZED = "site taken over";
+	static final String DESTROYED = "destroyed site";
+	static final String BEAST_ATTACKED = "hf attacked site";
+	static final String BEAST_DESTROYED = "hf destroyed site";
+	static final String ABANDONED = "site died";
+	static final String RECLAIMED = "reclaim site";
+	static final String CREATED = "artifact created";
+	static final String CLAIMED = "artifact possessed";
+	static final String RECOVERED = "artifact recovered";
+	/** An artifact goes back to a town. */
+	static final String STORED = "artifact stored";
+	/** Dwarf Fortress exports a war without saying when it was declared, so this one is ours. */
+	public static final String WAR = "war declared";
+	public static final String PEACE = "peace accepted";
+	/** Holds the name of the player who did it. */
+	public static final String PLAYER = "player";
+
+	private Events() {
+	}
+
+	static Fields fields(Object... pairs) {
+		List<String> keys = new ArrayList<>();
+		List<String> values = new ArrayList<>();
+		for (int i = 0; i < pairs.length; i += 2) {
+			keys.add((String) pairs[i]);
+			values.add(String.valueOf(pairs[i + 1]));
+		}
+		return new Fields(keys, values);
+	}
+
+	static boolean isHidden(HistoricalEvent event) {
+		return event.type().startsWith(HIDDEN);
+	}
+}

@@ -79,6 +79,7 @@ public class SoldierGameTest {
 				helper.setBlock(x, 20, z, Blocks.STONE);
 			}
 		}
+		CreatureGameTest.keepRunning(helper, 32);
 		Mob soldier = NamedCreatures.spawnSoldier(helper.getLevel(), helper.absolutePos(new BlockPos(1, 21, 2)), null, 73, "HUMAN");
 		BlockPos far = helper.absolutePos(new BlockPos(30, 21, 2));
 		March.sendTo(soldier, far);

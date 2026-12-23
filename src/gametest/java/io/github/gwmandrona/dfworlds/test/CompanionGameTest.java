@@ -91,6 +91,7 @@ public class CompanionGameTest {
 				helper.setBlock(x, y, z, Blocks.STONE);
 			}
 		}
+		CreatureGameTest.keepRunning(helper, 32);
 	}
 
 	private static void put(GameTestHelper helper, ServerPlayer player, int x, int y) {

@@ -28,11 +28,18 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 | Anyone whose close family was killed | Revenge on the killer | A hunt that one of the two does not survive |
 | Rulers | To punish whoever destroyed a town, or to win the nearest foreign one | War |
 | Rulers | A lost town back | Settlers |
-| Rulers | A stolen artifact back | Nothing yet. They only say so. |
+| Rulers | A lost artifact back | A trusted fighter goes to the beast, bandit or ruin that has it, and may not come back. If another people has it, war. |
 | Smiths and other makers | To make something lasting | Nothing directly. Any maker can make a new artifact. |
 | Dragons and other hoarders | Treasure | Raids that carry off artifacts |
 | Other beasts | Prey | Attacks on towns nearby |
 | Everyone else | A quiet life | |
+
+## Conquered towns
+
+- A few of the conquerors' named soldiers settle there, and one of them rules it.
+- Two to five more soldiers stand guard in the middle of town. Goblin garrisons attack every player. Others leave you alone unless their people count you as an enemy, or you hit one.
+- The old inhabitants stay. They, their guard and the goods in their shops now belong to the new rulers, so crimes there count with them.
+- Soldiers who are killed are replaced the next season. The garrison leaves when the town is won back or falls.
 
 ## Raids
 
@@ -75,5 +82,5 @@ Town layouts and terrain always come from the export, never from the current sta
 - Raids only fight in the part of the world that is loaded, so they come only to towns with a player in them.
 - No new places are founded, because the land may already be explored. Only ruins are resettled.
 - Rooms inside a mountain do not show damage yet.
-- A conquered town keeps its old people. No garrison moves in.
+- The player cannot free a conquered town alone. Only its old rulers can win it back.
 - The size of each town is a guess from its type, because the export does not give it.

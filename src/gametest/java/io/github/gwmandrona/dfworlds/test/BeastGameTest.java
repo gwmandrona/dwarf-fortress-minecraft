@@ -54,7 +54,8 @@ public class BeastGameTest {
 		});
 	}
 
-	@GameTest(maxTicks = 300)
+	/** Runs apart from the other tests, so that nobody else hurts the player. */
+	@GameTest(environment = "dfworlds-test:beast_wall", maxTicks = 300)
 	public void wallsStopABreath(GameTestHelper helper) {
 		Mob beast = beast(helper, 9002, "DRAGON", 70);
 		ServerPlayer player = visitor(helper, 11, 70);
@@ -63,8 +64,12 @@ public class BeastGameTest {
 				helper.setBlock(8, y, z, Blocks.STONE);
 			}
 		}
+		String[] cause = {"nothing"};
+		helper.onEachTick(() -> {
+			if (player.getLastDamageSource() != null) cause[0] = player.getLastDamageSource() + " from " + player.getLastDamageSource().getEntity();
+		});
 		helper.runAfterDelay(200, () -> {
-			helper.assertTrue(player.getHealth() == player.getMaxHealth(), "The breath went through a wall");
+			helper.assertTrue(player.getHealth() == player.getMaxHealth(), "The player behind the wall was hurt by " + cause[0]);
 			helper.assertFalse(Megabeasts.showsBar(beast, player), "The bar gave the beast away");
 			helper.succeed();
 		});

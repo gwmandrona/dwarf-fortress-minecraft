@@ -12,8 +12,11 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.Fields;
+import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -65,6 +68,10 @@ public class LivingGameTest {
 		}
 	}
 
+	private static boolean hasNewcomer(StoryLevel now, StoryLevel exported, int site) {
+		return now.residents().of(site).stream().anyMatch(f -> exported.world().figure(f.id()) == null);
+	}
+
 	private static Set<Integer> bodies(ServerLevel level, StoryLevel.PlacedSite place) {
 		AABB area = new AABB(new BlockPos(place.centerX(), 200, place.centerZ())).inflate(place.plan().radius() + 30, 400, place.plan().radius() + 30);
 		return level.getEntitiesOfClass(Mob.class, area, m -> !m.isRemoved()).stream().map(Inhabitants::figureId).filter(id -> id >= 0).collect(Collectors.toSet());
@@ -96,7 +103,8 @@ public class LivingGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 1200)
+	/** Has the level to itself, because other tests would see the towns forty years older. */
+	@GameTest(environment = "dfworlds-test:living_history", maxTicks = 1200)
 	public void historyGoesOnAndIsSaved(GameTestHelper helper) {
 		ServerLevel level = export(helper);
 		level.getDataStorage().set(LivingData.TYPE, new LivingData());
@@ -115,6 +123,9 @@ public class LivingGameTest {
 			living.passNow(160);
 			StoryLevel now = living.story();
 			check(now.year() == exported.year() + 40, "It is the year " + now.year());
+			// The seed differs each time, and so does the year in which somebody new comes to this town.
+			for (int more = 0; more < 100 && !hasNewcomer(living.story(), exported, site); more++) living.passNow(4);
+			now = living.story();
 			check(living.since().stream().anyMatch(e -> e.type().equals(Events.WAR)), "Forty years without a war");
 			check(now.places().size() == exported.places().size() && now.plotsOf(site).size() == exported.plotsOf(site).size(), "The layout changed");
 
@@ -138,9 +149,12 @@ public class LivingGameTest {
 			there.removeAll(leftOver);
 			for (int id : there) check(now.figure(id).isAlive(), now.figure(id).name() + " died but is still here");
 			List<HistoricalFigure> residents = living.story().residents().of(site);
-			check(residents.stream().allMatch(f -> there.contains(f.id()) || leftOver.contains(f.id())), "Newcomers have not moved in: " + residents.size() + " but " + there);
-			check(residents.stream().anyMatch(f -> exported.world().figure(f.id()) == null), "Nobody new in forty years");
-			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			// Someone can fall off the edge, because this town hangs in the air.
+			check(residents.stream().allMatch(f -> there.contains(f.id()) || leftOver.contains(f.id()) || StoryData.of(level).isGone(f.id())), "Newcomers have not moved in: " + residents.size() + " but " + there);
+			// A town can also fall for good, and then there is nobody to look for.
+			boolean fallen = living.story().place(site).orElseThrow().plan().fate().kind().ruined();
+			check(fallen ? residents.isEmpty() : hasNewcomer(living.story(), exported, site), "Nobody new in 140 years, but " + residents.size() + " live here");
+			startOver(level);
 			helper.succeed();
 		});
 	}
@@ -179,6 +193,81 @@ public class LivingGameTest {
 			player.discard();
 			level.getServer().getPlayerList().remove(player);
 			startOver(level);
+			helper.succeed();
+		});
+	}
+
+	private static HistoricalEvent event(StoryLevel story, int offset, String type, Object... pairs) {
+		List<String> keys = new ArrayList<>(), values = new ArrayList<>();
+		for (int i = 0; i < pairs.length; i += 2) {
+			keys.add((String) pairs[i]);
+			values.add(String.valueOf(pairs[i + 1]));
+		}
+		int id = story.world().events().stream().mapToInt(HistoricalEvent::id).max().orElseThrow() + offset;
+		return new HistoricalEvent(id, type, "", story.year(), offset, new Fields(keys, values));
+	}
+
+	private static List<Mob> mobs(ServerLevel level, StoryLevel.PlacedSite place) {
+		int reach = place.plan().radius() + 30;
+		return level.getEntitiesOfClass(Mob.class, new AABB(new BlockPos(place.centerX(), 200, place.centerZ())).inflate(reach, 400, reach), Mob::isAlive);
+	}
+
+	@GameTest(environment = "dfworlds-test:living_garrison", maxTicks = 1200)
+	public void conquerorsHoldTheTownUntilItIsWonBack(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		LivingData data = new LivingData();
+		level.getDataStorage().set(LivingData.TYPE, data);
+		level.getDataStorage().set(StoryData.TYPE, new StoryData());
+		StoryLevel exported = copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
+		StoryLevel.PlacedSite town = exported.places().stream().filter(p -> p.site().type().equals("hillocks")
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
+		int site = town.site().id(), dwarves = Goods.civilizationOf(exported.history(), town.site());
+		int goblins = exported.world().entities().stream().filter(e -> e.type().equals("civilization") && e.race().equals("GOBLIN")).findFirst().orElseThrow().id();
+		raise(level, exported, town);
+		int reach = town.plan().radius() + 30;
+		for (BlockPos pos : BlockPos.betweenClosed(town.centerX() - reach, 200, town.centerZ() - reach, town.centerX() + reach, 200, town.centerZ() + reach)) {
+			if (level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+		}
+		// People from an earlier run of the tests load a moment after the ground.
+		helper.runAfterDelay(20, () -> {
+			mobs(level, town).forEach(Mob::discard);
+			LivingWorld before = new LivingWorld(level, exported);
+			before.upkeep().visit(level, before.story(), town);
+		});
+		LivingWorld[] freed = new LivingWorld[1];
+		// Upkeep only clears people away on some ticks.
+		helper.onEachTick(() -> {
+			if (freed[0] != null) freed[0].upkeep().visit(level, freed[0].story(), freed[0].story().place(site).orElseThrow());
+		});
+		helper.runAfterDelay(40, () -> {
+			check(mobs(level, town).stream().anyMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Nobody lived here before");
+			data.record(List.of(event(exported, 1, Events.SEIZED, "attacker_civ_id", goblins, "defender_civ_id", dwarves, "site_id", site)), 0);
+			LivingWorld conquered = new LivingWorld(level, exported);
+			conquered.upkeep().refresh(site);
+			conquered.upkeep().visit(level, conquered.story(), conquered.story().place(site).orElseThrow());
+		});
+		int[] people = new int[1];
+		helper.runAfterDelay(60, () -> {
+			people[0] = (int) mobs(level, town).stream().filter(m -> m instanceof Villager).count();
+			check(people[0] > 0, "The townspeople are gone");
+		});
+		helper.runAfterDelay(260, () -> {
+			List<Mob> here = mobs(level, town);
+			long soldiers = here.stream().filter(m -> m.entityTags().contains("dfworlds.garrison." + goblins)).count();
+			check(soldiers >= 2, "No garrison, only " + soldiers);
+			check(here.stream().noneMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Someone still serves the old rulers: " + here.stream().filter(m -> MobRoles.civilizationOf(m) == dwarves).map(m -> m + " " + m.entityTags()).toList());
+			check(here.stream().filter(m -> m instanceof Villager).count() == people[0], "The garrison kills its own subjects");
+			data.record(List.of(event(exported, 2, Events.SEIZED, "attacker_civ_id", dwarves, "defender_civ_id", goblins, "site_id", site)), 0);
+			freed[0] = new LivingWorld(level, exported);
+			freed[0].upkeep().refresh(site);
+		});
+		helper.runAfterDelay(400, () -> {
+			List<Mob> here = mobs(level, town);
+			check(here.stream().noneMatch(m -> m.entityTags().stream().anyMatch(t -> t.startsWith("dfworlds.garrison."))), "The garrison stays after it lost the town");
+			check(here.stream().filter(m -> m instanceof Villager).allMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Not everyone is free");
+			here.forEach(Mob::discard);
+			startOver(level);
+			level.getDataStorage().set(StoryData.TYPE, new StoryData());
 			helper.succeed();
 		});
 	}

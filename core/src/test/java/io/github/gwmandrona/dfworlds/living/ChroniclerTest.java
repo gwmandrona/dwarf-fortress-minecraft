@@ -5,9 +5,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.*;
+import io.github.gwmandrona.dfworlds.story.SiteFate;
+import io.github.gwmandrona.dfworlds.ui.Borders;
+import io.github.gwmandrona.dfworlds.ui.Territory;
+import io.github.gwmandrona.dfworlds.story.Names;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -163,7 +168,14 @@ class ChroniclerTest {
 						wars++;
 						assertTrue(told.contains(" over "), told);
 					}
-					if (e.isType(Events.SEIZED)) conquests++;
+					if (e.isType(Events.SEIZED)) {
+						conquests++;
+						Borders borders = new Territory(chronicler.history()).knownBy(Set.of(e.fields().getInt("site_id")));
+						// It can be destroyed in the same season.
+						boolean stands = SiteFate.of(chronicler.history(), now.site(e.fields().getInt("site_id"))).kind() == SiteFate.Kind.STANDING;
+						assertEquals(stands ? List.of(Names.title(now.entity(e.fields().getInt("attacker_civ_id")).name())) : List.of(),
+							borders.realms().stream().map(Borders.Realm::name).toList(), "The map does not show the conquest");
+					}
 					if (e.isType(Events.GOVERNOR)) {
 						assertTrue(told.contains(" was made ruler of "), told);
 						assertEquals(e.fields().getInt("site_id"), passed.stream().filter(m -> m.isType(Events.MOVED)

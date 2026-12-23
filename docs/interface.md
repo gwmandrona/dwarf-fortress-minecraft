@@ -16,7 +16,7 @@ The journal has these tabs:
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
 - **Places and history:** every place you have seen or heard of, and the stories you know about it.
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show a small body beside the hotbar while you are wounded.
-- **World map:** the whole land, with those same places on it. Click one to read about it.
+- **World map:** the whole land, with those same places on it. Click one to read about it. Colored borders show who holds the land. Point at it to see their name.
 
 You can put your own markers on the map, up to 200 of them:
 
@@ -32,6 +32,7 @@ A townsperson offers to trade only once they have taken up a Minecraft job. Play
 
 - `core/.../ui` holds what the screens show, as plain records: `AdventurerView`, `TalkView` and `WorldSketch`, the drawn map.
 - `src/main/.../ui` is the server's side. `AdventurerViews` gathers what a player knows, `Payloads` sends it, `MapMarkers` saves the markers, and `PromiseMarks` keeps the locator bar up to date. Every change made in the journal goes to the server, which checks it and sends the whole journal again. The server never sends a place the player has not found or heard of.
+- `Territory` works out the borders, because Dwarf Fortress does not export any. Land belongs to the settlement that is nearest for its size: a town or dark fortress reaches 5 world tiles, a fortress, mountain halls or forest retreat 4, and smaller places 2.5. Camps and ruins hold none, and nobody rules the sea. Only settlements the player knows count, so an unknown neighbor leaves no gap in the map. The borders follow history: they change in the season a town is conquered or falls.
 - `src/client/.../client` draws it. `tools/make_ui_textures.py` makes the stone frames.
 
 `InterfaceClientTest` plays through the screens in a real client and saves pictures of them in `build/run/clientGameTest/screenshots`. Run it with `./gradlew runClientGameTest`. It is not part of `./gradlew build`.

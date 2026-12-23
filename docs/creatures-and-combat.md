@@ -24,7 +24,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Piglin (scaled down) | Kobold | Sneaks up from behind, steals from your backpack, and runs. Never fights. |
 | Zombie, skeleton | Animated dead | Attacks every living thing, never flees. Common in evil regions and near necromancer towers. **first** |
 | Zombie villager | Infected ghoul | Animated dead that spreads its condition. |
-| Husk | Mummy | Stays in its tomb until disturbed, then curses the trespasser with bad luck. |
+| Husk | Mummy | Stays in its tomb until disturbed, then curses the trespasser and attacks. |
 | Evoker | Necromancer | Whoever dies near it gets up again, and its spell calls skeletons in place of vexes. |
 | Witch | Night troll | Solitary, lairs in the wild, hunts at night. |
 | Vex | Bogeyman | In evil regions at night, a pack hunts lone travelers until dawn or until they get indoors. |
@@ -32,7 +32,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Cow, sheep, pig, deer-like animals | Grazing wildlife or livestock | Wild ones flee from people. In savage regions, heavy tree cutting makes wildlife *agitated*, so predators attack. **first** |
 | Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. |
 | Blaze, magma cube | Fire imp, magma dweller | Lives by the deep magma. |
-| Warden | Forgotten beast | One named beast per cavern, from the export where it has one. |
+| Ravager | Forgotten beast | Named beasts from the export, met in the caverns. |
 | Ender dragon, large iron golem | Dragon, bronze colossus | Named megabeasts in their lairs, with a boss bar. |
 | Creeper, enderman | No good counterpart | Creepers only in caverns. Endermen rare. |
 
@@ -103,6 +103,12 @@ A named beast shows a health bar to players within 40 blocks once it has a clear
 
 A breath attack starts with a second of smoke. The stream reaches 11 blocks and turns slowly, so running sideways, a wall or a shield helps. It never sets blocks on fire. `BeastKind` holds the numbers, which are guesses until someone plays them.
 
+The export does not say where forgotten beasts are, so each one is given one of the three caverns. A player who spends time there, ten minutes on average, is found by one that nobody has met yet. A world whose export names none has none.
+
+## Mummies
+
+Each building of a tomb holds a mummy that stands still. Opening or breaking a chest within 12 blocks, or hitting one, wakes them all. They attack, and the robber is weak for two minutes and unlucky for a day.
+
 ## Thieves and the night
 
 - **Kobolds** come to players who are outside at night, away from towns, in lands that are not evil. They take up to eight of one item from the backpack, never from the hotbar or armor. Look at one within 8 blocks and it runs off. Killing it always returns the loot.
@@ -168,9 +174,9 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 2. Done: skills with saving, and a `/df skills` command.
 3. Done: predators, wild animals that flee, and agitation in savage regions.
 4. Done: crime, standing and surrender.
-5. Done: kobold thieves, necromancers and bogeymen. Next: mummies.
+5. Done: kobold thieves, necromancers, bogeymen and mummies.
 6. Done: soldiers, and companions who follow, fight and build their own skills. Next: companions who shoot.
-7. Done: health bars and powers for named beasts. Next: forgotten beasts in the caverns.
+7. Done: health bars and powers for named beasts. Forgotten beasts wait in the caverns.
 
 ## References
 

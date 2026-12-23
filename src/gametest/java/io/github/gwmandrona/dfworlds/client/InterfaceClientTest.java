@@ -20,6 +20,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
@@ -223,6 +225,11 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		giver.setYHeadRot(0);
 		villager.setYBodyRot(0);
 		// The town is alive, so the giver could be anywhere, even behind a wall. Meet on open ground.
+		// A tree may have grown there.
+		BlockPos feet = player.blockPosition();
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, 0, -4), feet.offset(2, 3, 1))) {
+			player.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+		}
 		giver.teleportTo(player.getX(), player.getY(), player.getZ() - 2.6);
 		player.connection.teleport(player.getX(), player.getY(), player.getZ(), 180, 20);
 		return quest.key();

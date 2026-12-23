@@ -52,7 +52,8 @@ public final class Teller {
 			case "hf does interaction" -> curse(e);
 			case "written content composed" -> writing(e);
 			case "artifact found" -> alone(e, "hist_figure_id", " found " + artifact(e) + place(e));
-			case "artifact recovered" -> alone(e, "hist_figure_id", " recovered " + artifact(e) + place(e));
+			case "artifact recovered" -> alone(e, "hist_figure_id", " recovered " + artifact(e) + place(e)
+					+ history.figure(e.fields().getInt("sent_by_hfid")).map(f -> " for " + history.figureName(f.id())).orElse(""));
 			case "artifact possessed" -> alone(e, "hist_figure_id", " claimed " + artifact(e) + place(e));
 			case "artifact stored" -> alone(e, "hist_figure_id", " laid " + artifact(e) + " to rest" + place(e));
 			case "war declared" -> entity(e, "aggressor_ent_id") + " went to war with " + entity(e, "defender_ent_id") + grievance(e);
@@ -87,6 +88,7 @@ public final class Teller {
 		return switch (History.text(e, "reason")) {
 			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";
 			case "PUNISH" -> " to avenge a town they had lost";
+			case "RECOVER" -> " over " + history.artifact(target).map(a -> Names.within(a.name())).orElse("a stolen treasure");
 			case "CONQUER" -> ", wanting " + history.siteName(target) + " for themselves";
 			default -> "";
 		};
@@ -193,7 +195,8 @@ public final class Teller {
 			case "site taken over", "attacked site", "change hf state", "hf abducted", "hf revived", "hf does interaction" -> 6;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;
-			case "hf convicted", "hf reunion", "artifact found", "artifact recovered", "artifact possessed" -> 4;
+			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
+			case "hf convicted", "hf reunion", "artifact found", "artifact possessed" -> 4;
 			case "competition", "artifact stored", "hf wounded" -> 2;
 			default -> 3;
 		};

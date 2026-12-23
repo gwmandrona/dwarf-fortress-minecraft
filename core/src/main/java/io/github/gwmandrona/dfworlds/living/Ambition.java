@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.living;
 
+import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Names;
 
@@ -17,7 +18,7 @@ public record Ambition(Kind kind, int targetId, String relation, int lost) {
 		PUNISH,
 		/** Target is a ruin that the ruler's people founded. */
 		RECLAIM,
-		/** Target is an artifact that the ruler's people made. */
+		/** Target is an artifact that the ruler's people made and somebody else has. */
 		RECOVER,
 		/** Target is somebody else's town. */
 		CONQUER,
@@ -34,13 +35,20 @@ public record Ambition(Kind kind, int targetId, String relation, int lost) {
 		return new Ambition(kind, target, "", -1);
 	}
 
+	private String whereabouts(History history) {
+		Artifact artifact = history.world().artifact(targetId);
+		if (artifact == null) return "";
+		return history.figure(artifact.holderId()).map(f -> history.figureName(f.id()) + " has it now. ")
+			.or(() -> history.site(artifact.siteId()).map(s -> "it lies in " + history.siteName(s.id()) + " now. ")).orElse("");
+	}
+
 	/** In the words of the one who has it. */
 	public String say(History history) {
 		return Names.sentences(switch (kind) {
 			case AVENGE -> history.figureName(targetId) + " killed my " + relation + ", " + history.figureName(lost) + ". I will not rest until that is answered.";
 			case PUNISH -> history.entityName(targetId) + " burned one of our towns. I want to see them pay for it.";
 			case RECLAIM -> history.siteName(targetId) + " was ours once. I mean to see its hearths lit again.";
-			case RECOVER -> "our people made " + history.artifact(targetId).map(a -> Names.within(a.name())).orElse("a great treasure") + ". I want it back in our own halls.";
+			case RECOVER -> "our people made " + history.artifact(targetId).map(a -> Names.within(a.name())).orElse("a great treasure") + ". " + whereabouts(history) + "I want it back in our own halls.";
 			case CONQUER -> history.siteName(targetId) + " should be ours. One day it will be.";
 			case CREATE -> "I want to make one thing so fine that they still speak of it when I am dust.";
 			case HOARD, FEED -> "...";

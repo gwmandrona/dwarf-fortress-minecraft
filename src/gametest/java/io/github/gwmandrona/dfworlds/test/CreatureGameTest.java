@@ -219,7 +219,7 @@ public class CreatureGameTest {
 	}
 
 	/** Joins a real survival player. The test framework's own mock player is always in creative mode, and mobs ignore those. */
-	static ServerPlayer survivor(GameTestHelper helper, double x, double z) {
+	public static ServerPlayer survivor(GameTestHelper helper, double x, double z) {
 		MinecraftServer server = helper.getLevel().getServer();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "survivor"), false);
 		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());

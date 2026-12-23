@@ -99,6 +99,21 @@ public final class Chronicler {
 	/** The attack that the last season brought to a town with a player in it, if any. */
 	public Optional<Raid> raid() { return Optional.ofNullable(raid); }
 
+	/** An attack on this town by an enemy at war with it, or else by a beast, however far away. For trying one out. */
+	public Optional<Raid> raidOn(int town, Shield shield) {
+		this.shield = shield;
+		Site site = present.site(town);
+		int holder = site == null ? -1 : present.holderOf(site);
+		if (holder < 0) return Optional.empty();
+		random = new Random(seed * 31 + present.seasons() * 1_009L + present.told().size());
+		Map<Integer, List<Site>> realms = realms();
+		for (EventCollection war : present.wars()) {
+			int enemy = enemyIn(war, holder);
+			if (realms.containsKey(enemy)) return Optional.of(army(town, holder, enemy, realms));
+		}
+		return any(loneBeasts()).map(beast -> new Raid(town, -1, holder, beast.id(), 1));
+	}
+
 	/**
 	 * Writes down how a raid ended. No time passes.
 	 *
@@ -285,11 +300,10 @@ public final class Chronicler {
 			Site site = present.site(town);
 			int holder = site == null ? -1 : present.holderOf(site);
 			if (holder < 0) continue;
-			int size = Math.clamp(4 + present.people(town) / 50, 4, 12);
 			for (EventCollection war : present.wars()) {
-				int enemy = war.aggressorId() == holder ? war.defenderId() : war.defenderId() == holder ? war.aggressorId() : -1;
+				int enemy = enemyIn(war, holder);
 				if (!realms.containsKey(enemy) || reach(realms.get(enemy), site) > MARCH || !chance(0.25)) continue;
-				return new Raid(town, enemy, holder, any(soldiers(realms.get(enemy))).map(HistoricalFigure::id).orElse(-1), size);
+				return army(town, holder, enemy, realms);
 			}
 			for (HistoricalFigure beast : loneBeasts()) {
 				boolean near = Ambitions.distance(present.site(present.homeOf(beast.id())), site) <= PROWL;
@@ -297,6 +311,16 @@ public final class Chronicler {
 			}
 		}
 		return null;
+	}
+
+	private Raid army(int town, int holder, int enemy, Map<Integer, List<Site>> realms) {
+		int general = any(soldiers(realms.get(enemy))).map(HistoricalFigure::id).orElse(-1);
+		return new Raid(town, enemy, holder, general, Math.clamp(4 + present.people(town) / 50, 4, 12));
+	}
+
+	/** The other side of a war that this civilization is in, or -1. */
+	private static int enemyIn(EventCollection war, int civ) {
+		return war.aggressorId() == civ ? war.defenderId() : war.defenderId() == civ ? war.aggressorId() : -1;
 	}
 
 	private static int refuge(List<Site> among, Site from) {

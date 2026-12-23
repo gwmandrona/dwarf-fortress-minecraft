@@ -67,7 +67,8 @@ final class Upkeep {
 		int next = living.seasons();
 		for (HistoricalFigure figure : Inhabitants.peopleOf(story, told, site)) {
 			if (told.isGone(figure.id()) || data.bodyOf(figure.id()) == site) continue;
-			Inhabitants.embody(level, story, place, figure, next++);
+			// Someone who came back may still have a body here from before.
+			if (!isHere(level, place, figure)) Inhabitants.embody(level, story, place, figure, next++);
 			data.embody(figure.id(), site);
 		}
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site);
@@ -80,13 +81,21 @@ final class Upkeep {
 
 	/** Takes away the bodies of people who died or moved somewhere else in the meantime. */
 	private void dismiss(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
-		int r = place.plan().radius() + 32;
-		AABB area = new AABB(place.centerX() - r, level.getMinY(), place.centerZ() - r, place.centerX() + r, level.getMaxY(), place.centerZ() + r);
 		boolean fallen = place.plan().fate().kind().ruined();
-		for (Mob mob : level.getEntitiesOfClass(Mob.class, area, m -> isGone(story, m) || fallen && m.entityTags().contains(Stores.STAFF_TAG))) {
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> isGone(story, m) || living.raids().isLeftOver(m) || fallen && m.entityTags().contains(Stores.STAFF_TAG))) {
 			// Not a death: that would frighten those around it.
 			if (level.getNearestPlayer(mob, IN_SIGHT) == null) mob.discard();
 		}
+	}
+
+	private static boolean isHere(ServerLevel level, StoryLevel.PlacedSite place, HistoricalFigure figure) {
+		return !level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> m.isAlive()
+			&& Inhabitants.figureId(m) == figure.id() && (Inhabitants.homeId(m) < 0 || Inhabitants.homeId(m) == place.site().id())).isEmpty();
+	}
+
+	private static AABB areaOf(ServerLevel level, StoryLevel.PlacedSite place) {
+		int r = place.plan().radius() + 32;
+		return new AABB(place.centerX() - r, level.getMinY(), place.centerZ() - r, place.centerX() + r, level.getMaxY(), place.centerZ() + r);
 	}
 
 	private boolean isGone(StoryLevel story, Mob mob) {

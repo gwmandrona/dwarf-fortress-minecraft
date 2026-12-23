@@ -115,6 +115,9 @@ public final class Ambitions {
 		return holder != null && holder.id() != realm.id();
 	}
 
+	/** The settlement of another people that is closest to this one's. */
+	Optional<Site> neighbour(Entity realm) { return nearest(realm, held.getOrDefault(realm.id(), List.of())); }
+
 	/** Somebody else's settlement closest to one of ours. */
 	private Optional<Site> nearest(Entity realm, List<Site> ours) {
 		if (ours.isEmpty()) return Optional.empty();
@@ -136,7 +139,7 @@ public final class Ambitions {
 		};
 	}
 
-	static boolean isMaker(HistoricalFigure figure) {
+	public static boolean isMaker(HistoricalFigure figure) {
 		String job = figure.associatedType() == null ? "" : figure.associatedType().toLowerCase(Locale.ROOT);
 		return List.of("smith", "mason", "carpenter", "jewel", "craft", "bowyer", "weaver", "leather", "engraver", "potter", "glass")
 			.stream().anyMatch(job::contains);

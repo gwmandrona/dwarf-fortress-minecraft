@@ -21,6 +21,8 @@ public final class Chronicler {
 	private static final int MARCH = 14;
 	private static final int PROWL = 9;
 	private static final int MOST_WARS = 2;
+	/** Years without an attack on any town. */
+	private static final int LONG_PEACE = 20;
 	/** Larger towns keep a longer list of names in the export, but only this many are replaced as they die. */
 	private static final int MOST_NAMED = 24;
 	private static final int FEWEST_NAMED = 4;
@@ -81,6 +83,7 @@ public final class Chronicler {
 		events = new ArrayList<>();
 		clock = 0;
 		deeds.forEach(this::record);
+		madness();
 		wars();
 		beasts();
 		avengers();
@@ -181,6 +184,7 @@ public final class Chronicler {
 				Site site = present.site(deed.subjectId());
 				if (site != null) happen(RECLAIMED, "civ_id", site.civId(), "site_id", site.id(), PLAYER, deed.player());
 			}
+			case GIFTED -> happen(GIVEN, "artifact_id", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			case BECAME_VILLAGE, BECAME_TOWN -> { }
 		}
 	}
@@ -199,10 +203,11 @@ public final class Chronicler {
 				if (chance(0.1)) march(realms, war.defenderId(), war.aggressorId());
 			}
 		}
+		boolean restless = isPeaceOld();
 		for (int civ : List.copyOf(realms.keySet())) {
 			Entity realm = present.entity(civ);
 			HistoricalFigure ruler = ambitions.rulerOf(realm).map(r -> present.figure(r.id())).filter(HistoricalFigure::isAlive).orElse(null);
-			if (ruler != null) rule(realms, realm, ruler, ambitions.of(ruler));
+			if (ruler != null) rule(realms, realm, ruler, ambitions.of(ruler), restless);
 		}
 	}
 
@@ -216,9 +221,15 @@ public final class Chronicler {
 		return realms;
 	}
 
-	private void rule(Map<Integer, List<Site>> realms, Entity realm, HistoricalFigure ruler, Ambition ambition) {
+	/** True if no town was attacked for so long that nobody remembers what it is like. */
+	private boolean isPeaceOld() {
+		int since = present.told().reversed().stream().filter(e -> e.type().equals(ATTACKED)).findFirst().map(HistoricalEvent::year).orElse(exportYear);
+		return present.year() - since >= LONG_PEACE;
+	}
+
+	private void rule(Map<Integer, List<Site>> realms, Entity realm, HistoricalFigure ruler, Ambition ambition, boolean restless) {
 		if (ambition.kind() == Ambition.Kind.RECOVER && chance(0.05)) quest(realms.get(realm.id()), ruler, present.artifact(ambition.targetId()));
-		int enemy = switch (ambition.kind()) {
+		int wanted = switch (ambition.kind()) {
 			case PUNISH -> ambition.targetId();
 			case CONQUER -> present.holderOf(present.site(ambition.targetId()));
 			case RECOVER -> {
@@ -232,16 +243,18 @@ public final class Chronicler {
 			}
 			default -> -1;
 		};
+		// Rulers with other worries look at their neighbours too once peace has lasted long enough. Else a world can fall asleep.
+		int enemy = wanted < 0 && restless ? ambitions.neighbour(realm).map(present::holderOf).orElse(-1) : wanted;
 		if (enemy < 0 || enemy == realm.id() || !realms.containsKey(enemy)) return;
 		List<EventCollection> wars = present.wars();
 		boolean already = wars.stream().anyMatch(w -> involves(w, realm.id()) && involves(w, enemy));
 		if (already || wars.stream().filter(w -> involves(w, realm.id())).count() >= MOST_WARS) return;
 		if (wars.stream().filter(w -> involves(w, enemy)).count() >= MOST_WARS + 1) return;
 		if (target(realms.get(realm.id()), realms.get(enemy)).isEmpty() || strength(realms.get(realm.id())) * 3 < strength(realms.get(enemy))) return;
-		if (!chance(0.008 * Ambitions.aggression(realm))) return;
+		if (!chance(0.008 * Ambitions.aggression(realm) * (restless ? 4 : 1))) return;
 		String name = names.thing(random).map(n -> "the war of " + n).orElse("");
 		happen(WAR, "name", name, "aggressor_ent_id", realm.id(), "defender_ent_id", enemy, "site_id", realms.get(enemy).getFirst().id(),
-			"reason", ambition.kind().name(), "target", ambition.targetId());
+			"reason", wanted < 0 ? "" : ambition.kind().name(), "target", wanted < 0 ? -1 : ambition.targetId());
 	}
 
 	/** The settlement that keeps an artifact, or null if a person has it. */
@@ -535,18 +548,85 @@ public final class Chronicler {
 	}
 
 	private void makers() {
-		if (chance(0.15)) {
-			List<HistoricalFigure> makers = present.sites().stream().filter(s -> present.holderOf(s) >= 0).flatMap(s -> grown(s.id()).stream())
-				.filter(Ambitions::isMaker).toList();
-			any(makers).ifPresent(maker -> names.thing(random).ifPresent(name -> any(List.copyOf(present.artifacts())).ifPresent(like -> {
-				int id = present.nextArtifact(), site = present.homeOf(maker.id());
-				happen(ARTIFACT, "artifact_id", id, "name", name, "item_type", like.itemType(), "item_subtype", like.itemSubtype(), "mat", like.material(), "site_id", site);
-				happen(CREATED, "artifact_id", id, "hist_figure_id", maker.id(), "site_id", site);
-			})));
+		if (chance(0.2)) {
+			List<HistoricalFigure> people = present.sites().stream().filter(s -> present.holderOf(s) >= 0 && !Outlaws.isCamp(s) && !isSafe(s))
+				.flatMap(s -> grown(s.id()).stream()).filter(f -> canBeStruck(f) && !present.mad().containsKey(f.id())).toList();
+			List<HistoricalFigure> makers = people.stream().filter(Ambitions::isMaker).toList();
+			any(makers.isEmpty() || chance(0.25) ? people : makers).ifPresent(this::strangeMood);
 		}
 		for (Site town : present.sites()) {
 			if (present.holderOf(town) >= 0 && !Outlaws.isCamp(town) && !isSafe(town) && chance(0.006)) murder(town);
 		}
+	}
+
+	/** Goblins make nothing worth remembering, and rulers have no time for it. */
+	private boolean canBeStruck(HistoricalFigure figure) {
+		return !figure.race().equalsIgnoreCase("GOBLIN") && !holdsOffice(figure);
+	}
+
+	/** A whole mood at once, because no player is there to see it. */
+	private void strangeMood(HistoricalFigure maker) {
+		StrangeMood mood = inspire(maker.id(), random).orElseThrow();
+		if (mood.kind() == StrangeMood.Kind.MACABRE && chance(0.4)) {
+			List<HistoricalFigure> near = grown(mood.siteId()).stream().filter(f -> f.id() != maker.id()).toList();
+			if (near.isEmpty()) return;
+			any(near).ifPresent(victim -> kill(victim, maker, mood.siteId(), "murdered"));
+			// The victim is all they need.
+			create(new StrangeMood(maker.id(), mood.siteId(), StrangeMood.Kind.FELL, mood.name(), mood.form(), mood.wants()), Artistry.anything(mood, random), "");
+		} else if (chance(0.8)) {
+			create(mood, Artistry.anything(mood, random), "");
+		} else {
+			lose(mood, List.of(Madness.values()).get(random.nextInt(Madness.values().length)));
+		}
+	}
+
+	private void create(StrangeMood mood, List<String> items, String helper) {
+		int id = present.nextArtifact(), site = mood.siteId();
+		String material = Artistry.materialOf(mood, items);
+		happen(ARTIFACT, "artifact_id", id, "name", mood.name().toLowerCase(Locale.ROOT), "item_type", mood.form().type(), "item_subtype", mood.form().subtype(),
+			"mat", material, "site_id", site, "form", mood.form().name(), "description", Artistry.describe(mood, items, history, present.site(site), random));
+		happen(CREATED, "artifact_id", id, "hist_figure_id", mood.figureId(), "site_id", site, MOOD, mood.kind().name(), "helper", helper);
+	}
+
+	private void lose(StrangeMood mood, Madness madness) {
+		happen(WENT_MAD, "hfid", mood.figureId(), "madness", madness.name(), "site_id", mood.siteId());
+	}
+
+	/** The mad do not live long. Not even a player nearby can keep them alive. */
+	private void madness() {
+		new TreeMap<>(present.mad()).forEach((id, madness) -> happen(DIED, "hfid", id, "slayer_hfid", -1,
+			"cause", madness.name().toLowerCase(Locale.ROOT), "site_id", present.homeOf(id)));
+	}
+
+	/**
+	 * A strange mood for this person, or empty if they are not alive. Changes nothing. Never fell, because a player is
+	 * supposed to be able to help.
+	 */
+	public Optional<StrangeMood> inspire(int figure, Random dice) {
+		HistoricalFigure maker = present.figure(figure);
+		if (maker == null || !maker.isAlive() || present.homeOf(figure) < 0) return Optional.empty();
+		return Optional.of(Artistry.inspire(maker, present.homeOf(figure), ambitions.of(maker).kind() == Ambition.Kind.AVENGE, names, dice));
+	}
+
+	/**
+	 * Writes down how a strange mood that players could see ended. No time passes.
+	 *
+	 * @param items   what was used for each want, in the same order. An empty list if the town found everything itself.
+	 * @param helper  the player who is given the artifact, or an empty string
+	 * @param madness what became of the maker instead, or null if they made it
+	 */
+	public List<HistoricalEvent> conclude(StrangeMood mood, List<String> items, String helper, Madness madness, Shield shield, List<Deed> deeds) {
+		this.shield = shield;
+		random = new Random(seed * 31 + present.seasons() * 1_009L + present.told().size());
+		events = new ArrayList<>();
+		clock = SEASON_LENGTH / 2;
+		deeds.forEach(this::record);
+		if (present.figure(mood.figureId()).isAlive()) {
+			if (madness == null) create(mood, items.isEmpty() ? Artistry.anything(mood, random) : items, helper);
+			else lose(mood, madness);
+		}
+		remember();
+		return List.copyOf(events);
 	}
 
 	private void murder(Site town) {

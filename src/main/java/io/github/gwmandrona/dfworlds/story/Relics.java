@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.living.Form;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,13 +22,16 @@ final class Relics {
 
 	private Relics() {}
 
-	static ItemStack create(Artifact artifact, History history) {
-		ItemStack stack = new ItemStack(itemFor(artifact.itemSubtype() + " " + artifact.itemType()));
+	static ItemStack create(ServerLevel level, Artifact artifact, History history) {
+		String form = artifact.fields().get("form");
+		ItemStack stack = form == null ? new ItemStack(itemFor(artifact.itemSubtype() + " " + artifact.itemType()))
+			: Masterwork.create(level.registryAccess(), Form.valueOf(form), artifact.material());
 		stack.set(DataComponents.CUSTOM_NAME, Component.literal(Names.title(artifact.name())).withStyle(ChatFormatting.GOLD));
 		stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		List<Component> lore = new ArrayList<>();
 		String kind = (artifact.material() + " " + (artifact.itemSubtype().isBlank() ? artifact.itemType() : artifact.itemSubtype())).trim();
-		if (!kind.isEmpty()) lore.add(Component.literal(Names.sentences(kind)));
+		if (form != null) Masterwork.lines(artifact.description()).forEach(line -> lore.add(Component.literal(line)));
+		else if (!kind.isEmpty()) lore.add(Component.literal(Names.sentences(kind)));
 		Teller teller = new Teller(history);
 		history.eventsAbout(artifact).stream().map(teller::tell).flatMap(java.util.Optional::stream).limit(3)
 			.forEach(line -> lore.add(Component.literal(line)));

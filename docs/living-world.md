@@ -10,6 +10,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
+- **People are struck by strange moods.** They make artifacts or lose their mind. In a town you are in, you can help. See [Strange moods](strange-moods.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.
 
 | Setting or command | What it does |
@@ -29,7 +30,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 | Rulers | To punish whoever destroyed a town, or to win the nearest foreign one | War |
 | Rulers | A lost town back | Settlers |
 | Rulers | A lost artifact back | A trusted fighter goes to the beast, bandit or ruin that has it, and may not come back. If another people has it, war. |
-| Smiths and other makers | To make something lasting | Nothing directly. Any maker can make a new artifact. |
+| Smiths and other makers | To make something lasting | Nothing directly. A [strange mood](strange-moods.md) can bring it about. |
 | Dragons and other hoarders | Treasure | Raids that carry off artifacts |
 | Other beasts | Prey | Attacks on towns nearby |
 | Everyone else | A quiet life | |
@@ -56,11 +57,12 @@ Nothing is decided by chance in a town that a player is in. Instead, a season ca
 
 - Places where a player is, except from raids, and people living there, for that season
 - Companions, who neither die nor vanish by chance while they travel with a player
-- Ruins a player reclaimed, and artifacts a player returned
+- Ruins a player reclaimed, and artifacts a player returned or is about to be given
+- Someone in a strange mood near a player, and their town
 - Whoever and whatever an open promise is about: the target, its place and the giver's town
 - Any building a player changed. A town building is only damaged or repaired if every block of it is still as it was built. In a mountain, the same goes for each room, the great hall, and each stretch of passage around a crossing. Containers are never touched.
 
-Two rules keep the world from emptying. No people loses its last home, and living civilizations resettle ruins. In five tests of 400 years on the sample world, checked every 25 years, 9 to 14 of its 14 settlements were lived in.
+Three rules keep the world from emptying or falling asleep. No people loses its last home, living civilizations resettle ruins, and after 20 years without an attack on any town, rulers begin to covet their neighbours' towns. In five tests of 400 years on the sample world, checked every 25 years, 9 to 14 of its 14 settlements were lived in.
 
 ## How it works
 

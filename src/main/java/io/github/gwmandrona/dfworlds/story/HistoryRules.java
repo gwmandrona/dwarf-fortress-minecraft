@@ -26,6 +26,14 @@ final class HistoryRules {
 	static final GameRule<Boolean> STRANGE_MOODS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("strange_moods"));
 
+	/** Whether vampires hunt in a town that a player is in. */
+	static final GameRule<Boolean> VAMPIRES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("vampires"));
+
+	/** Whether the full moon brings werebeasts. */
+	static final GameRule<Boolean> WEREBEASTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("werebeasts"));
+
 	private HistoryRules() {}
 
 	/** Loads the class, which registers the rules. */

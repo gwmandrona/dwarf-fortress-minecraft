@@ -39,6 +39,14 @@ public final class Events {
 	static final String MOOD = "mood";
 	/** A strange mood came to nothing. Holds the {@link Madness} as "madness". */
 	public static final String WENT_MAD = "went mad";
+	/** A player saw through a vampire's false name, held by {@link #MASK}. */
+	public static final String UNMASKED = "vampire unmasked";
+	/** A vampire left before anyone did. */
+	public static final String FLED = "vampire fled";
+	/** On both: the townsperson who never was. "hfid" is the vampire. */
+	static final String MASK = "mask_hfid";
+	/** Someone was cursed. */
+	static final String CURSED = "hf does interaction";
 	/** An artifact leaves its town in the hands of a player. */
 	static final String GIVEN = "artifact given";
 	static final String CLAIMED = "artifact possessed";

@@ -7,6 +7,8 @@ import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
+import io.github.gwmandrona.dfworlds.curse.Affliction;
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
@@ -16,6 +18,7 @@ import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -26,6 +29,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +37,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
@@ -93,6 +98,8 @@ public final class StoryModule {
 			Society.befriend(player, figure, HORROR, "You walk with the dead.");
 			Society.feel(player.level(), figure, "undead", "I saw the dead walk. I cannot get it out of my head.", HORROR, 5);
 		}));
+		Vampires.init();
+		Werebeasts.init();
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			// Sneaking still opens a villager's trades.
 			if (!(player instanceof ServerPlayer reader) || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()) return InteractionResult.PASS;
@@ -102,6 +109,10 @@ public final class StoryModule {
 			if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)
 				|| livingOf(reader.level()).flatMap(l -> l.madnessOf(figure.id())).filter(m -> m == Madness.BERSERK).isPresent()
 				|| entity instanceof LivingEntity living && Surrender.hasSurrendered(living)) return InteractionResult.PASS;
+			if (Affliction.isChanged(reader)) {
+				reader.sendOverlayMessage(Component.literal("Only a growl comes out."));
+				return InteractionResult.SUCCESS;
+			}
 			new Conversation(reader.level(), story, reader, entity).talk(figure);
 			return InteractionResult.SUCCESS;
 		});
@@ -156,6 +167,23 @@ public final class StoryModule {
 		return livingOf(level).filter(l -> l.raids().isUnderWay()).isPresent();
 	}
 
+	/** Called every tick after a mob has decided where to go, and before it moves. */
+	public static void guide(Mob mob) {
+		if (mob.entityTags().contains(Curses.MASK_TAG) && mob.level() instanceof ServerLevel level) {
+			livingOf(level).ifPresent(living -> living.vampires().guide(mob));
+		}
+	}
+
+	/** For the journal: what is known about deaths in this town. */
+	public static List<String> describeDeaths(ServerPlayer player, int site) {
+		return livingOf(player.level()).map(living -> living.vampires().notes(player, site)).orElse(List.of());
+	}
+
+	/** True if the full moon means anything in this level. */
+	public static boolean hasWerebeasts(ServerLevel level) {
+		return level.getGameRules().get(HistoryRules.WEREBEASTS);
+	}
+
 	/** History goes on during a journey that the players do not see. */
 	public static void skipTime(ServerLevel level, int ticks) {
 		livingOf(level).ifPresent(living -> living.skip(ticks));
@@ -170,8 +198,11 @@ public final class StoryModule {
 			livingOf(level).ifPresent(living -> living.raids().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));
 		}
 		int figure = Inhabitants.figureId(entity);
+		if (entity.level() instanceof ServerLevel level) livingOf(level).ifPresent(living -> living.vampires().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));
 		if (figure < 0 || !(entity.level() instanceof ServerLevel level)) return;
 		storyOf(level).ifPresent(story -> {
+			// Whoever did it has told already.
+			if (StoryData.of(level).isGone(figure)) return;
 			int site = story.placeAt(entity.getBlockX(), entity.getBlockZ()).map(p -> p.site().id()).orElse(-1);
 			int year = story.year();
 			boolean byPlayer = cause.getEntity() instanceof ServerPlayer;

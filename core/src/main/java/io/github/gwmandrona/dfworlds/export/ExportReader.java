@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.export;
 
+import io.github.gwmandrona.dfworlds.curse.Masquerade;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.Creature;
@@ -68,6 +69,7 @@ final class ExportReader implements LegendsXml.Handler {
 	private final List<EventCollection> collections = new ArrayList<>();
 	private final List<Era> eras = new ArrayList<>();
 	private final List<WrittenContent> writtenContents = new ArrayList<>();
+	private final List<Masquerade.Identity> identities = new ArrayList<>();
 
 	private ExportReader() {
 	}
@@ -156,6 +158,7 @@ final class ExportReader implements LegendsXml.Handler {
 		world.eras = eras;
 		world.writtenContents = writtenContents;
 		world.currentYear = currentYear(prefix);
+		Masquerade.hide(world, identities);
 		return world.build();
 	}
 
@@ -186,7 +189,8 @@ final class ExportReader implements LegendsXml.Handler {
 					node.coord("coords"), node.getInt("height"), node.has("is_volcano")));
 				case "rivers" -> rivers.add(river(node));
 				case "creature_raw" -> creatures.add(creature(node));
-				case "historical_event_relationships", "historical_event_relationship_supplements", "identities",
+				case "identities" -> identities.add(new Masquerade.Identity(node.getInt("id"), node.get("name"), node.getInt("histfig_id"), node.getInt("birth_year")));
+				case "historical_event_relationships", "historical_event_relationship_supplements",
 					"entity_populations", "poetic_forms", "musical_forms", "dance_forms" -> {
 				}
 				default -> plus.computeIfAbsent(section, key -> new LinkedHashMap<>()).put(node.getInt("id"), node);

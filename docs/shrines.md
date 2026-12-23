@@ -47,4 +47,4 @@ Most gods have several of these. The blessing follows what most of them have in 
 
 Towns are built as their land is first seen, so shrines and candles only appear in towns you have not been to yet. Temples you have already found work as they are.
 
-The favor, the offerings and most of the effects are made up. The weekly die, the warning and the curse after it follow Dwarf Fortress's adventure mode.
+The favor, the offerings and most of the effects are made up. The weekly die, the warning and the curse after it follow Dwarf Fortress's adventure mode. The gods' worst curses are in [Vampires and werebeasts](vampires-and-werebeasts.md).

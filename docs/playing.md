@@ -104,6 +104,8 @@ Now and then, someone in a town you are in is taken by a strange mood. Bring the
 
 Libraries, halls and ruins have books about your world's real past, and some slabs teach how to raise the dead. See [Books and secrets](books-and-secrets.md).
 
+Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
+
 Once you have been somewhere, you can go back quickly from the journal's world map. See [Fast travel](travel.md).
 
 Fights are as in normal Minecraft. For wounds that last until they heal or are treated, use `/gamerule dfworlds:injuries true`, or turn on **Lasting injuries** under the game rules when you create the world. See [Lasting injuries](injuries.md).

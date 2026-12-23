@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.living;
 
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.Deed;
@@ -177,6 +178,20 @@ public final class Chronicler {
 
 	private void record(Deed deed) {
 		switch (deed.kind()) {
+			case DRAINED -> {
+				HistoricalFigure figure = present.figure(deed.subjectId());
+				if (figure != null && figure.isAlive()) {
+					happen(DIED, "hfid", figure.id(), "slayer_hfid", -1, "cause", "drained", "site_id", deed.siteId(),
+						PLAYER, deed.player());
+				}
+			}
+			case UNMASKED, FLED -> {
+				HistoricalFigure mask = present.figure(deed.subjectId());
+				if (mask != null && mask.isAlive()) {
+					happen(deed.kind() == Deed.Kind.FLED ? FLED : UNMASKED, "hfid", Curses.vampireBehind(mask), MASK, mask.id(), "site_id", deed.siteId(),
+						PLAYER, deed.player());
+				}
+			}
 			case SLEW, DIED -> {
 				HistoricalFigure figure = present.figure(deed.subjectId());
 				if (figure == null || !figure.isAlive()) return;
@@ -417,7 +432,9 @@ public final class Chronicler {
 	}
 
 	private List<HistoricalFigure> grown(int site) {
-		return present.residents(site).stream().filter(f -> f.birthYear() + Ages.ADULT <= present.year() && !shield.figures().contains(f.id())).toList();
+		return present.residents(site).stream().filter(f -> f.birthYear() + Ages.ADULT <= present.year() && !shield.figures().contains(f.id()))
+			// Masks have no life of their own.
+			.filter(f -> !Curses.isMask(f)).toList();
 	}
 
 	private boolean kill(HistoricalFigure victim, HistoricalFigure slayer, int site, String cause) {
@@ -634,6 +651,58 @@ public final class Chronicler {
 		return List.copyOf(events);
 	}
 
+	/**
+	 * A vampire comes to live in this town under a false name: one that history knows, or else a new one. No time passes.
+	 * Nothing happens if nobody is left who could.
+	 */
+	public List<HistoricalEvent> disguise(int town, Shield shield, List<Deed> deeds) {
+		this.shield = shield;
+		random = new Random(seed * 31 + present.seasons() * 1_009L + present.nextFigure());
+		events = new ArrayList<>();
+		clock = SEASON_LENGTH / 2;
+		deeds.forEach(this::record);
+		Site site = present.site(town);
+		List<HistoricalFigure> here = present.residents(town).stream().filter(Chronicler::livesInPeace).toList();
+		if (site != null && !here.isEmpty()) {
+			HistoricalFigure vampire = wanderer().or(() -> newVampire(any(here).orElseThrow().race())).orElse(null);
+			if (vampire != null) {
+				names.person(vampire.race(), random).ifPresent(name -> happen(FIGURE, "hfid", present.nextFigure(), "name", name, "race", vampire.race(),
+					"sex", vampire.sex(), "birth_year", present.year() - 25 - random.nextInt(30), "job", any(JOBS).orElseThrow(), "site_id", town,
+					"civ_id", site.ownerId() >= 0 ? site.ownerId() : site.civId(), "parent_hfid", -1, "rival_hfid", -1, Curses.MASK_OF, vampire.id()));
+			}
+		}
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** Goblins do not mind a killer among them. */
+	private static boolean livesInPeace(HistoricalFigure figure) { return !figure.race().equalsIgnoreCase("GOBLIN"); }
+
+	/** A vampire in hiding who lives nowhere at the moment. */
+	private Optional<HistoricalFigure> wanderer() {
+		Set<Integer> settled = new HashSet<>();
+		List<HistoricalFigure> hiding = new ArrayList<>();
+		for (HistoricalFigure figure : history.world().figures()) {
+			HistoricalFigure now = present.figure(figure.id());
+			if (!now.isAlive()) continue;
+			if (Curses.isMask(now)) settled.add(Curses.vampireBehind(now));
+			else if (Curses.isVampire(now) && Curses.isHiding(now) && livesInPeace(now)) hiding.add(now);
+		}
+		return any(hiding.stream().filter(v -> !settled.contains(v.id())).toList());
+	}
+
+	/** Cursed by a god long ago, and older than anyone should be. */
+	private Optional<HistoricalFigure> newVampire(String race) {
+		return names.person(race, random).map(name -> {
+			int id = present.nextFigure(), cursed = Math.max(1, present.year() - 60 - random.nextInt(120));
+			happen(FIGURE, "hfid", id, "name", name, "race", race, "sex", random.nextInt(2), "birth_year", cursed - 20 - random.nextInt(30), "job", "standard",
+				"site_id", -1, "civ_id", -1, "parent_hfid", -1, "rival_hfid", -1, Curses.INTERACTION, "DEITY_CURSE_VAMPIRE", Curses.HIDDEN, true);
+			any(history.world().figures().stream().filter(f -> f.deity() && !f.name().isBlank()).toList()).ifPresent(god ->
+				events.add(present.happen(cursed, random.nextInt(SEASON_LENGTH * 4), CURSED, "doer_hfid", god.id(), "target_hfid", id, "interaction", "DEITY_CURSE_VAMPIRE")));
+			return present.figure(id);
+		});
+	}
+
 	private void murder(Site town) {
 		List<HistoricalFigure> people = grown(town.id());
 		if (people.size() < FEWEST_NAMED) return;
@@ -661,7 +730,7 @@ public final class Chronicler {
 			if (here.size() >= wanted || !chance(0.4)) continue;
 			int birth = present.year() - Ages.ADULT - random.nextInt(6);
 			int holder = present.holderOf(town);
-			Optional<HistoricalFigure> parent = any(here.stream().filter(f -> f.birthYear() + Ages.ADULT <= birth).toList());
+			Optional<HistoricalFigure> parent = any(here.stream().filter(f -> f.birthYear() + Ages.ADULT <= birth && !Curses.isMask(f)).toList());
 			String race = parent.or(() -> any(here)).map(HistoricalFigure::race)
 				.orElseGet(() -> present.entity(holder >= 0 ? holder : town.ownerId()) == null ? "" : present.entity(holder >= 0 ? holder : town.ownerId()).race());
 			names.person(race, random).ifPresent(name -> happen(FIGURE, "hfid", present.nextFigure(), "name", name, "race", race,

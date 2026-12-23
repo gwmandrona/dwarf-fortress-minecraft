@@ -5,15 +5,19 @@ import io.github.gwmandrona.dfworlds.creature.Kin;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
+import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.creature.Soldiers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
+import io.github.gwmandrona.dfworlds.curse.Affliction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
@@ -29,6 +33,10 @@ abstract class LivingEntityMixin {
 			result.setReturnValue(false);
 			return;
 		}
+		if (result.getReturnValue() && self.getLastHurtByMob() != target && MobRoles.of(self) == Role.UNDEAD && Affliction.isBloodless(target)) {
+			result.setReturnValue(false);
+			return;
+		}
 		if (result.getReturnValue() && self.level() instanceof ServerLevel level && CreatureModule.isDfLevel(level)
 				&& self.getLastHurtByMob() != target && (MobRoles.areAtPeace(self, target) || Soldiers.spares(self, target)
 					|| Kin.spares(self, target) || Necromancers.spares(self, target))) {
@@ -36,6 +44,11 @@ abstract class LivingEntityMixin {
 		}
 	}
 
+	/** Every werebeast has a metal it cannot stand. */
+	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
+	private float dfworlds$burnWerebeast(float damage, ServerLevel level, DamageSource source) {
+		return Affliction.damageTo((LivingEntity) (Object) this, source, damage);
+	}
 
 	/** Skilled ambushers are noticed from a shorter distance while they sneak. */
 	@Inject(method = "getVisibilityPercent", at = @At("RETURN"), cancellable = true)

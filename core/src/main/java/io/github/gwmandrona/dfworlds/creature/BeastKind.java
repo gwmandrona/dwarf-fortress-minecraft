@@ -10,7 +10,7 @@ import java.util.Set;
  */
 public record BeastKind(String title, Body body, double scale, double health, double damage, Set<Power> powers) {
 	/** The shape it takes. */
-	public enum Body { BRUTE, GIANT, SPIDER, STATUE }
+	public enum Body { BRUTE, GIANT, SPIDER, STATUE, WOLF, BEAR }
 
 	public enum Power {
 		FIRE_BREATH, POISON_BREATH,
@@ -52,6 +52,11 @@ public record BeastKind(String title, Body body, double scale, double health, do
 				});
 		}
 		String title = id.replaceAll("_\\d+$", "").replace('_', ' ').toLowerCase(Locale.ROOT);
+		if (id.startsWith("WERE")) {
+			return id.contains("WOLF") ? new BeastKind(title, Body.WOLF, 1.9, 60, 8, Set.of())
+				: id.contains("BEAR") ? new BeastKind(title, Body.BEAR, 1.25, 70, 9, Set.of())
+				: new BeastKind(title, Body.BRUTE, 0.7, 70, 9, Set.of());
+		}
 		if (id.contains("SPIDER")) {
 			return new BeastKind(title, Body.SPIDER, 1.8, 100, 8, Set.of());
 		}

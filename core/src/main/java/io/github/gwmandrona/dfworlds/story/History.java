@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.faith.Gods;
 import io.github.gwmandrona.dfworlds.lore.Library;
 import io.github.gwmandrona.dfworlds.model.*;
@@ -94,6 +95,7 @@ public final class History {
 
 	/** Where a figure can be found: a home or lair on record, else where they last settled. */
 	public Optional<Site> homeOf(HistoricalFigure figure) {
+		if (Curses.isHiding(figure)) return Optional.empty();
 		for (HistoricalFigure.SiteLink link : figure.siteLinks()) {
 			if (world.site(link.siteId()) != null) return site(link.siteId());
 		}

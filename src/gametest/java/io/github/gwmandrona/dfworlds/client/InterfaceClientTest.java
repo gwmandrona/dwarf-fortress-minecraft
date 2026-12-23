@@ -514,7 +514,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 	}
 
 	/** Presses the number of this reply, which depends on what else there is to say. */
-	private static void reply(ClientGameTestContext context, String id) {
+	static void reply(ClientGameTestContext context, String id) {
 		int index = context.computeOnClient(client -> ((TalkScreen) client.gui.screen()).replies().stream().map(TalkView.Reply::id).toList().indexOf(id));
 		check(index >= 0, "nothing to say about " + id);
 		context.getInput().pressKey(InputConstants.KEY_1 + index);

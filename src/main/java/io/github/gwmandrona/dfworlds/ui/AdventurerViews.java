@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.ui;
 
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
+import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
@@ -87,6 +88,10 @@ public final class AdventurerViews {
 		String origin = Origins.of(player)
 			.map(o -> Names.race(o.race()) + " of " + Names.title(history.siteName(o.siteId()))).orElse("");
 		if (Necromancers.isNecromancer(player)) origin = origin.isEmpty() ? "necromancer" : origin + ", necromancer";
+		String curse = Affliction.title(player);
+		if (!curse.isEmpty()) {
+			origin = origin.isEmpty() ? curse : origin + ", " + curse;
+		}
 		return new AdventurerView(player.getGameProfile().name(), origin, story.year(), here,
 			PlayerSkills.of(player), civilizations(), promises, places, party(),
 			MapMarkers.of(player.level()).of(player.getUUID()),
@@ -201,7 +206,8 @@ public final class AdventurerViews {
 		for (int id : ids) {
 			StoryLevel.PlacedSite place = story.place(id).orElse(null);
 			if (place == null) continue;
-			List<String> lines = new ArrayList<>();
+			// What matters most right now comes first.
+			List<String> lines = new ArrayList<>(StoryModule.describeDeaths(player, id));
 			if (journal.rumors().containsKey(id)) rumors.about(id).ifPresent(r -> lines.add(r.words()));
 			known.stream().filter(e -> History.id(e, History.SITE) == id).forEach(e -> teller.tell(e).ifPresent(lines::add));
 			data.deeds().stream().filter(d -> d.siteId() == id).forEach(d -> lines.add(d.tell(history)));

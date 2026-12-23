@@ -84,9 +84,9 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			picture(context, "character");
 			// The button under the best skills leads to all of them.
 			click(context, 1266, 912);
-			click(context, 600, 200);
+			click(context, 500, 250);
 			picture(context, "skills-combat");
-			click(context, 850, 200);
+			click(context, 780, 250);
 			picture(context, "skills-everyday");
 			// Metalsmith, still to be learned.
 			click(context, 700, 700);

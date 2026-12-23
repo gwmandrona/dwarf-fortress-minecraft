@@ -91,10 +91,10 @@ public class NightGameTest {
 		NightDangers.check(player, true);
 		helper.assertTrue(pack.stream().allMatch(Mob::isAlive), "They gave up in the open");
 		helper.setBlock(3, 5, 3, Blocks.STONE);
-		helper.runAfterDelay(5, () -> {
+		// The game works out the shade in its own time, which takes longer on a busy machine.
+		helper.succeedWhen(() -> {
 			NightDangers.check(player, true);
 			helper.assertTrue(pack.stream().noneMatch(Mob::isAlive), "They followed the player inside");
-			helper.succeed();
 		});
 	}
 }

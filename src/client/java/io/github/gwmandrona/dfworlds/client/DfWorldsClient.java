@@ -18,12 +18,18 @@ public class DfWorldsClient implements ClientModInitializer {
 
 	private static KeyMapping journalKey;
 
+	/** The world map, or null until it has arrived. */
+	static WorldSketch sketch() {
+		return sketch;
+	}
+
 	static KeyMapping journalKey() {
 		return journalKey;
 	}
 
 	@Override
 	public void onInitializeClient() {
+		EmbarkClient.init();
 		journalKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.dfworlds.journal", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.creature.Kin;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Soldiers;
@@ -26,7 +27,8 @@ abstract class LivingEntityMixin {
 			return;
 		}
 		if (result.getReturnValue() && self.level() instanceof ServerLevel level && CreatureModule.isDfLevel(level)
-				&& self.getLastHurtByMob() != target && (MobRoles.areAtPeace(self, target) || Soldiers.spares(self, target))) {
+				&& self.getLastHurtByMob() != target && (MobRoles.areAtPeace(self, target) || Soldiers.spares(self, target)
+					|| Kin.spares(self, target))) {
 			result.setReturnValue(false);
 		}
 	}

@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds;
 
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -44,6 +45,7 @@ public class DfWorldsMod implements ModInitializer {
 		CreatureModule.init();
 		StoryModule.init();
 		InterfaceModule.init();
+		EmbarkModule.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("dfworld").executes(context -> {

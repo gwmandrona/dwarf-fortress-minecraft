@@ -55,6 +55,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			settings.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
 			settings.setAllowCommands(true);
 		}).create()) {
+			EmbarkClientTest.skip(context);
 			context.runOnClient(client -> client.options.renderDistance().set(8));
 			game.getServer().runCommand("gamerule send_command_feedback false");
 			game.getServer().runCommand("gamerule show_advancement_messages false");

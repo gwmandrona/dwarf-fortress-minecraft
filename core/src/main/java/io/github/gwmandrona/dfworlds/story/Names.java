@@ -40,6 +40,16 @@ public final class Names {
 		return raw.toLowerCase(Locale.ROOT).replaceAll("[_ ]\\d+$", "").replace('_', ' ').trim();
 	}
 
+	/** What a whole people is called: "DWARF" becomes "dwarves". */
+	public static String people(String raw) {
+		String race = race(raw);
+		return switch (race) {
+			case "dwarf" -> "dwarves";
+			case "elf" -> "elves";
+			default -> race + "s";
+		};
+	}
+
 	public static String withArticle(String noun) {
 		return (!noun.isEmpty() && "aeiou".indexOf(noun.charAt(0)) >= 0 ? "an " : "a ") + noun;
 	}

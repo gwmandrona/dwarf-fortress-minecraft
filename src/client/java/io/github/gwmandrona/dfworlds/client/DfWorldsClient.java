@@ -20,12 +20,18 @@ public class DfWorldsClient implements ClientModInitializer {
 	/** True from pressing the key until the journal arrives. It also arrives after every change made in it. */
 	private static boolean opening;
 
+	/** The world map, or null until it has arrived. */
+	static WorldSketch sketch() {
+		return sketch;
+	}
+
 	static KeyMapping journalKey() {
 		return journalKey;
 	}
 
 	@Override
 	public void onInitializeClient() {
+		EmbarkClient.init();
 		journalKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.dfworlds.journal", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY));
 		WoundFigure.init();

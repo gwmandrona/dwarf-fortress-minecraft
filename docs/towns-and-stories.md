@@ -16,6 +16,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Bandit camps fight back.** A camp has tents around a fire, its named leader and a gang. They attack everyone else, and killing one is no crime.
 - **Shops and taverns are stocked** with what each people makes or drinks. A shopkeeper trades with you. Taking things from the barrels is theft if one of the townspeople sees it. An iron golem guards each living town.
 - **Treasure tells a story.** Lairs, tombs, ruins and camps hold a chest of wealth. The more a beast has killed, the richer it is, and some items belonged to a named victim, with a line on how they died.
+- **Temples and shrines** belong to the gods of your world, who bless those they favor. See [Gods and shrines](shrines.md).
 - **Deeds are remembered.** Kills and returned artifacts join the history, and a finished quest is not offered again.
 
 | Command | What it does |

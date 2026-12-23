@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.embark.FirstSteps;
+import io.github.gwmandrona.dfworlds.faith.Temples;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.injury.Wounds;
@@ -56,6 +57,7 @@ final class Conversation {
 	private static final String DRESS = "dress";
 	private static final String HEAL = "heal";
 	private static final String WHO_HEALS = "who_heals";
+	private static final String FAITH = "faith";
 
 	private final ServerLevel level;
 	private final StoryLevel story;
@@ -141,6 +143,8 @@ final class Conversation {
 			say(speaker, heal(speaker, home));
 		} else if (id.equals(WHO_HEALS)) {
 			say(speaker, whoHeals(home));
+		} else if (id.equals(FAITH)) {
+			say(speaker, Temples.tell(player, story, speaker, home));
 		} else if (id.equals(JOIN) && body instanceof Villager villager && !Companions.isTravelling(villager)) {
 			askAlong(speaker, villager);
 		} else if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
@@ -252,6 +256,14 @@ final class Conversation {
 		all.add(all.size() - 1, isHealer(speaker, home)
 			? new TalkView.Reply(HEAL, "Treat our wounds. " + (fee == 0 ? "(free)" : "(" + fee + " emeralds)"))
 			: new TalkView.Reply(WHO_HEALS, "Who here can treat a wound?"));
+		return all;
+	}
+
+	/** Last before the farewell, whenever there is time for small talk. */
+	private static List<TalkView.Reply> withFaith(List<TalkView.Reply> replies) {
+		if (replies.stream().noneMatch(r -> r.id().equals(STORY))) return replies;
+		List<TalkView.Reply> all = new ArrayList<>(replies);
+		all.add(all.size() - 1, new TalkView.Reply(FAITH, "Who do you pray to?"));
 		return all;
 	}
 
@@ -374,7 +386,7 @@ final class Conversation {
 			boolean heals = isHealer(speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1));
 			String role = heals ? "healer" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, withWounds(speaker, replies))));
+				home.isEmpty() ? role : role + " of " + home, words, withFaith(withWounds(speaker, replies)))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

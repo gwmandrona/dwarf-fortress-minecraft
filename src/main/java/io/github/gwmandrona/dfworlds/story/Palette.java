@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
@@ -69,6 +70,7 @@ public record Palette(Block foundation, Block floor, Block wall, Block corner, B
 			case OVERGROWN -> overgrown.defaultBlockState();
 			case CLOTH -> Blocks.WOOL.brown().defaultBlockState();
 			case CAMPFIRE -> Blocks.CAMPFIRE.defaultBlockState();
+			case CANDLE -> Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, 3).setValue(CandleBlock.LIT, true);
 			case LAMP -> Blocks.SHROOMLIGHT.defaultBlockState();
 			case STEP_NORTH -> step(Direction.NORTH);
 			case STEP_EAST -> step(Direction.EAST);

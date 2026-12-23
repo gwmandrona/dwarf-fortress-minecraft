@@ -9,7 +9,7 @@ import java.util.*;
  */
 public final class Builder {
 	public enum Part { AIR, LADDER, FOUNDATION, FLOOR, WALL, CORNER, WINDOW, ROOF, DOOR, LIGHT, BED, TABLE, SHELF, ALTAR, GRAVE,
-		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP, CLOTH, CAMPFIRE,
+		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP, CLOTH, CAMPFIRE, CANDLE,
 		/** Opens for a button and not for a hand. Like DOOR, this is the lower half. */
 		IRON_DOOR,
 		/** On the named side of a wall. */
@@ -132,6 +132,11 @@ public final class Builder {
 		return places;
 	}
 
+	/** Where the altar of a temple stands, unless it is a ruin. */
+	public static int[] altar(Plot plot) {
+		return new int[] {0, 1, -plot.depth() / 2 + 2};
+	}
+
 	/** A ladder up the back corner, through the floor above. */
 	private static void ladder(int hx, int hz, int y, Sink sink) {
 		for (int rung = y - STOREY + 1; rung <= y; rung++) sink.set(-hx + 1, rung, -hz + 1, Part.LADDER);
@@ -143,7 +148,15 @@ public final class Builder {
 		sink.set(0, lightY, 0, Part.LIGHT);
 		switch (plot.use()) {
 			case HOME -> { sink.set(hx - 1, 1, -hz + 2, Part.BED); sink.set(-hx + 1, 1, hz - 1, Part.TABLE); }
-			case TEMPLE -> sink.set(0, 1, -hz + 2, Part.ALTAR);
+			case TEMPLE -> {
+				int[] altar = altar(plot);
+				sink.set(altar[0], altar[1], altar[2], Part.ALTAR);
+				for (int side = -1; side <= 1; side += 2) {
+					sink.set(side, 1, altar[2], Part.CANDLE);
+					// Benches that face the altar, with a way between them.
+					for (int z = 1; z < hz - 1; z += 2) for (int x = 2; x < hx - 1; x++) sink.set(side * x, 1, z, Part.STEP_SOUTH);
+				}
+			}
 			case LIBRARY -> { for (int z = -hz + 2; z < hz - 1; z += 2) for (int y = 1; y < 3; y++) sink.set(-hx + 1, y, z, Part.SHELF); }
 			case TAVERN, MARKET -> { for (int[] at : barrels(plot)) sink.set(at[0], at[1], at[2], Part.BARREL); sink.set(2, 1, 0, Part.TABLE); }
 			case TOMB -> { for (int z = -hz + 2; z < hz - 1; z += 2) sink.set(-hx + 2, 1, z, Part.GRAVE); }

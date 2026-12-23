@@ -94,6 +94,8 @@ Before you start, you choose your people, your hometown, and the skills and good
 
 `/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder in `dfworlds`. The Minecraft seed does not change the land.
 
+You can pray to your world's gods at the altar of any temple. See [Gods and shrines](shrines.md).
+
 History goes on while you play, one Dwarf Fortress season for each hour. To change the speed, use `/gamerule dfworlds:season_minutes`. See [The living world](living-world.md).
 
 Fights are as in normal Minecraft. For wounds that last until they heal or are treated, use `/gamerule dfworlds:injuries true`, or turn on **Lasting injuries** under the game rules when you create the world. See [Lasting injuries](injuries.md).

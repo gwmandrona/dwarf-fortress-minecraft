@@ -14,16 +14,16 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 
 /** Talking to someone. The world stays in view, and the number keys pick a reply. */
-public final class TalkScreen extends Screen {
+public class TalkScreen extends Screen {
 	private static final int ABOVE_HOTBAR = 46;
-	private static final int PORTRAIT = 52;
+	protected static final int PORTRAIT = 52;
 
 	private final TalkView talk;
-	private static final double TALKING_DISTANCE = 8;
+	static final double TALKING_DISTANCE = 8;
 	private final Consumer<TalkView.Reply> onReply;
-	private int left;
-	private int top;
-	private int panelHeight;
+	protected int left;
+	protected int top;
+	protected int panelHeight;
 
 	TalkScreen(TalkView talk, Consumer<TalkView.Reply> onReply) {
 		super(Component.literal(talk.speaker()));
@@ -56,10 +56,15 @@ public final class TalkScreen extends Screen {
 	/** Ends the talk if the speaker dies or is left behind. */
 	@Override
 	public void tick() {
-		Entity speaker = minecraft.level == null ? null : minecraft.level.getEntity(talk.entityId());
-		if (speaker == null || !speaker.isAlive() || minecraft.player == null || minecraft.player.distanceTo(speaker) > TALKING_DISTANCE) {
+		if (minecraft.level == null || minecraft.player == null || !isWithinReach()) {
 			onClose();
 		}
+	}
+
+	/** False once the speaker is gone or too far away. */
+	protected boolean isWithinReach() {
+		Entity speaker = minecraft.level.getEntity(talk.entityId());
+		return speaker != null && speaker.isAlive() && minecraft.player.distanceTo(speaker) <= TALKING_DISTANCE;
 	}
 
 	private int replyTop() {
@@ -92,6 +97,16 @@ public final class TalkScreen extends Screen {
 		return super.keyPressed(event);
 	}
 
+	/** @param y the top of its frame */
+	protected void portrait(GuiGraphicsExtractor graphics, int y) {
+		Entity speaker = minecraft.level == null ? null : minecraft.level.getEntity(talk.entityId());
+		if (speaker != null) {
+			graphics.enableScissor(left + 12, y + 1, left + 10 + PORTRAIT, top + panelHeight - 12);
+			EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, left + 12, y + 14, left + 10 + PORTRAIT, y + 114, 46, 0.0625F, speaker);
+			graphics.disableScissor();
+		}
+	}
+
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
@@ -99,12 +114,7 @@ public final class TalkScreen extends Screen {
 		int y = top + 11;
 		graphics.fill(left + 11, y, left + 11 + PORTRAIT, top + panelHeight - 11, Look.HIGHLIGHT);
 		graphics.outline(left + 11, y, PORTRAIT, panelHeight - 22, Look.FAINT);
-		Entity speaker = minecraft.level == null ? null : minecraft.level.getEntity(talk.entityId());
-		if (speaker != null) {
-			graphics.enableScissor(left + 12, y + 1, left + 10 + PORTRAIT, top + panelHeight - 12);
-			EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, left + 12, y + 14, left + 10 + PORTRAIT, y + 114, 46, 0.0625F, speaker);
-			graphics.disableScissor();
-		}
+		portrait(graphics, y);
 		int x = left + 18 + PORTRAIT;
 		int width = textWidth();
 		Component name = Component.literal(talk.speaker()).withStyle(Style.EMPTY.withBold(true));

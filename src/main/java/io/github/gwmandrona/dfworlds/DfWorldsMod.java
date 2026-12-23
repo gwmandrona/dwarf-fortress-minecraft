@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.faith.FaithModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -45,6 +46,7 @@ public class DfWorldsMod implements ModInitializer {
 		TerrainModule.init();
 		CreatureModule.init();
 		Injuries.init();
+		FaithModule.init();
 		StoryModule.init();
 		InterfaceModule.init();
 		EmbarkModule.init();

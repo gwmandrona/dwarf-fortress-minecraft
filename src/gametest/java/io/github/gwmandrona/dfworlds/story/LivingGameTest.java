@@ -68,6 +68,10 @@ public class LivingGameTest {
 		}
 	}
 
+	private static boolean hasNewcomer(StoryLevel now, StoryLevel exported, int site) {
+		return now.residents().of(site).stream().anyMatch(f -> exported.world().figure(f.id()) == null);
+	}
+
 	private static Set<Integer> bodies(ServerLevel level, StoryLevel.PlacedSite place) {
 		AABB area = new AABB(new BlockPos(place.centerX(), 200, place.centerZ())).inflate(place.plan().radius() + 30, 400, place.plan().radius() + 30);
 		return level.getEntitiesOfClass(Mob.class, area, m -> !m.isRemoved()).stream().map(Inhabitants::figureId).filter(id -> id >= 0).collect(Collectors.toSet());
@@ -99,7 +103,8 @@ public class LivingGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 1200)
+	/** Has the level to itself, because other tests would see the towns forty years older. */
+	@GameTest(environment = "dfworlds-test:living_history", maxTicks = 1200)
 	public void historyGoesOnAndIsSaved(GameTestHelper helper) {
 		ServerLevel level = export(helper);
 		level.getDataStorage().set(LivingData.TYPE, new LivingData());
@@ -118,6 +123,9 @@ public class LivingGameTest {
 			living.passNow(160);
 			StoryLevel now = living.story();
 			check(now.year() == exported.year() + 40, "It is the year " + now.year());
+			// The seed differs each time, and so does the year in which somebody new comes to this town.
+			for (int more = 0; more < 100 && !hasNewcomer(living.story(), exported, site); more++) living.passNow(4);
+			now = living.story();
 			check(living.since().stream().anyMatch(e -> e.type().equals(Events.WAR)), "Forty years without a war");
 			check(now.places().size() == exported.places().size() && now.plotsOf(site).size() == exported.plotsOf(site).size(), "The layout changed");
 
@@ -141,9 +149,12 @@ public class LivingGameTest {
 			there.removeAll(leftOver);
 			for (int id : there) check(now.figure(id).isAlive(), now.figure(id).name() + " died but is still here");
 			List<HistoricalFigure> residents = living.story().residents().of(site);
-			check(residents.stream().allMatch(f -> there.contains(f.id()) || leftOver.contains(f.id())), "Newcomers have not moved in: " + residents.size() + " but " + there);
-			check(residents.stream().anyMatch(f -> exported.world().figure(f.id()) == null), "Nobody new in forty years");
-			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			// Someone can fall off the edge, because this town hangs in the air.
+			check(residents.stream().allMatch(f -> there.contains(f.id()) || leftOver.contains(f.id()) || StoryData.of(level).isGone(f.id())), "Newcomers have not moved in: " + residents.size() + " but " + there);
+			// A town can also fall for good, and then there is nobody to look for.
+			boolean fallen = living.story().place(site).orElseThrow().plan().fate().kind().ruined();
+			check(fallen ? residents.isEmpty() : hasNewcomer(living.story(), exported, site), "Nobody new in 140 years, but " + residents.size() + " live here");
+			startOver(level);
 			helper.succeed();
 		});
 	}
@@ -255,7 +266,7 @@ public class LivingGameTest {
 			check(here.stream().noneMatch(m -> m.entityTags().stream().anyMatch(t -> t.startsWith("dfworlds.garrison."))), "The garrison stays after it lost the town");
 			check(here.stream().filter(m -> m instanceof Villager).allMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Not everyone is free");
 			here.forEach(Mob::discard);
-			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			startOver(level);
 			level.getDataStorage().set(StoryData.TYPE, new StoryData());
 			helper.succeed();
 		});

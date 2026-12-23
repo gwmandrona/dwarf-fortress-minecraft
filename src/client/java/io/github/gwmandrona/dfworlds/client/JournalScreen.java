@@ -5,10 +5,12 @@ import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.story.Compass;
+import io.github.gwmandrona.dfworlds.travel.Danger;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.Borders;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
+import io.github.gwmandrona.dfworlds.ui.TravelView;
 import io.github.gwmandrona.dfworlds.ui.WorldSketch;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -85,6 +87,9 @@ public final class JournalScreen extends StoneScreen {
 	private boolean placing;
 	/** True once a button that cannot be undone was clicked. It takes a second click. */
 	private boolean sure;
+	/** Where the player asked to travel, or null. The answer is in {@link #offer} once it arrives. */
+	private TravelView.Goal asked;
+	private TravelView offer;
 	/** True from saving a new marker until the server has given it an id. */
 	private boolean awaitingMarker;
 	private SketchTexture texture;
@@ -100,6 +105,25 @@ public final class JournalScreen extends StoneScreen {
 		this.tab = tab;
 		place = view.places().stream().filter(p -> p.name().equals(view.place())).mapToInt(AdventurerView.Place::id).findFirst()
 			.orElse(view.places().isEmpty() ? -1 : view.places().getFirst().id());
+		TravelView.Goal goal = TravelClient.headingFor();
+		if (goal != null && goal.marker() && view.marker(goal.id()) != null) {
+			marker = goal.id();
+		} else if (goal != null && !goal.marker() && view.place(goal.id()) != null) {
+			place = goal.id();
+		}
+	}
+
+	/** What the server says about the journey the player asked for. */
+	void setOffer(TravelView offer) {
+		if (offer.goal().equals(asked)) {
+			this.offer = offer;
+		}
+	}
+
+	/** The world map as this screen shows it, or null if it has not arrived yet. */
+	WorldSketch drawnMap() {
+		// Lines thinner than a pixel on the screen would come and go.
+		return sketch == null ? null : sketch.with(view.borders(), Math.max(1, Math.round(sketch.width() / (float) MAP)));
 	}
 
 	/** What the server knows after a change made here. */
@@ -524,8 +548,7 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (texture == null) {
 			realms = view.borders().cells();
-			// Lines thinner than a pixel on the screen would come and go.
-			texture = new SketchTexture(sketch.with(view.borders(), Math.max(1, Math.round(sketch.width() / (float) MAP))));
+			texture = new SketchTexture(drawnMap());
 		}
 		graphics.fill(x - 1, y - 1, x + MAP + 1, y + MAP + 1, Look.INK);
 		graphics.blit(GuiPipeline.TEXTURED, texture.location(), x, y, 0, 0, MAP, MAP, sketch.width(), sketch.height(), sketch.width(), sketch.height());
@@ -555,6 +578,9 @@ public final class JournalScreen extends StoneScreen {
 				graphics.setTooltipForNextFrame(Component.literal(each.name()), graphics.mouseX(), graphics.mouseY());
 			}
 		}
+		if (offer != null) {
+			RouteLine.draw(graphics, offer.path(), blockX -> x + mapX(blockX), blockZ -> y + mapY(blockZ));
+		}
 		for (MapMarker each : view.markers()) {
 			if (draft == null || draft.id() != each.id()) {
 				marker(graphics, each, each.id() == marker && draft == null);
@@ -580,11 +606,16 @@ public final class JournalScreen extends StoneScreen {
 			draft(graphics, tx, y, width, bottom);
 			return;
 		}
+		if (asked != null) {
+			journey(graphics, tx, y, width, bottom);
+			return;
+		}
 		button(graphics, "Add a marker", tx, bottom, width, () -> placing = true);
 		MapMarker marked = view.marker(marker);
 		if (marked != null) {
 			heading(graphics, font.plainSubstrByWidth(marked.name(), width - 8), tx, y + 1, width);
 			whereabouts(graphics, marked, tx, y + 16, width);
+			button(graphics, "Travel here", tx, bottom - 80, width, () -> ask(new TravelView.Goal(true, marked.id())));
 			button(graphics, marked.followed() ? "Unpin" : "Pin to compass", tx, bottom - 60, width, () -> save(marked.following(!marked.followed())));
 			button(graphics, "Edit", tx, bottom - 40, width, () -> edit(marked));
 			button(graphics, sure ? "Really remove?" : "Remove", tx, bottom - 20, width, () -> {
@@ -599,6 +630,7 @@ public final class JournalScreen extends StoneScreen {
 			lines(graphics, "Places appear here once you see them or hear of them.", tx, y + 1, width, Look.FAINT);
 			return;
 		}
+		button(graphics, "Travel here", tx, bottom - 40, width, () -> ask(new TravelView.Goal(false, chosen.id())));
 		button(graphics, "Pin to compass", tx, bottom - 20, width, () -> pin(chosen));
 		heading(graphics, chosen.name(), tx, y + 1, width);
 		int ty = lines(graphics, chosen.type() + (chosen.ruined() ? ", in ruins" : ""), tx, y + 16, width, Look.FAINT) + 5;
@@ -609,6 +641,47 @@ public final class JournalScreen extends StoneScreen {
 				ty = lines(graphics, each.title(), tx, ty, width, Look.BAD) + 4;
 			}
 		}
+	}
+
+	private void ask(TravelView.Goal goal) {
+		asked = goal;
+		offer = null;
+		TravelClient.ask(goal);
+	}
+
+	/** What the way there would be like, and the button to go. */
+	private void journey(GuiGraphicsExtractor graphics, int x, int y, int width, int bottom) {
+		button(graphics, "Back", x, bottom, width, this::stopEditing);
+		if (offer == null) {
+			lines(graphics, "Looking for a way...", x, y + 1, width, Look.FAINT);
+			return;
+		}
+		heading(graphics, font.plainSubstrByWidth(offer.name(), width - 8), x, y + 1, width);
+		int ty = y + 16;
+		if (!offer.problem().isEmpty()) {
+			lines(graphics, offer.problem(), x, ty, width, Look.INK);
+			return;
+		}
+		ty = lines(graphics, offer.blocks() + " blocks, " + offer.hours() + ".", x, ty, width, Look.INK) + 3;
+		ty = lines(graphics, "You arrive " + offer.arrival() + ".", x, ty, width, Look.INK) + 3;
+		String danger = switch (offer.danger()) {
+			case SAFE -> "The way looks safe.";
+			case SOME -> "Some danger";
+			case HIGH -> "Dangerous";
+			case GRAVE -> "Very dangerous";
+		};
+		if (offer.danger() != Danger.Level.SAFE) {
+			danger += offer.dangers().isEmpty() ? "." : ": " + String.join(", ", offer.dangers().subList(0, Math.min(2, offer.dangers().size()))) + ".";
+		}
+		int color = offer.danger() == Danger.Level.SAFE ? Look.GOOD : offer.danger() == Danger.Level.SOME ? Look.GOLD : Look.BAD;
+		ty = lines(graphics, danger, x, ty, width, color) + 3;
+		if (!offer.company().isEmpty()) {
+			ty = lines(graphics, "With you: " + offer.company() + ".", x, ty, width, Look.FAINT) + 3;
+		}
+		if (!offer.behind().isEmpty()) {
+			lines(graphics, "Not with you: " + offer.behind() + ".", x, ty, width, Look.BAD);
+		}
+		button(graphics, "Set out", x, bottom - 20, width, () -> TravelClient.setOut(asked));
 	}
 
 	private void draft(GuiGraphicsExtractor graphics, int x, int y, int width, int bottom) {
@@ -739,6 +812,8 @@ public final class JournalScreen extends StoneScreen {
 	}
 
 	private void stopEditing() {
+		asked = null;
+		offer = null;
 		placing = false;
 		draft = null;
 		if (draftName != null) {
@@ -748,11 +823,11 @@ public final class JournalScreen extends StoneScreen {
 	}
 
 	private int mapX(int block) {
-		return (int) ((block / (double) sketch.blocksPerPixel() + sketch.originX()) * MAP / sketch.width());
+		return sketch.pointX(block, MAP);
 	}
 
 	private int mapY(int block) {
-		return (int) ((block / (double) sketch.blocksPerPixel() + sketch.originY()) * MAP / sketch.height());
+		return sketch.pointY(block, MAP);
 	}
 
 	private void icon(GuiGraphicsExtractor graphics, AdventurerView.Place place, int x, int y) {

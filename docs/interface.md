@@ -24,13 +24,13 @@ The journal has these tabs:
 - **Places and history:** every place you have seen or heard of, and the stories you know about it.
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show a small body beside the hotbar while you are wounded.
 - **First steps:** who you are and what to try first. See [Making a character](embark.md#your-first-steps).
-- **World map:** the whole land, with those same places on it. Click one to read about it. Colored borders show who holds the land. Point at it to see their name.
+- **World map:** the whole land, with those same places on it. Click one to read about it. Colored borders show who holds the land. Point at it to see their name. **Travel here** takes you to a place you know. See [Fast travel](travel.md).
 
 You can put your own markers on the map, up to 200 of them:
 
 - Right-click a spot on the map, or press **Add a marker** and click the spot. **Where I stand** marks your own position, also deep in a cave. A marker put on a known place takes its name.
 - Type a name, pick one of six colors, and press **Save** or Enter.
-- Click a marker and press **Pin to compass** to put it on the compass, or edit it, move it (under **Edit**) or remove it.
+- Click a marker and press **Pin to compass** to put it on the compass, travel there, or edit it, move it (under **Edit**) or remove it.
 
 **Pin to compass** also works on any place on the map, which puts a white marker on it.
 

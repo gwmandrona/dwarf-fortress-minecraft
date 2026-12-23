@@ -22,6 +22,7 @@
 			"io.github.gwmandrona.dfworlds.test.LookoutGameTest",
 			"io.github.gwmandrona.dfworlds.test.ListeningGameTest",
 			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
+			"io.github.gwmandrona.dfworlds.test.TravelGameTest",
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"
 		],
 		"fabric-client-gametest": [

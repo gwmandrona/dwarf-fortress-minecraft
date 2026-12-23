@@ -5,10 +5,10 @@ import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.Teller;
+import io.github.gwmandrona.dfworlds.travel.SafeGround;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -23,12 +23,10 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.Equippable;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelData;
 
 /** Puts a new character into the world with everything they chose. */
-final class Arrival {
+public final class Arrival {
 	/** What everyone grows up hearing about their own town. */
 	private static final int STORIES = 3;
 	/** South of the middle of a town: on its square, or before the gate of one inside a mountain. */
@@ -55,35 +53,15 @@ final class Arrival {
 	}
 
 	/** Open ground near the middle of the town, never a roof or water if there is anything better. */
-	static BlockPos spotIn(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite home) {
-		int x = home.centerX(), z = home.centerZ() + (home.plan().underground() ? BEFORE_THE_GATE : SQUARE);
-		for (int reach = 0; reach <= SEARCH; reach++) {
-			for (int dz = reach; dz >= -reach; dz--) {
-				for (int dx = -reach; dx <= reach; dx++) {
-					if (Math.max(Math.abs(dx), Math.abs(dz)) == reach) {
-						BlockPos pos = top(level, x + dx, z + dz);
-						if (Math.abs(pos.getY() - 1 - story.ground().at(pos.getX(), pos.getZ())) <= 1 && canStand(level, pos)) {
-							return pos;
-						}
-					}
-				}
-			}
-		}
-		return top(level, x, z);
+	public static BlockPos spotIn(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite home) {
+		BlockPos middle = meetingPoint(home);
+		return SafeGround.near(level, story.ground(), middle.getX(), middle.getZ(), SEARCH)
+			.orElseGet(() -> SafeGround.top(level, middle.getX(), middle.getZ()));
 	}
 
-	private static BlockPos top(ServerLevel level, int x, int z) {
-		// Asking for the chunk makes sure that it exists, town and all.
-		return new BlockPos(x, level.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1, z);
-	}
-
-	private static boolean canStand(ServerLevel level, BlockPos pos) {
-		return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP) && isFree(level, pos) && isFree(level, pos.above());
-	}
-
-	private static boolean isFree(ServerLevel level, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
-		return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
+	/** Where people gather, on the square or before the gate. Its height is only a rough one. */
+	public static BlockPos meetingPoint(StoryLevel.PlacedSite town) {
+		return new BlockPos(town.centerX(), town.gateY(), town.centerZ() + (town.plan().underground() ? BEFORE_THE_GATE : SQUARE));
 	}
 
 	static void equip(ServerPlayer player, Loadout loadout) {

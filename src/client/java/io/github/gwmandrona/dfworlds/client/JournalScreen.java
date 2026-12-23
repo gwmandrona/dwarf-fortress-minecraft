@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
@@ -38,7 +39,9 @@ public final class JournalScreen extends Screen {
 		PARTY("Party", new ItemStack(Items.SHIELD)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
-		MAP("World map", new ItemStack(Items.FILLED_MAP));
+		MAP("World map", new ItemStack(Items.FILLED_MAP)),
+		/** Only in worlds with lasting wounds. */
+		WOUNDS("Wounds", new ItemStack(Items.WOOL.white()));
 
 		private final String title;
 		private final ItemStack icon;
@@ -174,7 +177,12 @@ public final class JournalScreen extends Screen {
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
+			case WOUNDS -> WoundsPage.draw(this, graphics, left + MARGIN, top + MARGIN, PAGE);
 		}
+	}
+
+	private boolean hasWoundsTab() {
+		return minecraft.player != null && Injuries.isOn(minecraft.player);
 	}
 
 	private void open(Tab next) {
@@ -227,7 +235,7 @@ public final class JournalScreen extends Screen {
 
 	private void tabs(GuiGraphicsExtractor graphics, boolean selected) {
 		for (Tab each : Tab.values()) {
-			if ((each == tab) != selected) {
+			if ((each == tab) != selected || each == Tab.WOUNDS && !hasWoundsTab()) {
 				continue;
 			}
 			int x = left + 10 + each.ordinal() * (Look.TAB + 2);
@@ -277,8 +285,9 @@ public final class JournalScreen extends Screen {
 		heading(graphics, "Skills", x, y + 1, PAGE);
 		y += 17;
 		List<Skill> skills = new ArrayList<>(List.of(Skill.values()));
+		// Only as many as fit. A skill nobody practiced comes last.
 		skills.sort(Comparator.comparingInt((Skill s) -> view.skills().experience(s)).reversed());
-		for (Skill skill : skills) {
+		for (Skill skill : skills.subList(0, 9)) {
 			int experience = view.skills().experience(skill);
 			int level = view.skills().level(skill);
 			skill(graphics, skill, view.skills(), x, y);
@@ -349,6 +358,12 @@ public final class JournalScreen extends Screen {
 		float health = health(chosen);
 		text(graphics, "Health " + (int) Math.ceil(health) + " / " + (int) chosen.maxHealth(), fx, fy, health <= chosen.maxHealth() * 0.3F ? Look.BAD : Look.INK);
 		text(graphics, "Armor " + chosen.armor(), fx, fy + 10, Look.INK);
+		if (!chosen.wounds().isEmpty()) {
+			text(graphics, "Wounded", fx, fy + 20, Look.BAD);
+			if (over(graphics, fx, fy + 20, PAGE - 46, 9)) {
+				graphics.setTooltipForNextFrame(Component.literal(capital(chosen.wounds())), graphics.mouseX(), graphics.mouseY());
+			}
+		}
 
 		y += 59;
 		text(graphics, "Gear", x, y, Look.GOLD);
@@ -760,7 +775,7 @@ public final class JournalScreen extends Screen {
 		return graphics.mouseX() >= x && graphics.mouseX() < x + width && graphics.mouseY() >= y && graphics.mouseY() < y + height;
 	}
 
-	private void button(GuiGraphicsExtractor graphics, String label, int x, int y, int width, Runnable action) {
+	void button(GuiGraphicsExtractor graphics, String label, int x, int y, int width, Runnable action) {
 		boolean hovered = over(graphics, x, y, width, 16);
 		graphics.fill(x, y, x + width, y + 16, hovered ? Look.FAINT : Look.HIGHLIGHT);
 		graphics.outline(x, y, width, 16, Look.FAINT);
@@ -768,17 +783,17 @@ public final class JournalScreen extends Screen {
 		hits.add(new Hit(x, y, width, 16, action));
 	}
 
-	private void heading(GuiGraphicsExtractor graphics, String words, int x, int y, int width) {
+	void heading(GuiGraphicsExtractor graphics, String words, int x, int y, int width) {
 		graphics.text(font, Component.literal(words).withStyle(Style.EMPTY.withBold(true)), x, y, Look.INK, true);
 		graphics.fill(x, y + 10, x + width, y + 11, Look.GOLD);
 	}
 
-	private void text(GuiGraphicsExtractor graphics, String words, int x, int y, int color) {
+	void text(GuiGraphicsExtractor graphics, String words, int x, int y, int color) {
 		graphics.text(font, words, x, y, color, true);
 	}
 
 	/** Draws wrapped text and returns the y below it. */
-	private int lines(GuiGraphicsExtractor graphics, String words, int x, int y, int width, int color) {
+	int lines(GuiGraphicsExtractor graphics, String words, int x, int y, int width, int color) {
 		for (FormattedCharSequence line : font.split(Component.literal(words), width)) {
 			graphics.text(font, line, x, y, color, true);
 			y += 9;

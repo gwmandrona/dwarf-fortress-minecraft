@@ -67,7 +67,7 @@ public class CreatureGameTest {
 		}
 	}
 
-	static void prepare(GameTestHelper helper) {
+	public static void prepare(GameTestHelper helper) {
 		CreatureModule.setDfLevels(level -> level == helper.getLevel() || ExportTerrain.isExport(level));
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {

@@ -10,7 +10,9 @@ public enum Skill {
 	FIGHTER("Fighter", 0.10),
 	SHIELD_USER("Shield user", 0.50),
 	ARMOR_USER("Armor user", 0.20),
-	AMBUSHER("Ambusher", 0.50);
+	AMBUSHER("Ambusher", 0.50),
+	/** Only of use in worlds with lasting wounds. */
+	WOUND_DRESSER("Wound dresser", 1);
 
 	private final String title;
 	private final double bonusAtLegendary;
@@ -32,6 +34,7 @@ public enum Skill {
 			case "SHIELD" -> SHIELD_USER;
 			case "ARMOR" -> ARMOR_USER;
 			case "SNEAK" -> AMBUSHER;
+			case "DRESS_WOUNDS" -> WOUND_DRESSER;
 			default -> null;
 		};
 	}

@@ -149,7 +149,8 @@ public final class PlayerSkills {
 		}
 	}
 
-	static void setBonus(LivingEntity fighter, Holder<Attribute> attribute, Identifier id, double amount,
+	/** Adds, changes or, at 0, removes a modifier that lasts until the entity unloads. */
+	public static void setBonus(LivingEntity fighter, Holder<Attribute> attribute, Identifier id, double amount,
 			AttributeModifier.Operation operation) {
 		AttributeInstance instance = fighter.getAttribute(attribute);
 		if (instance == null) {

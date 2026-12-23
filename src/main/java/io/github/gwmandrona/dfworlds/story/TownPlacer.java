@@ -21,13 +21,15 @@ public final class TownPlacer {
 
 	public static void decorate(ChunkAccess chunk, StoryLevel level) {
 		for (StoryLevel.PlacedPlot placed : level.plotsIn(chunk.getPos())) {
-			place(new ChunkWriter(chunk), level, placed);
+			ChunkWriter out = new ChunkWriter(chunk);
+			place(out, level, placed);
+			Doorsteps.blocks(level, placed, out::set);
 		}
 		// After the gate, because the stair goes through its floor.
 		for (StoryLevel.PlacedSite site : level.hallsIn(chunk.getPos())) {
 			ChunkWriter out = new ChunkWriter(chunk);
 			Palette palette = Palette.of(level, site);
-			halls(site, palette, site.plan().fate().kind(), section -> out::set);
+			halls(site, palette, SiteFate.lookOf(level.history(), site.site()), section -> out::set);
 		}
 	}
 
@@ -63,7 +65,7 @@ public final class TownPlacer {
 		TownPlan.Plot plot = placed.plot();
 		Palette palette = Palette.of(level, placed.place());
 		if (plot.use() != TownPlan.Use.DEN) prepareGround(out, level, placed, palette);
-		blocks(placed, palette, placed.place().plan().fate().kind(), out::set);
+		blocks(placed, palette, SiteFate.lookOf(level.history(), placed.place().site()), out::set);
 	}
 
 	private static void prepareGround(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed, Palette palette) {

@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -298,6 +299,8 @@ class StoryTest {
 	void fallenHallsShowItInEverySection() {
 		TownPlan plan = TownPlan.of(history, residents, site(TOWN, "fortress", "deephold", 1, CIV));
 		var whole = halls(plan, SiteFate.Kind.STANDING);
+		whole.forEach((at, block) -> assertTrue(block.getKey().equals(Halls.Section.CAVERN)
+			|| Halls.contains(plan, 30, Optional.of(new DeepStair(8, 1, 12, 40)), at.get(0), at.get(1), at.get(2)), "Trees may grow into " + at));
 		for (SiteFate.Kind fate : List.of(SiteFate.Kind.RAVAGED, SiteFate.Kind.SACKED, SiteFate.Kind.ABANDONED)) {
 			var fallen = halls(plan, fate);
 			Set<List<Integer>> missing = new HashSet<>(whole.keySet());

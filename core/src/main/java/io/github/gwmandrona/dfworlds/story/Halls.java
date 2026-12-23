@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.story.Builder.Part;
 import io.github.gwmandrona.dfworlds.story.Builder.Sink;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Plot;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Use;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -66,6 +67,17 @@ public final class Halls {
 			if (plot.use() != Use.GATE) room(plot, plan, sinks.apply(Section.of(plot)));
 		}
 		stair(drop, ruined, sink);
+	}
+
+	/** True for everything {@link #carve} and {@link #descend} make, except the platform in the cavern. */
+	public static boolean contains(TownPlan plan, int drop, Optional<DeepStair> wayDown, int x, int y, int z) {
+		int ring = Math.max(Math.abs(x), Math.abs(z)), reach = reach(plan);
+		if (y >= 0 && (ring <= reach && y <= GREAT_HALL_HEIGHT || ring <= 3 && y <= drop + 1)) return true;
+		if (wayDown.isEmpty() || y > PASSAGE_HEIGHT) return false;
+		DeepStair way = wayDown.get();
+		int out = z * way.side() - reach;
+		return y >= 0 && Math.abs(x - way.line()) <= 2 && out >= 0 && out <= way.length()
+			|| y >= -way.drop() && Math.abs(x - way.x()) <= 3 && Math.abs(out - way.length() - 4) <= 3;
 	}
 
 	/** Blocks from the centre to the outer wall of the outermost passage. */

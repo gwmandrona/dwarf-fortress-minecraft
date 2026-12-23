@@ -192,6 +192,22 @@ public final class StoryLevel {
 	public List<PlacedPlot> plotsIn(ChunkPos chunk) { return plotsByChunk.getOrDefault(chunk.pack(), List.of()); }
 	public List<PlacedPlot> plotsOf(int siteId) { return plotsBySite.getOrDefault(siteId, List.of()); }
 
+	/** True inside buildings and halls, from their foundations to their roofs. Lairs are left to the wild. */
+	public boolean isBuilt(BlockPos pos) {
+		ChunkPos chunk = ChunkPos.containing(pos);
+		for (PlacedPlot placed : plotsIn(chunk)) {
+			TownPlan.Plot plot = placed.plot();
+			int above = pos.getY() - placed.floorY();
+			if (plot.use() != TownPlan.Use.DEN && above >= -1 && above <= plot.storeys() * Builder.STOREY + Builder.roofHeight(plot)
+				&& Math.abs(pos.getX() - placed.x()) <= plot.width() / 2 && Math.abs(pos.getZ() - placed.z()) <= plot.depth() / 2) return true;
+		}
+		for (PlacedSite place : hallsIn(chunk)) {
+			if (Halls.contains(place.plan(), place.gateY() - place.hallY(), place.wayDown(),
+				pos.getX() - place.centerX(), pos.getY() - place.hallY(), pos.getZ() - place.centerZ())) return true;
+		}
+		return false;
+	}
+
 	public Optional<PlacedSite> placeAt(int x, int z) {
 		return places.stream().filter(p -> p.contains(x, z)).findFirst();
 	}

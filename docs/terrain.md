@@ -42,7 +42,7 @@ The export gives one value per world tile, and a tile is 256 blocks wide. Everyt
 
 - `ExportTerrain.of(serverLevel)` gives the `DfWorld` and `DfTerrain` behind a level, or empty for ordinary levels. `ExportTerrain.isExport(serverLevel)` is the plain yes or no.
 - `DfTerrain.column(x, z)` gives ground height, water height, biome and feature for any column, without loading its chunk. `DfTerrain` is also the `SurfaceHeight`.
-- `ChunkDecorator.register(...)` adds something to each chunk after ground and water, before trees.
+- `ChunkDecorator.register(...)` adds something to each chunk after ground and water, before trees. Its `reserves` keeps trees, mushrooms, boulders and other growth out of what was built. Snow may still lie on it.
 
 ## Previews without Minecraft
 

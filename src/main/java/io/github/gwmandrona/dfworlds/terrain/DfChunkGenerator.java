@@ -23,6 +23,7 @@ import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -138,6 +139,11 @@ public final class DfChunkGenerator extends ChunkGenerator {
 			ChunkDecorator.Registered.decorate(chunk, export().world(), export().terrain());
 			return chunk;
 		}, Util.backgroundExecutor().forName("buildTerrain"));
+	}
+
+	/** Growth may not replace what a decorator built. Snow may, because it only lies on top. */
+	public boolean keepsOut(BlockPos pos, BlockState state) {
+		return !state.is(Blocks.SNOW) && ChunkDecorator.Registered.reserve(pos, export().world(), export().terrain());
 	}
 
 	private void fill(ChunkAccess chunk) {

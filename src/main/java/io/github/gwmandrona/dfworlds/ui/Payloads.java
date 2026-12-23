@@ -252,12 +252,12 @@ public final class Payloads {
 				readList(buffer, b -> b.readVarInt() - 1)));
 	}
 
-	private static <T> void writeList(FriendlyByteBuf buffer, List<T> items, BiConsumer<FriendlyByteBuf, T> writer) {
+	public static <T> void writeList(FriendlyByteBuf buffer, List<T> items, BiConsumer<FriendlyByteBuf, T> writer) {
 		buffer.writeVarInt(items.size());
 		items.forEach(item -> writer.accept(buffer, item));
 	}
 
-	private static <T> List<T> readList(FriendlyByteBuf buffer, Function<FriendlyByteBuf, T> reader) {
+	public static <T> List<T> readList(FriendlyByteBuf buffer, Function<FriendlyByteBuf, T> reader) {
 		int size = buffer.readVarInt();
 		List<T> items = new ArrayList<>();
 		for (int i = 0; i < size; i++) {

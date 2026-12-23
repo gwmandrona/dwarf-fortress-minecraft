@@ -1,0 +1,109 @@
+package io.github.gwmandrona.dfworlds.embark;
+
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.creature.Skill;
+import io.github.gwmandrona.dfworlds.ui.Payloads;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+/** What the client and server say to each other while a player makes a new character. */
+public final class EmbarkPayloads {
+	private static final int LARGEST = 1 << 20;
+
+	private EmbarkPayloads() {
+	}
+
+	static void register() {
+		PayloadTypeRegistry.clientboundPlay().registerLarge(Offer.TYPE, Offer.CODEC, LARGEST);
+		PayloadTypeRegistry.clientboundPlay().register(Done.TYPE, Done.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetOut.TYPE, SetOut.CODEC);
+	}
+
+	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
+		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, name));
+	}
+
+	/**
+	 * Asks the player to choose.
+	 *
+	 * @param problem why the last choice did not work, or an empty string
+	 */
+	public record Offer(int year, List<People> peoples, String problem) implements CustomPacketPayload {
+		public static final Type<Offer> TYPE = EmbarkPayloads.type("embark_offer");
+		public static final StreamCodec<FriendlyByteBuf, Offer> CODEC = StreamCodec.of((buffer, offer) -> {
+			buffer.writeVarInt(offer.year);
+			Payloads.writeList(buffer, offer.peoples, (b, people) -> {
+				b.writeVarInt(people.civId());
+				b.writeUtf(people.name());
+				b.writeUtf(people.race());
+				Payloads.writeList(b, people.enemies(), FriendlyByteBuf::writeUtf);
+				Payloads.writeList(b, people.homes(), (h, home) -> {
+					h.writeVarInt(home.siteId());
+					h.writeUtf(home.name());
+					h.writeUtf(home.type());
+					h.writeVarInt(home.people());
+					h.writeInt(home.x());
+					h.writeInt(home.z());
+					h.writeUtf(home.story());
+				});
+			});
+			buffer.writeUtf(offer.problem);
+		}, buffer -> new Offer(buffer.readVarInt(), Payloads.readList(buffer, b -> new People(b.readVarInt(), b.readUtf(), b.readUtf(),
+			Payloads.readList(b, FriendlyByteBuf::readUtf), Payloads.readList(b, h -> new People.Home(h.readVarInt(), h.readUtf(), h.readUtf(),
+				h.readVarInt(), h.readInt(), h.readInt(), h.readUtf())))), buffer.readUtf()));
+
+		@Override
+		public Type<Offer> type() {
+			return TYPE;
+		}
+	}
+
+	/** The character is made, and the screen can close. */
+	public record Done() implements CustomPacketPayload {
+		public static final Type<Done> TYPE = EmbarkPayloads.type("embark_done");
+		public static final StreamCodec<FriendlyByteBuf, Done> CODEC = StreamCodec.unit(new Done());
+
+		@Override
+		public Type<Done> type() {
+			return TYPE;
+		}
+	}
+
+	/** @param siteId the hometown, or -1 for an outsider */
+	public record SetOut(int siteId, Loadout loadout) implements CustomPacketPayload {
+		public static final Type<SetOut> TYPE = EmbarkPayloads.type("embark_set_out");
+		public static final StreamCodec<FriendlyByteBuf, SetOut> CODEC = StreamCodec.of((buffer, choice) -> {
+			buffer.writeInt(choice.siteId);
+			write(buffer, choice.loadout.skills());
+			write(buffer, choice.loadout.goods());
+		}, buffer -> new SetOut(buffer.readInt(), new Loadout(read(buffer, Skill.class), read(buffer, Good.class))));
+
+		@Override
+		public Type<SetOut> type() {
+			return TYPE;
+		}
+	}
+
+	private static <K extends Enum<K>> void write(FriendlyByteBuf buffer, Map<K, Integer> amounts) {
+		buffer.writeVarInt(amounts.size());
+		amounts.forEach((key, amount) -> {
+			buffer.writeEnum(key);
+			buffer.writeVarInt(amount);
+		});
+	}
+
+	private static <K extends Enum<K>> Map<K, Integer> read(FriendlyByteBuf buffer, Class<K> type) {
+		Map<K, Integer> amounts = new EnumMap<>(type);
+		int size = Math.min(buffer.readVarInt(), type.getEnumConstants().length);
+		for (int i = 0; i < size; i++) {
+			amounts.put(buffer.readEnum(type), buffer.readVarInt());
+		}
+		return amounts;
+	}
+}

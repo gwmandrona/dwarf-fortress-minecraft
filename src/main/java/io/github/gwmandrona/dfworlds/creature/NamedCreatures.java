@@ -38,7 +38,7 @@ public final class NamedCreatures {
 	public static Mob spawn(ServerLevel level, BlockPos pos, HistoricalFigure figure) {
 		String race = figure.race().toUpperCase(Locale.ROOT);
 		Body body = isNecromancer(figure) && isInTower(level, pos)
-			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0) : bodyFor(race);
+			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0) : bodyFor(race, figure.id());
 		Mob mob = body.type().create(level, null, pos, EntitySpawnReason.EVENT, false, false);
 		if (mob == null) {
 			return null;
@@ -46,6 +46,7 @@ public final class NamedCreatures {
 		// The role has to be set before the mob enters the level, because its goals are chosen then.
 		mob.setAttached(CreatureData.ROLE, body.role());
 		if (body.role() == Role.BEAST) {
+			Megabeasts.setRace(mob, race);
 			setBase(mob, Attributes.SCALE, body.scale());
 			setBase(mob, Attributes.MAX_HEALTH, body.health());
 			setBase(mob, Attributes.ATTACK_DAMAGE, body.damage());
@@ -130,20 +131,21 @@ public final class NamedCreatures {
 		return site != null && site.type().contains("tower") && lookup.distanceTo(site, pos.getX(), pos.getZ()) == 0;
 	}
 
-	private static Body bodyFor(String race) {
+	private static Body bodyFor(String race, int figureId) {
 		if (CITIZENS.contains(race)) {
 			return new Body(EntityTypes.VILLAGER, Role.CITIZEN, 1, 0, 0);
 		}
 		if (race.equals("GOBLIN")) {
 			return new Body(EntityTypes.VINDICATOR, Role.GOBLIN, 1, 0, 0);
 		}
-		if (race.equals("COLOSSUS_BRONZE")) {
-			return new Body(EntityTypes.IRON_GOLEM, Role.BEAST, 2, 300, 18);
-		}
-		if (race.contains("SPIDER")) {
-			return new Body(EntityTypes.SPIDER, Role.BEAST, 1.8, 100, 8);
-		}
-		return new Body(EntityTypes.RAVAGER, Role.BEAST, 1.4, 200, 14);
+		BeastKind kind = BeastKind.of(race, figureId);
+		EntityType<? extends Mob> type = switch (kind.body()) {
+			case BRUTE -> EntityTypes.RAVAGER;
+			case GIANT -> EntityTypes.VINDICATOR;
+			case SPIDER -> EntityTypes.SPIDER;
+			case STATUE -> EntityTypes.IRON_GOLEM;
+		};
+		return new Body(type, Role.BEAST, kind.scale(), kind.health(), kind.damage());
 	}
 
 	private static int civilizationOf(HistoricalFigure figure) {

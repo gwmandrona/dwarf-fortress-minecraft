@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.ui;
 
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.story.Compass;
@@ -53,7 +54,7 @@ public final class AdventurerViews {
 		List<AdventurerView.Promise> promises = new ArrayList<>();
 		addPromises(journal.accepted(), false, promises);
 		addPromises(journal.finished(), true, promises);
-		return new AdventurerView(player.getGameProfile().name(), story.year(player.level().getGameTime()), here,
+		return new AdventurerView(player.getGameProfile().name(), story.year(), here,
 			PlayerSkills.of(player), civilizations(), promises, places());
 	}
 
@@ -100,6 +101,8 @@ public final class AdventurerViews {
 			});
 		}
 		List<HistoricalEvent> known = journal.knownEvents().stream().map(story.world()::event).filter(Objects::nonNull)
+			// What players did is listed with their deeds.
+			.filter(e -> !e.fields().has(Events.PLAYER))
 			.sorted(History.ORDER).toList();
 		known.forEach(e -> ids.add(History.id(e, History.SITE)));
 		List<AdventurerView.Place> places = new ArrayList<>();

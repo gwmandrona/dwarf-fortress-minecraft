@@ -31,7 +31,7 @@ public final class StoryModule {
 	static final Function<ServerLevel, Optional<StoryLevel>> EXPORTS = level ->
 		ExportTerrain.of(level).map(export -> storyOf(export.world(), export.terrain()));
 	private static final double TALKING_DISTANCE = 8;
-	private static final Map<ServerLevel, Optional<StoryLevel>> LEVELS = new WeakHashMap<>();
+	private static final Map<ServerLevel, Optional<LivingWorld>> LEVELS = new WeakHashMap<>();
 	/** Shared by the world generation threads and the levels, so both see the same towns. */
 	private static final Map<DfWorld, StoryLevel> STORIES = new ConcurrentHashMap<>();
 	private static Function<ServerLevel, Optional<StoryLevel>> source = EXPORTS;
@@ -41,12 +41,14 @@ public final class StoryModule {
 
 	public static void init() {
 		StoryCommands.init();
+		HistoryRules.init();
 		ChunkDecorator.register((chunk, world, ground) -> {
 			if (ground instanceof DfTerrain terrain) TownPlacer.decorate(chunk, storyOf(world, terrain));
 		});
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % 20 != 0) return;
+			livingOf(level).ifPresent(living -> living.tick(20));
 			storyOf(level).ifPresent(story -> level.players().forEach(player -> {
 				Inhabitants.wakeNearbySites(level, story, player);
 				discovery.checkArrival(level, story, player);
@@ -102,8 +104,13 @@ public final class StoryModule {
 		LEVELS.clear();
 	}
 
-	public static synchronized Optional<StoryLevel> storyOf(ServerLevel level) {
-		return LEVELS.computeIfAbsent(level, source);
+	/** The story as it stands now. It is replaced each time a season passes, so do not keep it. */
+	public static Optional<StoryLevel> storyOf(ServerLevel level) {
+		return livingOf(level).map(LivingWorld::story);
+	}
+
+	static synchronized Optional<LivingWorld> livingOf(ServerLevel level) {
+		return LEVELS.computeIfAbsent(level, l -> source.apply(l).map(story -> new LivingWorld(l, story)));
 	}
 
 	private static void remember(LivingEntity entity, DamageSource cause) {
@@ -111,7 +118,7 @@ public final class StoryModule {
 		if (figure < 0 || !(entity.level() instanceof ServerLevel level)) return;
 		storyOf(level).ifPresent(story -> {
 			int site = story.placeAt(entity.getBlockX(), entity.getBlockZ()).map(p -> p.site().id()).orElse(-1);
-			int year = story.year(level.getGameTime());
+			int year = story.year();
 			boolean byPlayer = cause.getEntity() instanceof ServerPlayer;
 			String player = cause.getEntity() instanceof ServerPlayer p ? p.getGameProfile().name() : "";
 			StoryData.of(level).add(new Deed(byPlayer ? Deed.Kind.SLEW : Deed.Kind.DIED, figure, site, year, player));

@@ -42,6 +42,7 @@ public final class StoryLevel {
 		}
 	}
 
+	private final StoryLevel built;
 	private final DfWorld world;
 	private final SurfaceHeight ground;
 	private final SurfaceHeight dry;
@@ -61,6 +62,7 @@ public final class StoryLevel {
 	 * @param cavern the floor of the first cavern, where there is one
 	 */
 	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) {
+		built = this;
 		this.cavern = cavern;
 		this.world = world;
 		this.ground = ground;
@@ -86,6 +88,41 @@ public final class StoryLevel {
 			place.plan().plots().forEach(plot -> index(place, plot));
 		}
 	}
+
+	/** The same places after some of history went by. The towns keep the layout they were built with. */
+	private StoryLevel(StoryLevel built, History history, Map<String, Quest> promised) {
+		this.built = built;
+		this.history = history;
+		world = history.world();
+		cavern = built.cavern;
+		ground = built.ground;
+		dry = built.dry;
+		residents = new Residents(history);
+		questMaker = new QuestMaker(history, residents);
+		quests.putAll(promised);
+		questMaker.open(List.of()).forEach(q -> quests.put(q.key(), q));
+		plotsByChunk.putAll(built.plotsByChunk);
+		hallsByChunk.putAll(built.hallsByChunk);
+		for (PlacedSite old : built.places) {
+			Site site = world.site(old.site().id());
+			TownPlan plan = new TownPlan(site.id(), SiteFate.of(history, site), old.plan().plots(), old.plan().underground(), old.plan().radius());
+			PlacedSite place = new PlacedSite(site, plan, old.centerX(), old.centerZ(), old.hallY(), old.gateY(), old.wayDown());
+			places.add(place);
+			plotsBySite.put(site.id(), built.plotsOf(site.id()).stream().map(p -> new PlacedPlot(place, p.plot(), p.x(), p.floorY(), p.z())).toList());
+		}
+	}
+
+	/**
+	 * This world as it is after more history. Safe to call from any thread.
+	 *
+	 * @param promised quests that players know about, which may no longer be on offer
+	 */
+	public StoryLevel after(History now, Map<String, Quest> promised) {
+		return new StoryLevel(built, now, promised);
+	}
+
+	/** The world as it was exported, which is how its towns were first built. */
+	public StoryLevel built() { return built; }
 
 	private void addHalls(long chunk, PlacedSite place) {
 		List<PlacedSite> here = hallsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>());
@@ -118,7 +155,7 @@ public final class StoryLevel {
 	}
 
 	/** True for rooms that {@link Halls} makes, which are not built one by one. */
-	private static boolean carved(PlacedSite place, TownPlan.Plot plot) {
+	static boolean carved(PlacedSite place, TownPlan.Plot plot) {
 		return place.plan().underground() && plot.use() != TownPlan.Use.GATE;
 	}
 
@@ -154,8 +191,6 @@ public final class StoryLevel {
 		return places.stream().filter(p -> p.site().id() == siteId).findFirst();
 	}
 
-	/** Each Minecraft day is one Dwarf Fortress day, and its year has 336 of them. */
-	public int year(long gameTime) {
-		return world.currentYear() + (int) (gameTime / 24_000 / 336);
-	}
+	/** The year it is now. {@link LivingWorld} decides how fast it passes. */
+	public int year() { return world.currentYear(); }
 }

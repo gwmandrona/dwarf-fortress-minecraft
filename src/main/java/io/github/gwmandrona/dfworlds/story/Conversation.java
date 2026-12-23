@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
@@ -26,6 +27,8 @@ final class Conversation {
 	private static final String ACCEPT = "accept:";
 	private static final String STORY = "story";
 	private static final String TRADE = "trade";
+	private static final String NEWS = "news";
+	private static final String WISH = "wish";
 	private static final TalkView.Reply FAREWELL = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
 
 	private final ServerLevel level;
@@ -92,6 +95,10 @@ final class Conversation {
 			}
 		} else if (id.equals(STORY)) {
 			say(speaker, tellMore(home));
+		} else if (id.equals(NEWS)) {
+			say(speaker, news(home));
+		} else if (id.equals(WISH)) {
+			say(speaker, StoryModule.livingOf(level).map(l -> l.ambitionOf(speaker).say(story.history())).orElse("To be left in peace."));
 		} else if (id.equals(TRADE) && body instanceof Villager villager) {
 			villager.mobInteract(player, InteractionHand.MAIN_HAND);
 		}
@@ -111,8 +118,20 @@ final class Conversation {
 		return teller.tell(event).orElseThrow();
 	}
 
+	/** What happened lately, near enough for word to have come here. Each answer brings something the player has not heard. */
+	private String news(int home) {
+		HistoricalEvent event = story.history().site(home)
+			.flatMap(town -> StoryModule.livingOf(level).flatMap(l -> News.heardIn(story.history(), l.since(), town).stream()
+				.filter(e -> !journal.knownEvents().contains(e.id())).findFirst())).orElse(null);
+		if (event == null) return "Nothing you have not heard already.";
+		journal.knownEvents().add(event.id());
+		data.setDirty();
+		return new Teller(story.history()).tell(event).orElseThrow();
+	}
+
 	private List<TalkView.Reply> usualReplies() {
-		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(STORY, "Tell me about this place.")));
+		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(STORY, "Tell me about this place."),
+			new TalkView.Reply(NEWS, "What news is there?"), new TalkView.Reply(WISH, "What do you want most?")));
 		if (body instanceof Villager villager && !villager.isBaby() && !villager.getOffers().isEmpty()) {
 			replies.add(new TalkView.Reply(TRADE, "Show me what you have to trade."));
 		}
@@ -128,7 +147,7 @@ final class Conversation {
 			ItemStack relic = heldRelic(quest.targetId());
 			if (relic.isEmpty()) return false;
 			relic.shrink(1);
-			data.add(quest.deed(story.year(level.getGameTime()), player.getGameProfile().name()));
+			data.add(quest.deed(story.year(), player.getGameProfile().name()));
 			done = true;
 		}
 		if (!done) return false;

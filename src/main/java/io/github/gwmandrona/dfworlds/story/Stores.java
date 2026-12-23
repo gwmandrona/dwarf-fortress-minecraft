@@ -26,6 +26,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Fills a site's barrels and chests, and staffs its shops. */
 final class Stores {
+	/** Marks shopkeepers and guards, who leave when their town falls. */
+	static final String STAFF_TAG = "dfworlds.staff";
+
 	private Stores() {}
 
 	static void fill(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
@@ -93,6 +96,7 @@ final class Stores {
 		if (mob == null) return null;
 		MobRoles.joinCivilization(mob, civ, race);
 		mob.setPersistenceRequired();
+		mob.addTag(STAFF_TAG);
 		return level.addFreshEntity(mob) ? mob : null;
 	}
 

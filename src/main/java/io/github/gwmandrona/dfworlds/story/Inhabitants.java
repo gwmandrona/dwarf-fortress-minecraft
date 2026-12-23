@@ -3,7 +3,6 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -12,12 +11,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 
 /** Brings a site to life the first time a player comes near: its people, its beasts and its lost treasures. */
 final class Inhabitants {
 	private static final int WAKE_DISTANCE = 32;
+	/** Followed by the id of the site. */
+	private static final String HOME_TAG = "dfworlds.home.";
 	/** Larger towns keep their most important people. */
-	private static final int MAX_PEOPLE = 24;
+	static final int MAX_PEOPLE = 24;
 
 	private Inhabitants() {}
 
@@ -26,7 +28,7 @@ final class Inhabitants {
 			if (place.distance(player.getBlockX(), player.getBlockZ()) > place.plan().radius() + WAKE_DISTANCE) continue;
 			List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
 			if (plots.isEmpty() || !plots.stream().allMatch(p -> level.isLoaded(p.at(0, 1, 0)))) continue;
-			if (StoryData.of(level).markPopulated(place.site().id())) populate(level, story, place);
+			StoryModule.livingOf(level).ifPresent(living -> living.upkeep().visit(level, story, place));
 		}
 	}
 
@@ -34,29 +36,9 @@ final class Inhabitants {
 		int site = place.site().id();
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site);
 		StoryData data = StoryData.of(level);
-		Set<HistoricalFigure> figures = new LinkedHashSet<>(story.residents().of(site));
-		// Anyone history wants dealt with has to be there to be found, even in a ruin.
-		List<HistoricalFigure> wanted = new ArrayList<>();
-		for (Quest quest : story.questMaker().open(data.deeds())) {
-			if (quest.kind() != Quest.Kind.RECOVER_ARTIFACT && quest.targetSiteId() == site) {
-				story.history().figure(quest.targetId()).ifPresent(wanted::add);
-			}
-		}
-		List<HistoricalFigure> all = new ArrayList<>(wanted);
-		figures.stream().filter(f -> !wanted.contains(f)).limit(MAX_PEOPLE).forEach(all::add);
 		int next = 0;
-		for (HistoricalFigure figure : all) {
-			if (data.isGone(figure.id())) continue;
-			StoryLevel.PlacedPlot home = plots.stream().filter(p -> p.plot().ownerId() == figure.id()).findFirst()
-				.orElse(plots.get(next++ % plots.size()));
-			// Beasts are too big for a house, so they wait outside the door.
-			BlockPos pos = Beasts.isBeast(figure) && home.plot().use() != TownPlan.Use.DEN
-				? surface(story, home.at(0, 0, home.plot().depth() / 2 + 3)) : home.at(0, 1, 0);
-			if (Outlaws.isBandit(story.history(), figure)) {
-				NamedCreatures.spawnBandit(level, pos, figure, place.site().ownerId(), figure.race());
-			} else {
-				Stores.employ(level, NamedCreatures.spawn(level, pos, figure), figure);
-			}
+		for (HistoricalFigure figure : peopleOf(story, data, site)) {
+			if (!data.isGone(figure.id())) embody(level, story, place, figure, next++);
 		}
 		if (Outlaws.isCamp(place.site()) && place.plan().fate().kind() == SiteFate.Kind.STANDING) {
 			String race = Goods.peopleOf(story.history(), place.site());
@@ -68,19 +50,53 @@ final class Inhabitants {
 			}
 		}
 		Stores.fill(level, story, place);
-		for (Artifact artifact : story.world().artifacts()) {
-			if (artifact.siteId() == site && place.plan().fate().kind() != SiteFate.Kind.STANDING && artifact.holderId() < 0
-				&& !artifact.name().isBlank()) {
-				hide(level, plots.get(next++ % plots.size()).at(1, 1, -1), artifact, story.history());
+		for (Artifact artifact : treasuresOf(story, place)) {
+			hide(level, plots.get(next++ % plots.size()).at(1, 1, -1), artifact, story.history());
+		}
+	}
+
+	/** Everyone who should be met here, those that quests are about first. */
+	static List<HistoricalFigure> peopleOf(StoryLevel story, StoryData data, int site) {
+		// Anyone history wants dealt with has to be there to be found, even in a ruin.
+		Set<HistoricalFigure> all = new LinkedHashSet<>();
+		for (Quest quest : story.questMaker().open(data.deeds())) {
+			if (quest.kind() != Quest.Kind.RECOVER_ARTIFACT && quest.targetSiteId() == site) {
+				story.history().figure(quest.targetId()).ifPresent(all::add);
 			}
 		}
+		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).toList().forEach(all::add);
+		return List.copyOf(all);
+	}
+
+	/** Artifacts lying here for anyone to take. Those in a living town are locked away. */
+	static List<Artifact> treasuresOf(StoryLevel story, StoryLevel.PlacedSite place) {
+		return place.plan().fate().kind() == SiteFate.Kind.STANDING ? List.of() : story.world().artifacts().stream()
+			.filter(a -> a.siteId() == place.site().id() && a.holderId() < 0 && !a.name().isBlank()).toList();
+	}
+
+	/** Puts a figure in its own home, or in the next one if it has none. */
+	static void embody(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, HistoricalFigure figure, int next) {
+		List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
+		StoryLevel.PlacedPlot home = plots.stream().filter(p -> p.plot().ownerId() == figure.id()).findFirst()
+			.orElse(plots.get(next % plots.size()));
+		// Beasts are too big for a house, so they wait outside the door.
+		BlockPos pos = Beasts.isBeast(figure) && home.plot().use() != TownPlan.Use.DEN
+			? surface(story, home.at(0, 0, home.plot().depth() / 2 + 3)) : home.at(0, 1, 0);
+		Mob body;
+		if (Outlaws.isBandit(story.history(), figure)) {
+			body = NamedCreatures.spawnBandit(level, pos, figure, place.site().ownerId(), figure.race());
+		} else {
+			body = NamedCreatures.spawn(level, pos, figure);
+			Stores.employ(level, body, figure);
+		}
+		if (body != null) body.addTag(HOME_TAG + place.site().id());
 	}
 
 	private static BlockPos surface(StoryLevel story, BlockPos pos) {
 		return new BlockPos(pos.getX(), Math.max(pos.getY(), story.ground().at(pos.getX(), pos.getZ())) + 1, pos.getZ());
 	}
 
-	private static void hide(ServerLevel level, BlockPos pos, Artifact artifact, History history) {
+	static void hide(ServerLevel level, BlockPos pos, Artifact artifact, History history) {
 		Container chest = Stores.chest(level, pos);
 		for (int slot = 0; chest != null && slot < chest.getContainerSize(); slot++) {
 			if (chest.getItem(slot).isEmpty()) {
@@ -92,8 +108,17 @@ final class Inhabitants {
 
 	/** The historical figure an entity stands for, or -1. */
 	static int figureId(Entity entity) {
+		return idAfter(NamedCreatures.FIGURE_TAG, entity);
+	}
+
+	/** The site a named figure was put in, or -1 if it is not known. */
+	static int homeId(Entity entity) {
+		return idAfter(HOME_TAG, entity);
+	}
+
+	private static int idAfter(String prefix, Entity entity) {
 		for (String tag : entity.entityTags()) {
-			if (tag.startsWith(NamedCreatures.FIGURE_TAG)) return Integer.parseInt(tag.substring(NamedCreatures.FIGURE_TAG.length()));
+			if (tag.startsWith(prefix)) return Integer.parseInt(tag.substring(prefix.length()));
 		}
 		return -1;
 	}

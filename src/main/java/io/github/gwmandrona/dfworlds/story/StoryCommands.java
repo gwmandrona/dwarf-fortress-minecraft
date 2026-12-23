@@ -7,12 +7,15 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal and accept. */
+/** /df story, quests, journal, news, accept and pass. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -26,6 +29,10 @@ final class StoryCommands {
 			.then(Commands.literal("story").executes(c -> run(c, StoryCommands::story)))
 			.then(Commands.literal("quests").executes(c -> run(c, StoryCommands::quests)))
 			.then(Commands.literal("journal").executes(c -> run(c, StoryCommands::journal)))
+			.then(Commands.literal("news").executes(c -> run(c, StoryCommands::news)))
+			.then(Commands.literal("pass").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(Commands.argument("seasons", IntegerArgument.integer(1, 400)).executes(c -> run(c,
+					(story, player) -> StoryModule.livingOf(player.level()).orElseThrow().passNow(IntegerArgument.getInteger(c, "seasons"))))))
 			.then(Commands.literal("accept").then(Commands.argument("quest", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> new Conversation(player.level(), story, player).accept(StringArgument.getString(c, "quest"))))))));
 	}
@@ -51,6 +58,17 @@ final class StoryCommands {
 			.withStyle(ChatFormatting.GOLD));
 		player.sendSystemMessage(Component.literal(Discovery.standing(player.level(), story, place)));
 		new Teller(story.history()).storyOf(place.site(), 6).forEach(line -> player.sendSystemMessage(Component.literal(line)));
+	}
+
+	private static void news(StoryLevel story, ServerPlayer player) {
+		LivingWorld living = StoryModule.livingOf(player.level()).orElseThrow();
+		player.sendSystemMessage(Component.literal(living.date()).withStyle(ChatFormatting.GOLD));
+		Teller teller = new Teller(story.history());
+		// Only what the player has heard. The rest is for the people they meet.
+		List<Integer> known = List.copyOf(StoryData.of(player.level()).journal(player.getUUID()).knownEvents());
+		List<String> lines = living.since().stream().filter(e -> known.contains(e.id())).flatMap(e -> teller.tell(e).stream()).toList();
+		if (lines.isEmpty()) player.sendSystemMessage(Component.literal("You have heard no news yet. Ask the people you meet."));
+		lines.subList(Math.max(0, lines.size() - 8), lines.size()).forEach(line -> player.sendSystemMessage(Component.literal(line)));
 	}
 
 	private static void quests(StoryLevel story, ServerPlayer player) {

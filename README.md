@@ -16,7 +16,7 @@ See [Playing with your own Dwarf Fortress world](docs/playing.md) for how to ins
 
 ## How it works
 
-- World data comes from Dwarf Fortress through DFHack's [`exportlegends`](https://docs.dfhack.org/en/latest/docs/tools/exportlegends.html). History stops at the export, and only play in Minecraft changes the world after that.
+- World data comes from Dwarf Fortress through DFHack's [`exportlegends`](https://docs.dfhack.org/en/latest/docs/tools/exportlegends.html). History stops at the export, and the mod carries it on while you play. See [The living world](docs/living-world.md).
 - One tile of the Dwarf Fortress map is 256 x 256 blocks, with the middle of the map at 0, 0.
 
 | Folder | Contents |

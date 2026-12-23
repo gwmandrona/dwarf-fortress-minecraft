@@ -35,7 +35,7 @@ final class Reclaiming {
 				+ " of the " + BEDS_NEEDED + " beds it needs."));
 			return true;
 		}
-		Deed deed = new Deed(Deed.Kind.RECLAIMED, place.site().id(), place.site().id(), story.year(level.getGameTime()),
+		Deed deed = new Deed(Deed.Kind.RECLAIMED, place.site().id(), place.site().id(), story.year(),
 			player.getGameProfile().name());
 		data.add(deed);
 		data.markGrown(place.site().id(), level.getGameTime() / 24_000);
@@ -64,7 +64,7 @@ final class Reclaiming {
 	private static void promote(ServerLevel level, StoryLevel story, Deed founding, Deed.Kind kind) {
 		StoryData data = StoryData.of(level);
 		if (data.has(kind, founding.subjectId())) return;
-		Deed deed = new Deed(kind, founding.subjectId(), founding.siteId(), story.year(level.getGameTime()), founding.player());
+		Deed deed = new Deed(kind, founding.subjectId(), founding.siteId(), story.year(), founding.player());
 		data.add(deed);
 		announce(level, story, deed);
 	}

@@ -1,0 +1,98 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import io.github.gwmandrona.dfworlds.model.Artifact;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Brings a site up to date when a player comes near: its buildings, its people and what lies in it. Nothing changes at
+ * places nobody visits, however much happens there.
+ */
+final class Upkeep {
+	/** Nobody vanishes in front of a player. */
+	private static final double IN_SIGHT = 32;
+
+	private final LivingWorld living;
+	private final LivingData data;
+
+	Upkeep(LivingWorld living, LivingData data) {
+		this.living = living;
+		this.data = data;
+	}
+
+	/** Call often while a player is near and every building of the site is loaded. */
+	void visit(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		StoryData told = StoryData.of(level);
+		int site = place.site().id();
+		SiteFate.Kind built = story.built().place(site).orElseThrow().plan().fate().kind();
+		SiteFate.Kind shown = data.seen(site).map(LivingData.Seen::shown).orElse(built);
+		boolean first = !told.isPopulated(site);
+		if (!first && data.seen(site).isEmpty()) adopt(story.built(), told, site);
+		if (first || data.seen(site).filter(s -> s.season() == living.seasons()).isEmpty()) {
+			SiteFate.Kind now = place.plan().fate().kind();
+			// A player who reclaimed a ruin rebuilds it, not the settlers.
+			boolean mayChange = told.reclaimed(site).isEmpty() && (first || level.getGameRules().get(HistoryRules.CHANGE_SEEN_TOWNS));
+			if (now != shown && mayChange) {
+				Aftermath.show(level, story, place, shown, now);
+				shown = now;
+			}
+			if (told.markPopulated(site)) {
+				Inhabitants.populate(level, story, place);
+				remember(story, told, place);
+			} else {
+				welcome(level, story, told, place);
+			}
+			data.see(site, new LivingData.Seen(living.seasons(), shown));
+		}
+		if (level.getGameTime() % 100 == 0) dismiss(level, story, place);
+	}
+
+	/** A save from before history went on has people in it already. */
+	private void adopt(StoryLevel exported, StoryData told, int site) {
+		remember(exported, told, exported.place(site).orElseThrow());
+	}
+
+	private void remember(StoryLevel story, StoryData told, StoryLevel.PlacedSite place) {
+		int site = place.site().id();
+		Inhabitants.peopleOf(story, told, site).forEach(f -> data.embody(f.id(), site));
+		Inhabitants.treasuresOf(story, place).forEach(a -> data.placeTreasure(a.id()));
+	}
+
+	/** Newcomers move in, and what was left behind in a fallen town can be found. */
+	private void welcome(ServerLevel level, StoryLevel story, StoryData told, StoryLevel.PlacedSite place) {
+		int site = place.site().id();
+		int next = living.seasons();
+		for (HistoricalFigure figure : Inhabitants.peopleOf(story, told, site)) {
+			if (told.isGone(figure.id()) || data.bodyOf(figure.id()) == site) continue;
+			Inhabitants.embody(level, story, place, figure, next++);
+			data.embody(figure.id(), site);
+		}
+		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site);
+		for (Artifact artifact : Inhabitants.treasuresOf(story, place)) {
+			if (data.treasures().contains(artifact.id())) continue;
+			Inhabitants.hide(level, plots.get(next++ % plots.size()).at(1, 1, -1), artifact, story.history());
+			data.placeTreasure(artifact.id());
+		}
+	}
+
+	/** Takes away the bodies of people who died or moved somewhere else in the meantime. */
+	private void dismiss(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		int r = place.plan().radius() + 32;
+		AABB area = new AABB(place.centerX() - r, level.getMinY(), place.centerZ() - r, place.centerX() + r, level.getMaxY(), place.centerZ() + r);
+		boolean fallen = place.plan().fate().kind().ruined();
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, area, m -> isGone(story, m) || fallen && m.entityTags().contains(Stores.STAFF_TAG))) {
+			// Not a death: that would frighten those around it.
+			if (level.getNearestPlayer(mob, IN_SIGHT) == null) mob.discard();
+		}
+	}
+
+	private boolean isGone(StoryLevel story, Mob mob) {
+		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(mob));
+		if (figure == null) return false;
+		int home = Inhabitants.homeId(mob);
+		return !figure.isAlive() || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
+	}
+}

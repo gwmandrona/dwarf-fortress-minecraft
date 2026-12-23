@@ -46,8 +46,11 @@ public class SoldierGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(soldier.getTarget() == player, "The soldier ignores an enemy"));
 	}
 
-	/** In the sample world the dwarves are at war with the goblins only. */
-	@GameTest(maxTicks = 300)
+	/**
+	 * In the sample world the dwarves are at war with the goblins only. It runs apart from the other tests, because goblins
+	 * attack every player they see, also those next door.
+	 */
+	@GameTest(environment = "dfworlds-test:soldiers_war", maxTicks = 300)
 	public void soldiersFightTheirWarAndNobodyElse(GameTestHelper helper) {
 		prepare(helper);
 		Mob soldier = soldier(helper, 1, 1, civilization("DWARF"), "DWARF");

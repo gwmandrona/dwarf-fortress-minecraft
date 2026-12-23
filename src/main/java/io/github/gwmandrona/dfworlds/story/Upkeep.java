@@ -30,15 +30,17 @@ final class Upkeep {
 		int site = place.site().id();
 		SiteFate.Kind built = story.built().place(site).orElseThrow().plan().fate().kind();
 		SiteFate.Kind shown = data.seen(site).map(LivingData.Seen::shown).orElse(built);
+		SiteFate.Kind halls = data.seen(site).filter(s -> !s.halls()).isPresent() ? built : shown;
 		boolean first = !told.isPopulated(site);
 		if (!first && data.seen(site).isEmpty()) adopt(story.built(), told, site);
 		if (first || data.seen(site).filter(s -> s.season() == living.seasons()).isEmpty()) {
 			SiteFate.Kind now = place.plan().fate().kind();
 			// A player who reclaimed a ruin rebuilds it, not the settlers.
 			boolean mayChange = told.reclaimed(site).isEmpty() && (first || level.getGameRules().get(HistoryRules.CHANGE_SEEN_TOWNS));
-			if (now != shown && mayChange) {
-				Aftermath.show(level, story, place, shown, now);
+			if ((now != shown || now != halls) && mayChange) {
+				Aftermath.show(level, story, place, shown, halls, now);
 				shown = now;
+				halls = now;
 			}
 			if (told.markPopulated(site)) {
 				Inhabitants.populate(level, story, place);
@@ -47,7 +49,7 @@ final class Upkeep {
 				welcome(level, story, told, place);
 			}
 			Garrison.update(level, story, living, place, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
-			data.see(site, new LivingData.Seen(living.seasons(), shown));
+			data.see(site, new LivingData.Seen(living.seasons(), shown, shown == halls));
 		}
 		if (level.getGameTime() % 100 == 0) {
 			dismiss(level, story, place);
@@ -57,7 +59,7 @@ final class Upkeep {
 
 	/** Makes the next {@link #visit} bring the site up to date, even if no season has passed. */
 	void refresh(int site) {
-		data.seen(site).ifPresent(seen -> data.see(site, new LivingData.Seen(-1, seen.shown())));
+		data.seen(site).ifPresent(seen -> data.see(site, new LivingData.Seen(-1, seen.shown(), seen.halls())));
 	}
 
 	/** A save from before history went on has people in it already. */

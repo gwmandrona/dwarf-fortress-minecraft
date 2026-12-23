@@ -267,13 +267,15 @@ class StoryTest {
 					blocks.put(List.of(x, y, z), part);
 					if (part == Builder.Part.DOOR || part == Builder.Part.IRON_DOOR) blocks.put(List.of(x, y + 1, z), part);
 				};
-				Halls.carve(plan, 30, sink);
-				Halls.descend(plan, way, sink);
+				// Every state of repair gets its turn.
+				SiteFate.Kind fate = List.of(SiteFate.Kind.STANDING, SiteFate.Kind.RAVAGED, SiteFate.Kind.SACKED, SiteFate.Kind.ABANDONED).get(depth % 4);
+				Halls.carve(plan.shownAs(fate), 30, sink);
+				Halls.descend(plan.shownAs(fate), way, sink);
 				Set<List<Integer>> seen = walk(blocks, 30);
 				List<Integer> edge = List.of(way.x(), 1 - depth, way.z(plan) + side * DeepStair.PLATFORM);
 				assertTrue(seen.contains(edge), "No way down to " + edge + " by " + way);
 				assertTrue(seen.contains(List.of(way.x() + DeepStair.PLATFORM, 1 - depth, way.z(plan))), "Only one way out of " + way);
-				assertTrue(blocks.containsValue(Builder.Part.IRON_DOOR));
+				assertEquals(fate == SiteFate.Kind.STANDING, blocks.containsValue(Builder.Part.IRON_DOOR));
 			}
 		}
 		assertTrue(DeepStair.find(plan, 0, 0, hallY, (x, z) -> 100, (x, z) -> OptionalInt.empty()).isEmpty());
@@ -282,6 +284,40 @@ class StoryTest {
 			(x, z) -> Math.floorMod(x, 64) < 16 && Math.floorMod(z, 64) < 16 ? OptionalInt.of(0) : OptionalInt.empty()).isEmpty());
 		// The hillside is too low for a tunnel.
 		assertTrue(DeepStair.find(plan, 0, 0, hallY, (x, z) -> 74, (x, z) -> OptionalInt.of(0)).isEmpty());
+	}
+
+	private static Map<List<Integer>, Map.Entry<Halls.Section, Builder.Part>> halls(TownPlan plan, SiteFate.Kind fate) {
+		Map<List<Integer>, Map.Entry<Halls.Section, Builder.Part>> blocks = new HashMap<>();
+		Halls.carve(plan.shownAs(fate), 30, section -> (x, y, z, part) -> blocks.put(List.of(x, y, z), Map.entry(section, part)));
+		Halls.descend(plan.shownAs(fate), new DeepStair(8, 1, 12, 40), section -> (x, y, z, part) -> blocks.put(List.of(x, y, z), Map.entry(section, part)));
+		return blocks;
+	}
+
+	/** Damage and repair replace blocks, so each block has to belong to the same section whatever happens to the halls. */
+	@Test
+	void fallenHallsShowItInEverySection() {
+		TownPlan plan = TownPlan.of(history, residents, site(TOWN, "fortress", "deephold", 1, CIV));
+		var whole = halls(plan, SiteFate.Kind.STANDING);
+		for (SiteFate.Kind fate : List.of(SiteFate.Kind.RAVAGED, SiteFate.Kind.SACKED, SiteFate.Kind.ABANDONED)) {
+			var fallen = halls(plan, fate);
+			Set<List<Integer>> missing = new HashSet<>(whole.keySet());
+			missing.removeAll(fallen.keySet());
+			assertEquals(Set.of(), missing);
+			Map<Halls.Section, Integer> marks = new HashMap<>();
+			fallen.forEach((at, block) -> {
+				if (!whole.containsKey(at)) return;
+				assertEquals(whole.get(at).getKey(), block.getKey(), "Another section owns " + at);
+				Builder.Part before = whole.get(at).getValue(), after = block.getValue();
+				if (before != after) marks.merge(block.getKey(), 1, Integer::sum);
+				var below = whole.get(List.of(at.get(0), at.get(1) - 1, at.get(2)));
+				boolean door = below != null && (below.getValue() == Builder.Part.DOOR || below.getValue() == Builder.Part.IRON_DOOR);
+				assertFalse(before == Builder.Part.WALL && after == Builder.Part.AIR && !door, "A hole at " + at);
+			});
+			Set<Halls.Section> sections = whole.values().stream().map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet());
+			assertTrue(sections.remove(Halls.Section.CAVERN));
+			assertEquals(sections, marks.keySet(), fate + " leaves some places as they were");
+			assertTrue(marks.get(Halls.Section.GREAT_HALL) > 40, fate + " hardly shows in the great hall: " + marks);
+		}
 	}
 
 	private static boolean free(Map<List<Integer>, Builder.Part> blocks, int x, int y, int z, int drop) {

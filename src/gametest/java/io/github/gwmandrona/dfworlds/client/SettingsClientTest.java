@@ -23,7 +23,7 @@ public class SettingsClientTest implements FabricClientGameTest {
 			settings.setGameMode(WorldCreationUiState.SelectedGameMode.SURVIVAL);
 			settings.setAllowCommands(false);
 		}).create()) {
-			EmbarkClientTest.skip(context);
+			EmbarkClientTest.skipWithGuide(context);
 			// The other tests keep traders off the roads.
 			game.getServer().runOnServer(server -> WorldSettings.set(server.overworld().getGameRules(), Setting.CARAVANS, 1, server));
 			context.waitTicks(60);

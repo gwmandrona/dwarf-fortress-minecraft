@@ -59,9 +59,11 @@ public class RoutinesGameTest {
 		});
 	}
 
-	@GameTest(environment = "dfworlds-test:town_life")
+	@GameTest(environment = "dfworlds-test:town_meetings")
 	public void meetingsChangeWhatPeopleThink(GameTestHelper helper) {
 		ServerLevel level = LivingGameTest.export(helper);
+		// These people may have met in another test today, and only the first meeting of a day counts.
+		forget(level);
 		StoryLevel story = LivingGameTest.copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
 		StoryLevel.PlacedSite town = story.places().stream().filter(p -> story.residents().of(p.site().id()).size() >= 6).findFirst().orElseThrow();
 		List<HistoricalFigure> residents = story.residents().of(town.site().id());
@@ -84,4 +86,7 @@ public class RoutinesGameTest {
 		for (Villager body : bodies) body.discard();
 		helper.succeed();
 	}
+
+	/** Clears what earlier tests did to people: their moods, and whom they met. */
+	public static void forget(ServerLevel level) { level.getDataStorage().set(SocietyData.TYPE, new SocietyData()); }
 }

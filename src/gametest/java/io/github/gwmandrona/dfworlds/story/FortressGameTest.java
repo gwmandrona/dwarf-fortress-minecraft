@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.fortress.Job;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.RoutinesGameTest;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
@@ -200,6 +201,7 @@ public class FortressGameTest {
 		level.getDataStorage().set(LivingData.TYPE, new LivingData());
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());
 		level.getDataStorage().set(FortData.TYPE, new FortData());
+		RoutinesGameTest.forget(level);
 		StoryLevel story = LivingGameTest.copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
 		StoryModule.setSource(l -> l == level ? Optional.of(story) : StoryModule.EXPORTS.apply(l));
 		BlockPos bell = null;

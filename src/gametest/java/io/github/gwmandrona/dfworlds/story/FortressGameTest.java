@@ -6,6 +6,10 @@ import io.github.gwmandrona.dfworlds.creature.Guards;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.fortress.Job;
+import io.github.gwmandrona.dfworlds.fortress.Plan;
+import io.github.gwmandrona.dfworlds.fortress.PlanKind;
+import io.github.gwmandrona.dfworlds.fortress.Side;
+import io.github.gwmandrona.dfworlds.fortress.Spot;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -15,7 +19,10 @@ import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
 import io.github.gwmandrona.dfworlds.ui.FortressView;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -181,6 +188,34 @@ public class FortressGameTest {
 		chest.setItem(7, new ItemStack(Items.COBBLESTONE, 40));
 		scene.shifts(2);
 	}
+
+	/** Puts a marking rod in the player's hand, some more to build with in the stores, and a hill to dig into beside the houses. */
+	public static void prepareOrders(ServerPlayer player, Job... jobs) {
+		ServerLevel level = player.level();
+		Scene scene = new Scene(level, player, bellOf(level));
+		LivingWorld living = StoryModule.livingOf(level).orElseThrow();
+		int i = 0;
+		for (int id : List.copyOf(scene.fort().settlers.keySet())) living.forts().assign(player, id, jobs[i++ % jobs.length]);
+		Container chest = scene.container(5, 0, -9);
+		chest.setItem(8, new ItemStack(Items.STONE_BRICKS, 64));
+		chest.setItem(9, new ItemStack(Items.STONE_BRICKS, 40));
+		chest.setItem(10, new ItemStack(Items.OAK_PLANKS, 64));
+		chest.setItem(11, new ItemStack(Items.TORCH, 8));
+		for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(8, 0, 9), scene.bell().offset(17, 4, 17))) {
+			level.setBlock(pos, (pos.getY() == scene.bell().getY() + 4 ? Blocks.GRASS_BLOCK : Blocks.STONE).defaultBlockState(), 2);
+		}
+		player.getInventory().setItem(0, Marking.createRod());
+		player.getInventory().setSelectedSlot(0);
+	}
+
+	/** Gives an order beside those that the player gave on the screen. */
+	public static void orderMore(ServerPlayer player) {
+		Spot bell = Groundwork.spotOf(bellOf(player.level()));
+		StoryModule.livingOf(player.level()).orElseThrow().forts().order(player,
+			new Plan(PlanKind.DIG, new Spot(bell.x() + 11, bell.y(), bell.z() + 9), new Spot(bell.x() + 13, bell.y() + 2, bell.z() + 14), Side.SOUTH, "")).ifPresent(problem -> check(false, problem));
+	}
+
+	public static int orders(ServerLevel level) { return FortData.of(level).all().iterator().next().orders.size(); }
 
 	/** Sends an army. */
 	public static void besiege(ServerLevel level) {
@@ -356,6 +391,100 @@ public class FortressGameTest {
 				there.clear();
 				scene.close();
 			}).thenSucceed();
+	}
+
+	/** Marks an area the way a player without the mod does, seen from the bell. */
+	private static void order(Scene scene, String what, int x1, int y1, int z1, Side face1, int x2, int y2, int z2, Side face2) {
+		int before = scene.fort().orders.size();
+		Marking.mark(scene.player(), new Plan.Click(Groundwork.spotOf(scene.bell().offset(x1, y1, z1)), face1));
+		Marking.mark(scene.player(), new Plan.Click(Groundwork.spotOf(scene.bell().offset(x2, y2, z2)), face2));
+		Marking.order(scene.player(), what);
+		check(scene.fort().orders.size() == before + 1, "Not ordered: " + what);
+	}
+
+	private static String waitingFor(Scene scene) {
+		return scene.living().forts().view(scene.player()).orders().toString() + scene.fort().settlers.values().stream().map(s -> s.job + ": " + s.note).toList();
+	}
+
+	@GameTest(environment = "dfworlds-test:fortress_orders", maxTicks = 9000)
+	public void settlersDigAndBuildWhatIsMarked(GameTestHelper helper) {
+		Scene scene = prepare(helper);
+		build(scene);
+		// A hill in the south, with ore in it, water at its back, and something that a player built.
+		for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(-16, 0, 9), scene.bell().offset(-8, 4, 17))) scene.level().setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+		scene.set(-12, 1, 11, Blocks.IRON_ORE.defaultBlockState());
+		scene.set(-13, 0, 11, Blocks.STONE_BRICKS.defaultBlockState());
+		scene.set(-11, 1, 14, Blocks.WATER.defaultBlockState());
+		scene.set(-12, 5, 14, Blocks.TORCH.defaultBlockState());
+		// A tree, and a cabin of logs.
+		for (int dy = 0; dy < 5; dy++) scene.set(16, dy, 14, Blocks.OAK_LOG.defaultBlockState());
+		for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(14, 4, 12), scene.bell().offset(18, 5, 16))) {
+			if (scene.level().getBlockState(pos).isAir()) scene.level().setBlock(pos, Blocks.OAK_LEAVES.defaultBlockState(), 2);
+		}
+		for (int dy = 0; dy < 3; dy++) scene.set(13, dy, 18, Blocks.OAK_LOG.defaultBlockState());
+		Map<BlockPos, BlockState> before = new HashMap<>();
+		List<Plan> plans = new ArrayList<>();
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(Forts.beds(scene.level(), scene.bell(), 32) == 5, "The beds are not found"))
+			.thenExecute(() -> check(Founding.found(scene.player(), scene.bell(), "Delvehold"), "Not founded"))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort() != null && scene.fort().settlers.size() == 5 && arrived(scene.level()) == 5, "They have not arrived"))
+			.thenExecute(() -> {
+				Marking.takeRod(scene.player());
+				scene.player().getInventory().setSelectedSlot(scene.player().getInventory().findSlotMatchingItem(Marking.createRod()));
+				check(Marking.holdsRod(scene.player()), "No marking rod");
+				List<Job> jobs = List.of(Job.MINER, Job.MINER, Job.MASON, Job.CARPENTER, Job.WOODCUTTER);
+				List<Integer> people = List.copyOf(scene.fort().settlers.keySet());
+				for (int i = 0; i < 5; i++) scene.living().forts().assign(scene.player(), people.get(i), jobs.get(i));
+				Container chest = scene.container(5, 0, -9);
+				// Not enough for the house, until the mason has made more.
+				chest.setItem(0, new ItemStack(Items.STONE_BRICKS, 40));
+				chest.setItem(1, new ItemStack(Items.OAK_PLANKS, 20));
+				chest.setItem(2, new ItemStack(Items.TORCH, 4));
+				for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(-20, -2, -20), scene.bell().offset(20, 9, 20))) before.put(pos.immutable(), scene.level().getBlockState(pos));
+
+				order(scene, "dig 6", -13, 0, 9, Side.NORTH, -11, 2, 9, Side.NORTH);
+				order(scene, "dig 4", -16, 4, 16, Side.UP, -14, 4, 17, Side.UP);
+				order(scene, "stairs", -9, 4, 17, Side.UP, -9, 4, 14, Side.UP);
+				order(scene, "house 2 stone_bricks", 0, -1, 10, Side.UP, 4, -1, 14, Side.UP);
+				order(scene, "walls 2 oak_planks", -4, -1, 16, Side.UP, 1, -1, 16, Side.UP);
+				order(scene, "fell", 13, 0, 12, Side.UP, 18, 0, 18, Side.UP);
+				scene.fort().orders.forEach(o -> plans.add(o.plan()));
+				check(scene.living().forts().order(scene.player(), new Plan(PlanKind.DIG, new Spot(0, 0, 0), new Spot(1, 1, 1), Side.DOWN, "")).isPresent(), "They work anywhere in the world");
+				var saved = FortData.CODEC.encodeStart(JsonOps.INSTANCE, FortData.of(scene.level())).getOrThrow();
+				check(FortData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow().at(scene.fort().site).orElseThrow().orders.equals(scene.fort().orders), "The orders were not saved");
+			})
+			.thenWaitUntil(() -> helper.assertTrue(scene.mobs().stream().anyMatch(m -> m.getMainHandItem().is(Items.IRON_PICKAXE)), "Nobody took a pickaxe"))
+			.thenWaitUntil(() -> helper.assertTrue(waitingFor(scene).contains("more stone bricks"), "The mason does not run out: " + waitingFor(scene)))
+			.thenExecute(() -> scene.container(5, 0, -9).setItem(20, new ItemStack(Items.STONE_BRICKS, 64)))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort().orders.isEmpty(), "Not done yet: " + waitingFor(scene)))
+			.thenExecute(() -> {
+				before.forEach((pos, state) -> {
+					Spot spot = Groundwork.spotOf(pos);
+					boolean marked = plans.stream().anyMatch(p -> spot.x() >= p.low().x() && spot.y() >= p.low().y() && spot.z() >= p.low().z()
+						&& spot.x() <= p.high().x() && spot.y() <= p.high().y() && spot.z() <= p.high().z());
+					BlockState now = scene.level().getBlockState(pos);
+					// Doors open, wheat grows, grass dies, leaves fall, and water tells its neighbours.
+					boolean same = now.is(state.getBlock()) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.OAK_LEAVES) || state.is(Blocks.FARMLAND) || state.is(Blocks.WHEAT);
+					check(marked || same, "Changed what was not marked, at " + pos.subtract(scene.bell()) + ": " + state + " to " + now);
+				});
+				for (int dz = 9; dz < 12; dz++) check(scene.level().getBlockState(scene.bell().offset(-12, 0, dz)).isAir(), "No tunnel at " + dz);
+				check(scene.level().getBlockState(scene.bell().offset(-15, 1, 17)).isAir() && scene.level().getBlockState(scene.bell().offset(-15, 0, 17)).is(Blocks.STONE), "No pit, or too deep");
+				check(scene.level().getBlockState(scene.bell().offset(-13, 0, 11)).is(Blocks.STONE_BRICKS), "They dug away what a player built");
+				check(scene.level().getBlockState(scene.bell().offset(-11, 1, 13)).is(Blocks.STONE), "They let the water in");
+				check(scene.level().getBlockState(scene.bell().offset(-9, 4, 17)).is(Blocks.COBBLESTONE_STAIRS) && scene.level().getBlockState(scene.bell().offset(-9, 1, 14)).is(Blocks.COBBLESTONE_STAIRS), "No stairs");
+				check(scene.stored(Items.RAW_IRON) > 0 && scene.stored(Items.COBBLESTONE) > 0, "What they dug out is gone");
+				check(scene.level().getBlockState(scene.bell().offset(0, 1, 16)).is(Blocks.OAK_PLANKS), "No wall");
+				check(scene.level().getBlockState(scene.bell().offset(16, 4, 14)).isAir() && scene.level().getBlockState(scene.bell().offset(13, 2, 18)).is(Blocks.OAK_LOG), "Not the tree, or the cabin too");
+				BlockPos house = scene.bell().offset(0, 0, 10);
+				check(scene.level().getBlockState(house.offset(2, 2, 2)).is(Blocks.STONE_BRICKS), "No roof");
+				check(scene.level().getBlockState(house.offset(2, 0, 0)).getBlock() instanceof DoorBlock && scene.level().getBlockState(house.offset(2, 1, 0)).getBlock() instanceof DoorBlock, "No door to the bell");
+				check(scene.level().getBlockState(house.offset(2, 1, 3)).is(Blocks.WALL_TORCH), "No light");
+				// What they built counts as a room.
+				scene.level().setBlockAndUpdate(house.offset(1, 0, 3), Blocks.GRINDSTONE.defaultBlockState());
+				check(scene.living().forts().view(scene.player()).rooms().contains("Barracks"), "The house is no room: " + scene.living().forts().view(scene.player()).rooms());
+			})
+			.thenWaitUntil(() -> helper.assertTrue(arrived(scene.level()) == 5 && scene.mobs().stream().noneMatch(m -> m.getMainHandItem().is(Items.IRON_PICKAXE)), "They do not come back"))
+			.thenExecute(scene::close).thenSucceed();
 	}
 
 	@GameTest(environment = "dfworlds-test:fortress_siege", maxTicks = 3600)

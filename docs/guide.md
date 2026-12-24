@@ -10,7 +10,7 @@ Use it to open it. The tabs are chapters, the left side lists their topics, and 
 
 The journal's page **First steps** is the other half: it names people and places near you to begin with, and marks what you have done. The guide says how things work, for everyone the same.
 
-On a lectern, and for players whose game lacks the mod, it is an ordinary Minecraft book with the same text.
+On a lectern, it is an ordinary Minecraft book with the same text.
 
 ## Adding a page
 

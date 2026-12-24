@@ -198,6 +198,26 @@ The journal's page Skills tells what each one gives you and how to practice it.
 
 Real work teaches the most. Digging up your own blocks or hitting harmless animals teaches little or nothing.
 
+== Metals
+Three metals are better than you may know from elsewhere.
+
+- Bronze: craft one copper ingot with one tin ingot. Tin ore lies in most rock.
+
+- Steel: craft an iron ingot with coal and calcite or dripstone, then smelt what you get. It digs obsidian.
+
+- Adamantine: only far below, and only with a pick of steel or diamond. Smelt it, and craft three strands into a wafer.
+
+What you make of metal has a quality, shown by the marks around its name. The best is a masterwork. Better smiths make better things.
+
+== Made to order
+Every town has a smith. The journal names them once you have been there.
+
+Ask them for something made to order. You bring the bars and pay in emeralds. It takes half a day, and they give it a name.
+
+Dwarves know every metal. Elves know only bronze.
+
+If you have slain someone famous, look closely at what you get.
+
 == Raids
 In a town at war, an army may come while you are there. You are warned a minute before.
 

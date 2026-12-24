@@ -40,7 +40,7 @@ Rumors you hear put a marker on the map too: red for a beast, orange for bandits
 
 Markers are saved with the world, separately for each player.
 
-A townsperson offers to trade only once they have taken up a Minecraft job. Players whose game lacks the mod still get conversations in the chat, and marks on Minecraft's locator bar instead of the compass.
+A townsperson offers to trade only once they have taken up a Minecraft job. Everyone on a server needs the mod, since it has [blocks and items of its own](metals-and-smithing.md).
 
 ## How it works
 

@@ -34,6 +34,10 @@ final class HistoryRules {
 	static final GameRule<Boolean> WEREBEASTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("werebeasts"));
 
+	/** Whether traders travel between towns. */
+	static final GameRule<Boolean> CARAVANS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("caravans"));
+
 	private HistoryRules() {}
 
 	/** Loads the class, which registers the rules. */

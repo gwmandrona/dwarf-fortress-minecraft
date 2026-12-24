@@ -80,6 +80,11 @@ public final class Crime {
 		}
 	}
 
+	/** The player took what a trader of this civilization had with them. */
+	public static void robbed(ServerPlayer player, int civId) {
+		hold(player, civId, Reputation.Deed.THEFT);
+	}
+
 	/** Everyone who sees the player with the dead and minds. Their civilizations hold it against the player. */
 	static List<Mob> sawNecromancy(ServerPlayer player) {
 		ExportedWorld export = ExportedWorld.of(player.level());

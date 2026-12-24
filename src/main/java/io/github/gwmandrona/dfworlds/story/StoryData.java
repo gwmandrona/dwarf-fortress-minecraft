@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -80,6 +81,8 @@ public final class StoryData extends SavedData {
 	private final Map<UUID, Journal> journals;
 	/** Site id to the last day settlers were counted there. */
 	private final Map<Integer, Long> lastGrown;
+	/** People who are on the road, so nobody meets them at home. {@link Caravans} keeps this up to date, and it is not saved. */
+	final Set<Integer> away = new HashSet<>();
 
 	StoryData() {
 		this(List.of(), List.of(), Map.of(), Map.of());

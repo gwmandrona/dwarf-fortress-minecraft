@@ -20,6 +20,8 @@ public final class Rumors {
 	/** The same for each rumor of the same kind the player knows, so they hear of different things. */
 	private static final int REPEAT_DETOUR = 3;
 
+	private static final int CARAVAN_YEARS = 2;
+
 	/** @param label a short name for the map, such as "Dragon: The Scorched Maw" */
 	public record Rumor(int siteId, Kind kind, String label, String words) {}
 
@@ -86,7 +88,7 @@ public final class Rumors {
 		if (Outlaws.isCamp(site) && fate.kind() == SiteFate.Kind.STANDING) {
 			String chief = history.livingAt(site.id()).stream().filter(f -> !Beasts.isBeast(f)).map(f -> Names.within(f.name())).filter(n -> !n.isEmpty())
 					.findFirst().map(n -> " They follow " + n + ".").orElse("");
-			return new Rumor(site.id(), Kind.BANDITS, label("bandits", site), Names.sentences("bandits camp at " + place + "." + chief
+			return new Rumor(site.id(), Kind.BANDITS, label("bandits", site), Names.sentences("bandits camp at " + place + "." + chief + robbed(site)
 					+ (treasure == null ? " What they have robbed is there for the taking." : " They say " + treasure(treasure) + " is among their loot.")));
 		}
 		HistoricalFigure necromancer = site.type().contains("tower") ? history.livingAt(site.id()).stream().filter(Scribe::isNecromancer).findFirst().orElse(null) : null;
@@ -104,6 +106,17 @@ public final class Rumors {
 					+ " There may be something left worth finding."));
 		}
 		return null;
+	}
+
+	/** The caravan that this gang robbed last, for as long as people talk about it. */
+	private String robbed(Site camp) {
+		String words = "";
+		for (HistoricalEvent event : history.world().events()) {
+			if (event.year() >= history.world().currentYear() - CARAVAN_YEARS && event.isType("caravan lost") && event.fields().getInt("camp_site_id") == camp.id()) {
+				words = " Not long ago they robbed a caravan from " + history.siteName(event.fields().getInt("origin_site_id")) + ".";
+			}
+		}
+		return words;
 	}
 
 	/** Such as "the Lost Sun, a crown". */

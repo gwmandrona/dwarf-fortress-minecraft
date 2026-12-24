@@ -11,6 +11,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **People are struck by strange moods.** They make artifacts or lose their mind. In a town you are in, you can help. See [Strange moods](strange-moods.md).
+- **Caravans travel between towns.** Some are robbed on the way, and people talk about it. See [Caravans](caravans.md).
 - **Vampires hide among people.** They kill at night until somebody finds them out. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.
 

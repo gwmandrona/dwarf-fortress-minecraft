@@ -818,6 +818,29 @@ public final class Chronicler {
 		return List.copyOf(events);
 	}
 
+	/** Writes down what became of a caravan, as {@link Events#CARAVAN_LOST} describes it. No time passes. */
+	public List<HistoricalEvent> loseCaravan(int origin, int goal, String cause, int attacker, int camp, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		Object[] fields = {"site_id", goal, ORIGIN, origin, CAUSE, cause, "attacker_civ_id", attacker, CAMP, camp};
+		happen(CARAVAN_LOST, player.isEmpty() ? fields : and(fields, PLAYER, player));
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** A player brought a caravan safely to where it was going. No time passes. */
+	public List<HistoricalEvent> guardCaravan(int origin, int goal, boolean fought, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		happen(CARAVAN_GUARDED, "site_id", goal, ORIGIN, origin, "fought", fought, PLAYER, player);
+		remember();
+		return List.copyOf(events);
+	}
+
+	private static Object[] and(Object[] fields, Object... more) {
+		Object[] all = Arrays.copyOf(fields, fields.length + more.length);
+		System.arraycopy(more, 0, all, fields.length, more.length);
+		return all;
+	}
+
 	/** Begins to write down something that takes no time. */
 	private void open(Shield shield, List<Deed> deeds) {
 		this.shield = shield;

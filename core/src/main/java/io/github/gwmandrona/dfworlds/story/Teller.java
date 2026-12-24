@@ -51,6 +51,7 @@ public final class Teller {
 			case "hf reunion" -> between(e, "group_1_hfid", " was reunited with ", "group_2_hfid", place(e));
 			case "hf revived" -> alone(e, "hfid", " was raised from the dead" + place(e));
 			case "hf convicted" -> alone(e, "convicted_hfid", " was convicted of " + orElse(History.text(e, "crime"), "a crime") + place(e));
+			case "caravan lost" -> caravanLost(e, site);
 			case "competition" -> alone(e, "winner_hfid", " won a contest" + place(e));
 			case "new site leader" -> alone(e, "new_leader_hfid", " was made ruler of " + site);
 			case "insurrection started" -> "the people of " + site + " rose against " + entity(e, "target_civ_id");
@@ -84,7 +85,23 @@ public final class Teller {
 				: " dug too deep near " + site + ", and opened the underworld");
 			case "underworld closed" -> player + " sealed the underworld near " + site;
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
+			case "caravan lost" -> player + " robbed " + caravan(e) + " on its way to " + site;
+			case "caravan guarded" -> player + " brought " + caravan(e) + " safely to " + site
+					+ (History.text(e, "fought").equals("true") ? ", and fought off those who wanted to rob it" : "");
 			default -> "";
+		};
+	}
+
+	private String caravan(HistoricalEvent e) { return "a caravan from " + history.siteName(History.id(e, "origin_site_id")); }
+
+	private String caravanLost(HistoricalEvent e, String site) {
+		String who = history.entity(e.fields().getInt("attacker_civ_id")).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty()).orElse("");
+		return switch (History.text(e, "cause")) {
+			case "bandits" -> (who.isEmpty() ? "bandits" : who) + " robbed " + caravan(e) + " on its way to " + site;
+			case "patrol" -> (who.isEmpty() ? "soldiers" : who) + " robbed " + caravan(e) + " on its way to " + site;
+			case "animals" -> "wild animals fell upon " + caravan(e) + " on its way to " + site;
+			case "undead" -> "the dead fell upon " + caravan(e) + " on its way to " + site;
+			default -> caravan(e) + " never arrived in " + site;
 		};
 	}
 
@@ -234,7 +251,7 @@ public final class Teller {
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
-			case "hf convicted", "hf reunion", "artifact found", "artifact possessed" -> 4;
+			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "caravan lost", "caravan guarded" -> 4;
 			case "competition", "artifact stored", "hf wounded", "add hf hf link" -> 2;
 			default -> 3;
 		};

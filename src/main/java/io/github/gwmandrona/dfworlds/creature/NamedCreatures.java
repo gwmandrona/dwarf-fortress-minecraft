@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.curse.WereKind;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.cubemob.MagmaCube;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,6 +41,7 @@ public final class NamedCreatures {
 	private static final double VAMPIRE_HEALTH = 60;
 	private static final double VAMPIRE_DAMAGE = 9;
 	private static final double VAMPIRE_SPEED = 0.42;
+	private static final double TRADER_HEALTH = 40;
 
 	private record Body(EntityType<? extends Mob> type, Role role, double scale, double health, double damage) {
 	}
@@ -185,6 +188,31 @@ public final class NamedCreatures {
 		boolean goblin = race.equalsIgnoreCase("GOBLIN");
 		return spawnFighter(level, pos, figure, goblin ? Role.GOBLIN : Role.SOLDIER, civId, race, goblin ? "Goblin" : "Soldier",
 			figure == null ? Items.IRON_AXE : Items.DIAMOND_AXE);
+	}
+
+	/**
+	 * Spawns someone who travels with goods. They have nothing to do until the caller gives them goals and offers.
+	 *
+	 * @param figure who it is, or null for a trader without a name
+	 */
+	public static WanderingTrader spawnTrader(ServerLevel level, BlockPos pos, HistoricalFigure figure, int civId, String race) {
+		WanderingTrader trader = EntityTypes.WANDERING_TRADER.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
+		if (trader == null) {
+			return null;
+		}
+		// Vanilla's goals have them drink themselves invisible at night and run from everything.
+		((MobAccessor) trader).dfworlds$goals().removeAllGoals(goal -> true);
+		trader.setAttached(CreatureData.ROLE, Role.CITIZEN);
+		MobRoles.joinCivilization(trader, civId, race);
+		setBase(trader, Attributes.MAX_HEALTH, TRADER_HEALTH);
+		trader.setHealth(trader.getMaxHealth());
+		trader.setDespawnDelay(0);
+		trader.setCustomName(Component.literal(figure == null ? "Trader" : capitalized(figure.name())));
+		if (figure != null) {
+			trader.addTag(FIGURE_TAG + figure.id());
+		}
+		trader.setPersistenceRequired();
+		return level.addFreshEntity(trader) ? trader : null;
 	}
 
 	/** The historical figure's id, or -1 if the mob is nobody in particular. */

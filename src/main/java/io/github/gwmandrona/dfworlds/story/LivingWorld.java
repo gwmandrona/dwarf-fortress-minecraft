@@ -54,6 +54,7 @@ final class LivingWorld {
 	private final Vampires vampires;
 	private final Werebeasts werebeasts;
 	private final Forts forts;
+	private final Caravans caravans;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -76,6 +77,7 @@ final class LivingWorld {
 		vampires = new Vampires(this, level, CurseData.of(level));
 		werebeasts = new Werebeasts(this, level, data, CurseData.of(level));
 		forts = new Forts(this, level, FortData.of(level));
+		caravans = new Caravans(this, level, CaravanData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -94,6 +96,7 @@ final class LivingWorld {
 	Vampires vampires() { return vampires; }
 	Werebeasts werebeasts() { return werebeasts; }
 	Forts forts() { return forts; }
+	Caravans caravans() { return caravans; }
 	/** False if this export does not say enough for history to go on. */
 	boolean canGoOn() { return chronicler != null; }
 	/** True while nothing is being written into history. */
@@ -126,10 +129,14 @@ final class LivingWorld {
 
 	void tick(int ticks) {
 		werebeasts.tick();
+		// Travellers do not stand still while a season is worked out.
+		caravans.tick(ticks);
 		if (next != null) {
 			if (next.isDone()) finish();
 			return;
 		}
+		if (chronicler != null) caravans.write();
+		if (next != null) return;
 		raids.tick(ticks);
 		if (next == null && chronicler != null && !level.players().isEmpty()) forts.tick(ticks);
 		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
@@ -143,6 +150,7 @@ final class LivingWorld {
 	/** Time that went by all at once. If that ends the season, it does so at the next tick. */
 	void skip(int ticks) {
 		if (chronicler != null && seasonTicks() > 0) data.addTicks(ticks);
+		caravans.skip(ticks);
 	}
 
 	/** For the command, and for tests. Waits until it is done. */
@@ -210,6 +218,16 @@ final class LivingWorld {
 	void leave(int figure) {
 		if (next != null) finish();
 		start(false, (writer, shield, deeds) -> writer.leave(figure, shield, deeds));
+	}
+
+	/** A caravan did not reach its goal. See {@link Chronicler#loseCaravan}. */
+	void loseCaravan(int from, int to, String cause, int attacker, int camp, String robber) {
+		start(false, (writer, shield, deeds) -> writer.loseCaravan(from, to, cause, attacker, camp, robber, shield, deeds));
+	}
+
+	/** A player brought a caravan to its goal. */
+	void guardCaravan(int from, int to, boolean fought, String guard) {
+		start(false, (writer, shield, deeds) -> writer.guardCaravan(from, to, fought, guard, shield, deeds));
 	}
 
 	/** A player opened the underworld. {@code then} gets the demon below and the nearest site as soon as history knows them. */
@@ -349,6 +367,7 @@ final class LivingWorld {
 			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
 		}
 		artifacts.addAll(data.gifts().keySet());
+		caravans.shield(sites, figures);
 		// Nobody should find an answer gone that they came back for.
 		vampires.scene().ifPresent(site -> {
 			sites.add(site);

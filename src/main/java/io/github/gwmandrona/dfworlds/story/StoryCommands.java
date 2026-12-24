@@ -21,7 +21,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, learn, found, news, accept, give, pass, raid, mood, vampire, moon and underworld. */
+/** /df story, quests, journal, learn, found, news, accept, give, pass, raid, caravan, mood, vampire, moon and underworld. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -45,6 +45,8 @@ final class StoryCommands {
 					(story, player) -> StoryModule.livingOf(player.level()).orElseThrow().passNow(IntegerArgument.getInteger(c, "seasons"))))))
 			.then(Commands.literal("raid").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::raid)))
+			.then(Commands.literal("caravan").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, StoryCommands::caravan)))
 			.then(Commands.literal("mood").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::mood)))
 			.then(Commands.literal("vampire").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
@@ -86,6 +88,11 @@ final class StoryCommands {
 		boolean coming = story.placeAt(player.getBlockX(), player.getBlockZ())
 			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().raidNow(place.site().id())).orElse(false);
 		if (!coming) player.sendSystemMessage(Component.literal("Nobody can attack here now. Stand in a town where people live."));
+	}
+
+	private static void caravan(StoryLevel story, ServerPlayer player) {
+		boolean coming = StoryModule.livingOf(player.level()).orElseThrow().caravans().summon(player);
+		player.sendSystemMessage(Component.literal(coming ? "A caravan is on its way here." : "No caravan can come here. It takes two towns nearby that trade, and a way over land."));
 	}
 
 	private static void mood(StoryLevel story, ServerPlayer player) {

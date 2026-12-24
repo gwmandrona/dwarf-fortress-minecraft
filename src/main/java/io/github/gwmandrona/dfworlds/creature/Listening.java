@@ -60,6 +60,11 @@ public final class Listening {
 		return TALKS.containsKey(player.getUUID());
 	}
 
+	/** True while someone stands still for a player. */
+	public static boolean isListening(Mob speaker) {
+		return TALKS.values().stream().anyMatch(talk -> talk.speaker() == speaker && !talk.isOver());
+	}
+
 	/** Called every tick after a mob has decided where to go, and before it moves. */
 	public static void holdStill(Mob mob) {
 		boolean absorbed = mob.entityTags().contains(ABSORBED_TAG);

@@ -396,7 +396,7 @@ final class Conversation {
 	}
 
 	/** What happened lately, near enough for word to have come here. Each answer brings something the player has not heard. */
-	private String news(int home) {
+	String news(int home) {
 		HistoricalEvent event = story.history().site(home)
 			.flatMap(town -> StoryModule.livingOf(level).flatMap(l -> News.heardIn(story.history(), l.since(), town).stream()
 				.filter(e -> !journal.knownEvents().contains(e.id())).findFirst())).orElse(null);
@@ -409,6 +409,8 @@ final class Conversation {
 
 	/** Somewhere to go: a beast, bandits, a ruin or a lost treasure nearby. It goes on the player's map. */
 	private String rumor(int home) {
+		String caravan = StoryModule.livingOf(level).flatMap(l -> l.caravans().hearsay(player, home)).orElse(null);
+		if (caravan != null) return caravan;
 		Rumors rumors = new Rumors(story.history(), story.questMaker(), data.deeds());
 		Set<Integer> known = new HashSet<>(journal.visitedSites());
 		// Those have a mark already.

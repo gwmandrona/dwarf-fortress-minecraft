@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.curse.Moon;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.travel.Journeys;
+import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
@@ -20,7 +21,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, learn, found, news, accept, give, pass, raid, caravan, mood, vampire and moon. */
+/** /df story, quests, journal, learn, found, news, accept, give, pass, raid, caravan, mood, vampire, moon and underworld. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -52,6 +53,8 @@ final class StoryCommands {
 				.executes(c -> run(c, StoryCommands::vampire)))
 			.then(Commands.literal("moon").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, (story, player) -> Journeys.passTime(player.level(), (int) Moon.untilFull(player.level().getDefaultClockTime())))))
+			.then(Commands.literal("underworld").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, StoryCommands::underworld)))
 			.then(Commands.literal("give").then(Commands.argument("reply", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> give(story, player, StringArgument.getString(c, "reply"))))))
 			.then(Commands.literal("accept").then(Commands.argument("quest", StringArgument.greedyString()).executes(c -> run(c,
@@ -103,6 +106,12 @@ final class StoryCommands {
 			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().vampires().hunt(place)).orElse(false);
 		player.sendSystemMessage(Component.literal(hunting ? "Someone here is not who they seem. They will hunt at night."
 			: "No vampire can hunt here now. Stand in a town where at least " + Vampires.FEWEST_PEOPLE + " grown people with names live, and wait for any other hunt to end."));
+	}
+
+	private static void underworld(StoryLevel story, ServerPlayer player) {
+		if (!UnderworldModule.openNear(player)) {
+			player.sendSystemMessage(Component.literal("There is no closed spire of deep metal near here. Try some hundred blocks further on."));
+		}
 	}
 
 	/** For players whose game lacks the conversation screen. */

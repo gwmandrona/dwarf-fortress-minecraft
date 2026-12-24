@@ -57,6 +57,12 @@ public class LivingGameTest {
 		CreatureModule.worldChanged(level, ExportTerrain.of(level).orElseThrow().world());
 	}
 
+	/** The same, and nobody did anything in it. */
+	public static void startOverWithoutDeeds(ServerLevel level) {
+		startOver(level);
+		level.getDataStorage().set(StoryData.TYPE, new StoryData());
+	}
+
 	/** Its own copy of the story, high above the land, so it does not disturb the other tests. */
 	public static StoryLevel copy(DfWorld world) {
 		return new StoryLevel(world, (x, z) -> 200, (x, z) -> 200, (x, z) -> OptionalInt.empty());

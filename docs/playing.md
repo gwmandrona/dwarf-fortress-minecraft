@@ -108,6 +108,8 @@ Traders travel between the towns. You can trade with them, guard them or rob the
 
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 
+Spires of black glass stand at the bottom of the world, with something precious in them. Dig one down to its root and you open the underworld. See [The underworld](underworld.md).
+
 Once you have been somewhere, you can go back quickly from the journal's world map. See [Fast travel](travel.md).
 
 Fights are as in normal Minecraft. For wounds that last until they heal or are treated, use `/gamerule dfworlds:injuries true`, or turn on **Lasting injuries** under the game rules when you create the world. See [Lasting injuries](injuries.md).

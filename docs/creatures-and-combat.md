@@ -178,6 +178,7 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 5. Done: kobold thieves, necromancers, bogeymen and mummies.
 6. Done: soldiers, and companions who follow, fight, shoot and build their own skills.
 7. Done: health bars and powers for named beasts. Forgotten beasts wait in the caverns.
+8. Done: the demons of [the underworld](underworld.md).
 
 ## References
 

@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
@@ -14,7 +15,7 @@ record ExportedWorld(DfWorld world, WorldLookup lookup, CivRelations relations) 
 
 	/** Kept for each level, because mobs ask many times a second. */
 	static synchronized ExportedWorld of(ServerLevel level) {
-		return BY_LEVEL.computeIfAbsent(level, key -> {
+		return BY_LEVEL.computeIfAbsent(Underworld.landOf(level), key -> {
 			// Only tests turn creature behavior on in a level that was not made from an export.
 			DfWorld world = ExportTerrain.of(key).map(ExportTerrain::world).orElseGet(DfWorldsMod::world);
 			return of(world);

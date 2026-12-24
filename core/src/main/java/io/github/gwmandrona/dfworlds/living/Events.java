@@ -57,6 +57,11 @@ public final class Events {
 	static final String SENT_BY = "sent_by_hfid";
 	/** An artifact goes back to a town. */
 	static final String STORED = "artifact stored";
+	/** A player dug down to the underworld near a site, or broke open what was sealed if it has {@link #AGAIN}. "hfid" is the demon below. */
+	public static final String OPENED = "underworld opened";
+	/** A player sealed it. */
+	public static final String CLOSED = "underworld closed";
+	static final String AGAIN = "again";
 	/** Dwarf Fortress exports a war without saying when it was declared, so this one is ours. */
 	public static final String WAR = "war declared";
 	public static final String PEACE = "peace accepted";

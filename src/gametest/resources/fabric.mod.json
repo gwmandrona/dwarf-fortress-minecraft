@@ -15,6 +15,7 @@
 			"io.github.gwmandrona.dfworlds.story.CaravanGameTest",
 			"io.github.gwmandrona.dfworlds.story.MoodGameTest",
 			"io.github.gwmandrona.dfworlds.story.CurseGameTest",
+			"io.github.gwmandrona.dfworlds.underworld.UnderworldGameTest",
 			"io.github.gwmandrona.dfworlds.story.SocietyGameTest",
 			"io.github.gwmandrona.dfworlds.story.BookGameTest",
 			"io.github.gwmandrona.dfworlds.test.NecromancerGameTest",
@@ -40,6 +41,7 @@
 		],
 		"fabric-client-gametest": [
 			"io.github.gwmandrona.dfworlds.client.CaravanClientTest",
+			"io.github.gwmandrona.dfworlds.client.UnderworldClientTest",
 			"io.github.gwmandrona.dfworlds.client.FortressClientTest",
 			"io.github.gwmandrona.dfworlds.client.BookClientTest",
 			"io.github.gwmandrona.dfworlds.client.MoodClientTest",

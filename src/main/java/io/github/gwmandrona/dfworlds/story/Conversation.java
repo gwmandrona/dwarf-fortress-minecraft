@@ -22,6 +22,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
+import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -416,6 +417,10 @@ final class Conversation {
 		journal.accepted().forEach(key -> story.quest(key).ifPresent(q -> known.add(q.targetSiteId())));
 		Rumors.Rumor rumor = story.history().site(home).flatMap(town -> rumors.next(town, journal.rumors().keySet(), known)).orElse(null);
 		StoryLevel.PlacedSite place = rumor == null ? null : story.place(rumor.siteId()).orElse(null);
+		// Dwarves know what lies beneath their halls. Others only remember it when they have nothing better to tell.
+		boolean deepFolk = !journal.rumors().isEmpty() && story.place(home).filter(p -> p.plan().underground()).isPresent();
+		Optional<String> tale = place != null && !deepFolk ? Optional.empty() : story.place(home).flatMap(town -> UnderworldModule.tale(player, story, town));
+		if (tale.isPresent()) return tale.get();
 		if (place == null) {
 			return journal.openRumors().isEmpty() ? "Nothing worth your time. It is quiet around here."
 				: "You have heard all we know. Ask in another town, once you have seen to those.";

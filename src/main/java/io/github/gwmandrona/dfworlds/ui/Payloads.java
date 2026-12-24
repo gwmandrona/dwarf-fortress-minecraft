@@ -80,6 +80,8 @@ public final class Payloads {
 	 * @param world tells the worlds of one server apart, or is empty in a level that was not made from an export
 	 */
 	public record Marks(String world, List<CompassMark> marks) implements CustomPacketPayload {
+		/** The name of every world that has a compass but no map, because all of it is under one roof. */
+		public static final String UNMAPPED = "underworld";
 		public static final Type<Marks> TYPE = Payloads.type("compass");
 		public static final StreamCodec<FriendlyByteBuf, Marks> CODEC = StreamCodec.of((buffer, marks) -> {
 			buffer.writeUtf(marks.world);

@@ -209,7 +209,7 @@ final class EmbarkScreen extends StoneScreen {
 	private void tabs(GuiGraphicsExtractor graphics, boolean selected) {
 		for (Tab each : Tab.values()) {
 			if ((each == tab) == selected) {
-				tab(graphics, left + 10 + each.ordinal() * tabStep(Tab.values().length), each.title, each.icon, selected, () -> open(each));
+				tab(graphics, each.ordinal(), Tab.values().length, each.title, each.icon, selected, () -> open(each));
 			}
 		}
 	}

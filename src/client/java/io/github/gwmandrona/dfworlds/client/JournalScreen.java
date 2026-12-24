@@ -290,7 +290,7 @@ public final class JournalScreen extends StoneScreen {
 		int count = Tab.values().length - (hasWoundsTab() ? 0 : 1);
 		for (Tab each : Tab.values()) {
 			if ((each == tab) == selected && (each != Tab.WOUNDS || hasWoundsTab())) {
-				tab(graphics, left + 10 + each.ordinal() * tabStep(count), each.title, each.icon, selected, () -> open(each));
+				tab(graphics, each.ordinal(), count, each.title, each.icon, selected, () -> open(each));
 			}
 		}
 	}

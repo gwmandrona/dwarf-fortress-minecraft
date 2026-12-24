@@ -96,6 +96,26 @@ To turn sieges off, use `/gamerule dfworlds:raids false`. To try one out, stand 
 
 A [caravan](caravans.md#your-own-fortress) comes by about every half hour that you spend there, and sets up by the bell.
 
+**Trade deals** are agreed on once and settled at every visit. Talk to the leader while the caravan rests at your place, and choose **Let us make a deal for every visit**. You get three offers, such as 84 wheat for 4 lanterns, at about 30% less than at the stall. From then on:
+
+- Your settlers hand over the goods from the stores, and put what they get there. You need not be at the bell, only in your fortress.
+- If the goods are missing, the traders wait for them as long as they stay. The first visit after you agree does not count. After two visits in a row without them, the deal is off, and their people think less of you.
+- Peoples you have a deal with send most of the caravans.
+
+In the journal, click **Trade** at the top right of the page to see your deals, what is missing, and to end one. You can have two at once, and more with a noble.
+
+## Nobles
+
+Once 12 people live in your place, a baron or baroness may move in at the end of a day. They need a free bed, and will not come before you have a bedroom: a room with a single bed.
+
+- **What you get:** up to four trade deals, and caravans come a quarter sooner. At 24 people, a baron becomes a count: up to six deals, and caravans twice as often.
+- **What it costs:** nobles do no work. In most weeks they want something, within a few days. Put it in a storeroom, and they take it at the end of the day and leave emeralds for it. Or bring it to them yourself.
+- **If they do not get it:** when it was for themselves, they sulk. When it was an order for the place, someone is beaten for it, is unhappy, and does not work for a day. After three times in a row, they leave, and their people think less of you.
+
+They take the first bedroom, and are unhappy without one. To be rid of them, talk to them about their stay. Another one comes two weeks later at the earliest. Their weeks are counted in days that you spend there, so nothing runs out while you are away.
+
+To have none at all, turn off **Nobles** on the settings page, or use `/gamerule dfworlds:nobles false`.
+
 ## Limits
 
 - It needs an export from DFHack that says who holds each town. See [The living world](living-world.md#limits).
@@ -108,6 +128,7 @@ A [caravan](caravans.md#your-own-fortress) comes by about every half hour that y
 - `core/.../fortress` holds the rules without Minecraft: `Survey` finds the rooms, `Work` says who makes what from what, and `Growth` who comes and who attacks.
 - `Founding` checks the spot and names it. `Forts` runs each place once a second while a player is near: work, meals, arrivals. `FortData` saves it. `Surveyor` looks at the blocks every 30 seconds, and `Storeroom` is all the stores together.
 - `Plan` turns two clicks into pieces with an order to them, so that nobody digs away the ground they need or puts on a roof before the walls. `Groundwork` says what may be done to each block and does it, and `Labors` sends people there. A plan is never ticked off: what is left is seen from the blocks themselves, so you can help, or change something. `Marking` is the rod.
+- `Deal` makes the offers and `Bargains` settles them with whichever caravan rests at the bell. `Court` runs the noble, with the same `Demand` that [rulers of towns](civic-life.md) use, but by the days of the fortress.
 - History does the rest. `Chronicler.found`, `settle` and `leave` write down who founds a place and who comes and goes, so rumors, conversations, raids and the map know of it as of any other. `StoryLevel.founded` gives it a place in the world.
 - `Guards` gives a settler the will to fight. `Raids` sends the enemies.
 - `FortressGameTest` founds a place, lives in it and has it attacked. `FortressClientTest` does so in a real client and takes pictures.

@@ -2,14 +2,19 @@ package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.caravan.Road;
+import io.github.gwmandrona.dfworlds.civic.Demand;
+import io.github.gwmandrona.dfworlds.civic.Purse;
 import io.github.gwmandrona.dfworlds.creature.Guards;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.fortress.Deal;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.fortress.Job;
 import io.github.gwmandrona.dfworlds.fortress.Plan;
 import io.github.gwmandrona.dfworlds.fortress.PlanKind;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.fortress.Spot;
+import io.github.gwmandrona.dfworlds.fortress.Work;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -485,6 +490,190 @@ public class FortressGameTest {
 			})
 			.thenWaitUntil(() -> helper.assertTrue(arrived(scene.level()) == 5 && scene.mobs().stream().noneMatch(m -> m.getMainHandItem().is(Items.IRON_PICKAXE)), "They do not come back"))
 			.thenExecute(scene::close).thenSucceed();
+	}
+
+	/** Lets the place reach the end of this day of its own. */
+	private static void endOf(Scene scene, long day) {
+		scene.fort().clock = day * Forts.DAY - SHIFT / 2;
+		scene.shifts(1);
+	}
+
+	/** The next demand of this kind from the noble, which they have just made. */
+	private static Demand waitForDemand(Scene scene, boolean luxury) {
+		FortData.Fort fort = scene.fort();
+		String race = scene.living().story().world().figure(fort.noble.figure).race();
+		for (long day = fort.clock / Forts.DAY + 1; day < 1000; day++) {
+			Demand demand = Demand.on(fort.noble.figure, race, day);
+			if (demand == null || demand.luxury() != luxury || demand.until() - day < 5 || demand.key().equals(fort.noble.last)) continue;
+			endOf(scene, day);
+			check(demand.key().equals(fort.noble.wish), "The noble wants " + fort.noble.wish + ", not " + demand);
+			return demand;
+		}
+		throw new IllegalStateException("A noble who wants nothing");
+	}
+
+	private static void put(Scene scene, String item, int count) {
+		int slot = 0;
+		for (int left = count; left > 0; slot++) {
+			Container chest = scene.container(5, 0, -9);
+			if (!chest.getItem(slot).isEmpty()) continue;
+			ItemStack stack = new ItemStack(Purse.item(item));
+			stack.setCount(Math.min(left, stack.getMaxStackSize()));
+			left -= stack.getCount();
+			chest.setItem(slot, stack);
+		}
+	}
+
+	@GameTest(environment = "dfworlds-test:fortress_court", maxTicks = 6000)
+	public void traderAndNobleComeToALargerPlace(GameTestHelper helper) {
+		Scene scene = prepare(helper);
+		build(scene);
+		// Eight more beds, and a bedroom.
+		scene.house(-14, 2, 9, 8, Blocks.OAK_DOOR);
+		for (int i = 0; i < 7; i++) scene.bed(-13 + i, 3);
+		scene.bed(-13, 6);
+		scene.house(-4, -10, 5, 5, Blocks.OAK_DOOR);
+		scene.bed(-3, -9);
+		LivingWorld living = scene.living();
+		Caravans caravans = living.caravans();
+		caravans.quiet = true;
+		CaravanData.Caravan[] guests = new CaravanData.Caravan[1];
+		Deal[] deals = new Deal[2];
+		int[] noble = new int[1], before = new int[2];
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(Forts.beds(scene.level(), scene.bell(), 32) == 14, "The beds are not found: " + Forts.beds(scene.level(), scene.bell(), 32)))
+			.thenExecute(() -> check(Founding.found(scene.player(), scene.bell(), "Courthold"), "Not founded"))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort() != null && scene.fort().settlers.size() == 7 && living.isIdle(), "Nobody has come"))
+			.thenExecute(() -> {
+				put(scene, "bread", 640);
+				endOf(scene, 1);
+				check(scene.fort().noble == null && !scene.fort().awaitsNoble, "A noble in a hamlet");
+			})
+			.thenWaitUntil(() -> helper.assertTrue(living.isIdle(), "History is busy"))
+			.thenExecute(() -> living.settle(scene.fort().site, 12 - scene.living().story().residents().of(scene.fort().site).size()))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort().settlers.size() == 12 && living.isIdle(), scene.fort().settlers.size() + " people"))
+			.thenExecute(() -> endOf(scene, 2))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort().noble != null && living.isIdle() && scene.fort().settlers.containsKey(scene.fort().noble.figure), "No noble has come"))
+			.thenExecute(() -> {
+				noble[0] = scene.fort().noble.figure;
+				for (String words : List.of("2 blocks of iron", "4 bottles o' enchanting", "84 wheat", "2 lanterns", "3 oak saplings")) {
+					String item = switch (words.substring(2, 4)) { case "bl" -> "iron_block"; case "bo" -> "experience_bottle"; case " w" -> "wheat"; case "la" -> "lantern"; default -> "oak_sapling"; };
+					check(Purse.describe(item, Integer.parseInt(words.substring(0, words.indexOf(' ')))).equals(words), "Said wrongly: " + words);
+				}
+				check(scene.fort().settlers.get(noble[0]).job == Job.NONE, "A noble with a job");
+				living.forts().assign(scene.player(), noble[0], Job.MINER);
+				check(scene.fort().settlers.get(noble[0]).job == Job.NONE, "A noble in the mines");
+				FortressView view = living.forts().view(scene.player());
+				check(view.settlers().getFirst().office().startsWith("Baron") && view.mostDeals() == 4, "Shown wrongly: " + view);
+
+				Demand mandate = waitForDemand(scene, false);
+				var speaker = living.story().world().figure(noble[0]);
+				check(living.forts().court().replies(scene.player(), speaker).size() == 2, "Nothing to say to a noble");
+				check(living.forts().court().answer(scene.player(), speaker, "court.ask").words().contains(Purse.describe(mandate)), "They do not say what they want");
+				int others = (int) scene.fort().settlers.values().stream().filter(s -> s.restsUntil > scene.fort().clock).count();
+				check(others == 0, "Someone was beaten too early");
+				endOf(scene, mandate.until());
+				check(scene.fort().noble.unmet == 1 && scene.fort().settlers.values().stream().filter(s -> s.restsUntil > scene.fort().clock).count() == 1, "Nobody was beaten");
+
+				Demand luxury = waitForDemand(scene, true);
+				put(scene, luxury.item(), luxury.count());
+				endOf(scene, scene.fort().clock / Forts.DAY + 1);
+				check(scene.fort().noble.unmet == 0 && scene.fort().noble.wish.isEmpty(), "They do not take what lies in the stores");
+				check(scene.stored(Items.EMERALD) == luxury.reward() && scene.stored(Purse.item(luxury.item())) == 0, "They did not pay");
+
+				Demand other = waitForDemand(scene, true);
+				scene.player().addItem(new ItemStack(Purse.item(other.item()), other.count()));
+				living.forts().court().answer(scene.player(), speaker, "court.give");
+				check(scene.fort().noble.wish.isEmpty() && Purse.count(scene.player(), Items.EMERALD) == other.reward(), "They do not take it from the player's hand");
+
+				scene.level().getGameRules().set(HistoryRules.CARAVANS, true, scene.level().getServer());
+				// The bell stands too far from everything for a caravan to come by itself.
+				int home = living.story().places().stream().map(p -> p.site().id()).filter(id -> id != scene.fort().site && caravans.commerce().holderOf(id).isPresent()).findFirst().orElseThrow();
+				Road way = new Road(List.of(new Road.Point(scene.bell().getX() - 200, scene.bell().getZ() + 3), new Road.Point(scene.bell().getX(), scene.bell().getZ() + 3)));
+				guests[0] = caravans.send(home, scene.fort().site, way, way.length() - 1);
+				guests[0].holdup = null;
+			})
+			.thenWaitUntil(() -> helper.assertTrue(guests[0].isResting() && caravans.trainOf(guests[0]).isPresent(), "The traders do not arrive"))
+			.thenExecute(() -> {
+				Bargains bargains = living.forts().bargains();
+				List<Deal> offers = bargains.offers(scene.fort(), guests[0]);
+				check(offers.size() == Deal.OFFERS, "Offers: " + offers);
+				deals[0] = offers.stream().filter(o -> !o.given().equals(Work.ALE)).findFirst().orElseThrow();
+				deals[1] = offers.stream().filter(o -> o != deals[0]).findFirst().orElseThrow();
+				CaravanTalk talk = new CaravanTalk(caravans, scene.level(), living.story(), scene.player(), caravans.trainOf(guests[0]).orElseThrow());
+				talk.reply(CaravanTalk.DEAL);
+				talk.reply(CaravanTalk.AGREE + "nothing/everything");
+				check(scene.fort().deals.isEmpty(), "A deal that nobody offered");
+				talk.reply(CaravanTalk.AGREE + deals[0].given() + "/" + deals[0].gotten());
+				check(scene.fort().deals.size() == 1 && bargains.offers(scene.fort(), guests[0]).size() == Deal.OFFERS - 1, "No deal");
+				Container chest = scene.container(5, 0, -9);
+				chest.clearContent();
+				put(scene, deals[0].given(), deals[0].givenCount() + 3);
+				// Nobody makes or uses up any of it meanwhile.
+				List.copyOf(scene.fort().settlers.keySet()).forEach(id -> living.forts().assign(scene.player(), id, Job.NONE));
+				before[0] = scene.stored(Purse.item(deals[0].given()));
+				before[1] = scene.stored(Purse.item(deals[0].gotten()));
+				var saved = FortData.CODEC.encodeStart(JsonOps.INSTANCE, FortData.of(scene.level())).getOrThrow();
+				FortData.Fort loaded = FortData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow().at(scene.fort().site).orElseThrow();
+				check(loaded.deals.equals(scene.fort().deals) && loaded.noble.figure == noble[0] && loaded.noble.last.equals(scene.fort().noble.last), "Deals and nobles were not saved");
+			})
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort().deals.getFirst().served() == guests[0].id, "Nobody brings the goods"))
+			.thenExecute(() -> {
+				check(scene.stored(Purse.item(deals[0].given())) == before[0] - deals[0].givenCount() && scene.stored(Purse.item(deals[0].gotten())) == before[1] + deals[0].gottenCount(), "Exchanged wrongly: " + deals[0]);
+				Bargains bargains = living.forts().bargains();
+				scene.container(5, 0, -9).clearContent();
+				check(bargains.agree(scene.fort(), guests[0], deals[1]), "No second deal");
+				FortressView view = living.forts().view(scene.player());
+				check(view.deals().size() == 2 && view.deals().get(1).stuck(), "Shown wrongly: " + view.deals());
+				bargains.departing(guests[0]);
+				check(scene.fort().deals.get(1).missed() == 0, "The first visit counts already");
+				for (int visit = 1; visit <= Deal.PATIENCE; visit++) {
+					check(scene.fort().deals.size() == 2, "Out of patience after " + visit);
+					bargains.departing(new CaravanData.Caravan(guests[0].id + visit, guests[0].home, guests[0].market, guests[0].civ, -1, guests[0].way, 1));
+				}
+				check(scene.fort().deals.isEmpty(), "They wait forever: " + scene.fort().deals);
+
+				check(living.forts().court().answer(scene.player(), living.story().world().figure(noble[0]), "court.leave") != null && scene.fort().noble == null, "The noble stays");
+				scene.level().getGameRules().set(HistoryRules.CARAVANS, false, scene.level().getServer());
+			})
+			.thenWaitUntil(() -> helper.assertTrue(living.isIdle() && !scene.fort().settlers.containsKey(noble[0]), "The noble does not leave"))
+			.thenExecute(scene::close).thenSucceed();
+	}
+
+	/** For the test in the real client: one settler is a noble who wants something, and one deal is made. */
+	public static void prepareCourt(ServerPlayer player) {
+		Scene scene = new Scene(player.level(), player, bellOf(player.level()));
+		Forts forts = scene.living().forts();
+		forts.court().ennoble(scene.fort(), List.copyOf(scene.fort().settlers.keySet()).getLast());
+		waitForDemand(scene, true);
+	}
+
+	/** Has traders arrive at the bell. */
+	public static void bringTraders(ServerPlayer player) {
+		player.level().getGameRules().set(HistoryRules.CARAVANS, true, player.level().getServer());
+		Scene scene = new Scene(player.level(), player, bellOf(player.level()));
+		Caravans caravans = scene.living().caravans();
+		CaravanData.Caravan guests = caravans.visit(scene.fort().site, caravans.commerce()).orElseThrow();
+		guests.holdup = null;
+		guests.travelled = guests.way.length() - 1;
+	}
+
+	private static CaravanData.Caravan guests(ServerLevel level) {
+		int site = FortData.of(level).all().iterator().next().site;
+		return StoryModule.livingOf(level).orElseThrow().caravans().all().stream().filter(c -> c.market == site && c.isResting()).findFirst().orElse(null);
+	}
+
+	public static boolean tradersRest(ServerLevel level) {
+		return guests(level) != null && StoryModule.livingOf(level).orElseThrow().caravans().trainOf(guests(level)).isPresent();
+	}
+
+	/** Asks the traders for a deal, or takes the first that they offer. */
+	public static void deal(ServerPlayer player, boolean agree) {
+		LivingWorld living = StoryModule.livingOf(player.level()).orElseThrow();
+		CaravanData.Caravan guests = guests(player.level());
+		Deal first = living.forts().bargains().offers(FortData.of(player.level()).all().iterator().next(), guests).getFirst();
+		new CaravanTalk(living.caravans(), player.level(), living.story(), player, living.caravans().trainOf(guests).orElseThrow())
+			.reply(agree ? CaravanTalk.AGREE + first.given() + "/" + first.gotten() : CaravanTalk.DEAL);
 	}
 
 	@GameTest(environment = "dfworlds-test:fortress_siege", maxTicks = 3600)

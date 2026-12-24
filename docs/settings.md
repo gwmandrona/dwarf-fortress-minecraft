@@ -30,6 +30,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Season length** | 1 hour | How long you play until a season has passed: 15 minutes to 4 hours, or Endless, which stops history. That also stops raids, vampires, moods and new quests. |
 | **War damage** | On | Whether towns you have seen can be damaged and repaired |
 | **Caravans** | On | Whether traders are on the road |
+| **Nobles** | On | Whether a noble moves into [your own fortress](fortress.md#nobles) and makes demands |
 | **Strange moods** | On | Whether people near you can be struck |
 | **Overheard talk** | On | Whether you read in the chat what people near you say |
 | **Fast travel** | On | Whether you can travel from the map |
@@ -50,7 +51,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Lasting injuries | `dfworlds:injuries` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
 | War damage | `dfworlds:change_seen_towns` |
-| Caravans, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:strange_moods`, `dfworlds:overhear` |
+| Caravans, Nobles, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:nobles`, `dfworlds:strange_moods`, `dfworlds:overhear` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |
 
 The strengths are `low`, `usual` and `high`.

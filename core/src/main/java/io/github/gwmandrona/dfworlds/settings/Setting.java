@@ -32,6 +32,8 @@ public enum Setting {
 		onOff(true, "They are burned, plundered and repaired. What you built or changed is never touched.", "Towns you have seen stay as they are.")),
 	CARAVANS(Group.WORLD, "Caravans", "Traders who bring goods from town to town, and to your own fortress.",
 		onOff(true, "You can trade with them, guard them or rob them.", "Nobody is on the road.")),
+	NOBLES(Group.WORLD, "Nobles", "Barons and counts who move into your own fortress once it has grown.",
+		onOff(true, "They bring more trade, and want things. People suffer when they do not get them.", "None move in. One who lives there asks for nothing.")),
 	STRANGE_MOODS(Group.WORLD, "Strange moods", "Someone in town must make an artifact, and loses their mind if nobody brings what they ask for.",
 		onOff(true, "People near you can be struck.", "It only happens far away, in the news.")),
 	OVERHEARD(Group.WORLD, "Overheard talk", "What people near you say to each other, in gray in the chat.",

@@ -98,15 +98,25 @@ final class Forts {
 	/** Who asked to found the place that history is just writing down. */
 	private UUID founder;
 	private final Labors labors;
+	private final Bargains bargains;
+	private final Court court;
+
+	/** Something for everyone in a fortress to hear. */
+	record News(String line, ChatFormatting color) {
+	}
 
 	Forts(LivingWorld living, ServerLevel level, FortData data) {
 		this.living = living;
 		this.level = level;
 		this.data = data;
 		labors = new Labors(level);
+		bargains = new Bargains(living, level, data, (fort, news) -> tell(fort, news.line(), news.color()));
+		court = new Court(living, level, data, (fort, news) -> tell(fort, news.line(), news.color()));
 	}
 
 	Optional<FortData.Fort> at(int site) { return data.at(site); }
+	Bargains bargains() { return bargains; }
+	Court court() { return court; }
 
 	// --- Founding ----------------------------------------------------------------------------------------------------
 
@@ -144,6 +154,10 @@ final class Forts {
 			List<HistoricalFigure> newcomers = story.residents().of(fort.site).stream().filter(f -> !fort.settlers.containsKey(f.id())).toList();
 			boolean settled = events.stream().anyMatch(e -> History.id(e, History.SITE) == fort.site && (e.isType(Events.FIGURE) || e.isType(Events.MOVED)));
 			if (!settled || newcomers.isEmpty()) continue;
+			if (fort.awaitsNoble) {
+				court.concluded(fort, events);
+				continue;
+			}
 			tell(fort, newcomers.size() == 1 ? Names.sentences(newcomers.getFirst().name()) + " is coming to live in " + title(fort) + "."
 				: newcomers.size() + " settlers are on their way to " + title(fort) + ".", ChatFormatting.GOLD);
 		}
@@ -190,6 +204,7 @@ final class Forts {
 		Map<Integer, Villager> bodies = bodies(place);
 		welcome(fort, story, place, bodies);
 		sendAway(fort, story, place);
+		court.check(fort);
 		boolean raided = living.raids().isAttacked(fort.site);
 		if (raided) {
 			labors.stop(bodies);
@@ -201,13 +216,14 @@ final class Forts {
 		if (layout == null) return;
 		String race = Goods.peopleOf(story.history(), place.site());
 		Storeroom stores = Storeroom.of(level, layout, fort.bell, race);
+		bargains.tick(fort, stores);
 		boolean light = Math.floorMod(level.getDefaultClockTime(), (long) DAY) < DUSK;
 		labors.tick(fort, stores, bodies, light, ticks, id -> levelOf(story.world().figure(id), fort.settlers.get(id)), (plan, kept) -> tell(fort,
 			"Done: " + plan.title() + "." + (kept == 0 ? "" : " " + (kept == 1 ? "1 block" : kept + " blocks") + " had to stay, because of what is built there, or water or lava beside it."), ChatFormatting.GOLD));
 		List.copyOf(fort.settlers.entrySet()).forEach(entry -> {
 			// Each has their own hours, so that not everything happens at once.
 			int offset = Math.floorMod(entry.getKey() * 379, SHIFT);
-			if (light && (before + offset) / SHIFT != (fort.clock + offset) / SHIFT) {
+			if (light && fort.clock >= entry.getValue().restsUntil && (before + offset) / SHIFT != (fort.clock + offset) / SHIFT) {
 				shift(fort, story, layout, stores, bodies, entry.getKey(), entry.getValue());
 			}
 		});
@@ -327,7 +343,7 @@ final class Forts {
 	}
 
 	private Job firstJob(FortData.Fort fort, HistoricalFigure figure) {
-		if (Needs.isChild(figure, living.story().year())) return Job.NONE;
+		if (Needs.isChild(figure, living.story().year()) || Court.isNoble(fort, figure.id())) return Job.NONE;
 		Set<Job> taken = fort.settlers.values().stream().map(s -> s.job).collect(Collectors.toSet());
 		// Food comes first, whatever they did before.
 		for (Job vital : List.of(Job.FARMER, Job.COOK)) {
@@ -479,7 +495,9 @@ final class Forts {
 	// --- The end of a day --------------------------------------------------------------------------------------------
 
 	private void endDay(FortData.Fort fort, StoryLevel story, StoryLevel.PlacedSite place, Surveyor.Layout layout, Storeroom stores) {
-		List<Integer> people = fort.settlers.keySet().stream().filter(id -> !Companions.isCompanion(level, id)).sorted().toList();
+		List<Integer> people = fort.settlers.keySet().stream().filter(id -> !Companions.isCompanion(level, id))
+			// The best bed is for the noble.
+			.sorted(Comparator.comparing((Integer id) -> !Court.isNoble(fort, id)).thenComparing(Comparator.naturalOrder())).toList();
 		int bedrooms = layout.places(RoomUse.BEDROOM).size(), dormitories = layout.places(RoomUse.DORMITORY).size();
 		boolean hall = !layout.all(RoomUse.HALL).isEmpty(), hungry = false;
 		for (int i = 0; i < people.size(); i++) {
@@ -499,6 +517,7 @@ final class Forts {
 				feel(id, "ale", drank ? "There is a drink for everyone at the end of the day." : "There is nothing to drink but water.", drank ? 5 : -7);
 			}
 			if (i < bedrooms) feel(id, "bed", "I have a room of my own.", 8);
+			else if (Court.isNoble(fort, id)) feel(id, "bed", "They have no room for someone of my rank.", -20);
 			else if (i < bedrooms + dormitories) feel(id, "bed", "I share a room with people who snore.", -2);
 			else feel(id, "bed", "I have no bed under a roof.", -14);
 			if (hall) feel(id, "hall", "We have a hall to be proud of.", 5);
@@ -512,7 +531,10 @@ final class Forts {
 			});
 			return;
 		}
-		int arrivals = Growth.arrivals(people.size(), beds(level, fort.bell, reach(place)), Work.food(stores), fort.hungryDays);
+		int beds = beds(level, fort.bell, reach(place));
+		if (court.invite(fort, people.size(), beds, bedrooms)) beds--;
+		else court.endDay(fort, people.size(), stores);
+		int arrivals = Growth.arrivals(people.size(), beds, Work.food(stores), fort.hungryDays);
 		// Nobody moves in while an army is on its way.
 		if (arrivals > 0 && !living.raids().isUnderWay()) living.settle(fort.site, arrivals);
 		Reclaiming.promote(level, story, fort.site, people.size() + arrivals);
@@ -564,7 +586,7 @@ final class Forts {
 			FortData.Settler settler = fort.settlers.get(figure);
 			StoryLevel.PlacedSite place = living.story().place(fort.site).orElse(null);
 			HistoricalFigure person = living.story().world().figure(figure);
-			if (settler == null || place == null || person == null || settler.job == job || !commands(player, fort) || !visitors(place).contains(player)
+			if (settler == null || place == null || person == null || settler.job == job || Court.isNoble(fort, figure) || !commands(player, fort) || !visitors(place).contains(player)
 				|| Needs.isChild(person, living.story().year())) continue;
 			settler.job = job;
 			settler.did("");
@@ -645,14 +667,18 @@ final class Forts {
 			HistoricalFigure figure = story.world().figure(id);
 			if (figure == null) return;
 			boolean child = Needs.isChild(figure, story.year());
+			if (Court.isNoble(fort, id)) {
+				settlers.addFirst(new FortressView.Settler(id, Names.title(figure.name()), settler.job.ordinal(), Names.title(court.titleOf(fort)), "", Society.moodOf(level, id).title(), court.note(fort), court.open(fort) != null));
+				return;
+			}
 			int skill = levelOf(figure, settler);
-			settlers.add(new FortressView.Settler(id, Names.title(story.history().figureName(id)), child ? -1 : settler.job.ordinal(),
+			settlers.add(new FortressView.Settler(id, Names.title(story.history().figureName(id)), child ? -1 : settler.job.ordinal(), "",
 				child || settler.job == Job.NONE || settler.job == Job.GUARD || skill == 0 ? "" : SkillLevels.nameOf(skill),
 				Society.moodOf(level, id).title(), settler.note, settler.stuck));
 		});
 		String standing = Discovery.standing(level, story, place);
 		if (layout == null) {
-			return new FortressView(title(fort), standing, false, false, settlers.size(), 0, guards(fort.site), 0, List.of(), List.of(), "", settlers, List.of());
+			return new FortressView(title(fort), standing, false, false, settlers.size(), 0, guards(fort.site), 0, List.of(), List.of(), "", settlers, List.of(), List.of(), 0);
 		}
 		Storeroom stores = Storeroom.of(level, layout, fort.bell, Goods.peopleOf(story.history(), place.site()));
 		int beds = beds(level, fort.bell, reach(place)), food = Work.food(stores);
@@ -661,7 +687,7 @@ final class Forts {
 				String problem = labors.problem(fort, order, stores);
 				int left = labors.left(order);
 				return new FortressView.Order(order.id(), order.plan().title(), problem.isEmpty() ? left + (left == 1 ? " block left" : " blocks left") : problem, !problem.isEmpty());
-			}).toList());
+			}).toList(), fort.deals.stream().map(d -> new FortressView.Order(d.id(), Bargains.describe(d.deal()), bargains.note(d, stores), Bargains.isShort(d, stores))).toList(), Bargains.most(fort));
 	}
 
 	private static List<String> rooms(Surveyor.Layout layout) {
@@ -679,6 +705,7 @@ final class Forts {
 		if (!jobs.contains(Job.FARMER)) return "Nobody works in the fields. Make someone a farmer.";
 		if (layout.all(RoomUse.KITCHEN).isEmpty()) return "Build a kitchen: " + RoomUse.KITCHEN.needs() + ". A cook makes more of the harvest.";
 		int indoors = layout.places(RoomUse.BEDROOM).size() + layout.places(RoomUse.DORMITORY).size();
+		if (fort.noble != null && layout.places(RoomUse.BEDROOM).isEmpty()) return "Your " + court.titleOf(fort) + " wants a bedroom of their own: " + RoomUse.BEDROOM.needs() + ".";
 		if (indoors < people) return "Only " + indoors + " beds stand in closed rooms with walls, a roof and a door. Build more for " + people + " people.";
 		if (jobs.contains(Job.GUARD) ? guards(fort.site) * 6 < people : Growth.danger(people) > 0) return "Make someone a guard. Enemies will come.";
 		if (layout.all(RoomUse.BREWERY).isEmpty()) return "Build a brewery: " + RoomUse.BREWERY.needs() + ". People want ale.";

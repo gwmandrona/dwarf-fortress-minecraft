@@ -38,6 +38,10 @@ public final class HistoryRules {
 	public static final GameRule<Boolean> CARAVANS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("caravans"));
 
+	/** Whether nobles move into a player's fortress and make demands there. */
+	public static final GameRule<Boolean> NOBLES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("nobles"));
+
 	private HistoryRules() {}
 
 	/** Loads the class, which registers the rules. */

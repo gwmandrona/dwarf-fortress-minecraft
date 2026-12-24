@@ -4,9 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.fortress.Deal;
 import io.github.gwmandrona.dfworlds.fortress.Job;
 import io.github.gwmandrona.dfworlds.fortress.Plan;
 import io.github.gwmandrona.dfworlds.fortress.PlanKind;
+import io.github.gwmandrona.dfworlds.fortress.Rank;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.fortress.Spot;
 import java.util.ArrayList;
@@ -34,7 +36,8 @@ final class FortData extends SavedData {
 			job("job").forGetter(s -> s.job),
 			Codec.unboundedMap(Codec.STRING.xmap(Settler::jobNamed, Job::name), Codec.INT).optionalFieldOf("practice", Map.of()).forGetter(s -> s.practice),
 			Codec.STRING.optionalFieldOf("note", "").forGetter(s -> s.note),
-			Codec.BOOL.optionalFieldOf("stuck", false).forGetter(s -> s.stuck)
+			Codec.BOOL.optionalFieldOf("stuck", false).forGetter(s -> s.stuck),
+			Codec.LONG.optionalFieldOf("rests_until", 0L).forGetter(s -> s.restsUntil)
 		).apply(i, Settler::new));
 
 		Job job;
@@ -43,16 +46,19 @@ final class FortData extends SavedData {
 		/** What they got done last, or what keeps them from it if they are {@link #stuck}. */
 		String note;
 		boolean stuck;
+		/** Until the fortress's clock says this, they do no work. */
+		long restsUntil;
 
 		Settler(Job job) {
-			this(job, Map.of(), "", false);
+			this(job, Map.of(), "", false, 0);
 		}
 
-		private Settler(Job job, Map<Job, Integer> practice, String note, boolean stuck) {
+		private Settler(Job job, Map<Job, Integer> practice, String note, boolean stuck, long restsUntil) {
 			this.job = job;
 			this.practice.putAll(practice);
 			this.note = note;
 			this.stuck = stuck;
+			this.restsUntil = restsUntil;
 		}
 
 		private static com.mojang.serialization.MapCodec<Job> job(String field) {
@@ -86,21 +92,71 @@ final class FortData extends SavedData {
 		private static final Codec<Spot> SPOT = BlockPos.CODEC.xmap(Groundwork::spotOf, Groundwork::posOf);
 		private static final Codec<Order> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("id").forGetter(Order::id),
-			named(PlanKind.class).fieldOf("kind").forGetter(o -> o.plan.kind()),
+			FortData.named(PlanKind.class).fieldOf("kind").forGetter(o -> o.plan.kind()),
 			SPOT.fieldOf("low").forGetter(o -> o.plan.low()),
 			SPOT.fieldOf("high").forGetter(o -> o.plan.high()),
-			named(Side.class).fieldOf("way").forGetter(o -> o.plan.way()),
+			FortData.named(Side.class).fieldOf("way").forGetter(o -> o.plan.way()),
 			Codec.STRING.optionalFieldOf("material", "").forGetter(o -> o.plan.material())
 		).apply(i, (id, kind, low, high, way, material) -> new Order(id, new Plan(kind, low, high, way, material))));
+	}
 
-		private static <E extends Enum<E>> Codec<E> named(Class<E> type) {
-			return Codec.STRING.comapFlatMap(name -> {
-				try {
-					return DataResult.success(Enum.valueOf(type, name));
-				} catch (IllegalArgumentException e) {
-					return DataResult.error(() -> "Unknown: " + name);
-				}
-			}, E::name);
+	private static <E extends Enum<E>> Codec<E> named(Class<E> type) {
+		return Codec.STRING.comapFlatMap(name -> {
+			try {
+				return DataResult.success(Enum.valueOf(type, name));
+			} catch (IllegalArgumentException e) {
+				return DataResult.error(() -> "Unknown: " + name);
+			}
+		}, E::name);
+	}
+
+	/**
+	 * A deal with the traders of one people.
+	 *
+	 * @param served the last caravan that it was settled with, or that left without the goods, or -1
+	 * @param missed visits in a row without the goods, or -1 if they have never come for them
+	 */
+	record Agreement(int id, int civ, Deal deal, int served, int missed) {
+		private static final Codec<Agreement> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.fieldOf("id").forGetter(Agreement::id),
+			Codec.INT.fieldOf("civ").forGetter(Agreement::civ),
+			Codec.STRING.fieldOf("given").forGetter(a -> a.deal.given()),
+			Codec.INT.fieldOf("given_count").forGetter(a -> a.deal.givenCount()),
+			Codec.STRING.fieldOf("gotten").forGetter(a -> a.deal.gotten()),
+			Codec.INT.fieldOf("gotten_count").forGetter(a -> a.deal.gottenCount()),
+			Codec.INT.optionalFieldOf("served", -1).forGetter(Agreement::served),
+			Codec.INT.optionalFieldOf("missed", -1).forGetter(Agreement::missed)
+		).apply(i, (id, civ, given, givenCount, gotten, gottenCount, served, missed) -> new Agreement(id, civ, new Deal(given, givenCount, gotten, gottenCount), served, missed)));
+
+		Agreement after(int caravan, int missed) { return new Agreement(id, civ, deal, caravan, missed); }
+	}
+
+	/** Someone of rank who has moved in. */
+	static final class Noble {
+		private static final Codec<Noble> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.fieldOf("figure").forGetter(n -> n.figure),
+			FortData.named(Rank.class).fieldOf("rank").forGetter(n -> n.rank),
+			Codec.STRING.optionalFieldOf("wish", "").forGetter(n -> n.wish),
+			Codec.STRING.optionalFieldOf("last", "").forGetter(n -> n.last),
+			Codec.INT.optionalFieldOf("unmet", 0).forGetter(n -> n.unmet)
+		).apply(i, (figure, rank, wish, last, unmet) -> {
+			Noble noble = new Noble(figure, rank);
+			noble.wish = wish;
+			noble.last = last;
+			noble.unmet = unmet;
+			return noble;
+		}));
+
+		final int figure;
+		Rank rank;
+		/** The key of the {@link io.github.gwmandrona.dfworlds.civic.Demand} they wait for, or empty, and of the last one they had. */
+		String wish = "", last = "";
+		/** Demands in a row that nobody met. */
+		int unmet;
+
+		Noble(int figure, Rank rank) {
+			this.figure = figure;
+			this.rank = rank;
 		}
 	}
 
@@ -113,13 +169,19 @@ final class FortData extends SavedData {
 			Codec.LONG.optionalFieldOf("clock", 0L).forGetter(f -> f.clock),
 			Codec.INT.optionalFieldOf("hungry_days", 0).forGetter(f -> f.hungryDays),
 			Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Settler.CODEC).optionalFieldOf("settlers", Map.of()).forGetter(f -> f.settlers),
-			Order.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(f -> f.orders)
-		).apply(i, (site, overseer, bell, clock, hungryDays, settlers, orders) -> {
+			Order.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(f -> f.orders),
+			Agreement.CODEC.listOf().optionalFieldOf("deals", List.of()).forGetter(f -> f.deals),
+			Noble.CODEC.optionalFieldOf("noble").forGetter(f -> Optional.ofNullable(f.noble)),
+			Codec.LONG.optionalFieldOf("noble_not_before", 0L).forGetter(f -> f.nobleNotBefore)
+		).apply(i, (site, overseer, bell, clock, hungryDays, settlers, orders, deals, noble, nobleNotBefore) -> {
 			Fort fort = new Fort(site, overseer.orElse(null), bell);
 			fort.clock = clock;
 			fort.hungryDays = hungryDays;
 			fort.settlers.putAll(settlers);
 			fort.orders.addAll(orders);
+			fort.deals.addAll(deals);
+			fort.noble = noble.orElse(null);
+			fort.nobleNotBefore = nobleNotBefore;
 			return fort;
 		}));
 
@@ -136,6 +198,13 @@ final class FortData extends SavedData {
 		final Map<Integer, Settler> settlers = new LinkedHashMap<>();
 		/** What there is to dig and build, the most urgent first. */
 		final List<Order> orders = new ArrayList<>();
+		final List<Agreement> deals = new ArrayList<>();
+		/** Null if none lives here. */
+		Noble noble;
+		/** The day of this place before which no noble comes. */
+		long nobleNotBefore;
+		/** True while history is asked for one. */
+		boolean awaitsNoble;
 
 		Fort(int site, UUID overseer, BlockPos bell) {
 			this.site = site;

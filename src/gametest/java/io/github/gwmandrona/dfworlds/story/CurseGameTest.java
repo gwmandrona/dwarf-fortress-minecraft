@@ -235,6 +235,8 @@ public class CurseGameTest {
 				check(full - wolf.getHealth() > plain * 1.8, "Gold does no more than iron: " + plain + " and " + (full - wolf.getHealth()));
 				player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 				sheep[0] = spawn(level, EntityTypes.SHEEP, player.blockPosition().east());
+				// It would run from the wolf, out of the player's reach.
+				sheep[0].setNoAi(true);
 			})
 			.thenWaitUntil(() -> helper.assertTrue(Affliction.isChanged(player) && !sheep[0].isAlive() || sheep[0].getHealth() < sheep[0].getMaxHealth(), "The player stays calm"))
 			.thenExecute(() -> {

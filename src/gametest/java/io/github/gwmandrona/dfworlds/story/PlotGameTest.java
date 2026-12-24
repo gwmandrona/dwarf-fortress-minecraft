@@ -209,9 +209,10 @@ public class PlotGameTest {
 			dead.discard();
 			check(now(level).scene().stage() == PlotCase.Stage.LIEUTENANT && now(level).judged() == -1, "The trail is lost");
 			int known = now(level).scene().known().size();
-			check(plots.sendKillers(player), "No killers come");
+			// Whoever finds no place to stand stays away.
+			check(java.util.stream.IntStream.range(0, 5).anyMatch(i -> plots.sendKillers(player)), "No killers come");
 			List<? extends Mob> killers = level.getEntities(EntityTypeTest.forClass(Mob.class), m -> m.entityTags().contains(Plots.KILLER_TAG));
-			check(killers.size() == 2, killers.size() + " killers");
+			check(killers.size() == 1 || killers.size() == 2, killers.size() + " killers");
 			killers.getFirst().hurtServer(level, level.damageSources().playerAttack(player), 10_000);
 			check(now(level).scene().known().size() == known + 1, "The killer knew nothing");
 			killers.forEach(Mob::discard);

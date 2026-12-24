@@ -112,6 +112,8 @@ Somebody in town can be a vampire under a false name, and the full moon brings w
 
 Each cavern has its own trees, crops, beasts and animal peoples. Win the peoples over with gifts, and they trade and tell you about the land below. See [The caverns](caverns.md).
 
+Wild animals can be caught in cage traps, trained, ridden and taught to fight for you. Goblins ride against you on theirs. See [Taming and mounts](animals.md).
+
 There is bronze to make, steel to forge and adamantine to find, and smiths who make weapons with a name to order. See [Metals and smithing](metals-and-smithing.md).
 
 Spires of black glass stand at the bottom of the world, with something precious in them. Dig one down to its root and you open the underworld. See [The underworld](underworld.md).

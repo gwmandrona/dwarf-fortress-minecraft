@@ -39,7 +39,7 @@ They are Minecraft's own creatures, in other sizes and with a few habits of thei
 | Giant cave spider | 1, 2 | Large cave spider | Rare and deadly. Throws webs |
 | Cave dragon | 3 | Ravager | Rare and deadly |
 
-Up to six calm and eight fierce ones are around a player, and at most one of the deadly kinds. Fierce ones appear only in full darkness and keep 34 blocks away from a camp. Ones that nobody is near go away, unless you fed, tied up or named them. The setting [Cavern beasts](settings.md) makes them fewer or more, or gives the caverns back to Minecraft's monsters.
+Up to six calm and eight fierce ones are around a player, and at most one of the deadly kinds. Fierce ones appear only in full darkness and keep 34 blocks away from a camp. Ones that nobody is near go away, unless you fed, tied up or named them. Many of them can be [caught, trained and ridden](animals.md). The setting [Cavern beasts](settings.md) makes them fewer or more, or gives the caverns back to Minecraft's monsters.
 
 ## Peoples
 

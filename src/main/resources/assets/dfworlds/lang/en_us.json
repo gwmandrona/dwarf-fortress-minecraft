@@ -114,5 +114,10 @@
 	"block.dfworlds.sweet_pod": "Sweet Pod",
 	"block.dfworlds.pig_tail": "Pig Tail",
 	"block.dfworlds.dimple_cup": "Dimple Cup",
-	"block.dfworlds.quarry_bush": "Quarry Bush"
+	"block.dfworlds.quarry_bush": "Quarry Bush",
+	"block.dfworlds.cage": "Cage Trap",
+	"gamerule.dfworlds.war_animals": "Raiders and patrols bring war animals",
+	"gamerule.dfworlds.war_animals.description": "Goblins ride beak dogs, humans horses and elves unicorns. Dwarves bring dogs.",
+	"gamerule.dfworlds.training_fades": "Trained animals forget",
+	"gamerule.dfworlds.training_fades.description": "Without regular lessons, they go wild again. Those that learned it young never forget."
 }

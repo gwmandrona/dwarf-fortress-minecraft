@@ -17,7 +17,7 @@ Use the trader to talk, or crouch and use them to trade at once. Each caravan se
 | From | Sells things like | Buys things like |
 | --- | --- | --- |
 | Dwarves | Stone, metal, steel, coal, tools, ale | Grain, bread, wood, wool, leather |
-| Elves | Saplings, wood, bows, arrows, honeycomb | Glass, pumpkins, melons, gold, clay |
+| Elves | Saplings, wood, bows, arrows, honeycomb, sometimes a [trained animal](animals.md) | Glass, pumpkins, melons, gold, clay |
 | Humans | Wool, glass, bricks, paper, bread | Iron, coal, gold, stone bricks, carrots |
 
 One of the seven is something fine that shops do not have, such as a diamond pickaxe or a golden apple. On the way home, a caravan sells goods of the people it visited.

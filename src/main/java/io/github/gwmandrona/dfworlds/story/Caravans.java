@@ -365,7 +365,7 @@ final class Caravans {
 	/** Takes the goods from a caravan whose traders gave them up. */
 	void rob(CaravanData.Caravan caravan, ServerPlayer player) {
 		Train train = trains.get(caravan.id);
-		for (Wares.Lot lot : left(caravan)) train.trader().spawnAtLocation(level, Train.stack(lot));
+		for (Wares.Lot lot : left(caravan)) train.trader().spawnAtLocation(level, Train.stack(level, lot));
 		train.trader().spawnAtLocation(level, new ItemStack(Items.EMERALD, 4 + dice.nextInt(6)));
 		Crime.robbed(player, caravan.civ);
 		Standing.change(player, caravan.civ, ROBBED);

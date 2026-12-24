@@ -58,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
 /** Checks the behavior on real mobs in a running server. */
 public class CreatureGameTest {
 	/** The game only runs the ground right around a test. Whoever walks farther than that stands still without this. */
-	static void keepRunning(GameTestHelper helper, int length) {
+	public static void keepRunning(GameTestHelper helper, int length) {
 		for (int x = 0; x <= length + 16; x += 16) {
 			for (int z = 0; z < 5; z += 4) {
 				BlockPos pos = helper.absolutePos(new BlockPos(x, 0, z));

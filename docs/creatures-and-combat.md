@@ -20,6 +20,8 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Pillager | Goblin bowman | Hostile to other peoples. Fights in squads, and runs when most of the squad is dead. **first** |
 | Vindicator | Goblin axe fighter | As above, in melee. Fights undead too. **first** |
 | Pillager, vindicator | Soldier of a human, dwarven or elven army | Fights whoever its civilization is at war with. Leaves a neutral player alone until hit. |
+| Wolf, polar bear with a soldier | War dog, war bear | Fights beside its master. See [Taming and mounts](animals.md). |
+| Large wolf | Beak dog | Goblins ride it. Attacks anyone in sight. |
 | Ravager | Troll | Siege brute that stays with goblins. Does not lose its nerve. **first** |
 | Piglin (scaled down) | Kobold | Sneaks up from behind, steals from your backpack, and runs. Never fights. |
 | Zombie, skeleton | Animated dead | Attacks every living thing, never flees. Common in evil regions and near necromancer towers. **first** |
@@ -154,6 +156,7 @@ Nine more cover work and travel (`EverydaySkills`):
 | Metalsmith | Crafting metal gear (per ingot), and anvil work (per level paid) | What you make is [better](metals-and-smithing.md#how-good-it-is), and anvil work costs 25% fewer levels, at least one |
 | Appraiser | Trading | Villagers ask 15% less |
 | Persuader | Kept promises, reclaimed ruins, stories and news not heard before | +50% standing from kept promises, reclaimed ruins and mercy |
+| Animal trainer | Lessons for [wild animals](animals.md) | Up to 50 points added to the chance that one goes well |
 | Swimmer | Distance swum | A third less slowed by water, like Depth Strider I |
 
 These are built so that repeating something trivial teaches nothing:

@@ -211,6 +211,28 @@ The journal's page Skills tells what each one gives you and how to practice it.
 
 Real work teaches the most. Digging up your own blocks or hitting harmless animals teaches little or nothing.
 
+== Taming animals
+Wolves, cats and horses are tamed as usual. Wilder animals can be trained too.
+
+- Craft a cage trap from iron bars, planks and a tripwire hook. It shuts around the first wild animal that steps on it.
+
+- Break the cage to carry it, with the animal inside.
+
+- Hold out the food it likes, and use it on the animal or its cage. That is a lesson. Not every lesson goes well, and it needs a rest after each.
+
+- Gentle animals can be taught without a cage.
+
+Most forget what they know if you stop teaching them. Those that learned it young never do.
+
+== Mounts and war animals
+Sneak and use your trained animal with an empty hand to give it orders.
+
+- Use it without sneaking to climb on its back. Only some can carry you.
+
+- Fierce ones can be trained for war. They defend you and attack what you attack. So can your own wolf.
+
+Others do this as well. Look at what an army rides before you stand in its way.
+
 == Metals
 Three metals are better than you may know from elsewhere.
 
@@ -351,6 +373,8 @@ Settlers like a bedroom of their own.
 Give each settler a job in the journal, with the arrows beside it. In red, it says what keeps someone from working.
 
 Lay out fields for the farmers. Everyone takes from the storerooms and brings things there.
+
+An animal trainer teaches your animals, also those in cages.
 
 Everyone eats each day. After three days with too little food, someone leaves.
 

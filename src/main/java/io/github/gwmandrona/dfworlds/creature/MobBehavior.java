@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
+import io.github.gwmandrona.dfworlds.husbandry.Cavalry;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -11,8 +12,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
 /** Adds Dwarf Fortress behavior to vanilla mobs as they load. */
@@ -45,7 +48,8 @@ final class MobBehavior {
 	}
 
 	private static void addGoals(PathfinderMob mob) {
-		Role role = MobRoles.of(mob);
+		// Training may wear off again, so this comes even to those that are trained.
+		Role role = mob instanceof TamableAnimal pet && pet.isTame() ? null : MobRoles.wildRoleOf(mob);
 		if (role == null) {
 			return;
 		}
@@ -64,6 +68,9 @@ final class MobBehavior {
 			access.dfworlds$goals().addGoal(0, new WaitAfterSurrenderGoal(mob));
 			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
 		}
+		if (role == Role.WAR_ANIMAL) {
+			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
+		}
 		if (role == Role.TRIBESMAN) {
 			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
 			CavernBodies.addTribeGoals(mob);
@@ -72,15 +79,17 @@ final class MobBehavior {
 			access.dfworlds$goals().addGoal(1, new StealAndRunGoal(mob));
 		}
 		// Citizens and grazers have no attack of their own, so a target would do nothing for them.
-		if (role.isGoblinSide() || role == Role.BANDIT || role == Role.SOLDIER || role == Role.GUARD || role == Role.UNDEAD
+		if (role.isGoblinSide() || role == Role.BANDIT || role == Role.SOLDIER || role == Role.GUARD || role == Role.WAR_ANIMAL || role == Role.UNDEAD
 				|| role == Role.BEAST || role == Role.PREDATOR) {
 			access.dfworlds$goals().addGoal(4, new MarchGoal(mob));
 			access.dfworlds$targets().addGoal(3, new NearestAttackableTargetGoal<>(mob, LivingEntity.class, 10, true, false,
 				(target, level) -> target != mob && !hasLostNerve(mob) && MobRoles.areEnemies(mob, target)));
 		}
-		if (role == Role.GUARD || role == Role.SOLDIER || role.isGoblinSide()) {
+		if (role == Role.GUARD || role == Role.SOLDIER || role == Role.WAR_ANIMAL || role.isGoblinSide()) {
+			// Illagers hate everyone by nature, but the animals of goblins only have a wolf's body.
+			boolean hates = role.isGoblinSide() && !(mob instanceof Enemy);
 			access.dfworlds$targets().addGoal(2, new NearestAttackableTargetGoal<>(mob, Player.class, 10, true, false,
-				(target, level) -> target instanceof ServerPlayer player && Standing.isEnemy(player, MobRoles.civilizationOf(mob))));
+				(target, level) -> target instanceof ServerPlayer player && !hasLostNerve(mob) && (hates || Standing.isEnemy(player, MobRoles.civilizationOf(mob)))));
 		}
 		if (role == Role.BEAST) {
 			Megabeasts.load(mob);
@@ -110,6 +119,9 @@ final class MobBehavior {
 
 	static boolean hasLostNerve(Mob mob) {
 		Role role = MobRoles.of(mob);
+		if (role == Role.WAR_ANIMAL) {
+			return Cavalry.isAbandoned(mob);
+		}
 		if (role == null || !role.losesNerve()) {
 			return false;
 		}

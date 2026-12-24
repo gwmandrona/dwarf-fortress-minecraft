@@ -5,6 +5,7 @@
 		"dfworlds:adamantine_ore",
 		"dfworlds:bronze_block",
 		"dfworlds:steel_block",
-		"dfworlds:adamantine_block"
+		"dfworlds:adamantine_block",
+		"dfworlds:cage"
 	]
 }

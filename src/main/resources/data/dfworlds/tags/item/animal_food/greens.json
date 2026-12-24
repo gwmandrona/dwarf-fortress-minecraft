@@ -1,0 +1,27 @@
+{
+	"values": [
+		"minecraft:wheat",
+		"minecraft:wheat_seeds",
+		"minecraft:beetroot_seeds",
+		"minecraft:melon_seeds",
+		"minecraft:pumpkin_seeds",
+		"minecraft:torchflower_seeds",
+		"minecraft:carrot",
+		"minecraft:potato",
+		"minecraft:beetroot",
+		"minecraft:apple",
+		"minecraft:melon_slice",
+		"minecraft:sweet_berries",
+		"minecraft:glow_berries",
+		"minecraft:hay_block",
+		"minecraft:bamboo",
+		"minecraft:cactus",
+		"minecraft:brown_mushroom",
+		"minecraft:red_mushroom",
+		"dfworlds:plump_helmet",
+		"dfworlds:cave_wheat",
+		"dfworlds:sweet_pod",
+		"dfworlds:pig_tail",
+		"dfworlds:quarry_bush"
+	]
+}

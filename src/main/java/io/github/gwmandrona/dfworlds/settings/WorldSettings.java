@@ -35,6 +35,11 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> CAVERN_CREATURES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cavern_creatures"));
 	public static final GameRule<Strength> CAVERN_CREATURE_STRENGTH = strength("cavern_creature_strength");
 
+	/** Whether raiders and patrols come with riders and war dogs. */
+	public static final GameRule<Boolean> WAR_ANIMALS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("war_animals"));
+	/** Whether trained animals go wild again without lessons. */
+	public static final GameRule<Boolean> TRAINING_FADES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("training_fades"));
+
 	private WorldSettings() {
 	}
 
@@ -123,6 +128,8 @@ public final class WorldSettings {
 			case CARAVANS -> HistoryRules.CARAVANS;
 			case STRANGE_MOODS -> HistoryRules.STRANGE_MOODS;
 			case OVERHEARD -> Routines.OVERHEAR;
+			case WAR_ANIMALS -> WAR_ANIMALS;
+			case TRAINING_FADES -> TRAINING_FADES;
 			case FAST_TRAVEL -> TravelRules.FAST_TRAVEL;
 			case TRAVEL_UNSEEN -> TravelRules.TRAVEL_UNSEEN;
 			case SEASON -> throw new IllegalArgumentException("A number, not a switch");

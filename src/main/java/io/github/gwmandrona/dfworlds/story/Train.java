@@ -7,11 +7,16 @@ import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
+import io.github.gwmandrona.dfworlds.husbandry.Cages;
+import io.github.gwmandrona.dfworlds.husbandry.Species;
+import io.github.gwmandrona.dfworlds.husbandry.Stage;
+import io.github.gwmandrona.dfworlds.husbandry.Training;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.github.gwmandrona.dfworlds.travel.Foes;
 import io.github.gwmandrona.dfworlds.travel.Peril;
 import io.github.gwmandrona.dfworlds.travel.SafeGround;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -137,7 +142,7 @@ final class Train {
 	private void load() {
 		List<Wares.Lot> lots = caravans.left(caravan);
 		for (int i = 0; i < lots.size() && !animals.isEmpty(); i++) {
-			set(animals.get(i % animals.size()).getSlot(AbstractHorse.INVENTORY_SLOT_OFFSET + i / animals.size()), stack(lots.get(i)));
+			set(animals.get(i % animals.size()).getSlot(AbstractHorse.INVENTORY_SLOT_OFFSET + i / animals.size()), stack(level, lots.get(i)));
 		}
 	}
 
@@ -149,7 +154,7 @@ final class Train {
 	private void stock() {
 		MerchantOffers offers = trader.getOffers();
 		offers.clear();
-		for (Wares.Lot lot : caravans.sold(caravan)) offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, lot.emeralds()), stack(lot), lot.stock(), TRADER_XP, 0));
+		for (Wares.Lot lot : caravans.sold(caravan)) offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, lot.emeralds()), stack(level, lot), lot.stock(), TRADER_XP, 0));
 		for (Wares.Lot lot : caravans.wanted(caravan)) {
 			offers.add(new MerchantOffer(new ItemCost(item(lot.item(), 1).getItem(), lot.count()), new ItemStack(Items.EMERALD, lot.emeralds()), lot.stock(), TRADER_XP, 0));
 		}
@@ -158,10 +163,17 @@ final class Train {
 		}
 	}
 
-	static ItemStack stack(Wares.Lot lot) {
+	static ItemStack stack(ServerLevel level, Wares.Lot lot) {
+		if (lot.item().equals(Wares.CAGE)) return caged(level, lot.name());
 		ItemStack stack = item(lot.item(), lot.count());
 		if (!lot.name().isEmpty()) stack.set(DataComponents.CUSTOM_NAME, Component.literal(lot.name()));
 		return stack;
+	}
+
+	/** An animal that its sellers have trained well. Whoever lets it out is its owner. */
+	private static ItemStack caged(ServerLevel level, String name) {
+		return Arrays.stream(Species.values()).filter(species -> name.startsWith(species.title())).findFirst()
+			.map(species -> Cages.with(level, species, Training.of(null, Stage.WELL_TRAINED, false))).orElse(ItemStack.EMPTY);
 	}
 
 	static ItemStack item(String id, int count) {

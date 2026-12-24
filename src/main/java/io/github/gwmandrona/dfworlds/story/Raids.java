@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
+import io.github.gwmandrona.dfworlds.husbandry.Cavalry;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -192,6 +193,7 @@ final class Raids {
 			}
 			FortData.Fort fort = fortOf(raid);
 			AttributeInstance sight = raider.getAttribute(Attributes.FOLLOW_RANGE);
+			if (!raid.isBeast() && figure == null) Cavalry.equip(level, raider, raid.attackerId(), race, fort == null);
 			// They have to find a way in.
 			if (fort != null && sight != null) sight.setBaseValue(Math.max(sight.getBaseValue(), SIEGE_SIGHT));
 			March.sendTo(raider, fort == null ? middleOf(level, place) : fort.bell);
@@ -204,7 +206,9 @@ final class Raids {
 		String race = Goods.peopleOf(living.story().history(), place.site());
 		for (int i = 0; i < Math.clamp(raid.size() / 2, 2, 5); i++) {
 			Mob guard = NamedCreatures.spawnSoldier(level, around(level, middleOf(level, place), 4), null, raid.defenderId(), race);
-			if (guard != null) guard.addTag(DEFENDER_TAG);
+			if (guard == null) continue;
+			guard.addTag(DEFENDER_TAG);
+			Cavalry.equip(level, guard, raid.defenderId(), race, false);
 		}
 	}
 

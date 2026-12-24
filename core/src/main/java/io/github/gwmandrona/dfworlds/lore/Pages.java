@@ -15,10 +15,15 @@ public final class Pages {
 	private int lines;
 
 	/** Adds text with an empty line before it. A paragraph that does not fit starts a new page, unless it is longer than one. */
-	public Pages paragraph(String text) {
+	public Pages paragraph(String text) { return add(text, 1); }
+
+	/** The same without the empty line, for the next point of a list. */
+	public Pages point(String text) { return add(text, 0); }
+
+	private Pages add(String text, int gap) {
 		int needed = lines(text);
-		if (lines > 0 && lines + 1 + needed > LINES) turn();
-		if (lines > 0) {
+		if (lines > 0 && lines + gap + needed > LINES) turn();
+		if (lines > 0 && gap > 0) {
 			page.append('\n');
 			lines++;
 		}
@@ -48,6 +53,13 @@ public final class Pages {
 	private final StringBuilder wrapped = new StringBuilder();
 
 	private String lastLine() { return wrapped.toString(); }
+
+	/** True if all of these paragraphs still fit on this page. */
+	public boolean hasRoomFor(String... paragraphs) {
+		int needed = lines;
+		for (String text : paragraphs) needed += 1 + lines(text);
+		return needed <= LINES;
+	}
 
 	/** Goes on to a new page. */
 	public Pages turn() {

@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.fortress.Deal;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
@@ -21,7 +22,7 @@ import net.minecraft.world.item.trading.MerchantOffer;
 /** What the leader of a caravan has to say. */
 final class CaravanTalk {
 	static final String TRADE = "caravan.trade", NEWS = "caravan.news", ROAD = "caravan.road", WORK = "caravan.work", GUARD = "caravan.guard",
-		ROB = "caravan.rob", ROB_NOW = "caravan.rob_now", BACK = "caravan.back";
+		ROB = "caravan.rob", ROB_NOW = "caravan.rob_now", BACK = "caravan.back", DEAL = "caravan.deal", AGREE = "caravan.agree.";
 	/** Closer than this to the goal, nobody needs another guard. */
 	private static final int ALMOST_THERE = 150;
 	/** So many guards give in to one player. Each companion scares another one. */
@@ -94,6 +95,10 @@ final class CaravanTalk {
 			say(new Conversation(level, story, player).news(caravan.from()), usual());
 		} else if (id.equals(ROAD)) {
 			say(road(), usual());
+		} else if (id.equals(DEAL)) {
+			offerDeals();
+		} else if (id.startsWith(AGREE)) {
+			agree(id.substring(AGREE.length()));
 		} else if (id.equals(WORK) && canHire()) {
 			say("The roads are not safe, and I would sleep better with one more blade beside us. Walk with us to " + caravans.nameOf(goalOfWork())
 				+ ", and I will pay you " + Caravans.payFor(caravan) + " emeralds when we get there." + (caravan.isResting() ? " We leave in " + minutes(caravan.rest) + "." : ""),
@@ -116,10 +121,44 @@ final class CaravanTalk {
 	private List<TalkView.Reply> usual() {
 		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(TRADE, "Show me your goods."),
 			new TalkView.Reply(NEWS, "What news from " + caravans.nameOf(caravan.from()) + "?"), new TalkView.Reply(ROAD, "How is the road?")));
+		if (fort() != null) replies.add(new TalkView.Reply(DEAL, "Let us make a deal for every visit."));
 		if (canHire()) replies.add(new TalkView.Reply(WORK, "Do you need another guard?"));
 		replies.add(new TalkView.Reply(ROB, "Hand over your goods."));
 		replies.add(FAREWELL);
 		return replies;
+	}
+
+	/** The fortress they are visiting, if it is this player's. */
+	private FortData.Fort fort() { return bargains().fortFor(player, caravan); }
+
+	private Bargains bargains() { return StoryModule.livingOf(level).orElseThrow().forts().bargains(); }
+
+	private void offerDeals() {
+		FortData.Fort fort = fort();
+		if (fort == null) return;
+		if (fort.deals.size() >= Bargains.most(fort)) {
+			say("You have " + fort.deals.size() + " deals already, and nobody trusts a place like this with more." + (fort.noble == null ? " It would be different if a noble spoke for you." : "")
+				+ " You can end one in your journal.", usual());
+			return;
+		}
+		List<Deal> offers = bargains().offers(fort, caravan);
+		if (offers.isEmpty()) {
+			say("I have nothing more to offer you today.", usual());
+			return;
+		}
+		List<TalkView.Reply> replies = new ArrayList<>();
+		for (Deal offer : offers) replies.add(new TalkView.Reply(AGREE + offer.given() + "/" + offer.gotten(), Bargains.describe(offer) + "."));
+		replies.add(new TalkView.Reply(BACK, "None of these."));
+		say("Every time we come, your people give us one thing from your stores, and we leave another there. It is cheaper than at the stall. What will it be?", replies);
+	}
+
+	/** The id comes from the client, so nothing about it is certain. */
+	private void agree(String goods) {
+		FortData.Fort fort = fort();
+		if (fort == null) return;
+		Deal deal = bargains().offers(fort, caravan).stream().filter(o -> goods.equals(o.given() + "/" + o.gotten())).findFirst().orElse(null);
+		if (deal != null && bargains().agree(fort, caravan, deal)) say("Agreed: " + Bargains.describe(deal) + ". If you have the goods here, we can start today. We leave in " + minutes(caravan.rest) + ".", usual());
+		else offerDeals();
 	}
 
 	private String road() {

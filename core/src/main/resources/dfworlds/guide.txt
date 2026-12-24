@@ -402,6 +402,15 @@ Miners dig. Masons build with stone, and carpenters with wood. They need the blo
 
 They work only inside the lines, and leave alone what you built.
 
+== Deals and nobles
+When a caravan rests by your bell, ask its leader for a deal. From then on, your settlers trade the same goods from your stores at every visit.
+
+- Click Trade on the page Your fortress to see your deals.
+
+Once 12 people live there and you have a bedroom with a single bed, a noble may move in. They bring more trade, and want things.
+
+- Put what they want in a storeroom. If an order is not met, someone is beaten for it.
+
 == Sieges
 Once five people live there, enemies may come. The more people, the more of them. You are warned.
 

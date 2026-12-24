@@ -297,6 +297,7 @@ final class Caravans {
 			else dissolve(caravan);
 			return;
 		}
+		living.forts().bargains().departing(caravan);
 		caravan.homeward = true;
 		caravan.way = caravan.way.reversed();
 		caravan.travelled = 0;
@@ -582,15 +583,20 @@ final class Caravans {
 		if (place == null || living.forts().at(place.site().id()).isEmpty()) return;
 		int fort = place.site().id();
 		long now = level.getGameTime(), last = data.visits.computeIfAbsent(fort, id -> now - BETWEEN_VISITS + BEFORE_FIRST_VISIT);
-		if (now - last < BETWEEN_VISITS || data.caravans.stream().anyMatch(c -> c.market == fort)) return;
+		FortData.Fort own = living.forts().at(fort).orElseThrow();
+		double share = own.noble == null ? 1 : own.noble.rank.waiting();
+		if (now - last < BETWEEN_VISITS * share || data.caravans.stream().anyMatch(c -> c.market == fort)) return;
 		visit(fort, trade);
 	}
 
 	/** Sends traders to a place, already near it. Empty if nobody can come. */
 	Optional<CaravanData.Caravan> visit(int market, Commerce trade) {
-		for (int attempt = 0; attempt < 6; attempt++) {
+		FortData.Fort fort = living.forts().at(market).filter(f -> !f.deals.isEmpty()).orElse(null);
+		for (int attempt = 0; attempt < 12; attempt++) {
 			Commerce.Trip trip = trade.to(market, dice).orElse(null);
 			if (trip == null || !maySend(trip.from().id())) continue;
+			// Those who have a deal come first.
+			if (fort != null && attempt < 8 && !Bargains.isPartner(fort, trade.holderOf(trip.from().id()).orElseThrow().id())) continue;
 			Road way = wayBetween(trip.from().id(), market).orElse(null);
 			if (way == null) continue;
 			data.visits.put(market, level.getGameTime());

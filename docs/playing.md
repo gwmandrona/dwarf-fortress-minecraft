@@ -92,6 +92,8 @@ If you have several worlds in the folder, the mod uses the one you exported last
 
 Before you start, you choose your people, your hometown, and the skills and goods you bring. Everything is filled in already, so you can also just press **Set out**. The journal then opens and tells you what to try first. See [Making a character](embark.md).
 
+You also start with **The Adventurer's Guide**, a book that explains everything this mod adds, by topic. If you lose it, craft another from a log and a plank. See [The guide book](guide.md).
+
 `/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder in `dfworlds`. The Minecraft seed does not change the land.
 
 You can pray to your world's gods at the altar of any temple. See [Gods and shrines](shrines.md).

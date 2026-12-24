@@ -29,6 +29,7 @@
 			"io.github.gwmandrona.dfworlds.test.SoldierGameTest",
 			"io.github.gwmandrona.dfworlds.test.CompanionGameTest",
 			"io.github.gwmandrona.dfworlds.test.EmbarkGameTest",
+			"io.github.gwmandrona.dfworlds.test.GuideGameTest",
 			"io.github.gwmandrona.dfworlds.test.BeastGameTest",
 			"io.github.gwmandrona.dfworlds.story.InjuryGameTest",
 			"io.github.gwmandrona.dfworlds.test.DeepGameTest",
@@ -51,6 +52,7 @@
 			"io.github.gwmandrona.dfworlds.client.CivicClientTest",
 			"io.github.gwmandrona.dfworlds.client.ShrineClientTest",
 			"io.github.gwmandrona.dfworlds.client.TownLifeClientTest",
+			"io.github.gwmandrona.dfworlds.client.GuideClientTest",
 			"io.github.gwmandrona.dfworlds.client.EmbarkClientTest",
 			"io.github.gwmandrona.dfworlds.client.InterfaceClientTest"
 		]

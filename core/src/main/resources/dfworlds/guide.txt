@@ -1,0 +1,373 @@
+# The guide book. This file is all there is to it: add a topic here and it is in the book.
+#
+#   = Chapter | minecraft_item_for_its_tab     (at most 10 chapters)
+#   == Topic                                   (at most 9 in a chapter)
+#   Paragraphs, with an empty line between them. A line that starts with "- " is a paragraph of its own.
+#
+# {journal}, {map} and {compass} become the keys the player has set. Lines like these are left out.
+# Say how things work, not what happens in the story: surprises get a hint at most.
+
+= Getting started | lantern
+
+== This world
+Everything here comes from a Dwarf Fortress world: the land, the towns, the people and what they did to each other.
+
+It goes on without you. While you play, rulers die, towns fall and new trouble begins.
+
+There is no goal but your own. Help people, hunt beasts, get rich, or build a home and let others move in.
+
+== Your first day
+- Press {journal} to open your journal. Its page First steps names people and places near you to begin with.
+
+- Talk to people who have a name. Ask for rumors.
+
+- Get wood, stone tools and food, as in any Minecraft world.
+
+- Be under a roof by dark. Towns are the safest place.
+
+- Then make someone a promise, and follow the gold mark.
+
+== Your journal
+Press {journal}. It keeps what you learn by itself.
+
+- You: who you are, and what each people thinks of you.
+
+- Promises: what you agreed to do, and for whom.
+
+- Places and history: where you have been and what you know of it.
+
+- First steps: what to try next, if you are new.
+
+This book tells how things work. The journal tells how things stand.
+
+== Compass and maps
+The strip at the top is your compass. Gold diamonds are promises, other diamonds are places you pinned, and red triangles are enemies you know of.
+
+Press {map} to zoom or hide the small map.
+
+The whole world is in the journal, under World map. Right-click there to put down a marker of your own.
+
+== If you die
+You wake up in your hometown, or in the last bed you slept in. An outsider wakes up where the world begins.
+
+Your things stay where you fell, as usual. Your skills, friends and promises stay with you.
+
+== This book
+Lost it? Craft another from one log and one plank, anywhere in the crafting grid. You need no table for it.
+
+It opens where you closed it. Turn pages with the mouse wheel, the arrow keys or the arrows below.
+
+It also fits on a lectern, for others to read.
+
+= People | poppy
+
+== Talking
+Right-click anyone with a name. Pick what to say with the mouse or the number keys.
+
+They stand still until you are done.
+
+Sneak and right-click to trade right away, if they have something to sell.
+
+What people know depends on where they live and what they have been through. Ask more than one.
+
+== Rumors and news
+Ask "Have you heard any rumors?" and you get somewhere to go: a beast, a camp, a ruin or a treasure. It goes on your map.
+
+Red marks are beasts, orange ones bandits, purple ones treasure and white ones ruins.
+
+Ask "What news is there?" to hear what happened lately. It all goes into your journal.
+
+== Promises
+Some people need help: a beast killed, a murder avenged, a treasure brought back. Give your word, and it is in your journal.
+
+A gold mark on the compass shows the way. Once it is done, the mark leads back to whoever asked.
+
+There is no hurry. What you promised to deal with waits for you.
+
+Look at what you are promising. A killer of kings is no work for a stone sword.
+
+== Standing
+Each people has an opinion of you, from -100 to 100. See the page You in your journal.
+
+It rises when you keep promises, bring back ruins or fight their enemies. It falls when you steal, strike or kill, if someone sees it.
+
+At -50 you are an enemy. Guards attack you, and nobody trades with you.
+
+Two peoples at war notice whose side you take.
+
+== Friends
+Apart from that, each person has their own opinion of you. See Relationships in your journal.
+
+- Talk with them now and then.
+
+- Hold a gift in your hand and ask them about themselves. Find out what they like most.
+
+- Keep your promises to them.
+
+Friends will travel with you. Those you have hurt remember it, and so do their families.
+
+== Companions
+Ask someone to come with you. They say yes if they are your friend, or if their people trust you. One kept promise is often enough.
+
+You can lead two, or three once a people honors you.
+
+Sneak and use a weapon, armor or food on them to hand it over. Tell them to wait or follow on the journal's page Party.
+
+They can die, and then they are gone for good.
+
+= Around the world | filled_map
+
+== Towns
+A title tells you where you are when you arrive.
+
+Dwarves often live inside their mountain. Look for a gate, and take the stairs behind it.
+
+Shops, libraries, taverns and temples are open to you. What lies in the barrels and on the shelves belongs to someone.
+
+Right-click an engraving on a wall to learn what happened there.
+
+== Ruins and lairs
+Every ruin was somebody's home, and you can see how it ended. There is often a chest of what is left.
+
+Lairs, camps and tombs hold more, and so do their owners. The worse the beast, the richer its hoard.
+
+In a tomb, think before you open anything.
+
+A ruin can live again. See "Bring back a ruin" in the chapter Your own place.
+
+== Fast travel
+Open World map in your journal, click a place you have been to, and press Travel here.
+
+The first visit is always on foot.
+
+Time passes and you get hungry, as on a walk. Something may ambush you. Roads are safer, and a horse is faster.
+
+You need a boat with you to cross water. Companions and pets near you come along.
+
+== Caravans
+Traders walk from town to town. Ask for rumors, and people may tell you of one. Its mark moves with it.
+
+- Sneak and use the trader to see their goods. One is always something fine.
+
+- Offer to guard them, and you are paid when you arrive. Stay close, because guarded caravans get attacked.
+
+- You can also rob them. Word gets around.
+
+== The deep
+A stair leads from some dwarven halls down to the caverns. The deeper you go, the older and stronger what lives there.
+
+Dwarves know of a precious metal in black spires, far below. Ask them for rumors.
+
+If the stone warns you, believe it.
+
+= Fighting and skills | iron_sword
+
+== Fighting
+Fights are as in normal Minecraft, but your enemies think.
+
+- Goblins and bandits fight in groups. When most have fallen, the rest run.
+
+- The dead never run.
+
+- Wolves and bears go for people who are alone or hurt.
+
+- Some who are beaten drop their weapon. Use them with an empty hand to let them go. Their people will remember it.
+
+== Great beasts
+A beast with a name and a health bar has a history. Ask about it before you go.
+
+Smoke means that a breath of fire or poison is coming. Run sideways, or get behind a wall or a shield.
+
+Arrows do not bother all of them.
+
+Bring company and food, and know your way out.
+
+== The night
+Outside a town, the night is worse than you may be used to.
+
+- Something small may come from behind for what is in your pack. Look at it. What you wear and your hotbar are safe.
+
+- In evil lands, never be alone outside in the dark.
+
+- Watch the moon. When it is full, stay close to others and keep a shield at hand.
+
+== Skills
+You get better at what you do: fighting, mining, farming, smithing, trading and more.
+
+The journal's page Skills tells what each one gives you and how to practice it.
+
+Real work teaches the most. Digging up your own blocks or hitting harmless animals teaches little or nothing.
+
+== Raids
+In a town at war, an army may come while you are there. You are warned a minute before.
+
+Stay and fight beside the guards, or go indoors. Raiders do not open doors in a town.
+
+If the town holds and you helped, its people will not forget it. If it falls, it may belong to someone else tomorrow.
+
+= Life in town | bell
+
+== Rulers
+Most weeks, a ruler wants something. You hear of it when you enter the town. Ask them "What do you demand?"
+
+Bring it, and they pay you and think better of you.
+
+If it was for the town and nobody brings it, someone gets the blame. For a few days, you can still speak or pay for them.
+
+== Crime and trial
+Taking from a town's barrels or shelves, striking people and breaking altars are crimes, if anyone sees it.
+
+Your charges are in the journal. To be rid of them, go to the ruler and admit it, or deny it if you think they will believe you.
+
+You then pay a fine, sit in a cell or take the hammer. That ends it, and some of the lost trust comes back.
+
+Hitting back at someone who struck first is no crime.
+
+== Taverns
+In the evening, a performer sings of what really happened here. You learn from it.
+
+Talk to them to ask for a song, tell a tale of your own or buy everyone a round. A good tale earns emeralds and trust.
+
+The keeper sells drinks. One or two do you good.
+
+== Gods
+Ask people who they pray to, and they show you the way to an altar. Right-click it.
+
+- Pray once a day. From the second day on, you are blessed.
+
+- Offer precious things, or what that god likes.
+
+- Cast the die once a week, if you feel lucky. Do not ask twice.
+
+Never break an altar, and shed no blood in a temple. Gods stay angry for a while.
+
+== Strange moods
+Now and then, someone stops everything to make one great thing. The chat tells you who.
+
+Talk to them. They need two or three materials, and any item of that kind will do. Some do not say it clearly.
+
+Bring them in time and you get what they make, and a friend. If nobody does, it can end badly.
+
+= Secrets | enchanted_book
+
+== Books
+Libraries, halls and ruins have books about what really happened. Read one, and what it tells goes into your journal.
+
+You may read them where they stand. Taking one is theft, but the keeper of a library sells copies for emeralds and a blank book.
+
+A few books and old slabs teach something else. Read to the last page before you decide, for there is no way back.
+
+== Deaths in the night
+If someone in town is found without a drop of blood, one of the neighbors is not who they say.
+
+Ask everyone what they know. The journal keeps it.
+
+Compare what they say. Somebody's story does not hold, and not everyone who is blamed is guilty. The truth can always be found.
+
+Accuse only when you are sure. A wrong word costs you, and so does waiting.
+
+== Curses
+Bites, blood and angry gods can leave you changed. The page You in your journal says what you are.
+
+It is not all bad, but people will fear what you do.
+
+A bite or bad blood can be cured the way you would cure a zombie villager: be weakened, then eat a golden apple.
+
+A god's curse ends sooner if you bring offerings to the same altar.
+
+== Metal and beasts
+Some beasts that walk under a full moon can hardly be hurt, until you find the metal they cannot stand.
+
+Gold, copper and iron are all worth carrying.
+
+Whoever they were by day may be someone you know.
+
+= Your own place | crafting_table
+
+== Found a fortress
+- Find a spot in the wild, away from other places.
+
+- Put down a bell, and at least 3 beds within 32 blocks of it.
+
+- Ring the bell and give the place a name.
+
+One settler comes for each bed, up to seven, with food for the first days. More come later, if there are free beds and food to spare.
+
+The journal's page Your fortress shows how it fares.
+
+== Rooms
+A room needs walls, a roof and a door. What stands in it makes it useful.
+
+- A chest or barrel, but no bed: a storeroom
+
+- A furnace: a kitchen
+
+- A cauldron: a brewery
+
+- A blast furnace or anvil: a smithy
+
+- A stonecutter or crafting table: a workshop
+
+- A grindstone: barracks
+
+- 4 stairs to sit on and much space: a great hall
+
+Settlers like a bedroom of their own.
+
+== Settlers and work
+Give each settler a job in the journal, with the arrows beside it. In red, it says what keeps someone from working.
+
+Lay out fields for the farmers. Everyone takes from the storerooms and brings things there.
+
+Everyone eats each day. After three days with too little food, someone leaves.
+
+While you are away, time stands still there.
+
+== Sieges
+Once five people live there, enemies may come. The more people, the more of them. You are warned.
+
+They make for the bell. Walls and iron doors stop them. Wooden doors do not hold for long.
+
+Make some settlers guards, and keep weapons and armor in the stores for them.
+
+If you lose, they take a third of your stores, but the place stays yours. Settlers who fall do not come back.
+
+== Bring back a ruin
+Put six beds in a ruin and ring a bell there.
+
+People whose forebears built it move in, and it is no longer a ruin. Those people think better of you for it.
+
+From then on, you run it like a place you founded.
+
+= Settings | comparator
+
+== Change the rules
+Most of what this mod adds can be turned off or on under the game rules. Choose them when you make a world, or type /gamerule dfworlds: in the chat and pick from the list. That needs cheats.
+
+You can turn off raids, vampires, werebeasts, strange moods, caravans, demons, fast travel and its ambushes, each on its own.
+
+On Peaceful, no enemies come.
+
+== How fast time goes
+History moves on by one season for each hour you play.
+
+/gamerule dfworlds:season_minutes 30 makes it twice as fast. 0 stops it, and then there are no moods or murders either.
+
+To keep wars from damaging towns you have seen, set dfworlds:change_seen_towns to false. What you built is never touched.
+
+== Lasting injuries
+Off unless you turn it on, with
+/gamerule dfworlds:injuries true
+
+Hard hits can then break a bone or leave a cut that bleeds. The journal gets a page Wounds, where you treat them with wool, string or paper, and sticks for a bone.
+
+A night's sleep helps. Ask people in town for a healer.
+
+== Keys
+- Open the journal: {journal}
+
+- Zoom or hide the small map: {map}
+
+- Show or hide the compass: {compass}
+
+Change them under Options, Controls.

@@ -63,6 +63,14 @@ final class AdventurerHud {
 	private AdventurerHud() {
 	}
 
+	static KeyMapping mapKey() {
+		return mapKey;
+	}
+
+	static KeyMapping compassKey() {
+		return compassKey;
+	}
+
 	static void init() {
 		load();
 		mapKey = KeyMappingHelper.registerKeyMapping(

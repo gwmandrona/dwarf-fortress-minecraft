@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.embark;
 
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.guide.GuideBook;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -31,9 +32,12 @@ public final class EmbarkModule {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ServerPlayer player = handler.player;
 			if (Origins.isChoosing(player) || isNew(player)) {
-				offer(player, "");
+				if (!offer(player, "")) {
+					GuideBook.catchUp(player);
+				}
 			} else {
 				FirstSteps.remind(player);
+				GuideBook.catchUp(player);
 			}
 		});
 		// Nobody should die behind a screen they have to finish first.
@@ -98,6 +102,7 @@ public final class EmbarkModule {
 			Arrival.settle(player, story, home, peoples.firstImpressions(people));
 		}
 		Arrival.equip(player, loadout);
+		GuideBook.give(player);
 		if (ServerPlayNetworking.canSend(player, EmbarkPayloads.Done.TYPE)) {
 			ServerPlayNetworking.send(player, new EmbarkPayloads.Done());
 		}

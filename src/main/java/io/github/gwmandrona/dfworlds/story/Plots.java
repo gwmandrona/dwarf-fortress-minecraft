@@ -532,7 +532,7 @@ final class Plots {
 			reward(player, BRIBED);
 			return Optional.of(new Moods.Answer("A sensible choice. We have never met, and what happens next is no business of yours.", List.of()));
 		}
-		Mob body = bodyOf(speaker.id());
+		Mob body = bodyOf(speaker.id(), player);
 		if (body == null) return Optional.empty();
 		Listening.end(player);
 		draw(now, body, speaker, player);
@@ -673,8 +673,10 @@ final class Plots {
 		return data.now().filter(c -> c.isFollowedBy(player.getUUID())).flatMap(c -> living.story().place(c.scene().site())).filter(p -> !LivingWorld.isIn(player, p));
 	}
 
-	private Mob bodyOf(int figure) {
-		return level.getEntities(EntityTypeTest.forClass(Villager.class), v -> v.isAlive() && Inhabitants.figureId(v) == figure).stream().findFirst().orElse(null);
+	/** The one this player is talking to. */
+	private Mob bodyOf(int figure, ServerPlayer player) {
+		return level.getEntities(EntityTypeTest.forClass(Villager.class), v -> v.isAlive() && Inhabitants.figureId(v) == figure).stream()
+			.min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
 	}
 
 	private String nameOf(int figure) { return Names.title(living.story().history().figureName(figure)); }

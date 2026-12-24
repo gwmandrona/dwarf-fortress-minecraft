@@ -161,6 +161,8 @@ public class PlotGameTest {
 			var last = scene.living().intrigues().answer(player, figure(scene, villain[0]), "plot:surely").orElseThrow();
 			check(last.replies().size() == 2, "No bribe is offered: " + last);
 
+			// Other tests may have left them somewhere, in a town whose land is loaded.
+			level.getEntities(EntityTypeTest.forClass(Mob.class), m -> Inhabitants.figureId(m) == villain[0]).forEach(Mob::discard);
 			scene.living().embodied(villain[0], now(level).scene().site());
 			Inhabitants.embody(level, scene.living().story(), scene.living().story().place(now(level).scene().site()).orElseThrow(), figure(scene, villain[0]),
 				new BlockPos(scene.town().centerX() + 3, 261, scene.town().centerZ() + 3));

@@ -224,7 +224,7 @@ public final class JournalScreen extends StoneScreen {
 		}
 	}
 
-	private boolean hasWoundsTab() {
+	boolean hasWoundsTab() {
 		return minecraft.player != null && Injuries.isOn(minecraft.player);
 	}
 
@@ -294,7 +294,8 @@ public final class JournalScreen extends StoneScreen {
 		text(graphics, "...", x + PAGE - 8, top + Look.HEIGHT - MARGIN - 6, Look.GOLD);
 	}
 
-	private List<Tab> shownTabs() {
+	/** From left to right. What does not matter now is left out. */
+	List<Tab> shownTabs() {
 		List<Tab> shown = new ArrayList<>(List.of(Tab.values()));
 		if (!hasWoundsTab()) {
 			shown.remove(Tab.WOUNDS);

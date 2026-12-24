@@ -37,6 +37,13 @@ class TrailTest {
 	}
 
 	@Test
+	void nobodySpeaksOfThemselvesAsOfAStranger() {
+		Clue tie = new Clue(Clue.Kind.TIE, "Urist");
+		assertTrue(tie.words("Kadol").contains("Urist must never know"));
+		assertFalse(tie.words("Urist").contains("Urist"));
+	}
+
+	@Test
 	void peopleWhoAreAllAlikeAreToldApartByFace() {
 		Set<Clue> same = Set.of(new Clue(Clue.Kind.GOD, "Armok"));
 		List<Trail.Suspect> town = List.of(new Trail.Suspect(1, "Urist", same), new Trail.Suspect(2, "Kadol", same), new Trail.Suspect(3, "Domas", same));

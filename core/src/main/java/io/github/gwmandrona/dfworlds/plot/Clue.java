@@ -7,13 +7,14 @@ package io.github.gwmandrona.dfworlds.plot;
 public record Clue(Kind kind, String value) {
 	public enum Kind { WORK, GOD, TASTE, TIE, INITIAL, FACE }
 
-	/** In the words of whoever noticed it. */
-	public String words() {
+	/** In the words of whoever noticed it, who may be the one it is about. */
+	public String words(String speaker) {
 		return switch (kind) {
 			case WORK -> "I saw them only from behind, but I know those clothes and those hands. Whoever it was, they are a " + value + " by trade.";
 			case GOD -> "They thought that they were alone, and muttered a prayer to " + value + ". I heard the name quite clearly.";
 			case TASTE -> "They sat waiting for somebody, and ate up all the " + value + " they had brought. Someone with a weakness for it, I would say.";
-			case TIE -> "They were arguing under my window. All I made out was that " + value + " must never know. It is somebody close to them.";
+			case TIE -> value.equals(speaker) ? "They were arguing under my window. All I made out was my own name, and that I must never know. It has to be somebody close to me."
+				: "They were arguing under my window. All I made out was that " + value + " must never know. It is somebody close to them.";
 			case INITIAL -> "They dropped a scrap of a letter. It is torn, but the name below it begins with " + value + ".";
 			case FACE -> "I saw their face, as clearly as I see yours. It was " + value + ". Do not tell anyone who told you.";
 		};

@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.underworld;
 
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.smithing.Metals;
 import io.github.gwmandrona.dfworlds.story.Deed;
 import io.github.gwmandrona.dfworlds.story.LivingGameTest;
 import io.github.gwmandrona.dfworlds.story.StoryData;
@@ -61,7 +62,7 @@ public class UnderworldGameTest {
 		ServerLevel below = Underworld.of(land).orElseThrow();
 		Spire spire = spire(land, 700, 700);
 		BlockPos root = new BlockPos(spire.x(), Spire.ROOT, spire.z());
-		check(land.getBlockState(root).is(Blocks.OBSIDIAN) || land.getBlockState(root).is(Blocks.ANCIENT_DEBRIS), "There is no spire where one should be");
+		check(land.getBlockState(root).is(Blocks.OBSIDIAN) || land.getBlockState(root).is(Metals.ADAMANTINE_ORE), "There is no spire where one should be");
 		ServerPlayer player = CreatureGameTest.survivor(helper, 1, 1);
 		player.getInventory().setItem(0, new ItemStack(Items.NETHERITE_PICKAXE));
 		put(player, land, root.above(2));

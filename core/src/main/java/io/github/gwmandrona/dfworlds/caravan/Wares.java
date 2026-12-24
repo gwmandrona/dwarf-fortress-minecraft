@@ -13,7 +13,7 @@ public final class Wares {
 	/**
 	 * One thing a caravan deals in.
 	 *
-	 * @param item     Minecraft item id without its namespace
+	 * @param item     item id, without a namespace for Minecraft's own
 	 * @param count    how many change hands at once
 	 * @param emeralds what they cost, or what the trader pays for them
 	 * @param stock    how often it can be bought or sold
@@ -53,14 +53,14 @@ public final class Wares {
 			case "DWARF" -> List.of(Lot.of("stone_bricks", 32, 2, 6), Lot.of("polished_andesite", 32, 2, 6), Lot.of("deepslate_bricks", 32, 3, 4),
 				Lot.of("lantern", 4, 2, 4), Lot.of("iron_block", 1, 7, 3), Lot.of("gold_ingot", 3, 4, 4), Lot.of("coal", 16, 2, 6),
 				Lot.of("redstone", 16, 3, 4), Lot.of("lapis_lazuli", 8, 2, 4), Lot.of("iron_pickaxe", 1, 5, 2), Lot.of("iron_chestplate", 1, 9, 1),
-				Lot.of("iron_sword", 1, 5, 2), Lot.of("rail", 16, 5, 3), new Lot("honey_bottle", 4, 2, 4, "Dwarven Ale"));
+				Lot.of("iron_sword", 1, 5, 2), Lot.of("rail", 16, 5, 3), Lot.of("dfworlds:tin_ingot", 6, 3, 4), Lot.of("dfworlds:steel_ingot", 2, 5, 4), new Lot("honey_bottle", 4, 2, 4, "Dwarven Ale"));
 			case "ELF" -> List.of(Lot.of("bow", 1, 4, 2), Lot.of("arrow", 32, 3, 4), Lot.of("oak_sapling", 8, 2, 4), Lot.of("cherry_sapling", 4, 4, 3),
 				Lot.of("dark_oak_log", 32, 3, 5), Lot.of("cherry_log", 16, 3, 5), Lot.of("moss_block", 16, 2, 4), Lot.of("glow_berries", 12, 2, 4),
 				Lot.of("honeycomb", 8, 3, 3), Lot.of("string", 12, 2, 4), Lot.of("flowering_azalea", 3, 3, 3), Lot.of("vine", 16, 2, 3),
 				new Lot("honey_bottle", 4, 2, 4, "Sunshine"));
 			default -> List.of(Lot.of("white_wool", 16, 3, 5), Lot.of("glass", 32, 3, 5), Lot.of("bricks", 32, 3, 5), Lot.of("terracotta", 32, 3, 4),
 				Lot.of("leather", 8, 3, 4), Lot.of("paper", 24, 2, 4), Lot.of("bread", 8, 2, 6), Lot.of("saddle", 1, 8, 1), Lot.of("lead", 2, 3, 3),
-				Lot.of("book", 3, 3, 4), Lot.of("candle", 8, 2, 4), Lot.of("cooked_porkchop", 8, 3, 4), Lot.of("hay_block", 8, 4, 3),
+				Lot.of("book", 3, 3, 4), Lot.of("dfworlds:tin_ingot", 6, 3, 4), Lot.of("dfworlds:bronze_ingot", 4, 4, 4), Lot.of("candle", 8, 2, 4), Lot.of("cooked_porkchop", 8, 3, 4), Lot.of("hay_block", 8, 4, 3),
 				new Lot("honey_bottle", 4, 2, 4, "Longland Beer"));
 		};
 	}

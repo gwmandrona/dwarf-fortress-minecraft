@@ -16,7 +16,7 @@ Use the trader to talk, or crouch and use them to trade at once. Each caravan se
 
 | From | Sells things like | Buys things like |
 | --- | --- | --- |
-| Dwarves | Stone, metal, coal, tools, ale | Grain, bread, wood, wool, leather |
+| Dwarves | Stone, metal, steel, coal, tools, ale | Grain, bread, wood, wool, leather |
 | Elves | Saplings, wood, bows, arrows, honeycomb | Glass, pumpkins, melons, gold, clay |
 | Humans | Wool, glass, bricks, paper, bread | Iron, coal, gold, stone bricks, carrots |
 

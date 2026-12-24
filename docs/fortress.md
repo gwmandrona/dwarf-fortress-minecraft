@@ -8,7 +8,7 @@ You can found a place of your own, and people of the world come to live there. Y
 2. Put down a bell and at least 3 beds within 32 blocks of it.
 3. Ring the bell, pick a name or type your own, and press **Found it**.
 
-The journal (**J**) has a page **Your fortress** that explains this too. From then on, it shows how your place fares. Without the mod on your side, ring the bell and type `/df found <name>`.
+The journal (**J**) has a page **Your fortress** that explains this too. From then on, it shows how your place fares. You can also ring the bell and type `/df found <name>`.
 
 One settler comes for each bed, up to seven. They are of your own people if those still have a town, and otherwise of the nearest people who have nothing against you. They walk in from the edge of the land around the bell, and bring a barrel with bread, ale and seeds for the first days. Some leave a town of their people and may bring their family. The rest are new to history.
 
@@ -42,7 +42,7 @@ Everyone works in daylight, about five times a day. The page says what each made
 - **Farmers** harvest ripe crops and plant them again. The fields are yours to lay out.
 - **Miners and woodcutters** bring in stone, a little ore, and logs. They do not change your land.
 - **Cooks and brewers** turn crops and raw meat into meals and ale.
-- **Smiths** smelt iron and make what your guards lack.
+- **Smiths** make what your guards lack, smelt metal, and make [bronze and steel](metals-and-smithing.md).
 - **Masons and carpenters** make stone bricks and planks for you to build with.
 - **Guards** take the best weapon and armor from the stores. They give them back when they get other work.
 

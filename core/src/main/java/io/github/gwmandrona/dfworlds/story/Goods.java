@@ -20,7 +20,7 @@ public final class Goods {
 	private static final int MAX_KEEPSAKES = 4;
 
 	/**
-	 * @param item Minecraft item id without its namespace
+	 * @param item item id, without a namespace for Minecraft's own
 	 * @param name a name of its own, or an empty string
 	 * @param lore a line about its past, or an empty string
 	 */
@@ -134,11 +134,11 @@ public final class Goods {
 	private static List<Kind> market(String race) {
 		return switch (race) {
 			case "DWARF" -> List.of(Kind.of("iron_ingot", 8), Kind.of("coal", 16), Kind.of("iron_pickaxe", 1), Kind.of("gold_ingot", 4),
-				Kind.of("redstone", 8), Kind.of("iron_axe", 1));
+				Kind.of("redstone", 8), Kind.of("iron_axe", 1), Kind.of("dfworlds:tin_ingot", 6), Kind.of("dfworlds:steel_ingot", 3));
 			case "ELF" -> List.of(Kind.of("bow", 1), Kind.of("arrow", 16), Kind.of("oak_sapling", 6), Kind.of("string", 10), Kind.of("leather", 6));
 			case "GOBLIN" -> List.of(Kind.of("iron_nugget", 16), Kind.of("leather", 6), Kind.of("string", 10), Kind.of("stone_axe", 1));
 			default -> List.of(Kind.of("white_wool", 8), Kind.of("leather", 8), Kind.of("wheat", 16), Kind.of("iron_ingot", 4), Kind.of("paper", 10),
-				Kind.of("emerald", 3));
+				Kind.of("emerald", 3), Kind.of("dfworlds:tin_ingot", 6), Kind.of("dfworlds:bronze_ingot", 4));
 		};
 	}
 

@@ -14,6 +14,8 @@
 			"io.github.gwmandrona.dfworlds.story.FortressGameTest",
 			"io.github.gwmandrona.dfworlds.story.CaravanGameTest",
 			"io.github.gwmandrona.dfworlds.story.MoodGameTest",
+			"io.github.gwmandrona.dfworlds.story.SmithGameTest",
+			"io.github.gwmandrona.dfworlds.smithing.MetalGameTest",
 			"io.github.gwmandrona.dfworlds.story.CurseGameTest",
 			"io.github.gwmandrona.dfworlds.story.PlotGameTest",
 			"io.github.gwmandrona.dfworlds.underworld.UnderworldGameTest",
@@ -43,6 +45,7 @@
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"
 		],
 		"fabric-client-gametest": [
+			"io.github.gwmandrona.dfworlds.client.SmithClientTest",
 			"io.github.gwmandrona.dfworlds.client.SettingsClientTest",
 			"io.github.gwmandrona.dfworlds.client.CaravanClientTest",
 			"io.github.gwmandrona.dfworlds.client.UnderworldClientTest",

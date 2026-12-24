@@ -22,12 +22,15 @@ public enum Block {
 	DEEP_IRON_ORE("deepslate_iron_ore"), DEEP_COPPER_ORE("deepslate_copper_ore"), DEEP_GOLD_ORE("deepslate_gold_ore"),
 	DEEP_REDSTONE_ORE("deepslate_redstone_ore"), DEEP_LAPIS_ORE("deepslate_lapis_ore"),
 	DEEP_DIAMOND_ORE("deepslate_diamond_ore"), DEEP_EMERALD_ORE("deepslate_emerald_ore"),
-	ADAMANTINE("ancient_debris"),
+	/** The mod's own ores. */
+	TIN_ORE("dfworlds:tin_ore"), DEEP_TIN_ORE("dfworlds:deepslate_tin_ore"), ADAMANTINE("dfworlds:adamantine_ore"),
+	/** What stood in for adamantine before the mod had any. No new land has it. */
+	OLD_ADAMANTINE("ancient_debris"),
 	SOUL_FIRE("soul_fire"), CRYING_OBSIDIAN("crying_obsidian"), EERIE_GLOW("pearlescent_froglight");
 
 	public final String id;
 
-	Block(String path) {
-		id = "minecraft:" + path;
+	Block(String name) {
+		id = name.contains(":") ? name : "minecraft:" + name;
 	}
 }

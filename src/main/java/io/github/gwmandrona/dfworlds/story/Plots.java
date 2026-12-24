@@ -245,13 +245,14 @@ final class Plots {
 	}
 
 	/** What a player can find out about someone by talking to them. */
-	private Set<Clue> traitsOf(HistoricalFigure person, int site, int healer) {
+	private Set<Clue> traitsOf(HistoricalFigure person, int site, int healer, int smith) {
 		StoryLevel story = living.story();
 		History history = story.history();
 		Set<Clue> traits = new HashSet<>();
 		String work = Names.race(person.associatedType());
-		// Whoever sees to the wounds of a town is only called its healer.
-		if (person.id() != healer && !person.associatedType().isBlank() && !work.equals("standard")) traits.add(new Clue(Clue.Kind.WORK, work));
+		// Whoever sees to the wounds of a town is only called its healer, and the best of its smiths is only called that.
+		if (person.id() == smith && smith != healer) work = "smith";
+		if (person.id() == smith && smith != healer || person.id() != healer && !person.associatedType().isBlank() && !work.equals("standard")) traits.add(new Clue(Clue.Kind.WORK, work));
 		history.gods().of(person).or(() -> history.site(site).flatMap(history.gods()::patron))
 			.ifPresent(god -> traits.add(new Clue(Clue.Kind.GOD, Names.title(god.name()))));
 		traits.add(new Clue(Clue.Kind.TASTE, Tastes.of(person).name()));
@@ -268,7 +269,8 @@ final class Plots {
 		List<HistoricalFigure> people = suspects(site, culprit);
 		int healer = level.players().stream().anyMatch(Injuries::isOn) ? Healers.among(people, living.story().residents(), living.story().year())
 			.map(HistoricalFigure::id).orElse(-1) : -1;
-		List<Trail.Suspect> suspects = people.stream().map(f -> new Trail.Suspect(f.id(), nameOf(f.id()), traitsOf(f, site, healer))).toList();
+		int smith = Smiths.smithOf(level, living.story(), site).map(HistoricalFigure::id).orElse(-1);
+		List<Trail.Suspect> suspects = people.stream().map(f -> new Trail.Suspect(f.id(), nameOf(f.id()), traitsOf(f, site, healer, smith))).toList();
 		List<Trail.Witness> trail = Trail.lay(level.getRandom().nextLong(), culprit, suspects);
 		// They have a body by the time a player gets there.
 		if (living.embodiedAt(culprit) != site) living.upkeep().refresh(site);
@@ -317,7 +319,7 @@ final class Plots {
 			// Nothing that is needed gets lost with them.
 			PlotCase after = now.with(scene.asking(witness.id()), now.season());
 			data.set(after);
-			tell(now, nameOf(witness.id()) + " told a neighbor before they died: \"" + witness.clue().words() + "\"", ChatFormatting.GOLD);
+			tell(now, nameOf(witness.id()) + " told a neighbor before they died: \"" + witness.clue().words(nameOf(witness.id())) + "\"", ChatFormatting.GOLD);
 			return;
 		}
 		if (scene.stage() == PlotCase.Stage.HAND) return;
@@ -449,7 +451,7 @@ final class Plots {
 	/** The culprit says what everyone says who saw nothing. */
 	private String testimony(PlotCase.Scene scene, int speaker) {
 		List<Clue> clues = scene.toldBy(speaker);
-		if (!clues.isEmpty()) return String.join(" ", clues.stream().map(Clue::words).toList());
+		if (!clues.isEmpty()) return String.join(" ", clues.stream().map(c -> c.words(nameOf(speaker))).toList());
 		return scene.nextWitness(speaker).map(other -> "I know nothing about that. But " + nameOf(other) + " has been quiet of late, as if they had seen something. Ask them.")
 			.orElse("I know no more than you do by now. Look at what you have, and ask yourself whom it fits.");
 	}

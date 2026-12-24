@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"minecraft:iron_ingot",
+		"#minecraft:coals",
+		"#dfworlds:flux"
+	],
+	"result": {
+		"id": "dfworlds:pig_iron"
+	}
+}

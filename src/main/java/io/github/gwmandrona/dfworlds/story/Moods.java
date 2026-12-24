@@ -251,7 +251,7 @@ final class Moods {
 
 	/** Names something to look for, because "things" alone would leave a player guessing. */
 	private static String plain(Ingredient what) {
-		String examples = what.items().stream().limit(3).map(id -> BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id)))
+		String examples = what.items().stream().limit(3).map(id -> BuiltInRegistries.ITEM.getValue(Identifier.parse(id)))
 			.map(item -> new ItemStack(item).getHoverName().getString().toLowerCase(Locale.ROOT)).collect(Collectors.joining(", "));
 		if (what.items().size() == 1) return examples;
 		return (what == Ingredient.REMAINS ? "remains" : what.words()) + (what.items().size() > 3 ? " (such as " : " (") + examples.replaceAll(", ([^,]*)$", " or $1") + ")";
@@ -277,7 +277,7 @@ final class Moods {
 
 	/** Nobody wants to lose something with a name by accident. */
 	private static boolean isPlain(ItemStack stack, String item) {
-		return !stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(Identifier.withDefaultNamespace(item))
+		return !stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(Identifier.parse(item))
 			&& !stack.has(DataComponents.CUSTOM_NAME) && Relics.idOf(stack) < 0;
 	}
 

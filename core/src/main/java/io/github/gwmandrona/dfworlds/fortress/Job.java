@@ -13,7 +13,7 @@ public enum Job {
 	WOODCUTTER("Woodcutter", null, Skill.WOOD_CUTTER, "Brings in logs from the woods."),
 	COOK("Cook", RoomUse.KITCHEN, Skill.COOK, "Makes meals from wheat, potatoes, raw meat and fish."),
 	BREWER("Brewer", RoomUse.BREWERY, Skill.COOK, "Brews ale from wheat, potatoes, berries, apples or sugar cane."),
-	SMITH("Smith", RoomUse.SMITHY, Skill.METALSMITH, "Smelts raw iron with coal, and arms your guards."),
+	SMITH("Smith", RoomUse.SMITHY, Skill.METALSMITH, "Smelts raw metal, makes bronze and steel, and arms your guards."),
 	MASON("Mason", RoomUse.MASONRY, Skill.MINER, "Cuts cobblestone into stone bricks."),
 	CARPENTER("Carpenter", RoomUse.CARPENTRY, Skill.WOOD_CUTTER, "Saws logs into planks."),
 	GUARD("Guard", null, null, "Fights whoever attacks, with weapons and armor from your stores.");

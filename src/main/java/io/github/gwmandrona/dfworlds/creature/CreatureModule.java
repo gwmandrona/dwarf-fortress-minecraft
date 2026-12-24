@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import java.util.Objects;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
@@ -41,12 +42,12 @@ public final class CreatureModule {
 		ExportedWorld.replace(level, now);
 	}
 
-	/** Creature behavior and skills work only in levels this accepts: by default, those made from an export. */
+	/** Creature behavior and skills work only in levels this accepts: by default, those made from an export. The underworld goes with the land above it. */
 	public static void setDfLevels(Predicate<ServerLevel> test) {
 		dfLevels = Objects.requireNonNull(test);
 	}
 
 	public static boolean isDfLevel(ServerLevel level) {
-		return dfLevels.test(level);
+		return dfLevels.test(Underworld.landOf(level));
 	}
 }

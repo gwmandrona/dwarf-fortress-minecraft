@@ -56,7 +56,7 @@ final class AdventurerHud {
 	private static String world = "";
 	private static List<CompassMark> marks = List.of();
 	private static List<Sighting> sightings = List.of();
-	/** Null whenever {@link #world} is empty. */
+	/** Null whenever {@link #world} is empty, or a place without a map. */
 	private static ExploredLand explored;
 	private static ResourceKey<Level> dimension;
 
@@ -139,12 +139,12 @@ final class AdventurerHud {
 
 	private static boolean isPlaying() {
 		Minecraft client = Minecraft.getInstance();
-		return isOnTheLand(client) && !client.gui.hud.getDebugOverlay().showDebugScreen();
+		return isInWorld(client) && !client.gui.hud.getDebugOverlay().showDebugScreen();
 	}
 
 	/** False for the moment in which the player is already in the Nether, but the server has not said so yet. */
-	private static boolean isOnTheLand(Minecraft client) {
-		return explored != null && client.player != null && client.level != null && client.level.dimension().equals(dimension);
+	private static boolean isInWorld(Minecraft client) {
+		return !world.isEmpty() && client.player != null && client.level != null && client.level.dimension().equals(dimension);
 	}
 
 	private static boolean showsCompass() {
@@ -152,7 +152,7 @@ final class AdventurerHud {
 	}
 
 	private static boolean showsMap() {
-		return zoom != Zoom.OFF && isPlaying();
+		return explored != null && zoom != Zoom.OFF && isPlaying();
 	}
 
 	private static void tick(Minecraft client) {
@@ -163,12 +163,12 @@ final class AdventurerHud {
 			}
 		}
 		while (compassKey.consumeClick()) {
-			if (explored != null) {
+			if (!world.isEmpty()) {
 				compass = !compass;
 				tell(client, compass ? "compass.dfworlds.on" : "compass.dfworlds.off");
 			}
 		}
-		if (isOnTheLand(client)) {
+		if (explored != null && isInWorld(client)) {
 			explored.tick(client.level, client.player);
 		}
 	}
@@ -190,6 +190,9 @@ final class AdventurerHud {
 		world = next;
 		if (!world.isEmpty() && client.level != null) {
 			dimension = client.level.dimension();
+			if (world.equals(Payloads.Marks.UNMAPPED)) {
+				return;
+			}
 			// In singleplayer it lives in the save, so it is copied and deleted along with the world.
 			Path folder = client.getSingleplayerServer() == null ? FabricLoader.getInstance().getGameDir().resolve(FOLDER).resolve(safe(world))
 				: client.getSingleplayerServer().getWorldPath(LevelResource.ROOT).resolve(FOLDER);

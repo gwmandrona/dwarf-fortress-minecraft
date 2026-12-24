@@ -31,7 +31,13 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		/** Subject is a site. */
 		BECAME_TOWN,
 		/** The player became a necromancer. Subject is the slab or book, or -1. */
-		LEARNED_SECRETS
+		LEARNED_SECRETS,
+		/** The player dug down to the underworld. Subject is the demon waiting there, or -1. Site is the nearest one. */
+		BREACHED,
+		/** The same for a way that the player sealed, */
+		SEALED,
+		/** or broke open again. */
+		UNSEALED
 	}
 
 	public String tell(History history) {
@@ -52,6 +58,9 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case BECAME_TOWN -> history.siteName(subjectId) + " grew into a town under " + player;
 			case LEARNED_SECRETS -> player + " learned the secrets of life and death"
 					+ history.artifact(subjectId).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty()).map(n -> " from " + n).orElse("");
+			case BREACHED -> player + " dug too deep near " + site + ", and opened the underworld";
+			case SEALED -> player + " sealed the underworld near " + site;
+			case UNSEALED -> player + " broke the seal on the underworld near " + site;
 		} + ".";
 	}
 

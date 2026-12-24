@@ -80,6 +80,9 @@ public final class Teller {
 			case "created site" -> player + " founded " + site;
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
 			case "artifact given" -> player + " was given " + artifact(e) + place(e);
+			case "underworld opened" -> player + (e.fields().has("again") ? " broke the seal on the underworld near " + site
+				: " dug too deep near " + site + ", and opened the underworld");
+			case "underworld closed" -> player + " sealed the underworld near " + site;
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
 			default -> "";
 		};
@@ -224,7 +227,7 @@ public final class Teller {
 	/** How much an event matters to those who tell of it, up to 10. */
 	public static int weight(HistoricalEvent e) {
 		return switch (e.type()) {
-			case "hf destroyed site", "destroyed site" -> 10;
+			case "hf destroyed site", "destroyed site", "underworld opened", "underworld closed" -> 10;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
 			case "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "changed creature type", "insurrection started", "hf learns secret" -> 7;
 			case "site taken over", "attacked site", "change hf state", "hf abducted", "hf revived", "hf does interaction" -> 6;

@@ -210,23 +210,25 @@ final class Underground {
 		}
 	}
 
+	/** The spire of one square, if it has any. */
+	Optional<Spire> spire(int cellX, int cellZ) {
+		if (places.random(cellX, cellZ, 11) > 0.5) {
+			return Optional.empty();
+		}
+		int room = Spire.CELL - 16;
+		return Optional.of(new Spire(cellX, cellZ, 8 + places.random(cellX, cellZ, 12) * room, 8 + places.random(cellX, cellZ, 13) * room));
+	}
+
 	/** Obsidian spires with a little adamantine in them, rising from the magma sea towards the third cavern. */
 	private void adamantine(int x, int z, Cavern lowest, Block[] out) {
-		int cell = 176;
-		int cx = Math.floorDiv(x, cell);
-		int cz = Math.floorDiv(z, cell);
-		if (places.random(cx, cz, 11) > 0.5) {
+		Spire spire = spire(Math.floorDiv(x, Spire.CELL), Math.floorDiv(z, Spire.CELL)).orElse(null);
+		if (spire == null || !spire.contains(x, z)) {
 			return;
 		}
-		double dx = x - cx * cell - 8 - places.random(cx, cz, 12) * (cell - 16);
-		double dz = z - cz * cell - 8 - places.random(cx, cz, 13) * (cell - 16);
-		double d = dx * dx + dz * dz;
-		if (d > 9) {
-			return;
-		}
-		int top = Math.min(lowest.floor - 4, CENTRE[2] - 25);
+		boolean core = spire.distanceSquared(x, z) <= 3;
+		int top = Math.min(lowest.floor - 4, Spire.TOP);
 		for (int y = MAGMA_SEA_FLOOR; y <= top; y++) {
-			set(out, y, d <= 3 && (places.hash(x, y, z) & 15) == 0 ? Block.ADAMANTINE : Block.OBSIDIAN);
+			set(out, y, core && (places.hash(x, y, z) & 15) == 0 ? Block.ADAMANTINE : Block.OBSIDIAN);
 		}
 	}
 

@@ -99,6 +99,10 @@ public final class DfChunkGenerator extends ChunkGenerator {
 		return kept.build();
 	}
 
+	static BlockState stateOf(Block block) {
+		return STATES[block.ordinal()];
+	}
+
 	/** The export this land is made from. Loads it the first time. */
 	public ExportTerrain export() {
 		return ExportTerrain.load(exportName, realRock);

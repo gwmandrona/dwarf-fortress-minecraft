@@ -4,11 +4,13 @@ import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
+import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.Deed;
 import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
+import io.github.gwmandrona.dfworlds.underworld.Demons;
 import java.util.*;
 
 /**
@@ -94,6 +96,7 @@ public final class Chronicler {
 		madness();
 		wars();
 		beasts();
+		demons();
 		avengers();
 		towns();
 		makers();
@@ -212,8 +215,10 @@ public final class Chronicler {
 				if (site != null) happen(RECLAIMED, "civ_id", site.civId(), "site_id", site.id(), PLAYER, deed.player());
 			}
 			case GIFTED -> happen(GIVEN, "artifact_id", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
-			// Nobody writes down what only the player knows.
-			case FOUNDED, BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
+			case SEALED -> happen(CLOSED, "hfid", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
+			case UNSEALED -> happen(OPENED, "hfid", deed.subjectId(), "site_id", deed.siteId(), AGAIN, true, PLAYER, deed.player());
+			// Written down when it happened, or known only to the player.
+			case BREACHED, FOUNDED, BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
 		}
 	}
 
@@ -504,13 +509,49 @@ public final class Chronicler {
 		if (beasts.size() * 2 < beastsAtExport && chance(0.06)) arrive();
 	}
 
+	/** What comes out of the underworld falls upon the towns around, until someone seals the way or kills the demon in front. */
+	private void demons() {
+		for (Breach breach : List.copyOf(present.breaches())) {
+			HistoricalFigure lord = present.figure(breach.lordId());
+			Site mouth = present.site(breach.siteId());
+			if (lord == null || !lord.isAlive() || mouth == null || !chance(0.35)) continue;
+			any(present.sites().stream().filter(s -> present.holderOf(s) >= 0 && !isSafe(s) && Ambitions.distance(s, mouth) <= PROWL).toList())
+				.ifPresent(town -> prowl(lord, town));
+		}
+	}
+
+	/**
+	 * A player digs down to the underworld. No time passes. The demon below is one that history knows and nobody has found, or
+	 * a new one if there is none.
+	 *
+	 * @param x block position of the shaft, as is z
+	 */
+	public List<HistoricalEvent> breach(int x, int z, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		HistoricalFigure known = history.world().figures().stream().filter(f -> f.isAlive() && Demons.isDemon(f.race()) && present.homeOf(f.id()) < 0
+			&& !present.isLord(f.id()) && !holdsOffice(f)).min(Comparator.comparingInt(HistoricalFigure::id)).orElse(null);
+		int lord = known != null ? known.id() : present.nextFigure();
+		if (known == null) {
+			List<String> kinds = history.world().creatures().stream().map(Creature::id).filter(Demons::isDemon).sorted().toList();
+			happen(FIGURE, "hfid", lord, "name", names.beast(random).orElse("the deep one"), "race", any(kinds).orElse("DEMON"), "sex", -1, "birth_year", -1,
+				"job", "standard", "site_id", -1, "civ_id", -1);
+		}
+		Coord tile = WorldScale.of(history.world()).tileAt(x, z);
+		int near = present.sites().stream().min(Comparator.comparingInt((Site s) -> Math.max(Math.abs(s.coord().x() - tile.x()), Math.abs(s.coord().y() - tile.y())))
+			.thenComparingInt(Site::id)).map(Site::id).orElse(-1);
+		happen(OPENED, "hfid", lord, "site_id", near, "x", x, "z", z, PLAYER, player);
+		remember();
+		return List.copyOf(events);
+	}
+
 	private void prowl(HistoricalFigure beast, Site town) {
 		int holder = present.holderOf(town);
 		happen(BEAST_ATTACKED, "attacker_hfid", beast.id(), "defender_civ_id", holder, "site_civ_id", town.ownerId(), "site_id", town.id(),
 			"lost", 2 + random.nextInt(6));
 		List<HistoricalFigure> defenders = grown(town.id());
 		any(defenders).ifPresent(v -> kill(v, beast, town.id(), beast.race().equals("DRAGON") ? "burned in dragon fire" : "struck"));
-		if (chance(0.06) && !shield.figures().contains(beast.id())) {
+		// A demon goes back down, where only a player can follow.
+		if (chance(0.06) && !present.isLord(beast.id()) && !shield.figures().contains(beast.id())) {
 			any(defenders.stream().filter(f -> present.figure(f.id()).isAlive()).toList()).ifPresent(hero -> kill(beast, hero, town.id(), "struck"));
 		} else if (ambitions.of(beast).kind() == Ambition.Kind.HOARD && chance(0.5)) {
 			loot(town).ifPresent(a -> happen(CLAIMED, "artifact_id", a.id(), "hist_figure_id", beast.id(), "site_id", town.id()));

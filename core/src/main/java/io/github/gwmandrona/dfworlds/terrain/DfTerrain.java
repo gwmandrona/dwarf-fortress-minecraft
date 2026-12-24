@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
@@ -384,6 +385,27 @@ public final class DfTerrain implements SurfaceHeight {
 	public OptionalInt cavernFloor(int blockX, int blockZ) {
 		Underground.Cavern cavern = underground.cavern(0, blockX, blockZ, column(blockX, blockZ).groundY());
 		return cavern.open() && cavern.floor() >= Underground.waterLevel(0) ? OptionalInt.of(cavern.floor()) : OptionalInt.empty();
+	}
+
+	/** The spire of deep metal that a column is part of, if any. */
+	public Optional<Spire> spireAt(int blockX, int blockZ) {
+		return underground.spire(Math.floorDiv(blockX, Spire.CELL), Math.floorDiv(blockZ, Spire.CELL)).filter(spire -> spire.contains(blockX, blockZ));
+	}
+
+	/** The nearest spire whose middle is at most this many blocks away. */
+	public Optional<Spire> spireNear(int blockX, int blockZ, int reach) {
+		Spire best = null;
+		double nearest = (double) reach * reach;
+		for (int cellZ = Math.floorDiv(blockZ - reach, Spire.CELL); cellZ <= Math.floorDiv(blockZ + reach, Spire.CELL); cellZ++) {
+			for (int cellX = Math.floorDiv(blockX - reach, Spire.CELL); cellX <= Math.floorDiv(blockX + reach, Spire.CELL); cellX++) {
+				Spire spire = underground.spire(cellX, cellZ).orElse(null);
+				if (spire != null && spire.distanceSquared(blockX, blockZ) <= nearest) {
+					nearest = spire.distanceSquared(blockX, blockZ);
+					best = spire;
+				}
+			}
+		}
+		return Optional.ofNullable(best);
 	}
 
 	private static int clampTile(double position, int size) {

@@ -20,6 +20,8 @@
 	"gamerule.dfworlds.injuries.description": "Hard hits can cut you or break a bone, and it takes time or treatment to heal. Turning this off heals everyone.",
 	"gamerule.dfworlds.season_minutes": "Minutes of play per Dwarf Fortress season",
 	"gamerule.dfworlds.season_minutes.description": "How fast history moves on. 0 stops it.",
+	"gamerule.dfworlds.demons": "Demons climb out of an open underworld",
+	"gamerule.dfworlds.demons.description": "Without this, they stay below, even if nobody seals the way.",
 	"gamerule.dfworlds.raids": "Raids come to the town you are in",
 	"gamerule.dfworlds.raids.description": "Without them, towns are only attacked while you are away.",
 	"gamerule.dfworlds.strange_moods": "Strange moods strike people near you",

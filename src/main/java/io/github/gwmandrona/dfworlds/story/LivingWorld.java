@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.living.StrangeMood;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.underworld.Demons;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -24,6 +25,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -56,6 +58,8 @@ final class LivingWorld {
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
 	private int countedDeeds;
+	/** Waits for history to say who is in the underworld. */
+	private Consumer<HistoricalEvent> breached;
 
 	private StoryLevel story;
 	private Ambitions ambitions;
@@ -208,6 +212,31 @@ final class LivingWorld {
 		start(false, (writer, shield, deeds) -> writer.leave(figure, shield, deeds));
 	}
 
+	/** A player opened the underworld. {@code then} gets the demon below and the nearest site as soon as history knows them. */
+	void breach(String player, int x, int z, IntBinaryConsumer then) {
+		if (next != null) finish();
+		if (chronicler == null) {
+			// History stands still, but a demon that the export names can still be there.
+			int lord = story.world().figures().stream().filter(f -> f.isAlive() && Demons.isDemon(f.race()) && story.history().homeOf(f).isEmpty())
+				.mapToInt(HistoricalFigure::id).min().orElse(-1);
+			told(player, lord, -1, then);
+			return;
+		}
+		breached = event -> told(player, History.id(event, "hfid"), History.id(event, History.SITE), then);
+		start(false, (writer, shield, deeds) -> writer.breach(x, z, player, shield, deeds));
+	}
+
+	private void told(String player, int lord, int site, IntBinaryConsumer then) {
+		StoryData.of(level).add(new Deed(Deed.Kind.BREACHED, lord, site, story.year(), player));
+		then.accept(lord, site);
+	}
+
+	/** Takes two numbers. */
+	@FunctionalInterface
+	public interface IntBinaryConsumer {
+		void accept(int first, int second);
+	}
+
 	private interface Chapter {
 		List<HistoricalEvent> write(Chronicler writer, Shield shield, List<Deed> deeds);
 	}
@@ -254,6 +283,11 @@ final class LivingWorld {
 			moods.concluded(turn.events());
 			vampires.arrived(turn.events());
 			forts.concluded(turn.events());
+			turn.events().stream().filter(e -> e.isType(Events.OPENED) && !e.fields().has("again") && breached != null).findFirst().ifPresent(e -> {
+				Consumer<HistoricalEvent> then = breached;
+				breached = null;
+				then.accept(e);
+			});
 			// The victors move in at once.
 			turn.events().stream().filter(e -> e.isType(Events.SEIZED)).forEach(e -> upkeep.refresh(History.id(e, History.SITE)));
 			return;

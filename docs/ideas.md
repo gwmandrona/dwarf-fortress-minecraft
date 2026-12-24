@@ -22,7 +22,7 @@ They are ranked by how much they add for the effort, with story and building fir
 ## What gets built first
 
 Ideas 1 to 4 share one base: reading history, putting it into plain sentences, and tying it to places.
-They came first, and all four now have a first version. Idea 8 has one too: see [Strange moods](strange-moods.md). So have ideas 10 and 11: see [Books and secrets](books-and-secrets.md) and [Vampires and werebeasts](vampires-and-werebeasts.md). Ideas 5 and 7 are one now: a ruin you bring back and a place you found are run the same way. See [Your own fortress](fortress.md).
+They came first, and all four now have a first version. Idea 8 has one too: see [Strange moods](strange-moods.md). So have ideas 10 and 11: see [Books and secrets](books-and-secrets.md) and [Vampires and werebeasts](vampires-and-werebeasts.md). Ideas 5 and 7 are one now: a ruin you bring back and a place you found are run the same way. See [Your own fortress](fortress.md). Idea 12 began with the caverns, and [the underworld](underworld.md) now lies below them.
 
 ## Limits that shape these
 

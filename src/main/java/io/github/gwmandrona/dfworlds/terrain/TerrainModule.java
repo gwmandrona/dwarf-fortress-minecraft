@@ -17,6 +17,7 @@ public final class TerrainModule {
 	public static void init() {
 		Identifier id = Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "export");
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id, DfChunkGenerator.CODEC);
+		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "underworld"), UnderworldGenerator.CODEC);
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, id, DfBiomeSource.CODEC);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

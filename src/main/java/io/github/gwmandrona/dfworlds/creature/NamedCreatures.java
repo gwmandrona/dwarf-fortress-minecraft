@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.curse.WereKind;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.underworld.Fiend;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.cubemob.MagmaCube;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,6 +30,9 @@ import net.minecraft.world.item.Items;
 public final class NamedCreatures {
 	/** Followed by the historical figure's id. */
 	public static final String FIGURE_TAG = "dfworlds.figure.";
+
+	/** Marks the nameless demons of the underworld. */
+	public static final String FIEND_TAG = "dfworlds.fiend";
 
 	private static final Set<String> CITIZENS = Set.of("DWARF", "HUMAN", "ELF", "GNOME", "KOBOLD");
 
@@ -97,6 +102,39 @@ public final class NamedCreatures {
 			mob.setCustomName(Component.literal(capitalized(figure.name())));
 		}
 		mob.setPersistenceRequired();
+		return level.addFreshEntity(mob) ? mob : null;
+	}
+
+	/**
+	 * Spawns a nameless demon. It attacks every people, and vanishes once it is far from any player.
+	 *
+	 * @param name what this world calls its kind
+	 */
+	public static Mob spawnFiend(ServerLevel level, BlockPos pos, Fiend kind, String name) {
+		EntityType<? extends Mob> type = switch (kind) {
+			case BRUTE -> EntityTypes.RAVAGER;
+			case REAVER -> EntityTypes.WITHER_SKELETON;
+			case SLAG -> EntityTypes.MAGMA_CUBE;
+			case FLAME -> EntityTypes.BLAZE;
+		};
+		Mob mob = type.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
+		if (mob == null) {
+			return null;
+		}
+		mob.setAttached(CreatureData.ROLE, Role.BEAST);
+		if (kind == Fiend.BRUTE) {
+			// Small enough for a passage, and no match for a named one.
+			setBase(mob, Attributes.SCALE, 0.65);
+			setBase(mob, Attributes.MAX_HEALTH, 45);
+			setBase(mob, Attributes.ATTACK_DAMAGE, 8);
+			mob.setHealth(mob.getMaxHealth());
+		} else if (mob instanceof MagmaCube slag) {
+			slag.setSize(3, true);
+		} else if (kind == Fiend.REAVER) {
+			mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+		}
+		mob.addTag(FIEND_TAG);
+		mob.setCustomName(Component.literal(capitalized(name)));
 		return level.addFreshEntity(mob) ? mob : null;
 	}
 

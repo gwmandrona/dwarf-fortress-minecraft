@@ -443,6 +443,7 @@ public class FortressGameTest {
 				for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(-20, -2, -20), scene.bell().offset(20, 9, 20))) before.put(pos.immutable(), scene.level().getBlockState(pos));
 
 				order(scene, "dig 6", -13, 0, 9, Side.NORTH, -11, 2, 9, Side.NORTH);
+				order(scene, "dig 4", -16, 4, 16, Side.UP, -14, 4, 17, Side.UP);
 				order(scene, "stairs", -9, 4, 17, Side.UP, -9, 4, 14, Side.UP);
 				order(scene, "house 2 stone_bricks", 0, -1, 10, Side.UP, 4, -1, 14, Side.UP);
 				order(scene, "walls 2 oak_planks", -4, -1, 16, Side.UP, 1, -1, 16, Side.UP);
@@ -467,6 +468,7 @@ public class FortressGameTest {
 					check(marked || same, "Changed what was not marked, at " + pos.subtract(scene.bell()) + ": " + state + " to " + now);
 				});
 				for (int dz = 9; dz < 12; dz++) check(scene.level().getBlockState(scene.bell().offset(-12, 0, dz)).isAir(), "No tunnel at " + dz);
+				check(scene.level().getBlockState(scene.bell().offset(-15, 1, 17)).isAir() && scene.level().getBlockState(scene.bell().offset(-15, 0, 17)).is(Blocks.STONE), "No pit, or too deep");
 				check(scene.level().getBlockState(scene.bell().offset(-13, 0, 11)).is(Blocks.STONE_BRICKS), "They dug away what a player built");
 				check(scene.level().getBlockState(scene.bell().offset(-11, 1, 13)).is(Blocks.STONE), "They let the water in");
 				check(scene.level().getBlockState(scene.bell().offset(-9, 4, 17)).is(Blocks.COBBLESTONE_STAIRS) && scene.level().getBlockState(scene.bell().offset(-9, 1, 14)).is(Blocks.COBBLESTONE_STAIRS), "No stairs");

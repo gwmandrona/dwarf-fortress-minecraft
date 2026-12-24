@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.fortress.Plan;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.fortress.Spot;
 import io.github.gwmandrona.dfworlds.fortress.Stock;
+import io.github.gwmandrona.dfworlds.smithing.Metals;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -62,7 +63,7 @@ final class Groundwork {
 		BlockTags.BADLANDS_TERRACOTTA, BlockTags.SNOW, BlockTags.ICE);
 	private static final Set<Block> MORE_GROUND = Set.of(Blocks.GRAVEL, Blocks.CLAY, Blocks.SANDSTONE, Blocks.RED_SANDSTONE, Blocks.CALCITE, Blocks.BASALT, Blocks.SMOOTH_BASALT,
 		Blocks.DRIPSTONE_BLOCK, Blocks.POINTED_DRIPSTONE, Blocks.MUSHROOM_STEM, Blocks.BROWN_MUSHROOM_BLOCK, Blocks.RED_MUSHROOM_BLOCK, Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM,
-		Blocks.VINE, Blocks.GLOW_LICHEN, Blocks.SUGAR_CANE, Blocks.CACTUS, Blocks.MOSS_CARPET, Blocks.HANGING_ROOTS, Blocks.BAMBOO);
+		Blocks.VINE, Blocks.GLOW_LICHEN, Blocks.SUGAR_CANE, Blocks.CACTUS, Blocks.MOSS_CARPET, Blocks.HANGING_ROOTS, Blocks.BAMBOO, Metals.TIN_ORE, Metals.DEEPSLATE_TIN_ORE);
 	private static final List<String> WOODS = List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove");
 	private static final int PLANKS_FOR_A_DOOR = 2;
 	/** Of what comes out of the ground everywhere, settlers keep no more than this. The rest they clear away. */

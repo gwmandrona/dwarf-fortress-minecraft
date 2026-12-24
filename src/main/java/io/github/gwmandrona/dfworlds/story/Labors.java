@@ -98,6 +98,8 @@ final class Labors {
 			Progress at = look(order, stores);
 			if (at == null || at.left > 0 || at.lacking > 0) continue;
 			fort.orders.remove(order);
+			// The same order given again starts afresh.
+			progress.remove(order);
 			finished.accept(order.plan(), at.kept);
 		}
 		fort.settlers.forEach((id, settler) -> {
@@ -332,8 +334,9 @@ final class Labors {
 		Plan plan = order.plan();
 		Progress at = look(order, stores);
 		if (fort.settlers.values().stream().noneMatch(s -> s.job == plan.job())) return "Nobody is a " + plan.job().title().toLowerCase();
-		if (at == null || at.lacking == 0) return "";
-		if (at.left > 0 && !at.next.isEmpty()) return "";
+		if (at == null) return "";
+		if (!at.next.isEmpty()) return at.next.stream().allMatch(p -> unreachable.containsKey(Groundwork.posOf(p.at()))) ? "Nobody can get to it" : "";
+		if (at.lacking == 0) return "";
 		if (plan.kind() == PlanKind.STAIRS) return "Needs cobblestone";
 		// Only the door is missing.
 		if (stores.count(plan.material()) > 0) return "Needs a wooden door, or 2 planks";

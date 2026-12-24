@@ -70,9 +70,9 @@ They walk there and work by daylight, about a block every one or two seconds. Mo
 
 **What they never touch:** anything outside the lines, and anything you built inside them. They dig only what is there by nature, and leave a block that holds up your torch, door, sign or fence. They also leave blocks beside water or lava, so nothing floods. When an order is done, you are told how many blocks had to stay.
 
-Limits: 12 orders at once, 4,096 blocks and 32 blocks a side for each, and all of it within the fortress. Nobody mines obsidian or ancient debris. The stores keep up to 128 of each kind of stone and earth, and the rest is cleared away. Ore is always kept.
+Limits: 12 orders at once, 4,096 blocks and 32 blocks a side for each, and all of it within the fortress. Nobody mines obsidian or adamantine, so your settlers never open the underworld. The stores keep up to 128 of each kind of stone and earth, and the rest is cleared away. Ore is always kept.
 
-Without the mod on your side, use `/df rod`, click the corners, and say what to do: `/df order house 3 oak_planks`.
+You can also type it: `/df rod`, click the corners, and then `/df order house 3 oak_planks`.
 
 ## Food and newcomers
 

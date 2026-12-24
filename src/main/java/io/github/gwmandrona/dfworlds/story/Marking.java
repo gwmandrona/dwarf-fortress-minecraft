@@ -35,7 +35,7 @@ public final class Marking {
 	private static final String MARK = "dfworlds_marking_rod";
 	/** Where each player has begun. */
 	private static final Map<UUID, Plan.Click> CORNERS = new HashMap<>();
-	/** The last two corners of players whose game has no screen to choose on. */
+	/** The last two corners that each player clicked, for the command. */
 	private static final Map<UUID, Plan.Click[]> MARKED = new HashMap<>();
 
 	private Marking() {
@@ -130,7 +130,7 @@ public final class Marking {
 		show(living, player);
 	}
 
-	/** For players whose game lacks the screen: the kind, then a size, then a material, of which the last two can be left out. */
+	/** The command instead of the screen: the kind, then a size, then a material, of which the last two can be left out. */
 	static void order(ServerPlayer player, String words) {
 		String[] parts = words.strip().toLowerCase(Locale.ROOT).split("\\s+");
 		Plan.Click[] marked = MARKED.get(player.getUUID());

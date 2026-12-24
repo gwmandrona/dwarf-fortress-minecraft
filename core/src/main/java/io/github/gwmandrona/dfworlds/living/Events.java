@@ -60,6 +60,17 @@ public final class Events {
 	/** Dwarf Fortress exports a war without saying when it was declared, so this one is ours. */
 	public static final String WAR = "war declared";
 	public static final String PEACE = "peace accepted";
+	/**
+	 * A caravan did not reach the town "site_id". Holds where it began as {@link #ORIGIN}, the {@link #CAUSE}, whoever did
+	 * it as "attacker_civ_id", and their camp as {@link #CAMP}. With {@link #PLAYER}, a player robbed it.
+	 */
+	public static final String CARAVAN_LOST = "caravan lost";
+	/** A player walked with a caravan until it was safe. "fought" is true if somebody attacked it on the way. */
+	public static final String CARAVAN_GUARDED = "caravan guarded";
+	public static final String ORIGIN = "origin_site_id";
+	/** The kind of peril in small letters, or an empty string if nobody knows. */
+	public static final String CAUSE = "cause";
+	public static final String CAMP = "camp_site_id";
 	/** Holds the name of the player who did it. */
 	public static final String PLAYER = "player";
 

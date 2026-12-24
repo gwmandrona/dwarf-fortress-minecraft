@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -95,6 +97,7 @@ public final class StoryModule {
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> discovery.forget(handler.player.getUUID()));
 		ServerLivingEntityEvents.AFTER_DEATH.register(StoryModule::remember);
+		ServerEntityEvents.ENTITY_LOAD.register(Caravans::loaded);
 		Necromancers.SEEN.register((player, witnesses) -> witnesses.forEach(witness -> {
 			int figure = Inhabitants.figureId(witness);
 			if (figure < 0) return;
@@ -104,6 +107,10 @@ public final class StoryModule {
 		Vampires.init();
 		Werebeasts.init();
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (player instanceof ServerPlayer visitor && !player.isSpectator()) {
+				InteractionResult used = livingOf(visitor.level()).map(living -> living.caravans().use(visitor, entity, hand)).orElse(null);
+				if (used != null) return used;
+			}
 			// Sneaking still opens a villager's trades.
 			if (!(player instanceof ServerPlayer reader) || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()) return InteractionResult.PASS;
 			StoryLevel story = storyOf(reader.level()).orElse(null);
@@ -145,6 +152,7 @@ public final class StoryModule {
 		StoryLevel story = storyOf(player.level()).orElse(null);
 		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
 			|| player.distanceTo(speaker) > Listening.TALKING_DISTANCE) return;
+		if (livingOf(player.level()).filter(world -> world.caravans().replied(player, speaker, reply)).isPresent()) return;
 		if (CivicModule.replied(player, speaker, reply)) return;
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
 		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;
@@ -193,6 +201,11 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.vampires().notes(player, site)).orElse(List.of());
 	}
 
+	/** For the journal: the caravans that a player promised to guard. */
+	public static List<AdventurerView.Promise> guardedCaravans(ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.caravans().promises(player)).orElse(List.of());
+	}
+
 	/** True if the full moon means anything in this level. */
 	public static boolean hasWerebeasts(ServerLevel level) {
 		return level.getGameRules().get(HistoryRules.WEREBEASTS);
@@ -209,7 +222,10 @@ public final class StoryModule {
 
 	private static void remember(LivingEntity entity, DamageSource cause) {
 		if (entity.level() instanceof ServerLevel level) {
-			livingOf(level).ifPresent(living -> living.raids().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));
+			livingOf(level).ifPresent(living -> {
+				living.raids().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null);
+				living.caravans().died(entity, cause);
+			});
 		}
 		int figure = Inhabitants.figureId(entity);
 		if (entity.level() instanceof ServerLevel level) livingOf(level).ifPresent(living -> living.vampires().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));

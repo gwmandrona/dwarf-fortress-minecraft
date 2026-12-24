@@ -62,6 +62,10 @@ Settlers who fall are gone for good, and those who loved them mourn.
 
 To turn sieges off, use `/gamerule dfworlds:raids false`. To try one out, stand in your fortress and use `/df raid` with cheats on.
 
+## Traders
+
+A [caravan](caravans.md#your-own-fortress) comes by about every half hour that you spend there, and sets up by the bell.
+
 ## Limits
 
 - It needs an export from DFHack that says who holds each town. See [The living world](living-world.md#limits).

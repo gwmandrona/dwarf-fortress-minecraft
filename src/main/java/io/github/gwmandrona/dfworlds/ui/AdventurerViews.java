@@ -83,6 +83,7 @@ public final class AdventurerViews {
 		List<AdventurerView.Promise> promises = new ArrayList<>();
 		addPromises(journal.accepted(), false, promises);
 		promises.addAll(CivicModule.promises(player, story));
+		promises.addAll(StoryModule.guardedCaravans(player));
 		addPromises(journal.finished(), true, promises);
 		List<AdventurerView.Place> places = places();
 		String origin = Origins.of(player)

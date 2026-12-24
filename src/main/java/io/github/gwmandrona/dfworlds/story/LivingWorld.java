@@ -16,6 +16,8 @@ import io.github.gwmandrona.dfworlds.living.StrangeMood;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.underworld.Demons;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -177,7 +179,8 @@ final class LivingWorld {
 	}
 
 	private void begin() {
-		start(true, (writer, shield, deeds) -> writer.pass(shield, deeds));
+		Strength danger = level.getGameRules().get(WorldSettings.RAID_STRENGTH);
+		start(true, (writer, shield, deeds) -> writer.pass(shield, deeds, danger));
 	}
 
 	/** Writes the end of a raid into history. */

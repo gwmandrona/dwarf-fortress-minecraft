@@ -192,7 +192,7 @@ final class GuideScreen extends StoneScreen {
 		for (int i = 0; i < icons.size(); i++) {
 			if ((i == chapter) == selected) {
 				int index = i;
-				tab(graphics, i, guide.chapters().get(i).title(), icons.get(i), selected, () -> open(index, 0, false));
+				tab(graphics, i, icons.size(), guide.chapters().get(i).title(), icons.get(i), selected, () -> open(index, 0, false));
 			}
 		}
 	}

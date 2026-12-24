@@ -7,6 +7,8 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
 import java.util.List;
 import java.util.Optional;
@@ -120,6 +122,25 @@ public class RaidGameTest {
 				check(!won.living().story().world().figure(won.raid().leaderId()).isAlive(), "The leader lives on in history");
 				check(Standing.of(won.player(), won.raid().defenderId()) > before, "No thanks for the help");
 				won.close();
+			}).thenSucceed();
+	}
+
+	@GameTest(environment = "dfworlds-test:raids_strength", maxTicks = 1200)
+	public void strongerRaidsBringMoreEnemies(GameTestHelper helper) {
+		ServerLevel anywhere = helper.getLevel();
+		anywhere.getGameRules().set(WorldSettings.RAID_STRENGTH, Strength.HIGH, anywhere.getServer());
+		Battle battle;
+		try {
+			battle = prepare(helper, false);
+		} finally {
+			anywhere.getGameRules().set(WorldSettings.RAID_STRENGTH, Strength.USUAL, anywhere.getServer());
+		}
+		// Six are the fewest that usually come.
+		check(battle.raid().size() >= 9, "Only " + battle.raid().size() + " are on their way");
+		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(battle.data().assault().orElseThrow().hasArrived(), "Nobody came"))
+			.thenExecute(() -> {
+				check(battle.tagged("dfworlds.raider").size() == battle.raid().size(), "Some stayed away");
+				battle.close();
 			}).thenSucceed();
 	}
 

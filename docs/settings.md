@@ -1,0 +1,65 @@
+# World settings
+
+Press **J** and open the tab with the comparator. Here you set how harsh the world is, without typing commands or turning on cheats. Point at a setting to read what it does, and click the arrows beside it to change it. A choice in gold is not the usual one. Changes count at once.
+
+The settings belong to the world, not to a player. In your own world you can always change them, also after opening it to friends. On a server, that takes the same rank as `/gamerule` (operator level 2). Everyone else can read the page, and is told in the chat when something changes.
+
+## Dangers
+
+**All dangers** changes the first six together.
+
+| Setting | Off | Low | Usual | High |
+|---|---|---|---|---|
+| **Raids and sieges** | Only far away, in history | Half as often, two thirds as many attackers | See [raids](living-world.md#raids) and [sieges](fortress.md#sieges) | Twice as often, half again as many attackers |
+| **Ambushes** | Nothing stops you during [fast travel](travel.md) | Half as likely, two thirds as many enemies | | Twice as likely, half again as many |
+| **Night hunters** | No bogeymen or kobolds at night | Half as often | | Twice as often |
+| **Vampires** | None hunt, and one who hunts now stops | Half as often, a death every third night | A death every second night | Twice as often, a death every night |
+| **Werebeasts** | Nobody transforms, not even you | Half of the full moons stay quiet | 7 in 10 full moons in a town, 4 in 10 elsewhere | Every full moon in a town, 8 in 10 elsewhere |
+| **Demons** | None climb out, but some wait below | Half as often, up to 4 around you below | Up to 6 below | Twice as often, up to 9 below |
+
+- **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
+- A lone beast that raids a town stays a lone beast. On High it only comes more often.
+- Ambushes on [caravans](caravans.md) do not follow the ambush setting, because guarding one is your choice.
+- What the demon below does to towns far away is part of history, and goes on.
+- On Peaceful difficulty, raids, ambushes and demons stay away whatever you pick.
+
+## The world
+
+| Setting | Usual | What it changes |
+|---|---|---|
+| **Season length** | 1 hour | How long you play until a season has passed: 15 minutes to 4 hours, or Endless, which stops history. That also stops raids, vampires, moods and new quests. |
+| **War damage** | On | Whether towns you have seen can be damaged and repaired |
+| **Caravans** | On | Whether traders are on the road |
+| **Strange moods** | On | Whether people near you can be struck |
+| **Overheard talk** | On | Whether you read in the chat what people near you say |
+| **Fast travel** | On | Whether you can travel from the map |
+| **Travel anywhere** | Off | Whether fast travel takes you where you have never been |
+
+## The commands behind it
+
+Every setting is a game rule, so `/gamerule` and the game rules on the screen for new worlds change the same thing. The page has no more power than they do.
+
+| Setting | Rules |
+|---|---|
+| Raids and sieges | `dfworlds:raids`, `dfworlds:raid_strength` |
+| Ambushes | `dfworlds:ambushes`, `dfworlds:ambush_strength` |
+| Night hunters | `dfworlds:night_hunters`, `dfworlds:night_hunter_strength` |
+| Vampires | `dfworlds:vampires`, `dfworlds:vampire_strength` |
+| Werebeasts | `dfworlds:werebeasts`, `dfworlds:werebeast_strength` |
+| Demons | `dfworlds:demons`, `dfworlds:demon_strength` |
+| Lasting injuries | `dfworlds:injuries` |
+| Season length | `dfworlds:season_minutes`, with any number of minutes |
+| War damage | `dfworlds:change_seen_towns` |
+| Caravans, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:strange_moods`, `dfworlds:overhear` |
+| Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |
+
+The strengths are `low`, `usual` and `high`.
+
+## How to add a setting
+
+1. Add a line to `Setting` in `core/.../settings`, with its title and a sentence for each choice. Use `onOff(...)` for a switch and `dangers(...)` for Off, Low, Usual and High.
+2. Register its game rule, and name it in `lang/en_us.json`.
+3. Name the rule in `WorldSettings.switchOf`. For a danger, register a `strength(...)` rule there too, and name it in `strengthOf`.
+4. Use it. A danger first asks its switch, then `level.getGameRules().get(WorldSettings.RAID_STRENGTH)`: `odds(chance)` for how likely something is, `crowd(count)` for how many come. `USUAL` changes neither, so worlds that exist stay as they are.
+
+The page, sending it, **All dangers** and the tests take it from there. Each column has room for ten rows, **All dangers** included, and has eight at most now.

@@ -15,6 +15,8 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Vampires hide among people.** They kill at night until somebody finds them out. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.
 
+You can also change the rules below on the journal's [World settings](settings.md) page, without cheats.
+
 | Setting or command | What it does |
 |---|---|
 | `/gamerule dfworlds:season_minutes 60` | Minutes of play for each season. 0 stops history. |

@@ -4,6 +4,8 @@ import io.github.gwmandrona.dfworlds.creature.Kin;
 import io.github.gwmandrona.dfworlds.embark.Arrival;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.Entity;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
@@ -127,8 +129,10 @@ record Plan(TravelView view, Route route, double speed, StoryLevel.PlacedSite to
 		}
 		Company company = Company.of(player);
 		double speed = company.mount() == null ? 1 : RIDING;
+		Strength strength = player.level().getGameRules().get(WorldSettings.AMBUSH_STRENGTH);
 		List<List<Peril>> perils = Ambush.arePossible(player)
-			? new Danger(story.history(), story.territory(), civ -> Kin.isHostile(player, civ)).along(route)
+			? new Danger(story.history(), story.territory(), civ -> Kin.isHostile(player, civ)).along(route).stream()
+				.map(stretch -> stretch.stream().map(peril -> peril.at(strength)).toList()).toList()
 			: route.stops().stream().map(stop -> List.<Peril>of()).toList();
 		int ticks = route.ticks(speed);
 		String arrival = Hours.partOfDay(Journeys.passesTime(player) ? Journeys.clock(player.level()) + ticks : Journeys.clock(player.level()));

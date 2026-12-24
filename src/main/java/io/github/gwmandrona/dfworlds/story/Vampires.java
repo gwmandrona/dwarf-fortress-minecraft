@@ -12,6 +12,8 @@ import io.github.gwmandrona.dfworlds.curse.Moon;
 import io.github.gwmandrona.dfworlds.living.Ages;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.society.Routines;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.society.Tie;
@@ -61,7 +63,6 @@ final class Vampires {
 	private static final int SHORTEST_WAIT = 60 * MINUTE, LONGEST_WAIT = 120 * MINUTE;
 	/** They set out once everyone sleeps, and are home before anyone wakes. */
 	private static final int OUT_AT = 14_000, HOME_BY = 21_000;
-	private static final int NIGHTS_BETWEEN = 2;
 	private static final int MOST_VICTIMS = 4, MOST_MISTAKES = 3;
 	/** They move on when nobody has been around for this long. */
 	private static final int FORGOTTEN_AFTER = 12;
@@ -129,6 +130,16 @@ final class Vampires {
 
 	private boolean isAllowed() { return level.getGameRules().get(HistoryRules.VAMPIRES); }
 
+	private Strength strength() { return level.getGameRules().get(WorldSettings.VAMPIRE_STRENGTH); }
+
+	private int nightsBetween() {
+		return switch (strength()) {
+			case LOW -> 3;
+			case USUAL -> 2;
+			case HIGH -> 1;
+		};
+	}
+
 	private long today() { return Moon.day(level.getDefaultClockTime()); }
 
 	private int time() { return (int) Math.floorMod(level.getDefaultClockTime(), (long) Moon.DAY); }
@@ -140,7 +151,7 @@ final class Vampires {
 		StoryLevel.PlacedSite town = level.players().stream().flatMap(p -> living.story().placeAt(p.getBlockX(), p.getBlockZ()).stream())
 			.filter(Vampires::isTown).findFirst().orElse(null);
 		if (town == null) return;
-		int wait = (data.vampireWait() < 0 ? FIRST_WAIT : data.vampireWait()) - ticks;
+		int wait = (data.vampireWait() < 0 ? FIRST_WAIT : data.vampireWait()) - (int) (ticks * strength().rate());
 		data.setVampireWait(Math.max(0, wait));
 		// Someone who has just moved here takes a moment to arrive.
 		if (wait <= 0 && !hunt(town)) data.setVampireWait(asked >= 0 ? 5 * SECOND : 2 * MINUTE);
@@ -298,7 +309,7 @@ final class Vampires {
 		// Whoever sleeps until morning wakes a day later than the hunt began.
 		long night = time() < Moon.DUSK ? today - 1 : today;
 		boolean first = now.victims().isEmpty();
-		data.setHunt(now.killed(dead, town, night + NIGHTS_BETWEEN));
+		data.setHunt(now.killed(dead, town, night + nightsBetween()));
 		tell(now.site(), nameOf(dead) + " was found dead, without a drop of blood left.", ChatFormatting.RED);
 		tell(now.site(), first ? "One of the people here is a vampire under a false name. Ask them what they know about the deaths, and accuse the one whose story does not hold."
 			: "The vampire is still here. Ask what people know about the deaths.", ChatFormatting.GRAY);

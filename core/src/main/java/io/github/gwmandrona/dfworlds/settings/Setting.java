@@ -23,6 +23,9 @@ public enum Setting {
 		dangers("Nobody transforms, not even you.", "Half of the full moons stay quiet.", "On most full moons in a town, and on some outside.", "On every full moon in a town, and on most outside.")),
 	DEMONS(Group.DANGERS, "Demons", "What roams the underworld, and climbs out once someone has opened it.",
 		dangers("None climb out. Some still wait below for those who go there.", "Half as often, and fewer at once below.", "They climb out on most nights near an open shaft.", "Twice as often, and more at once below.")),
+	CAVERNS(Group.DANGERS, "Cavern beasts", "The beasts of the three cavern layers, and tribes that attack whoever comes near.",
+		dangers("Minecraft's own monsters live there instead, and no tribe attacks first.", "About two thirds as many beasts, and the worst ones come half as often.",
+			"About as many as in any Minecraft cave.", "Half again as many beasts, and the worst ones come twice as often.")),
 	INJURIES(Group.DANGERS, "Lasting injuries", "Hard hits can cut you or break a bone.",
 		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
 

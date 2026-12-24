@@ -40,6 +40,10 @@ public final class WorkedGround {
 		return section != null && section.get(index(x, y, z));
 	}
 
+	public boolean isEmpty() {
+		return sections.isEmpty();
+	}
+
 	public Map<Integer, long[]> save() {
 		Map<Integer, long[]> saved = new HashMap<>();
 		sections.forEach((section, bits) -> saved.put(section, bits.toLongArray()));

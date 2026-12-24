@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"dfworlds:cave_wheat",
+		"dfworlds:cave_wheat",
+		"dfworlds:cave_wheat"
+	],
+	"result": {
+		"id": "minecraft:bread"
+	}
+}

@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.creature.Soldiers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
+import io.github.gwmandrona.dfworlds.creature.TribeLaw;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,7 +39,7 @@ abstract class LivingEntityMixin {
 			return;
 		}
 		if (result.getReturnValue() && self.level() instanceof ServerLevel level && CreatureModule.isDfLevel(level)
-				&& self.getLastHurtByMob() != target && (MobRoles.areAtPeace(self, target) || Soldiers.spares(self, target)
+				&& self.getLastHurtByMob() != target && (MobRoles.areAtPeace(self, target) || Soldiers.spares(self, target) || TribeLaw.spares(self, target)
 					|| Kin.spares(self, target) || Necromancers.spares(self, target))) {
 			result.setReturnValue(false);
 		}

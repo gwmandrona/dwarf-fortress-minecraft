@@ -6,7 +6,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 
 ## Dangers
 
-**All dangers** changes the first six together.
+**All dangers** changes the first seven together.
 
 | Setting | Off | Low | Usual | High |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Vampires** | None hunt, and one who hunts now stops | Half as often, a death every third night | A death every second night | Twice as often, a death every night |
 | **Werebeasts** | Nobody transforms, not even you | Half of the full moons stay quiet | 7 in 10 full moons in a town, 4 in 10 elsewhere | Every full moon in a town, 8 in 10 elsewhere |
 | **Demons** | None climb out, but some wait below | Half as often, up to 4 around you below | Up to 6 below | Twice as often, up to 9 below |
+| **Cavern beasts** | Minecraft's own monsters live in the [caverns](caverns.md), and no tribe attacks first | Up to 5 fierce beasts around you, the worst half as often | Up to 8 | Up to 12, the worst twice as often |
 
 - **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
 - A lone beast that raids a town stays a lone beast. On High it only comes more often.

@@ -16,9 +16,11 @@ public enum Role {
 	PREDATOR(Kind.PREDATOR, true),
 	GRAZER(Kind.GRAZER, true),
 	/** A thief. It has its own way of running, so {@link Morale} does not apply. */
-	KOBOLD(Kind.THIEF, false);
+	KOBOLD(Kind.THIEF, false),
+	/** One of the animal peoples of the caverns. They have no part in the wars above, and decide for themselves about each player. */
+	TRIBESMAN(Kind.TRIBE, true);
 
-	public enum Kind { CIVILIZED, UNDEAD, BEAST, PREDATOR, GRAZER, THIEF }
+	public enum Kind { CIVILIZED, UNDEAD, BEAST, PREDATOR, GRAZER, THIEF, TRIBE }
 
 	private final Kind kind;
 	private final boolean losesNerve;

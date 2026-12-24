@@ -8,7 +8,7 @@ The export gives one value per world tile, and a tile is 256 blocks wide. Everyt
 | River courses | Exported tile by tile, with the width a river has in a fortress: 4 blocks for a stream, up to 47 for the greatest rivers. Bends and depth are generated, and rivers never run uphill |
 | Roads | Exported tile by tile, with a plank bridge where one crosses a river |
 | Which tiles have each cavern layer | Exported |
-| Cavern shapes, cavern lakes, giant mushrooms, passages down | Generated |
+| Cavern shapes, cavern lakes, passages down, and the [trees and crops](caverns.md) of each layer | Generated |
 | Rock layers and ores | Exported per tile if the player ran `dfhack/dfworlds-geology.lua`. Otherwise generated, because DFHack's own export has nothing about geology. Generated rock follows Dwarf Fortress's rules: sedimentary or volcanic rock on top, metamorphic below it, intrusive at the bottom, and ores in the rock they belong to |
 | Good and evil land | Exported per tile. The plants and soil that show it are generated, except in deserts and on peaks |
 | Climate | Worked out from the biome, because the export has no temperature |

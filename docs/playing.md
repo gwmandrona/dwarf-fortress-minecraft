@@ -110,12 +110,14 @@ Traders travel between the towns. You can trade with them, guard them or rob the
 
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 
+Each cavern has its own trees, crops, beasts and animal peoples. Win the peoples over with gifts, and they trade and tell you about the land below. See [The caverns](caverns.md).
+
 There is bronze to make, steel to forge and adamantine to find, and smiths who make weapons with a name to order. See [Metals and smithing](metals-and-smithing.md).
 
 Spires of black glass stand at the bottom of the world, with something precious in them. Dig one down to its root and you open the underworld. See [The underworld](underworld.md).
 
 Once you have been somewhere, you can go back quickly from the journal's world map. See [Fast travel](travel.md).
 
-How harsh the world is, is up to you: the journal's **World settings** page turns raids, ambushes, vampires, demons and more up, down or off. See [World settings](settings.md).
+How harsh the world is, is up to you: the journal's **World settings** page turns raids, ambushes, vampires, demons, cavern beasts and more up, down or off. See [World settings](settings.md).
 
 Fights are as in normal Minecraft. For wounds that last until they heal or are treated, turn on **Lasting injuries** on that page, or under the game rules when you create the world. See [Lasting injuries](injuries.md).

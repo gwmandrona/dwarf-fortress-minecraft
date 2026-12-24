@@ -226,17 +226,17 @@ public class MetalGameTest {
 		int[] centre = terrain.centreOf(new Coord(9, 20));
 		LevelChunk chunk = level.getChunk(centre[0] >> 4, centre[1] >> 4);
 		check(Veins.isDone(chunk), "New land is taken for old land");
-		List<DfTerrain.NewOre> ores = terrain.newOres(chunk.getPos().x(), chunk.getPos().z()).stream()
+		List<DfTerrain.Change> ores = terrain.newOres(chunk.getPos().x(), chunk.getPos().z()).stream()
 			.filter(ore -> chunk.getBlockState(at(ore)) == DfChunkGenerator.stateOf(ore.now())).toList();
 		check(ores.size() > 5, "Only " + ores.size() + " new ores in a chunk");
 		// As it was before the mod had tin, but someone has built into one vein.
-		for (DfTerrain.NewOre ore : ores) {
+		for (DfTerrain.Change ore : ores) {
 			level.setBlock(at(ore), DfChunkGenerator.stateOf(ore.before()), Block.UPDATE_CLIENTS);
 		}
 		level.setBlock(at(ores.getFirst()), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
 		level.setBlock(at(ores.getLast()), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 		Veins.place(level, chunk, ores);
-		for (DfTerrain.NewOre ore : ores.subList(1, ores.size() - 1)) {
+		for (DfTerrain.Change ore : ores.subList(1, ores.size() - 1)) {
 			check(chunk.getBlockState(at(ore)) == DfChunkGenerator.stateOf(ore.now()), "No ore at " + at(ore));
 		}
 		check(chunk.getBlockState(at(ores.getFirst())).is(Blocks.STONE_BRICKS), "A wall turned into ore");
@@ -244,7 +244,7 @@ public class MetalGameTest {
 		helper.succeed();
 	}
 
-	private static BlockPos at(DfTerrain.NewOre ore) {
+	private static BlockPos at(DfTerrain.Change ore) {
 		return new BlockPos(ore.x(), ore.y(), ore.z());
 	}
 }

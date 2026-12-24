@@ -15,7 +15,7 @@ import java.util.List;
  * A made-up Small world with the same values per tile as a real world_map.csv: an island with a mountain range, a
  * volcano, a lake, rivers that run downhill, cold in the north and hot in the south.
  */
-final class SyntheticWorld {
+public final class SyntheticWorld {
 	static final int SIZE = 65;
 	static final Coord VOLCANO = new Coord(46, 22);
 	static final Coord TOWN = new Coord(24, 40);
@@ -23,7 +23,7 @@ final class SyntheticWorld {
 	private SyntheticWorld() {
 	}
 
-	static DfWorld create() {
+	public static DfWorld create() {
 		return create(false);
 	}
 

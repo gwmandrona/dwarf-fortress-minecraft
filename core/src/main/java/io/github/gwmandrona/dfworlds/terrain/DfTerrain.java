@@ -362,26 +362,30 @@ public final class DfTerrain implements SurfaceHeight {
 
 	/** Fills one column from {@link #MIN_Y} up. {@code out[0]} is the lowest block; it needs MAX_Y - MIN_Y entries. */
 	public void fill(int blockX, int blockZ, Column column, Block[] out) {
+		fill(blockX, blockZ, column, true, out);
+	}
+
+	private void fill(int blockX, int blockZ, Column column, boolean grown, Block[] out) {
 		Arrays.fill(out, Block.AIR);
 		int tile = in.index(column.tileX(), column.tileY());
-		underground.fill(blockX, blockZ, column, tile, craterDistance(blockX, blockZ), out, this::column);
+		underground.fill(blockX, blockZ, column, tile, craterDistance(blockX, blockZ), grown, out, this::column);
 		double patch = relief.at(blockX / 9.0, blockZ / 9.0);
 		SurfaceRules.paint(column, climate[tile], patch, out);
 		plants.grow(blockX, blockZ, column, patch, this::column, (x, z) -> in.settled(scale, x, z), out);
 	}
 
-	/** One of the mod's own ores, and what older land has in its place. */
-	public record NewOre(int x, int y, int z, Block before, Block now) {
+	/** A block that newer land has, and what older land has in its place. */
+	public record Change(int x, int y, int z, Block before, Block now) {
 	}
 
 	/** Where land that was made before the mod had ores of its own should have them, for one chunk. */
-	public List<NewOre> newOres(int chunkX, int chunkZ) {
-		List<NewOre> ores = new ArrayList<>();
+	public List<Change> newOres(int chunkX, int chunkZ) {
+		List<Change> ores = new ArrayList<>();
 		Block[] blocks = new Block[MAX_Y - MIN_Y];
 		for (int x = chunkX * 16; x < chunkX * 16 + 16; x++) {
 			for (int z = chunkZ * 16; z < chunkZ * 16 + 16; z++) {
 				Column column = column(x, z);
-				fill(x, z, column, blocks);
+				fill(x, z, column, false, blocks);
 				Geology.Rocks rocks = null;
 				for (int y = MIN_Y; y <= column.groundY(); y++) {
 					Block now = blocks[y - MIN_Y];
@@ -391,11 +395,31 @@ public final class DfTerrain implements SurfaceHeight {
 					if (rocks == null) {
 						rocks = underground.rocks(x, z, in.index(column.tileX(), column.tileY()), column.groundY());
 					}
-					ores.add(new NewOre(x, y, z, underground.before(rocks, y, now), now));
+					ores.add(new Change(x, y, z, underground.before(rocks, y, now), now));
 				}
 			}
 		}
 		return ores;
+	}
+
+	/** The cavern trees and plants that are missing from land made before there were any, for one chunk. They replace only air. */
+	public List<Change> newGrowth(int chunkX, int chunkZ) {
+		List<Change> found = new ArrayList<>();
+		Block[] before = new Block[MAX_Y - MIN_Y];
+		Block[] now = new Block[MAX_Y - MIN_Y];
+		for (int x = chunkX * 16; x < chunkX * 16 + 16; x++) {
+			for (int z = chunkZ * 16; z < chunkZ * 16 + 16; z++) {
+				Column column = column(x, z);
+				fill(x, z, column, false, before);
+				fill(x, z, column, true, now);
+				for (int y = MIN_Y; y <= column.groundY(); y++) {
+					if (now[y - MIN_Y] != before[y - MIN_Y]) {
+						found.add(new Change(x, y, z, before[y - MIN_Y], now[y - MIN_Y]));
+					}
+				}
+			}
+		}
+		return found;
 	}
 
 	/** Y of the highest block that {@link #fill} can place in this column. */
@@ -411,8 +435,35 @@ public final class DfTerrain implements SurfaceHeight {
 
 	/** The block to stand on in the first cavern layer, or empty where that layer is closed, too low to walk in or under water. */
 	public OptionalInt cavernFloor(int blockX, int blockZ) {
-		Underground.Cavern cavern = underground.cavern(0, blockX, blockZ, column(blockX, blockZ).groundY());
-		return cavern.open() && cavern.floor() >= Underground.waterLevel(0) ? OptionalInt.of(cavern.floor()) : OptionalInt.empty();
+		return cavernFloor(0, blockX, blockZ);
+	}
+
+	/** The same for any layer. 0 is the one nearest the surface. */
+	public OptionalInt cavernFloor(int layer, int blockX, int blockZ) {
+		Underground.Cavern cavern = underground.cavern(layer, blockX, blockZ, column(blockX, blockZ).groundY());
+		return cavern.open() && cavern.floor() >= Underground.waterLevel(layer) ? OptionalInt.of(cavern.floor()) : OptionalInt.empty();
+	}
+
+	/** Which cavern layer a block is in, or -1 if it is in none: 0 is the one nearest the surface. */
+	public int cavernLayerAt(int blockX, int blockY, int blockZ) {
+		return blockY > SEA_LEVEL ? -1 : underground.layerAt(blockX, blockY, blockZ, column(blockX, blockZ).groundY());
+	}
+
+	/** How high a cavern layer is open above its floor in this column, water included. 0 where it is closed. */
+	public int cavernHeight(int layer, int blockX, int blockZ) {
+		Underground.Cavern cavern = underground.cavern(layer, blockX, blockZ, column(blockX, blockZ).groundY());
+		return cavern.open() ? cavern.ceiling() - cavern.floor() - 1 : 0;
+	}
+
+	/** The bottom of the lake that fills a cavern layer in this column, or empty where it is dry or closed. */
+	public OptionalInt cavernLake(int layer, int blockX, int blockZ) {
+		Underground.Cavern cavern = underground.cavern(layer, blockX, blockZ, column(blockX, blockZ).groundY());
+		return cavern.open() && cavern.floor() < Underground.waterLevel(layer) - 1 ? OptionalInt.of(cavern.floor()) : OptionalInt.empty();
+	}
+
+	/** The nearest passage from a cavern layer down to the next, as x and z, or null. Looks only around this block. */
+	public int[] wayDown(int layer, int blockX, int blockZ) {
+		return layer >= Underground.LAYERS - 1 ? null : underground.passageNear(layer + 1, blockX, blockZ, this::column);
 	}
 
 	/** The spire of deep metal that a column is part of, if any. */

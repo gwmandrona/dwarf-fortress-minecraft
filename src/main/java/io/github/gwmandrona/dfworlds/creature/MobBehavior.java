@@ -64,6 +64,10 @@ final class MobBehavior {
 			access.dfworlds$goals().addGoal(0, new WaitAfterSurrenderGoal(mob));
 			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
 		}
+		if (role == Role.TRIBESMAN) {
+			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));
+			CavernBodies.addTribeGoals(mob);
+		}
 		if (role == Role.KOBOLD) {
 			access.dfworlds$goals().addGoal(1, new StealAndRunGoal(mob));
 		}

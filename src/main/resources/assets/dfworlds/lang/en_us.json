@@ -61,6 +61,12 @@
 	"gamerule.dfworlds.villain_strength.low": "Low",
 	"gamerule.dfworlds.villain_strength.usual": "Usual",
 	"gamerule.dfworlds.villain_strength.high": "High",
+	"gamerule.dfworlds.cavern_creatures": "The caverns have their own creatures",
+	"gamerule.dfworlds.cavern_creatures.description": "Without them, Minecraft's own monsters live there, and no tribe attacks first.",
+	"gamerule.dfworlds.cavern_creature_strength": "How many cavern beasts there are",
+	"gamerule.dfworlds.cavern_creature_strength.low": "Low",
+	"gamerule.dfworlds.cavern_creature_strength.usual": "Usual",
+	"gamerule.dfworlds.cavern_creature_strength.high": "High",
 	"gamerule.dfworlds.demon_strength": "How often demons come, and how many",
 	"gamerule.dfworlds.demon_strength.low": "Low",
 	"gamerule.dfworlds.demon_strength.usual": "Usual",
@@ -108,5 +114,11 @@
 	"item.dfworlds.adamantine_helmet": "Adamantine Helmet",
 	"item.dfworlds.adamantine_chestplate": "Adamantine Chestplate",
 	"item.dfworlds.adamantine_leggings": "Adamantine Leggings",
-	"item.dfworlds.adamantine_boots": "Adamantine Boots"
+	"item.dfworlds.adamantine_boots": "Adamantine Boots",
+	"block.dfworlds.plump_helmet": "Plump Helmet",
+	"block.dfworlds.cave_wheat": "Cave Wheat",
+	"block.dfworlds.sweet_pod": "Sweet Pod",
+	"block.dfworlds.pig_tail": "Pig Tail",
+	"block.dfworlds.dimple_cup": "Dimple Cup",
+	"block.dfworlds.quarry_bush": "Quarry Bush"
 }

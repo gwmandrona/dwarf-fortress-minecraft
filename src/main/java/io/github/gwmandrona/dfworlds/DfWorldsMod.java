@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds;
 
+import io.github.gwmandrona.dfworlds.cavern.CavernModule;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
@@ -51,6 +52,7 @@ public class DfWorldsMod implements ModInitializer {
 		library().createFolder();
 		LOGGER.info("Dwarf Fortress exports found: {}", library().names());
 
+		CavernModule.initBlocks();
 		SmithingModule.init();
 		TerrainModule.init();
 		CreatureModule.init();
@@ -65,6 +67,7 @@ public class DfWorldsMod implements ModInitializer {
 		GuideBook.init();
 		TravelModule.init();
 		UnderworldModule.init();
+		CavernModule.init();
 		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

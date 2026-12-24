@@ -160,6 +160,19 @@ Dwarves know of a precious metal in black spires, far below. Ask them for rumors
 
 If the stone warns you, believe it.
 
+== The caverns
+Three caverns lie below each other. Each has its own trees, crops and beasts. The lower ones are worse.
+
+- Many beasts are calm until you hurt them. Do not stare at the tall ones.
+
+- Animal peoples camp there. They do not know your words. Click one with something useful or tasty in your hand, and offer it. Who gives enough can trade.
+
+- Some tribes attack strangers. Hold a good gift, and they wait to see what you want.
+
+- Do not open their stores while they watch.
+
+- Purple caps and other crops spread by themselves in dark, wet ground.
+
 = Fighting and skills | iron_sword
 
 == Fighting
@@ -384,7 +397,7 @@ From then on, you run it like a place you founded.
 = Settings | comparator
 
 == Set how harsh it is
-Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts and demons off, or down, or up. All dangers changes them together.
+Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts, demons and cavern beasts off, or down, or up. All dangers changes them together.
 
 Point at a setting to read what it does. You need no cheats, and changes count at once.
 

@@ -30,7 +30,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Vex | Bogeyman | In evil regions at night, a pack hunts lone travelers until dawn or until they get indoors. |
 | Wolf, polar bear | Large predator | Hunts prey animals. Attacks people who are alone or hurt, and avoids groups. **first** |
 | Cow, sheep, pig, deer-like animals | Grazing wildlife or livestock | Wild ones flee from people. In savage regions, heavy tree cutting makes wildlife *agitated*, so predators attack. **first** |
-| Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. |
+| Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. For the other creatures and the peoples down there, see [The caverns](caverns.md). |
 | Blaze, magma cube | Fire imp, magma dweller | Lives by the deep magma. |
 | Ravager | Forgotten beast | Named beasts from the export, met in the caverns. |
 | Ender dragon, large iron golem | Dragon, bronze colossus | Named megabeasts in their lairs, with a boss bar. |

@@ -32,8 +32,9 @@ public final class WorldSettings {
 	public static final GameRule<Strength> VAMPIRE_STRENGTH = strength("vampire_strength");
 	public static final GameRule<Strength> WEREBEAST_STRENGTH = strength("werebeast_strength");
 	public static final GameRule<Strength> DEMON_STRENGTH = strength("demon_strength");
-
 	public static final GameRule<Strength> VILLAIN_STRENGTH = strength("villain_strength");
+	public static final GameRule<Boolean> CAVERN_CREATURES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cavern_creatures"));
+	public static final GameRule<Strength> CAVERN_CREATURE_STRENGTH = strength("cavern_creature_strength");
 
 	private WorldSettings() {
 	}
@@ -118,6 +119,7 @@ public final class WorldSettings {
 			case WEREBEASTS -> HistoryRules.WEREBEASTS;
 			case DEMONS -> UnderworldModule.DEMONS;
 			case VILLAINS -> HistoryRules.VILLAINS;
+			case CAVERNS -> CAVERN_CREATURES;
 			case INJURIES -> Injuries.INJURIES;
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
 			case CARAVANS -> HistoryRules.CARAVANS;
@@ -138,6 +140,7 @@ public final class WorldSettings {
 			case WEREBEASTS -> WEREBEAST_STRENGTH;
 			case DEMONS -> DEMON_STRENGTH;
 			case VILLAINS -> VILLAIN_STRENGTH;
+			case CAVERNS -> CAVERN_CREATURE_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};
 	}

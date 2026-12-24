@@ -28,6 +28,7 @@ final class Underground {
 	private final Noise shape;
 	private final Noise magma;
 	private final Noise places;
+	private final CavernGrowth growth;
 	private final ConcurrentHashMap<Long, Optional<Passage>> passages = new ConcurrentHashMap<>();
 
 	Underground(TerrainInput in, WorldScale scale, long seed) {
@@ -39,6 +40,7 @@ final class Underground {
 		shape = new Noise(seed + 203);
 		magma = new Noise(seed + 204);
 		places = new Noise(seed + 205);
+		growth = new CavernGrowth(seed + 206);
 	}
 
 	/** Open space of one cavern layer in one column: solid at floor and below, solid at ceiling and above. */
@@ -100,6 +102,17 @@ final class Underground {
 		return Noise.smooth(sum, 0.35, 0.65);
 	}
 
+	/** The layer whose open space is at this height, or -1 in rock and elsewhere. */
+	int layerAt(int x, int y, int z, int groundY) {
+		for (int layer = 0; layer < LAYERS; layer++) {
+			if (Math.abs(y - CENTRE[layer]) <= 32) {
+				Cavern cavern = cavern(layer, x, z, groundY);
+				return cavern.open() && y > cavern.floor && y < cavern.ceiling ? layer : -1;
+			}
+		}
+		return -1;
+	}
+
 	String biomeAt(int x, int y, int z, Column column) {
 		for (int layer = 0; layer < LAYERS; layer++) {
 			if (Math.abs(y - CENTRE[layer]) <= 32) {
@@ -110,7 +123,8 @@ final class Underground {
 		return null;
 	}
 
-	void fill(int x, int z, Column column, int tile, double craterDistance, Block[] out, ColumnSource surface) {
+	/** @param grown false for the caverns as they were before {@link CavernGrowth} */
+	void fill(int x, int z, Column column, int tile, double craterDistance, boolean grown, Block[] out, ColumnSource surface) {
 		int ground = column.groundY();
 		Geology.Rocks rocks = geology.rocks(x, z, tile, ground);
 		for (int y = DfTerrain.MIN_Y; y <= ground; y++) {
@@ -130,7 +144,10 @@ final class Underground {
 		for (int layer = 0; layer < LAYERS; layer++) {
 			caverns[layer] = cavern(layer, x, z, ground);
 			carve(layer, caverns[layer], out);
-			giantMushroom(layer, x, z, ground, caverns[layer], out);
+			giantMushroom(layer, x, z, ground, caverns[layer], grown, out);
+			if (grown && caverns[layer].open() && caverns[layer].floor() >= waterLevel(layer)) {
+				growth.plant(layer, x, z, caverns[layer], out);
+			}
 		}
 		adamantine(x, z, caverns[2], out);
 		for (int link = 0; link < LAYERS; link++) {
@@ -176,14 +193,16 @@ final class Underground {
 	}
 
 	/** Tower-caps and their kin, the cavern trees of Dwarf Fortress. Each stands in its own square of ground. */
-	private void giantMushroom(int layer, int x, int z, int ground, Cavern here, Block[] out) {
+	private void giantMushroom(int layer, int x, int z, int ground, Cavern here, boolean grown, Block[] out) {
 		if (!here.open()) {
 			return;
 		}
 		int cx = Math.floorDiv(x, MUSHROOM_CELL);
 		int cz = Math.floorDiv(z, MUSHROOM_CELL);
 		int salt = 400 + layer * 10;
-		if (places.random(cx, cz, salt) > (layer == 0 ? 0.12 : 0.4)) {
+		double roll = places.random(cx, cz, salt);
+		double common = layer == 0 ? 0.12 : 0.4;
+		if (roll > common && !grown) {
 			return;
 		}
 		int stemX = cx * MUSHROOM_CELL + 3 + (int) (places.random(cx, cz, salt + 1) * (MUSHROOM_CELL - 6));
@@ -194,7 +213,14 @@ final class Underground {
 			return;
 		}
 		Cavern base = cavern(layer, stemX, stemZ, ground);
-		if (!base.open() || base.floor < waterLevel(layer) || base.ceiling - base.floor < height + 3) {
+		if (!base.open() || base.floor < waterLevel(layer)) {
+			return;
+		}
+		if (roll > common) {
+			growth.tree(layer, (roll - common) / (1 - common), x - stemX, z - stemZ, stemX, stemZ, here, base, out);
+			return;
+		}
+		if (base.ceiling - base.floor < height + 3) {
 			return;
 		}
 		Block stem = layer == 2 ? Block.CRIMSON_STEM : Block.MUSHROOM_STEM;
@@ -244,15 +270,7 @@ final class Underground {
 	/** Link 0 joins the surface to the first cavern, link 1 the first to the second, and link 2 the second to the third. */
 	private void passages(int link, int x, int z, int ground, Cavern[] caverns, Block[] out,
 			ColumnSource surface) {
-		int cx = Math.floorDiv(x, PASSAGE_CELL);
-		int cz = Math.floorDiv(z, PASSAGE_CELL);
-		long key = ((long) cx << 34) ^ ((long) (cz & 0xffffffffL) << 2) ^ link;
-		Optional<Passage> found = passages.get(key);
-		if (found == null) {
-			// Not computeIfAbsent: placing a passage asks for other columns, and the answer is the same whoever finds it.
-			found = Optional.ofNullable(place(link, cx, cz, surface));
-			passages.put(key, found);
-		}
+		Optional<Passage> found = passage(link, Math.floorDiv(x, PASSAGE_CELL), Math.floorDiv(z, PASSAGE_CELL), surface);
 		if (found.isEmpty()) {
 			return;
 		}
@@ -276,6 +294,31 @@ final class Underground {
 				set(out, y, Block.AIR);
 			}
 		}
+	}
+
+	private Optional<Passage> passage(int link, int cx, int cz, ColumnSource surface) {
+		long key = ((long) cx << 34) ^ ((long) (cz & 0xffffffffL) << 2) ^ link;
+		Optional<Passage> found = passages.get(key);
+		if (found == null) {
+			// Not computeIfAbsent: placing a passage asks for other columns, and the answer is the same whoever finds it.
+			found = Optional.ofNullable(place(link, cx, cz, surface));
+			passages.put(key, found);
+		}
+		return found;
+	}
+
+	/** The nearest passage of a link in the squares around a block, as x and z, or null. */
+	int[] passageNear(int link, int x, int z, ColumnSource surface) {
+		int[] best = null;
+		for (int cz = Math.floorDiv(z, PASSAGE_CELL) - 1; cz <= Math.floorDiv(z, PASSAGE_CELL) + 1; cz++) {
+			for (int cx = Math.floorDiv(x, PASSAGE_CELL) - 1; cx <= Math.floorDiv(x, PASSAGE_CELL) + 1; cx++) {
+				Passage passage = passage(link, cx, cz, surface).orElse(null);
+				if (passage != null && (best == null || Math.hypot(passage.x - x, passage.z - z) < Math.hypot(best[0] - x, best[1] - z))) {
+					best = new int[] {passage.x, passage.z};
+				}
+			}
+		}
+		return best;
 	}
 
 	private Passage place(int link, int cx, int cz, ColumnSource surface) {

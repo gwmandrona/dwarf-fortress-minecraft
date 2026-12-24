@@ -26,6 +26,9 @@ public enum Setting {
 	VILLAINS(Group.DANGERS, "Villains", "People who scheme for power, revenge or treasure, and pay others to do the dirty work.",
 		dangers("Nobody schemes, and running plots stand still.", "Half as often, and fewer killers after you.", "A crime near you every two hours or so. Killers come if you follow the trail.",
 			"Twice as often, and more killers after you.")),
+	CAVERNS(Group.DANGERS, "Cavern beasts", "The beasts of the three cavern layers, and tribes that attack whoever comes near.",
+		dangers("Minecraft's own monsters live there instead, and no tribe attacks first.", "About two thirds as many beasts, and the worst ones come half as often.",
+			"About as many as in any Minecraft cave.", "Half again as many beasts, and the worst ones come twice as often.")),
 	INJURIES(Group.DANGERS, "Lasting injuries", "Hard hits can cut you or break a bone.",
 		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
 

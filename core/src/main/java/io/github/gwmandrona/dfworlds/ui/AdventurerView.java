@@ -11,10 +11,11 @@ import java.util.List;
  *
  * @param origin such as "human of Goldenwood", or an empty string for an outsider
  * @param place  where the player is, or an empty string in the wilds
+ * @param inquiry the trail of a villain that the player follows, or null
  */
 public record AdventurerView(String name, String origin, int year, String place, SkillSheet skills, List<Civilization> civilizations,
 		List<Promise> promises, List<Place> places, List<Companion> party, List<MapMarker> markers, Borders borders,
-		List<Person> people) {
+		List<Person> people, Inquiry inquiry) {
 	/** @param people such as "dwarves" */
 	public record Civilization(String name, String people, int score) {
 		public Reputation.Rank rank() {
@@ -56,6 +57,22 @@ public record AdventurerView(String name, String origin, int year, String place,
 		public Regard.Rank rank() {
 			return Regard.Rank.of(friendship);
 		}
+	}
+
+	/**
+	 * What the player knows about a villain's plot.
+	 *
+	 * @param title     such as "the kidnapping of Urist"
+	 * @param links     those who were found out, the first one first
+	 * @param wanted    who to look for now, in one sentence
+	 * @param town      where to look for them
+	 * @param direction the way there, or an empty string
+	 * @param clues     what is known about them
+	 * @param asked     how many people there were asked already
+	 * @param people    how many could be asked
+	 * @param motive    what it is all about, or an empty string as long as nobody has told
+	 */
+	public record Inquiry(String title, List<String> links, String wanted, String town, String direction, List<String> clues, int asked, int people, String motive) {
 	}
 
 	/** What a player can tell a companion to do. */

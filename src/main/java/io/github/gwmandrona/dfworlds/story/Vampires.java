@@ -285,6 +285,7 @@ final class Vampires {
 		StoryData told = StoryData.of(level);
 		told.promised().forEach(key -> story.quest(key).ifPresent(q -> needed.add(q.giverId())));
 		living.moods().maker().ifPresent(needed::add);
+		needed.addAll(living.intrigues().needed());
 		CivicModule.eachCreditor(level, story, ruler -> needed.add(ruler.id()));
 		Casebook book = now.book();
 		List<HistoricalFigure> lots = new ArrayList<>(grownPeople(now.site()).stream().filter(f -> !Curses.isMask(f) && !needed.contains(f.id())

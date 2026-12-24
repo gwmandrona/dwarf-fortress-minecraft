@@ -132,6 +132,6 @@ final class Upkeep {
 		if (figure == null || Companions.isTravelling(mob)) return false;
 		int home = Inhabitants.homeId(mob);
 		// In saves from before vampires hid, one may still go by their true name.
-		return !figure.isAlive() || home >= 0 && Curses.isHiding(figure) || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
+		return !figure.isAlive() || home >= 0 && (Curses.isHiding(figure) || figure.fields().has(History.CAPTIVE)) || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
 	}
 }

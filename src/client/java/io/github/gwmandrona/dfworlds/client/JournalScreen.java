@@ -43,6 +43,8 @@ public final class JournalScreen extends StoneScreen {
 		PARTY("Party", new ItemStack(Items.SHIELD)),
 		RELATIONSHIPS("Relationships", new ItemStack(Items.POPPY)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
+		/** Only while the player follows the trail of a villain. */
+		INQUIRY("The trail", new ItemStack(Items.SPYGLASS)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
 		MAP("World map", new ItemStack(Items.FILLED_MAP)),
 		FORTRESS("Your fortress", new ItemStack(Items.BELL)),
@@ -138,6 +140,10 @@ public final class JournalScreen extends StoneScreen {
 			forgetTexture();
 		}
 		this.view = view;
+		if (tab == Tab.INQUIRY && view.inquiry() == null) {
+			// The trail ended while the journal was open.
+			open(Tab.PROMISES);
+		}
 		if (awaitingMarker) {
 			awaitingMarker = false;
 			marker = view.markers().stream().mapToInt(MapMarker::id).max().orElse(MapMarker.NEW);
@@ -213,6 +219,7 @@ public final class JournalScreen extends StoneScreen {
 			case PARTY -> party(graphics);
 			case RELATIONSHIPS -> relationships.draw(graphics, view.people(), listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PROMISES -> promises(graphics);
+			case INQUIRY -> InquiryPage.draw(this, graphics, view.inquiry(), textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
 			case FORTRESS -> fortress.draw(graphics, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
@@ -259,7 +266,8 @@ public final class JournalScreen extends StoneScreen {
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
-			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows() : 1;
+			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows()
+				: tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
 			textScroll = Math.clamp(textScroll + step, 0, Math.max(0, rows - 1));
 		}
 		return true;
@@ -291,11 +299,24 @@ public final class JournalScreen extends StoneScreen {
 		text(graphics, "...", x + PAGE - 8, top + Look.HEIGHT - MARGIN - 6, Look.GOLD);
 	}
 
+	/** From left to right. What does not matter now is left out. */
+	List<Tab> shownTabs() {
+		List<Tab> shown = new ArrayList<>(List.of(Tab.values()));
+		if (!hasWoundsTab()) {
+			shown.remove(Tab.WOUNDS);
+		}
+		if (view.inquiry() == null) {
+			shown.remove(Tab.INQUIRY);
+		}
+		return shown;
+	}
+
 	private void tabs(GuiGraphicsExtractor graphics, boolean selected) {
-		int count = Tab.values().length - (hasWoundsTab() ? 0 : 1);
-		for (Tab each : Tab.values()) {
-			if ((each == tab) == selected && (each != Tab.WOUNDS || hasWoundsTab())) {
-				tab(graphics, each.ordinal(), count, each.title, each.icon, selected, () -> open(each));
+		List<Tab> shown = shownTabs();
+		for (int i = 0; i < shown.size(); i++) {
+			Tab each = shown.get(i);
+			if ((each == tab) == selected) {
+				tab(graphics, i, shown.size(), each.title, each.icon, selected, () -> open(each));
 			}
 		}
 	}

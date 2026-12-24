@@ -110,6 +110,8 @@ Traders travel between the towns. You can trade with them, guard them or rob the
 
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 
+Somebody can be scheming for a throne, revenge or a treasure, and pays others for crimes. Follow the trail from town to town. See [Villains and plots](villains-and-plots.md).
+
 Each cavern has its own trees, crops, beasts and animal peoples. Win the peoples over with gifts, and they trade and tell you about the land below. See [The caverns](caverns.md).
 
 Wild animals can be caught in cage traps, trained, ridden and taught to fight for you. Goblins ride against you on theirs. See [Taming and mounts](animals.md).

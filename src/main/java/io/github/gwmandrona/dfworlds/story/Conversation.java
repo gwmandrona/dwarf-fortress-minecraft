@@ -175,7 +175,11 @@ final class Conversation {
 		}
 		if (enemy) return;
 		if (id.startsWith(Vampires.REPLY)) {
-			accuse(speaker, id);
+			accuse(speaker, StoryModule.livingOf(level).flatMap(l -> l.vampires().answer(player, speaker, id)).orElse(null));
+			return;
+		}
+		if (id.startsWith(Plots.REPLY)) {
+			accuse(speaker, StoryModule.livingOf(level).flatMap(l -> l.intrigues().answer(player, speaker, id)).orElse(null));
 			return;
 		}
 		Answer order = Smiths.answer(player, story, speaker, home, id);
@@ -234,9 +238,8 @@ final class Conversation {
 			.withClickEvent(new ClickEvent.RunCommand("/df give " + r.id())))));
 	}
 
-	/** Whatever is said about the deaths in this town. Someone who is found out has no more to say. */
-	private void accuse(HistoricalFigure speaker, String id) {
-		Moods.Answer answer = StoryModule.livingOf(level).flatMap(l -> l.vampires().answer(player, speaker, id)).orElse(null);
+	/** Whatever is said about crimes in this town. Someone who is found out may have no more to say, and the answer is null. */
+	private void accuse(HistoricalFigure speaker, Moods.Answer answer) {
 		if (answer == null) {
 			Listening.end(player);
 			return;
@@ -247,15 +250,18 @@ final class Conversation {
 		say(speaker, answer.words(), replies);
 	}
 
-	/** While a vampire is about, nobody has ears for other news. */
+	/** While a vampire is about, or after a crime, nobody has ears for other news. */
 	private List<TalkView.Reply> withDeaths(HistoricalFigure speaker, List<TalkView.Reply> replies) {
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
-		if (StoryModule.livingOf(level).filter(l -> l.vampires().isTheTalkOf(home)).isEmpty()) return replies;
-		return replies.stream().map(r -> r.id().equals(NEWS) ? new TalkView.Reply(Vampires.DEATHS, "What do you know about the deaths?") : r).toList();
+		LivingWorld living = StoryModule.livingOf(level).orElse(null);
+		if (living == null) return replies;
+		TalkView.Reply instead = living.vampires().isTheTalkOf(home) ? new TalkView.Reply(Vampires.DEATHS, "What do you know about the deaths?")
+			: living.intrigues().isTheTalkOf(home) ? new TalkView.Reply(Plots.ASK, living.intrigues().question(home)) : null;
+		return instead == null ? replies : replies.stream().map(r -> r.id().equals(NEWS) ? instead : r).toList();
 	}
 
 	private void askAlong(HistoricalFigure speaker, Villager villager) {
-		if (Curses.isMask(speaker)) {
+		if (Curses.isMask(speaker) || StoryModule.livingOf(level).filter(l -> l.intrigues().isInvolved(speaker.id())).isPresent()) {
 			say(speaker, "My place is here. My people need me.");
 			return;
 		}
@@ -391,11 +397,13 @@ final class Conversation {
 		return all;
 	}
 
-	/** The smith talks about work and not about gods, so that everything still fits. */
+	/** The smith talks about work and not about gods, so that everything still fits. With a trail in town, their god may matter more than old stories. */
 	private List<TalkView.Reply> withOrders(HistoricalFigure speaker, List<TalkView.Reply> replies) {
 		if (replies.stream().noneMatch(r -> r.id().equals(FAITH))) return replies;
 		TalkView.Reply order = Smiths.reply(player, story, speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1)).orElse(null);
-		return order == null ? replies : replies.stream().map(r -> r.id().equals(FAITH) ? order : r).toList();
+		if (order == null) return replies;
+		String instead = replies.stream().anyMatch(r -> r.id().equals(Plots.ASK)) ? STORY : FAITH;
+		return replies.stream().map(r -> r.id().equals(instead) ? order : r).toList();
 	}
 
 	/** A story of this place that the player has not heard, or an old one once they know them all. */
@@ -429,6 +437,8 @@ final class Conversation {
 	private String rumor(int home) {
 		String caravan = StoryModule.livingOf(level).flatMap(l -> l.caravans().hearsay(player, home)).orElse(null);
 		if (caravan != null) return caravan;
+		String crime = StoryModule.livingOf(level).flatMap(l -> l.intrigues().hearsay(player, home)).orElse(null);
+		if (crime != null) return crime;
 		Rumors rumors = new Rumors(story.history(), story.questMaker(), data.deeds());
 		Set<Integer> known = new HashSet<>(journal.visitedSites());
 		// Those have a mark already.
@@ -518,7 +528,7 @@ final class Conversation {
 
 	/** Talk of the town's past, a different memory each day. */
 	private String smallTalk(HistoricalFigure speaker, int home) {
-		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home))).orElse(null);
+		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home)).or(() -> l.intrigues().gossip(home))).orElse(null);
 		if (gossip != null) return gossip;
 		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(List.of());
 		if (memories.isEmpty()) return "Quiet days, stranger. May they last.";

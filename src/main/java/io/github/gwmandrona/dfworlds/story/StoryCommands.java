@@ -21,7 +21,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, learn, found, rod, order, news, accept, give, pass, raid, caravan, mood, vampire, moon and underworld. */
+/** /df story, quests, journal, learn, found, rod, order, news, accept, give, pass, raid, caravan, mood, vampire, plot, moon and underworld. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -54,6 +54,8 @@ final class StoryCommands {
 				.executes(c -> run(c, StoryCommands::mood)))
 			.then(Commands.literal("vampire").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::vampire)))
+			.then(Commands.literal("plot").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, StoryCommands::plot)))
 			.then(Commands.literal("moon").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, (story, player) -> Journeys.passTime(player.level(), (int) Moon.untilFull(player.level().getDefaultClockTime())))))
 			.then(Commands.literal("underworld").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
@@ -109,6 +111,12 @@ final class StoryCommands {
 			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().vampires().hunt(place)).orElse(false);
 		player.sendSystemMessage(Component.literal(hunting ? "Someone here is not who they seem. They will hunt at night."
 			: "No vampire can hunt here now. Stand in a town where at least " + Vampires.FEWEST_PEOPLE + " grown people with names live, and wait for any other hunt to end."));
+	}
+
+	private static void plot(StoryLevel story, ServerPlayer player) {
+		if (!StoryModule.livingOf(player.level()).orElseThrow().intrigues().strikeNear(player)) {
+			player.sendSystemMessage(Component.literal("No villain can strike now. Turn villains on in the settings, end the trail you follow, and stand near a town."));
+		}
 	}
 
 	private static void underworld(StoryLevel story, ServerPlayer player) {

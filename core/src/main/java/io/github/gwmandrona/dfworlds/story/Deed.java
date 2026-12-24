@@ -18,6 +18,8 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		UNMASKED,
 		/** Subject is the false name of a vampire who left. */
 		FLED,
+		/** Subject is a villain whose plot the player ended. */
+		EXPOSED,
 		/** Subject is an artifact. */
 		RETURNED,
 		/** Subject is an artifact that its maker gave to the player. */
@@ -48,6 +50,7 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case DRAINED -> history.figureName(subjectId) + " was found drained of blood in " + site;
 			case UNMASKED -> player + " saw through " + history.figureName(subjectId) + " in " + site + ", who was " + vampire(history);
 			case FLED -> history.figureName(subjectId) + " vanished from " + site + ", and was " + vampire(history);
+			case EXPOSED -> player + " ended the plot of " + history.figureName(subjectId) + " in " + site;
 			case RETURNED -> player + " brought " + history.artifact(subjectId).map(a -> Names.within(a.name()))
 					.filter(n -> !n.isEmpty()).orElse("a lost treasure") + " home to " + site;
 			case GIFTED -> player + " was given " + history.artifact(subjectId).map(a -> Names.within(a.name()))

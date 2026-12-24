@@ -38,6 +38,7 @@ public class SmithGameTest {
 		level.getDataStorage().set(OrderData.TYPE, new OrderData());
 		ServerPlayer player = scene.player();
 		helper.startSequence().thenIdle(20).thenExecute(() -> {
+			scene.keepQuiet();
 			StoryLevel story = scene.living().story();
 			int home = scene.town().site().id();
 			HistoricalFigure smith = Smiths.smithOf(level, story, home).orElseThrow(() -> new IllegalStateException("No smith"));

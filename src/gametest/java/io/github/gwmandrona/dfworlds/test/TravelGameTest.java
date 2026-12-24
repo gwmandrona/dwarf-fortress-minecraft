@@ -220,7 +220,8 @@ public class TravelGameTest {
 		});
 	}
 
-	@GameTest(environment = "dfworlds-test:travel", maxTicks = WAIT)
+	/** Alone, because other journeys turn ambushes off. */
+	@GameTest(environment = "dfworlds-test:travel_strength", maxTicks = WAIT)
 	public void theMapKnowsHowStrongAmbushesAre(GameTestHelper helper) {
 		ServerPlayer player = traveler(helper);
 		ServerLevel level = player.level();

@@ -68,6 +68,9 @@ public final class AnimalScenes {
 
 	private static void clear(ServerPlayer player) {
 		player.stopRiding();
+		for (BlockPos pos : BlockPos.betweenClosed(stage.offset(-3, 0, 5), stage.offset(3, 4, 9))) {
+			player.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+		}
 		player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(60)).forEach(Mob::discard);
 	}
 

@@ -120,7 +120,7 @@ public class CaravanGameTest {
 		return scene;
 	}
 
-	/** They need about 1500 ticks. A busy computer loads the road slowly, and walkers who are stuck all the way need 6000. */
+	/** They need about 1500 ticks, or 6000 if they get stuck all the way. */
 	@GameTest(environment = "dfworlds-test:caravans", maxTicks = 12_000)
 	public void aCaravanWalksTradesAndPaysItsGuards(GameTestHelper helper) {
 		for (String race : List.of("DWARF", "ELF", "HUMAN")) {

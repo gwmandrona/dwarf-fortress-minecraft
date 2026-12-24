@@ -8,6 +8,8 @@ import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.curse.Moon;
 import io.github.gwmandrona.dfworlds.curse.WereKind;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.travel.SafeGround;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +81,9 @@ final class Werebeasts {
 	// --- Dusk --------------------------------------------------------------------------------------------------------
 
 	private void rise() {
+		Strength strength = level.getGameRules().get(WorldSettings.WEREBEAST_STRENGTH);
+		// Then those who are cursed are spared as well.
+		if (level.getRandom().nextDouble() >= strength.rate()) return;
 		List<Integer> towns = new ArrayList<>();
 		for (ServerPlayer player : level.players()) {
 			StoryLevel.PlacedSite town = living.story().placeAt(player.getBlockX(), player.getBlockZ())
@@ -87,7 +92,7 @@ final class Werebeasts {
 			if (town != null) towns.add(town.site().id());
 			boolean struck = town != null && transform(town);
 			// An army is trouble enough.
-			if (!struck && !living.raids().isUnderWay() && !player.isSpectator() && level.getRandom().nextDouble() < (town != null ? IN_TOWN : OUTDOORS)) come(player, town);
+			if (!struck && !living.raids().isUnderWay() && !player.isSpectator() && level.getRandom().nextDouble() < Math.max(1, strength.rate()) * (town != null ? IN_TOWN : OUTDOORS)) come(player, town);
 		}
 	}
 

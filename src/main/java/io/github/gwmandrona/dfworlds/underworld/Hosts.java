@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.underworld;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.Spire;
@@ -78,6 +80,15 @@ final class Hosts {
 		QUIET.put(player, player.level().getGameTime() + ticks);
 	}
 
+	private static Strength strength(ServerLevel level) {
+		return level.getGameRules().get(WorldSettings.DEMON_STRENGTH);
+	}
+
+	/** Lets something happen once in this many times, or more or less often, as the world is set. */
+	private static boolean happens(ServerLevel level, int once) {
+		return level.getRandom().nextDouble() < strength(level).odds(1.0 / once);
+	}
+
 	private static boolean isPrey(ServerPlayer player) {
 		return player.isAlive() && !player.isCreative() && !player.isSpectator() && player.level().getDifficulty() != Difficulty.PEACEFUL
 			&& player.level().getGameTime() >= QUIET.getOrDefault(player, 0L);
@@ -102,7 +113,7 @@ final class Hosts {
 			return;
 		}
 		for (ServerPlayer player : List.copyOf(underworld.players())) {
-			if (isPrey(player) && underworld.getRandom().nextInt(BELOW_ODDS) == 0 && fiendsNear(player, CROWD) < MOST_BELOW) {
+			if (isPrey(player) && happens(underworld, BELOW_ODDS) && fiendsNear(player, CROWD) < strength(underworld).crowd(MOST_BELOW)) {
 				Fiend[] kinds = Fiend.values();
 				send(player, land, kinds[underworld.getRandom().nextInt(kinds.length)], 1 + underworld.getRandom().nextInt(3));
 			}
@@ -178,7 +189,7 @@ final class Hosts {
 			if (player.getY() < Spire.TOP) {
 				rise(land, player, gate);
 			} else if (land.isDarkOutside() && land.canSeeSky(player.blockPosition().above()) && !isInTown(land, player)
-					&& land.getGameTime() >= RESTED.getOrDefault(player, 0L) && land.getRandom().nextInt(gate.beaten ? 2 * ABOVE_ODDS : ABOVE_ODDS) == 0) {
+					&& land.getGameTime() >= RESTED.getOrDefault(player, 0L) && happens(land, gate.beaten ? 2 * ABOVE_ODDS : ABOVE_ODDS)) {
 				hunt(land, player);
 			}
 		}
@@ -197,7 +208,7 @@ final class Hosts {
 	private static void rise(ServerLevel land, ServerPlayer player, UnderworldData.Gate gate) {
 		BlockPos deep = new BlockPos(gate.shaft.x(), -240, gate.shaft.z());
 		DfWorld world = world(land);
-		if (world == null || Math.hypot(deep.getX() - player.getX(), deep.getZ() - player.getZ()) > 12 || land.getRandom().nextInt(4) != 0
+		if (world == null || Math.hypot(deep.getX() - player.getX(), deep.getZ() - player.getZ()) > 12 || !happens(land, 4)
 				|| fiendsNear(player, CROWD) >= 2) {
 			return;
 		}

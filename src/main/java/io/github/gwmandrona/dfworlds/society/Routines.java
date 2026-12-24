@@ -55,7 +55,7 @@ public final class Routines {
 	/** The same for people in a strange mood. */
 	private static final String MOOD_TAG = "dfworlds.mood";
 	/** Whether players near two people hear what they say to each other. */
-	static final GameRule<Boolean> OVERHEAR = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+	public static final GameRule<Boolean> OVERHEAR = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "overhear"));
 
 	private static final int SECOND = 20;

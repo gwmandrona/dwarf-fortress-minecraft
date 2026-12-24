@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.society.SocietyModule;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
@@ -60,6 +61,7 @@ public class DfWorldsMod implements ModInitializer {
 		EmbarkModule.init();
 		TravelModule.init();
 		UnderworldModule.init();
+		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("dfworld").executes(context -> {

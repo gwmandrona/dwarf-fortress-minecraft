@@ -77,9 +77,13 @@ abstract class StoneScreen extends Screen {
 		return graphics.mouseX() >= x && graphics.mouseX() < x + width && graphics.mouseY() >= y && graphics.mouseY() < y + height;
 	}
 
-	/** @param index counted from the left */
-	protected void tab(GuiGraphicsExtractor graphics, int index, String title, ItemStack icon, boolean selected, Runnable open) {
-		int x = left + 10 + index * (Look.TAB + 2);
+	/** How far apart this many tabs are. When there are too many to stand side by side, they overlap a little. */
+	static int tabStep(int count) {
+		return Math.min(Look.TAB + 2, (Look.WIDTH - 20 - Look.TAB) / Math.max(1, count - 1));
+	}
+
+	/** @param x its left edge */
+	protected void tab(GuiGraphicsExtractor graphics, int x, String title, ItemStack icon, boolean selected, Runnable open) {
 		int y = top - Look.TAB + (selected ? 6 : 4);
 		Look.tab(graphics, x, y, selected);
 		graphics.item(icon, x + 6, y + 6);

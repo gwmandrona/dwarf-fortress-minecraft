@@ -48,7 +48,7 @@ import net.minecraft.world.level.gamerules.GameRuleCategory;
  */
 public final class UnderworldModule {
 	/** Whether demons leave an open shaft. */
-	static final GameRule<Boolean> DEMONS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+	public static final GameRule<Boolean> DEMONS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "demons"));
 
 	private static final int SECOND = 20;

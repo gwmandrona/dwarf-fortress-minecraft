@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,8 +31,8 @@ public final class NightDangers {
 	private static final int CHECK_TICKS = 100;
 	private static final int NIGHT_TICKS = 24_000;
 	/** With a check every five seconds, a lone traveler in evil lands meets bogeymen on most nights. */
-	private static final int BOGEYMEN_ODDS = 30;
-	private static final int KOBOLD_ODDS = 150;
+	private static final double BOGEYMEN_ODDS = 1 / 30.0;
+	private static final double KOBOLD_ODDS = 1 / 150.0;
 	private static final double COMPANY_RANGE = 24;
 	private static final double TOWN_RANGE = 48;
 
@@ -60,13 +62,15 @@ public final class NightDangers {
 			}
 			return;
 		}
-		if (!dark || !outside || !player.isAlive() || player.isCreative() || player.isSpectator() || isNearTown(player)) {
+		if (!dark || !outside || !player.isAlive() || player.isCreative() || player.isSpectator() || isNearTown(player)
+				|| !level.getGameRules().get(WorldSettings.NIGHT_HUNTERS)) {
 			return;
 		}
+		Strength strength = level.getGameRules().get(WorldSettings.NIGHT_HUNTER_STRENGTH);
 		boolean evil = ExportedWorld.of(level).lookup().tileAt(player.getBlockX(), player.getBlockZ()).isEvil();
-		if (evil && isAlone(player) && !huntedLately(player) && level.getRandom().nextInt(BOGEYMEN_ODDS) == 0) {
+		if (evil && isAlone(player) && !huntedLately(player) && level.getRandom().nextDouble() < strength.odds(BOGEYMEN_ODDS)) {
 			sendBogeymen(player);
-		} else if (!evil && level.getRandom().nextInt(KOBOLD_ODDS) == 0) {
+		} else if (!evil && level.getRandom().nextDouble() < strength.odds(KOBOLD_ODDS)) {
 			BlockPos pos = groundNear(player, 20);
 			if (pos != null) {
 				Kobolds.spawn(level, pos);

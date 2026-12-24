@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.story.*;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
 import io.github.gwmandrona.dfworlds.ui.Borders;
@@ -168,6 +169,23 @@ class ChroniclerTest {
 		assertEquals(chronicler.history().world().sites().toString(), resumed.history().world().sites().toString());
 		assertEquals(chronicler.history().world().figures().toString(), resumed.history().world().figures().toString());
 		assertEquals(5, Chronicler.placeNames(5, new Random(1)).size());
+	}
+
+	@Test
+	void theStrengthOfRaidsDecidesHowOftenTheyCome() {
+		Site town = sample.sites().stream().filter(s -> s.type().equals("fortress") && s.ownerId() >= 0).findFirst().orElseThrow();
+		Shield watching = new Shield(Set.of(), Set.of(), Set.of(), Set.of(town.id()));
+		int[] raids = new int[Strength.values().length];
+		for (Strength strength : Strength.values()) {
+			for (long seed = 11; seed <= 13; seed++) {
+				Chronicler chronicler = new Chronicler(sample, List.of(), seed);
+				for (int season = 0; season < 400; season++) {
+					chronicler.pass(watching, List.of(), strength);
+					if (chronicler.raid().isPresent()) raids[strength.ordinal()]++;
+				}
+			}
+		}
+		assertTrue(raids[0] > 0 && raids[0] < raids[1] && raids[1] < raids[2], Arrays.toString(raids));
 	}
 
 	@Test

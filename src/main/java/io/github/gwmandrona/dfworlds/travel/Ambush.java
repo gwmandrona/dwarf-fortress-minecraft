@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.travel;
 import io.github.gwmandrona.dfworlds.creature.NightDangers;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
@@ -64,11 +65,11 @@ record Ambush(Peril peril, int stop, BlockPos at) {
 			NightDangers.sendBogeymen(player);
 			return "Something laughs in the dark.";
 		}
-		int size = switch (level.getDifficulty()) {
+		int size = level.getGameRules().get(WorldSettings.AMBUSH_STRENGTH).crowd(switch (level.getDifficulty()) {
 			case PEACEFUL, EASY -> 2;
 			case NORMAL -> 3;
 			case HARD -> 4;
-		} + companions;
+		}) + companions;
 		boolean bears = Foes.areBears(terrain, player.getBlockX(), player.getBlockZ());
 		if (Foes.surround(level, story, terrain, peril, bears, player, DISTANCE, size).isEmpty()) {
 			return "You heard something, but nobody is there.";

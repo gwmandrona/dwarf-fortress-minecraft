@@ -47,6 +47,8 @@ final class LivingWorld {
 	private final Upkeep upkeep;
 	private final Raids raids;
 	private final Moods moods;
+	private final Vampires vampires;
+	private final Werebeasts werebeasts;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -64,6 +66,8 @@ final class LivingWorld {
 		upkeep = new Upkeep(this, data);
 		raids = new Raids(this, level, data);
 		moods = new Moods(this, level, data);
+		vampires = new Vampires(this, level, CurseData.of(level));
+		werebeasts = new Werebeasts(this, level, data, CurseData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -79,6 +83,8 @@ final class LivingWorld {
 	Upkeep upkeep() { return upkeep; }
 	Raids raids() { return raids; }
 	Moods moods() { return moods; }
+	Vampires vampires() { return vampires; }
+	Werebeasts werebeasts() { return werebeasts; }
 	/** Everything worth telling that happened since the export, oldest first. */
 	List<HistoricalEvent> since() { return since; }
 	int seasons() { return seasons; }
@@ -102,6 +108,7 @@ final class LivingWorld {
 	}
 
 	void tick(int ticks) {
+		werebeasts.tick();
 		if (next != null) {
 			if (next.isDone()) finish();
 			return;
@@ -109,6 +116,7 @@ final class LivingWorld {
 		raids.tick(ticks);
 		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
 		if (next == null) moods.tick(ticks);
+		if (next == null) vampires.tick(ticks);
 		if (next == null && data.addTicks(ticks) >= seasonTicks() && !raids.isUnderWay()) begin();
 	}
 
@@ -156,6 +164,11 @@ final class LivingWorld {
 		start(false, (writer, shield, deeds) -> writer.conclude(mood, items, helper, madness, shield, deeds));
 	}
 
+	/** Has a vampire move to this town under a false name. */
+	void disguise(int town) {
+		start(false, (writer, shield, deeds) -> writer.disguise(town, shield, deeds));
+	}
+
 	private interface Chapter {
 		List<HistoricalEvent> write(Chronicler writer, Shield shield, List<Deed> deeds);
 	}
@@ -200,6 +213,7 @@ final class LivingWorld {
 		if (!turn.timePassed()) {
 			level.players().forEach(player -> report(player, turn.events()));
 			moods.concluded(turn.events());
+			vampires.arrived(turn.events());
 			// The victors move in at once.
 			turn.events().stream().filter(e -> e.isType(Events.SEIZED)).forEach(e -> upkeep.refresh(History.id(e, History.SITE)));
 			return;
@@ -259,6 +273,11 @@ final class LivingWorld {
 			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
 		}
 		artifacts.addAll(data.gifts().keySet());
+		// Nobody should find an answer gone that they came back for.
+		vampires.scene().ifPresent(site -> {
+			sites.add(site);
+			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
+		});
 		data.struggle().ifPresent(now -> {
 			sites.add(now.mood().siteId());
 			figures.add(now.mood().figureId());

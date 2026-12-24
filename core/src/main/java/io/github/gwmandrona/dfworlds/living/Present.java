@@ -2,11 +2,13 @@ package io.github.gwmandrona.dfworlds.living;
 
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
 import java.util.*;
+import java.util.stream.Stream;
 
 /**
  * The world as it is now: the export, changed by every event since. Events are the only way to change it, so a saved
@@ -114,6 +116,7 @@ public final class Present {
 			case CLAIMED, RECOVERED -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
 			case STORED -> give(f.getInt("artifact_id"), -1, site);
 			case GIVEN -> give(f.getInt("artifact_id"), -1, -1);
+			case UNMASKED, FLED -> unmask(f.getInt(MASK), event.year());
 			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
@@ -135,8 +138,22 @@ public final class Present {
 		figures.put(id, new HistoricalFigure(id, f.get("name"), f.get("race"), sex == HistoricalFigure.FEMALE ? "FEMALE" : sex == HistoricalFigure.MALE ? "MALE" : "DEFAULT",
 			sex, f.getInt("birth_year"), -1, f.get("job"), false, false, List.of(),
 			civ < 0 ? List.of() : List.of(new HistoricalFigure.EntityLink("member", civ, 100)), List.of(), family, List.of(),
-			rival < 0 ? List.of() : List.of(new HistoricalFigure.Relationship("jealous_relationship_grudge", rival)), List.of(), Fields.EMPTY));
+			rival < 0 ? List.of() : List.of(new HistoricalFigure.Relationship("jealous_relationship_grudge", rival)), List.of(), secrets(f)));
 		settle(id, f.getInt("site_id"));
+	}
+
+	/** What only the game knows about a newcomer. */
+	private static Fields secrets(Fields of) {
+		List<String> keys = Stream.of(Curses.MASK_OF, Curses.INTERACTION, Curses.HIDDEN).filter(of::has).toList();
+		return keys.isEmpty() ? Fields.EMPTY : new Fields(keys, keys.stream().map(of::get).toList());
+	}
+
+	/** Nobody by that name lives there any more. */
+	private void unmask(int mask, int year) {
+		HistoricalFigure figure = figures.get(mask);
+		if (figure == null || !figure.isAlive()) return;
+		settle(mask, -1);
+		replace(figure, year, figure.siteLinks(), figure.entityLinks(), figure.figureLinks(), figure.heldArtifactIds());
 	}
 
 	private void marry(int a, int b) {

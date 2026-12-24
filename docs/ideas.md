@@ -22,7 +22,7 @@ They are ranked by how much they add for the effort, with story and building fir
 ## What gets built first
 
 Ideas 1 to 4 share one base: reading history, putting it into plain sentences, and tying it to places.
-They came first, and all four now have a first version. Idea 8 has one too: see [Strange moods](strange-moods.md). Idea 5 has a simple one too: six beds and a bell bring settlers back to a ruin. It is where Minecraft's building matters most to the story, so it is worth growing.
+They came first, and all four now have a first version. Idea 8 has one too: see [Strange moods](strange-moods.md). So does idea 11: see [Vampires and werebeasts](vampires-and-werebeasts.md). Idea 5 has a simple one too: six beds and a bell bring settlers back to a ruin. It is where Minecraft's building matters most to the story, so it is worth growing.
 
 ## Limits that shape these
 

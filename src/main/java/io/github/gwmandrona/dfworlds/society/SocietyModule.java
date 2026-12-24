@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.society;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -44,9 +45,14 @@ public final class SocietyModule {
 		return id < 0 ? null : StoryModule.storyOf((ServerLevel) entity.level()).map(s -> s.world().figure(id)).orElse(null);
 	}
 
+	/** True for those who have turned into something else. */
+	private static boolean isMonster(LivingEntity entity) {
+		return entity.entityTags().contains(Curses.VAMPIRE_TAG) || entity.entityTags().contains(Curses.WERE_TAG);
+	}
+
 	private static void struck(LivingEntity entity, ServerPlayer player) {
 		HistoricalFigure person = personIn(entity);
-		if (person != null && !Beasts.isBeast(person)) {
+		if (person != null && !Beasts.isBeast(person) && !isMonster(entity)) {
 			Society.befriend(player, person.id(), STRUCK, "You struck me.");
 		}
 	}
@@ -68,7 +74,8 @@ public final class SocietyModule {
 			}
 			String how = killer == null ? " is dead." : " was killed by " + killer.getGameProfile().name() + ".";
 			Society.feel(level, mourner.id(), "death:" + dead.id(), "My " + theirs.word() + ", " + name + "," + how, -Math.max(20, theirs.bond() / 2), MOURNING_DAYS);
-			if (killer != null) {
+			// Nobody blames whoever had to do it.
+			if (killer != null && !isMonster(entity)) {
 				Society.befriend(killer, mourner.id(), theirs.kind().isFamily() ? KILLED_FAMILY : KILLED_FRIEND, "You killed my " + theirs.word() + ", " + name + ".");
 			}
 		}

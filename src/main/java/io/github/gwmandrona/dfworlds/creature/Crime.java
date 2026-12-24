@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import com.mojang.serialization.Codec;
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -103,6 +104,8 @@ public final class Crime {
 	private static boolean isVictim(LivingEntity victim, ServerPlayer player) {
 		Role role = MobRoles.of(victim);
 		return CreatureModule.isDfLevel(player.level())
+			// Whoever strikes a vampire was right, whatever name they went by.
+			&& !victim.entityTags().contains(Curses.MASK_TAG)
 			&& (role == Role.CITIZEN || role == Role.GUARD)
 			&& MobRoles.civilizationOf(victim) != Allegiance.NO_CIV
 			&& !player.getUUID().equals(AGGRESSORS.get(victim))
@@ -136,6 +139,13 @@ public final class Crime {
 		}
 		if (role == Role.SOLDIER || role.isGoblinSide()) {
 			Standing.pleaseEnemiesOf(player, civ);
+		}
+	}
+
+	/** Drinking someone's blood. They sleep through it, so only others can tell. */
+	public static void drankFrom(ServerPlayer player, LivingEntity victim) {
+		if (isVictim(victim, player)) {
+			report(player, MobRoles.civilizationOf(victim), Reputation.Deed.ASSAULT, victim);
 		}
 	}
 

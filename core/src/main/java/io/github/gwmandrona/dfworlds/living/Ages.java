@@ -1,12 +1,13 @@
 package io.github.gwmandrona.dfworlds.living;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.util.Locale;
 
 /** How long people live. The ranges are Dwarf Fortress's own. */
-final class Ages {
-	static final int ADULT = 18;
+public final class Ages {
+	public static final int ADULT = 18;
 	private static final int NEVER = Integer.MAX_VALUE;
 
 	private Ages() {
@@ -30,8 +31,8 @@ final class Ages {
 		return year > exported ? year : exported + luck % 15;
 	}
 
-	/** Necromancers and vampires do not age. */
+	/** Necromancers, vampires and werebeasts do not age. Neither does a mask, which only its vampire can take off. */
 	private static boolean isUndying(HistoricalFigure figure) {
-		return !figure.fields().all("interaction_knowledge").isEmpty() || figure.fields().has("active_interaction");
+		return !figure.fields().all("interaction_knowledge").isEmpty() || figure.fields().has(Curses.INTERACTION) || Curses.isMask(figure);
 	}
 }

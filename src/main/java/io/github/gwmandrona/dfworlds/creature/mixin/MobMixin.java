@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature.mixin;
 
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.society.Routines;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
 import net.minecraft.world.entity.Mob;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,6 +16,7 @@ abstract class MobMixin {
 	private void dfworlds$listen(CallbackInfo info) {
 		// Whoever talks to a player stands still, wherever they were going.
 		Routines.guide((Mob) (Object) this);
+		StoryModule.guide((Mob) (Object) this);
 		Listening.holdStill((Mob) (Object) this);
 	}
 }

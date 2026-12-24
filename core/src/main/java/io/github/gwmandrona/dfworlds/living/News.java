@@ -20,7 +20,7 @@ public final class News {
 	public static List<HistoricalEvent> heardIn(History history, List<HistoricalEvent> since, Site town) {
 		Teller teller = new Teller(history);
 		int now = history.world().currentYear();
-		return since.reversed().stream().takeWhile(e -> e.year() >= now - YEARS)
+		return since.reversed().stream().filter(e -> e.year() >= now - YEARS)
 			.filter(e -> interest(history, e) - distance(history, e, town) > 0 && teller.tell(e).isPresent())
 			.sorted(Comparator.comparingInt((HistoricalEvent e) -> distance(history, e, town) + (now - e.year()) * 3 - interest(history, e))).toList();
 	}

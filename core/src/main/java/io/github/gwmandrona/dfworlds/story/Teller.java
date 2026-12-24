@@ -12,6 +12,7 @@ public final class Teller {
 			Map.entry("dragonfire", "burned in dragonfire"), Map.entry("burned in dragon fire", "burned in dragonfire"), Map.entry("burned", "burned to death"),
 			Map.entry("drown", "drowned"), Map.entry("drowned", "drowned"), Map.entry("thirst", "died of thirst"),
 			Map.entry("hunger", "starved"), Map.entry("bled", "bled to death"), Map.entry("murdered", "was murdered"),
+			Map.entry("drained", "was found drained of blood"), Map.entry("drained of blood", "was drained of blood"),
 			Map.entry("melancholy", "died of melancholy"), Map.entry("raving", "died raving"), Map.entry("berserk", "was struck down in a rage"),
 			Map.entry("suffocated", "suffocated"), Map.entry("infection", "died of an infection"));
 
@@ -38,6 +39,7 @@ public final class Teller {
 			case "artifact created" -> figure(e, "hist_figure_id", "hist_fig_id", "creator_hfid")
 					+ mood(e) + " made " + artifact(e) + " in " + site + helped(e);
 			case "went mad" -> alone(e, "hfid", " was taken by a strange mood" + place(e) + ", could not finish, and " + Madness.valueOf(History.text(e, "madness")).told());
+			case "vampire fled" -> alone(e, "mask_hfid", " vanished from " + site + ", and was the vampire " + figure(e, "hfid"));
 			case "artifact lost" -> artifact(e) + " was lost in " + site;
 			case "changed creature type" -> figure(e, "changer_hfid", "changer") + " turned "
 					+ figure(e, "changee_hfid", "changee") + " into "
@@ -73,6 +75,7 @@ public final class Teller {
 	private String byPlayer(HistoricalEvent e, String player, String site) {
 		return switch (e.type()) {
 			case "hf died" -> player + " slew " + figure(e, History.VICTIM) + place(e);
+			case "vampire unmasked" -> player + " saw through " + figure(e, "mask_hfid") + " in " + site + ", who was the vampire " + figure(e, "hfid");
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
 			case "artifact given" -> player + " was given " + artifact(e) + place(e);
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
@@ -212,7 +215,7 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site" -> 10;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
-			case "artifact created", "went mad", "artifact lost", "hf attacked site", "changed creature type", "insurrection started" -> 7;
+			case "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "changed creature type", "insurrection started" -> 7;
 			case "site taken over", "attacked site", "change hf state", "hf abducted", "hf revived", "hf does interaction" -> 6;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;

@@ -106,7 +106,7 @@ public final class StoryData extends SavedData {
 	}
 
 	public boolean isGone(int figureId) {
-		return deeds.stream().anyMatch(d -> d.subjectId() == figureId && (d.kind() == Deed.Kind.SLEW || d.kind() == Deed.Kind.DIED));
+		return deeds.stream().anyMatch(d -> d.subjectId() == figureId && d.endsLife());
 	}
 
 	/** Who brought this ruin back, if anyone has. */

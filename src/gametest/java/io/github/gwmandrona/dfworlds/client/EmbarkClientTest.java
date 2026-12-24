@@ -38,6 +38,13 @@ public class EmbarkClientTest implements FabricClientGameTest {
 
 	/** For other tests: starts as an outsider with nothing, which is how every world began before there was a choice. */
 	static void skip(ClientGameTestContext context) {
+		skipWithGuide(context);
+		context.runOnClient(client -> client.player.connection.sendCommand("clear"));
+		context.waitFor(client -> client.player.getInventory().isEmpty());
+	}
+
+	/** The same, but the guide that everyone gets stays in the player's hand. */
+	static void skipWithGuide(ClientGameTestContext context) {
 		context.waitForScreen(EmbarkScreen.class);
 		context.runOnClient(client -> ClientPlayNetworking.send(new EmbarkPayloads.SetOut(-1, Loadout.EMPTY)));
 		context.waitForScreen(JournalScreen.class);
@@ -117,6 +124,7 @@ public class EmbarkClientTest implements FabricClientGameTest {
 				check(Origins.of(player).orElseThrow().civId() == HUMANS, "the player is not human");
 				check(Standing.rank(player, HUMANS) == Reputation.Rank.RESPECTED, "nobody knows the player");
 				check(player.getInventory().countItem(Items.STONE_SWORD) == 1, "the sword is missing");
+				check(player.getInventory().countItem(Items.WRITTEN_BOOK) == 1, "the guide is missing");
 				check(player.getInventory().countItem(Items.STONE_AXE) == 0 && player.getOffhandItem().isEmpty(), "the player has what they put back");
 				check(!player.level().getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(16), dog -> dog.isOwnedBy(player)).isEmpty(),
 					"the dog is missing");

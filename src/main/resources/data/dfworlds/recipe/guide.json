@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"#minecraft:logs",
+		"#minecraft:planks"
+	],
+	"result": {
+		"id": "minecraft:written_book",
+		"components": {
+			"minecraft:written_book_content": {
+				"title": "The Adventurer's Guide",
+				"author": "those who came before",
+				"resolved": true
+			},
+			"minecraft:item_model": "minecraft:knowledge_book",
+			"minecraft:max_stack_size": 1,
+			"minecraft:custom_data": {
+				"dfworlds_guide": true
+			}
+		}
+	}
+}

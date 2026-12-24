@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"dfworlds:adamantine_strand",
+		"dfworlds:adamantine_strand",
+		"dfworlds:adamantine_strand"
+	],
+	"result": {
+		"id": "dfworlds:adamantine_wafer"
+	}
+}

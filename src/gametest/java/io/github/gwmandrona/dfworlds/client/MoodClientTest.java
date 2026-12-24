@@ -130,6 +130,10 @@ public class MoodClientTest implements FabricClientGameTest {
 		ServerPlayer player = player(server);
 		Entity maker = player.level().getEntity(who);
 		BlockPos at = maker.blockPosition();
+		// Tall grass around them would catch the click.
+		for (BlockPos pos : new BlockPos[] {at.above(), at}) {
+			if (player.level().getBlockState(pos).canBeReplaced()) player.level().removeBlock(pos, false);
+		}
 		for (int steps = 2; steps > 0; steps--) {
 			for (Direction way : new Direction[] {Direction.SOUTH, Direction.NORTH, Direction.EAST, Direction.WEST}) {
 				if (!IntStream.rangeClosed(1, steps).mapToObj(step -> at.relative(way, step)).allMatch(p -> isFree(player.level(), p))) continue;

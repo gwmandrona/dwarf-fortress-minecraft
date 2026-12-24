@@ -4,7 +4,7 @@ Dig too deep, and you break into it. The underworld lies below everything else i
 
 ## The spires
 
-Spires of obsidian stand in the magma sea, 165 to 244 blocks below the level of zero. They hold ancient debris, which stands in for adamantine. They are far apart: there is at most one in every 176 by 176 blocks.
+Spires of obsidian stand in the magma sea, 165 to 244 blocks below the level of zero. They hold [adamantine](metals-and-smithing.md), the best metal there is. They are far apart: there is at most one in every 176 by 176 blocks.
 
 You can find one in two ways:
 
@@ -13,7 +13,7 @@ You can find one in two ways:
 
 ## Opening it
 
-Taking ancient debris from the sides and the top is safe. Digging down the middle is not, and the spire warns you four times on the way. The last warning, near -201, says plainly what happens if you dig on. From -207 down, the next block out of the middle opens the underworld, but never within three seconds of that last warning.
+Taking adamantine from the sides and the top is safe. Digging down the middle is not, and the spire warns you four times on the way. The last warning, near -201, says plainly what happens if you dig on. From -207 down, the next block out of the middle opens the underworld, but never within three seconds of that last warning.
 
 The heart of the spire then falls away, and a shaft with a ladder is left. You stand on a ledge and can still turn back. Hot air carries whoever jumps, so the fall does no harm.
 

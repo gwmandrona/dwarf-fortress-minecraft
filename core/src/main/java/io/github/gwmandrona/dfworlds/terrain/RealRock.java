@@ -124,8 +124,8 @@ final class RealRock {
 		boolean deep = Geology.isDeep(rock);
 		return switch (id) {
 			case "HEMATITE", "LIMONITE", "MAGNETITE" -> deep ? Block.DEEP_IRON_ORE : Block.IRON_ORE;
-			// Tin stands beside copper, because the two make bronze.
-			case "NATIVE_COPPER", "MALACHITE", "TETRAHEDRITE", "CASSITERITE" -> deep ? Block.DEEP_COPPER_ORE : Block.COPPER_ORE;
+			case "CASSITERITE" -> deep ? Block.DEEP_TIN_ORE : Block.TIN_ORE;
+			case "NATIVE_COPPER", "MALACHITE", "TETRAHEDRITE" -> deep ? Block.DEEP_COPPER_ORE : Block.COPPER_ORE;
 			// Minecraft's only precious metal.
 			case "NATIVE_GOLD", "NATIVE_SILVER", "HORN_SILVER", "NATIVE_PLATINUM", "NATIVE_ALUMINUM" ->
 				deep ? Block.DEEP_GOLD_ORE : Block.GOLD_ORE;

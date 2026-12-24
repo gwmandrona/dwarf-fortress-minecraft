@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.fortress;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.TreeMap;
 
 /** What a settler gets done in one shift, and what a fortress eats and drinks in a day. Nothing here knows of Minecraft. */
 public final class Work {
@@ -42,6 +43,12 @@ public final class Work {
 	private static final List<String> SCRAPS = List.of("carrot", "apple", "potato", "beetroot", "sweet_berries", "melon_slice");
 	/** Ingots for what a guard can use. */
 	private static final Map<String, Integer> ARMS = Map.of("iron_sword", 2, "iron_helmet", 5, "iron_chestplate", 8, "iron_leggings", 7, "iron_boots", 4);
+
+	private static final String TIN = "dfworlds:tin_ingot", BRONZE = "dfworlds:bronze_ingot", STEEL = "dfworlds:steel_ingot";
+	private static final Map<String, String> SMELTING = new TreeMap<>(Map.of("raw_iron", "iron_ingot", "raw_copper", "copper_ingot", "dfworlds:raw_tin", TIN));
+	private static final List<String> FLUX = List.of("calcite", "dripstone_block");
+	/** Iron that nobody turns into steel, for everything else that needs it. */
+	private static final int SPARE_IRON = 16;
 
 	private Work() {
 	}
@@ -108,14 +115,40 @@ public final class Work {
 			stock.take("iron_ingot", cost);
 			return new Result(item, 1, "");
 		}
-		int rounds = Math.min(ROUNDS, Math.min(stock.count("raw_iron"), stock.count("coal") * 4));
-		if (rounds == 0) return Result.none(stock.count("raw_iron") == 0 ? "No raw iron" : "No coal");
-		if (stock.count("iron_ingot") >= ENOUGH) return Result.none("There is enough of it");
-		int stored = stock.put("iron_ingot", twice ? rounds * 2 : rounds);
+		// An alloy is worth more than what goes into it, so it comes first, but some iron stays iron.
+		if (stock.count("iron_ingot") > SPARE_IRON && stock.count("coal") > ROUNDS && stock.count(STEEL) < ENOUGH) {
+			String flux = FLUX.stream().filter(stone -> stock.count(stone) > 0).findFirst().orElse(null);
+			if (flux != null) return alloy(stock, STEEL, 1, twice, "iron_ingot", "coal", flux);
+		}
+		if (stock.count("copper_ingot") > 0 && stock.count(TIN) > 0 && stock.count(BRONZE) < ENOUGH) {
+			return alloy(stock, BRONZE, 2, twice, "copper_ingot", TIN);
+		}
+		String raw = null;
+		boolean enough = false;
+		for (String metal : SMELTING.keySet()) {
+			if (stock.count(metal) == 0) continue;
+			if (stock.count(SMELTING.get(metal)) >= ENOUGH) enough = true;
+			else if (raw == null || stock.count(SMELTING.get(metal)) < stock.count(SMELTING.get(raw))) raw = metal;
+		}
+		if (raw == null) return Result.none(enough ? "There is enough of it" : "No raw metal");
+		int rounds = Math.min(ROUNDS, Math.min(stock.count(raw), stock.count("coal") * 4));
+		if (rounds == 0) return Result.none("No coal");
+		String bar = SMELTING.get(raw);
+		int stored = stock.put(bar, twice ? rounds * 2 : rounds);
 		if (stored == 0) return Result.none("The stores are full");
-		stock.take("raw_iron", rounds);
+		stock.take(raw, rounds);
 		stock.take("coal", (rounds + 3) / 4);
-		return new Result("iron_ingot", stored, "");
+		return new Result(bar, stored, "");
+	}
+
+	/** Melts one of each together, a few times over. */
+	private static Result alloy(Stock stock, String made, int each, boolean twice, String... parts) {
+		int rounds = ROUNDS;
+		for (String part : parts) rounds = Math.min(rounds, stock.count(part));
+		int stored = stock.put(made, rounds * each * (twice ? 2 : 1));
+		if (stored == 0) return Result.none("The stores are full");
+		for (String part : parts) stock.take(part, rounds);
+		return new Result(made, stored, "");
 	}
 
 	/** How someone's day was. */

@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"dfworlds:bronze_block"
+	],
+	"result": {
+		"id": "dfworlds:bronze_ingot",
+		"count": 9
+	}
+}

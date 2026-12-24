@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.underworld;
 
 import io.github.gwmandrona.dfworlds.terrain.UnderworldTerrain;
+import io.github.gwmandrona.dfworlds.smithing.Metals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -77,7 +78,7 @@ record Shaft(int x, int z, int top, int lid, int side) {
 
 	private static void wall(ServerLevel level, BlockPos pos) {
 		BlockState there = level.getBlockState(pos);
-		if (!there.is(Blocks.OBSIDIAN) && !there.is(Blocks.ANCIENT_DEBRIS)) {
+		if (!there.is(Blocks.OBSIDIAN) && !there.is(Blocks.ANCIENT_DEBRIS) && !there.is(Metals.ADAMANTINE_ORE)) {
 			level.setBlock(pos, Blocks.OBSIDIAN.defaultBlockState(), QUIET);
 		}
 	}
@@ -123,7 +124,7 @@ record Shaft(int x, int z, int top, int lid, int side) {
 	private boolean isFull(ServerLevel land, int y) {
 		for (BlockPos pos : BlockPos.betweenClosed(x - 1, y, z - 1, x + 1, y, z + 1)) {
 			BlockState state = land.getBlockState(pos);
-			if (!state.is(Blocks.OBSIDIAN) && !state.is(Blocks.CRYING_OBSIDIAN) && !state.is(Blocks.REINFORCED_DEEPSLATE) && !state.is(Blocks.ANCIENT_DEBRIS)) {
+			if (!state.is(Blocks.OBSIDIAN) && !state.is(Blocks.CRYING_OBSIDIAN) && !state.is(Blocks.REINFORCED_DEEPSLATE) && !state.is(Blocks.ANCIENT_DEBRIS) && !state.is(Metals.ADAMANTINE_ORE)) {
 				return false;
 			}
 		}

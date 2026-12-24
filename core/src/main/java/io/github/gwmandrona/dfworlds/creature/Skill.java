@@ -20,7 +20,7 @@ public enum Skill {
 	COOK(Group.EVERYDAY, "Cook", 0.25, "%d%% more saturation from cooked food.",
 		"Take cooked food out of a furnace or smoker, or make bread, stews, pies and cakes."),
 	METALSMITH(Group.EVERYDAY, "Metalsmith", 0.25, "Anvil work costs %d%% fewer levels.",
-		"Make metal tools, weapons and armor. Repair or improve gear at an anvil."),
+		"Make tools, weapons and armor of metal. The better you are, the better they get. Or use an anvil."),
 	APPRAISER(Group.EVERYDAY, "Appraiser", 0.15, "Villagers ask %d%% less of you in trades.", "Trade with villagers and wandering traders."),
 	PERSUADER(Group.EVERYDAY, "Persuader", 0.50, "Good deeds earn you %d%% more goodwill.",
 		"Keep promises, rebuild ruined towns, and ask people for stories and news you have not heard."),

@@ -56,7 +56,7 @@ final class Storeroom implements Stock {
 
 	private Predicate<ItemStack> kind(String item) {
 		if (item.equals(Work.ALE)) return stack -> ItemStack.isSameItemSameComponents(stack, ale);
-		var wanted = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(item));
+		var wanted = BuiltInRegistries.ITEM.getValue(Identifier.parse(item));
 		// Whatever has a name, a player has plans for. Enchanted things are for whoever fights.
 		return stack -> stack.is(wanted) && !stack.has(DataComponents.CUSTOM_NAME) && !stack.isEnchanted();
 	}
@@ -89,7 +89,7 @@ final class Storeroom implements Stock {
 
 	@Override
 	public int put(String item, int count) {
-		ItemStack stack = item.equals(Work.ALE) ? ale.copy() : new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(item)));
+		ItemStack stack = item.equals(Work.ALE) ? ale.copy() : new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item)));
 		stack.setCount(count);
 		return count - put(stack).getCount();
 	}

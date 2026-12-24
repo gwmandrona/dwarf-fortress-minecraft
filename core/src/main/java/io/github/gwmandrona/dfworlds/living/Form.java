@@ -40,11 +40,12 @@ public enum Form {
 	/** What it is called. */
 	public String title() { return this == BOOTS ? "pair of boots" : subtype.isEmpty() ? type : subtype; }
 
-	/** The Minecraft item id without its namespace, or an empty string for small things that are carried for luck. */
+	/** The item id, without a namespace for Minecraft's own, or an empty string for small things that are carried for luck. */
 	public String itemOf(String material) {
 		String metal = switch (material) {
 			case "gold" -> "golden";
 			case "copper", "netherite" -> material;
+			case "bronze", "steel", "adamantine" -> "dfworlds:" + material;
 			default -> "iron";
 		};
 		return item.formatted(metal);

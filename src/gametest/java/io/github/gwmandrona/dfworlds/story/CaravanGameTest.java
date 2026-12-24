@@ -220,8 +220,8 @@ public class CaravanGameTest {
 	}
 
 	private static boolean isItem(Wares.Lot lot) {
-		return BuiltInRegistries.ITEM.containsKey(Identifier.withDefaultNamespace(lot.item())) && lot.count() <= Train.stack(lot).getMaxStackSize()
-			|| lot.count() <= 16 && BuiltInRegistries.ITEM.containsKey(Identifier.withDefaultNamespace(lot.item()));
+		return BuiltInRegistries.ITEM.containsKey(Identifier.parse(lot.item())) && lot.count() <= Train.stack(lot).getMaxStackSize()
+			|| lot.count() <= 16 && BuiltInRegistries.ITEM.containsKey(Identifier.parse(lot.item()));
 	}
 
 	@GameTest(environment = "dfworlds-test:caravans_attacked", maxTicks = 3000)

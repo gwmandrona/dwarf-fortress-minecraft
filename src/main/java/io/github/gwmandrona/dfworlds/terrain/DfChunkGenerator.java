@@ -99,7 +99,7 @@ public final class DfChunkGenerator extends ChunkGenerator {
 		return kept.build();
 	}
 
-	static BlockState stateOf(Block block) {
+	public static BlockState stateOf(Block block) {
 		return STATES[block.ordinal()];
 	}
 

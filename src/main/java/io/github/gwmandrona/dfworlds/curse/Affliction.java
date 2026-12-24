@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -99,7 +100,7 @@ public final class Affliction {
 			if (level.getGameTime() % CHECK_TICKS != 0) {
 				return;
 			}
-			if (CreatureModule.isDfLevel(level)) {
+			if (CreatureModule.isDfLevel(level) && !Underworld.is(level)) {
 				List.copyOf(level.players()).forEach(player -> check(level, player));
 			} else {
 				// No moon shines there.

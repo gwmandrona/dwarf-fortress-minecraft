@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.List;
 import java.util.Map;
@@ -203,6 +204,11 @@ public final class StoryModule {
 		livingOf(level).ifPresent(living -> living.skip(ticks));
 	}
 
+	/** Lets history know that a player opened the underworld here. {@code then} gets the demon who rules below, or -1, and the nearest site, or -1. */
+	public static void openUnderworld(ServerLevel land, String player, int x, int z, LivingWorld.IntBinaryConsumer then) {
+		livingOf(land).ifPresent(living -> living.breach(player, x, z, then));
+	}
+
 	static synchronized Optional<LivingWorld> livingOf(ServerLevel level) {
 		return LEVELS.computeIfAbsent(level, l -> source.apply(l).map(story -> new LivingWorld(l, story)));
 	}
@@ -214,14 +220,16 @@ public final class StoryModule {
 		int figure = Inhabitants.figureId(entity);
 		if (entity.level() instanceof ServerLevel level) livingOf(level).ifPresent(living -> living.vampires().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));
 		if (figure < 0 || !(entity.level() instanceof ServerLevel level)) return;
-		storyOf(level).ifPresent(story -> {
+		// Deaths in the underworld belong to the history of the land above it.
+		ServerLevel land = Underworld.landOf(level);
+		storyOf(land).ifPresent(story -> {
 			// Whoever did it has told already.
-			if (StoryData.of(level).isGone(figure)) return;
-			int site = story.placeAt(entity.getBlockX(), entity.getBlockZ()).map(p -> p.site().id()).orElse(-1);
+			if (StoryData.of(land).isGone(figure)) return;
+			int site = land != level ? -1 : story.placeAt(entity.getBlockX(), entity.getBlockZ()).map(p -> p.site().id()).orElse(-1);
 			int year = story.year();
 			boolean byPlayer = cause.getEntity() instanceof ServerPlayer;
 			String player = cause.getEntity() instanceof ServerPlayer p ? p.getGameProfile().name() : "";
-			StoryData.of(level).add(new Deed(byPlayer ? Deed.Kind.SLEW : Deed.Kind.DIED, figure, site, year, player));
+			StoryData.of(land).add(new Deed(byPlayer ? Deed.Kind.SLEW : Deed.Kind.DIED, figure, site, year, player));
 			for (Artifact artifact : story.world().artifacts()) {
 				if (artifact.holderId() == figure) entity.spawnAtLocation(level, Relics.create(level, artifact, story.history()));
 			}

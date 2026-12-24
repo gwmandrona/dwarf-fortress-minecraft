@@ -44,6 +44,10 @@ public final class Present {
 	/** Those who lost their mind and are still alive. */
 	private final Map<Integer, Madness> mad = new LinkedHashMap<>();
 	private final Set<Vacancy> vacancies = new LinkedHashSet<>();
+	/** Open ways to the underworld, by the demon below. */
+	private final Map<Integer, Breach> breaches = new LinkedHashMap<>();
+	/** Demons who wait below a way that was ever opened. */
+	private final Set<Integer> lords = new HashSet<>();
 	private int seasons;
 	private int nextEvent;
 	private int nextFigure;
@@ -132,6 +136,11 @@ public final class Present {
 			case STORED -> give(f.getInt("artifact_id"), -1, site);
 			case GIVEN -> give(f.getInt("artifact_id"), -1, -1);
 			case UNMASKED, FLED -> unmask(f.getInt(MASK), event.year());
+			case OPENED -> {
+				breaches.put(f.getInt("hfid"), new Breach(f.getInt("hfid"), site));
+				lords.add(f.getInt("hfid"));
+			}
+			case CLOSED -> breaches.remove(f.getInt("hfid"));
 			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
@@ -338,6 +347,10 @@ public final class Present {
 	/** Those who lost their mind to a strange mood and are still alive. */
 	public Map<Integer, Madness> mad() { return Collections.unmodifiableMap(mad); }
 
+	/** Ways to the underworld that nobody has sealed. */
+	public Collection<Breach> breaches() { return Collections.unmodifiableCollection(breaches.values()); }
+	boolean isLord(int figure) { return lords.contains(figure); }
+
 	int nextFigure() { return nextFigure; }
 	int nextSite() { return nextSite; }
 	int nextArtifact() { return nextArtifact; }
@@ -347,7 +360,7 @@ public final class Present {
 	Set<Vacancy> vacancies() { return vacancies; }
 	Site site(int id) { return sites.get(id); }
 	Entity entity(int id) { return entities.get(id); }
-	HistoricalFigure figure(int id) { return figures.get(id); }
+	public HistoricalFigure figure(int id) { return figures.get(id); }
 	Artifact artifact(int id) { return artifacts.get(id); }
 	int homeOf(int figureId) { return homes.getOrDefault(figureId, -1); }
 	/** Sites that have anyone named living in them. */

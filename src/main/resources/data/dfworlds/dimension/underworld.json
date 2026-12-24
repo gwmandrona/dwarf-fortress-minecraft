@@ -1,0 +1,10 @@
+{
+	"type": "dfworlds:underworld",
+	"generator": {
+		"type": "dfworlds:underworld",
+		"biome_source": {
+			"type": "minecraft:fixed",
+			"biome": "dfworlds:underworld"
+		}
+	}
+}

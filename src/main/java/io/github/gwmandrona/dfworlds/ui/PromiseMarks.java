@@ -4,6 +4,8 @@ import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.terrain.Underworld;
+import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -84,6 +86,9 @@ public final class PromiseMarks {
 	}
 
 	private static Payloads.Marks forCompass(ServerPlayer player) {
+		if (Underworld.is(player.level())) {
+			return new Payloads.Marks(Payloads.Marks.UNMAPPED, UnderworldModule.marks(player));
+		}
 		StoryLevel story = StoryModule.storyOf(player.level()).orElse(null);
 		if (story == null) {
 			return new Payloads.Marks("", List.of());

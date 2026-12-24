@@ -23,7 +23,7 @@ The export gives one value per world tile, and a tile is 256 blocks wide. Everyt
 | around 8 | First cavern layer |
 | around -66 | Second cavern layer |
 | around -140 | Third cavern layer |
-| -206 to -244 | Magma sea, with obsidian spires that hold a little ancient debris in place of adamantine |
+| -206 to -244 | Magma sea, with obsidian spires that hold a little ancient debris in place of adamantine. Their roots lead to [the underworld](underworld.md) |
 | -256 | Bedrock |
 
 ## Real rock

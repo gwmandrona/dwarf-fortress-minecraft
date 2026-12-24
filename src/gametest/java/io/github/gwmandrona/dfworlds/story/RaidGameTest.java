@@ -139,7 +139,8 @@ public class RaidGameTest {
 		check(battle.raid().size() >= 9, "Only " + battle.raid().size() + " are on their way");
 		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(battle.data().assault().orElseThrow().hasArrived(), "Nobody came"))
 			.thenExecute(() -> {
-				check(battle.tagged("dfworlds.raider").size() == battle.raid().size(), "Some stayed away");
+				List<Mob> raiders = battle.tagged("dfworlds.raider");
+				check(raiders.size() == battle.raid().size(), raiders.size() + " came, not " + battle.raid().size() + ": " + battle.data().assault() + " " + raiders);
 				battle.close();
 			}).thenSucceed();
 	}

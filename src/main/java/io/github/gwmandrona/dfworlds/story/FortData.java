@@ -1,9 +1,15 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.fortress.Job;
+import io.github.gwmandrona.dfworlds.fortress.Plan;
+import io.github.gwmandrona.dfworlds.fortress.PlanKind;
+import io.github.gwmandrona.dfworlds.fortress.Side;
+import io.github.gwmandrona.dfworlds.fortress.Spot;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -71,6 +77,33 @@ final class FortData extends SavedData {
 		}
 	}
 
+	/**
+	 * Something that the settlers are to dig or build.
+	 *
+	 * @param id tells it from the others of the same fortress
+	 */
+	record Order(int id, Plan plan) {
+		private static final Codec<Spot> SPOT = BlockPos.CODEC.xmap(Groundwork::spotOf, Groundwork::posOf);
+		private static final Codec<Order> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.fieldOf("id").forGetter(Order::id),
+			named(PlanKind.class).fieldOf("kind").forGetter(o -> o.plan.kind()),
+			SPOT.fieldOf("low").forGetter(o -> o.plan.low()),
+			SPOT.fieldOf("high").forGetter(o -> o.plan.high()),
+			named(Side.class).fieldOf("way").forGetter(o -> o.plan.way()),
+			Codec.STRING.optionalFieldOf("material", "").forGetter(o -> o.plan.material())
+		).apply(i, (id, kind, low, high, way, material) -> new Order(id, new Plan(kind, low, high, way, material))));
+
+		private static <E extends Enum<E>> Codec<E> named(Class<E> type) {
+			return Codec.STRING.comapFlatMap(name -> {
+				try {
+					return DataResult.success(Enum.valueOf(type, name));
+				} catch (IllegalArgumentException e) {
+					return DataResult.error(() -> "Unknown: " + name);
+				}
+			}, E::name);
+		}
+	}
+
 	/** One player's fortress. */
 	static final class Fort {
 		private static final Codec<Fort> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -79,12 +112,14 @@ final class FortData extends SavedData {
 			BlockPos.CODEC.fieldOf("bell").forGetter(f -> f.bell),
 			Codec.LONG.optionalFieldOf("clock", 0L).forGetter(f -> f.clock),
 			Codec.INT.optionalFieldOf("hungry_days", 0).forGetter(f -> f.hungryDays),
-			Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Settler.CODEC).optionalFieldOf("settlers", Map.of()).forGetter(f -> f.settlers)
-		).apply(i, (site, overseer, bell, clock, hungryDays, settlers) -> {
+			Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Settler.CODEC).optionalFieldOf("settlers", Map.of()).forGetter(f -> f.settlers),
+			Order.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(f -> f.orders)
+		).apply(i, (site, overseer, bell, clock, hungryDays, settlers, orders) -> {
 			Fort fort = new Fort(site, overseer.orElse(null), bell);
 			fort.clock = clock;
 			fort.hungryDays = hungryDays;
 			fort.settlers.putAll(settlers);
+			fort.orders.addAll(orders);
 			return fort;
 		}));
 
@@ -99,6 +134,8 @@ final class FortData extends SavedData {
 		int hungryDays;
 		/** By the id of their historical figure. */
 		final Map<Integer, Settler> settlers = new LinkedHashMap<>();
+		/** What there is to dig and build, the most urgent first. */
+		final List<Order> orders = new ArrayList<>();
 
 		Fort(int site, UUID overseer, BlockPos bell) {
 			this.site = site;

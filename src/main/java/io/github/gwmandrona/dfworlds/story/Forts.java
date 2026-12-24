@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.fortress.Job;
+import io.github.gwmandrona.dfworlds.fortress.Plan;
 import io.github.gwmandrona.dfworlds.fortress.Room;
 import io.github.gwmandrona.dfworlds.fortress.RoomUse;
 import io.github.gwmandrona.dfworlds.fortress.Spot;
@@ -70,7 +71,11 @@ final class Forts {
 	private static final int NEAR = 48;
 	/** Settlers who have not found the way in this time are simply there. */
 	private static final int LONGEST_WALK = 60 * SECOND;
+	/** The same for those who come back from digging or building. */
+	private static final int LONGEST_WAY_BACK = 20 * SECOND;
 	private static final double IN_SIGHT = 24;
+	/** Orders that a fortress can have at once. */
+	private static final int MOST_ORDERS = 12;
 	/** Crops that a farmer brings in during one shift. */
 	private static final int HARVEST = 6;
 	/** Farmers throw away more seeds than this. */
@@ -92,11 +97,13 @@ final class Forts {
 	private final Map<Integer, Long> arriving = new HashMap<>();
 	/** Who asked to found the place that history is just writing down. */
 	private UUID founder;
+	private final Labors labors;
 
 	Forts(LivingWorld living, ServerLevel level, FortData data) {
 		this.living = living;
 		this.level = level;
 		this.data = data;
+		labors = new Labors(level);
 	}
 
 	Optional<FortData.Fort> at(int site) { return data.at(site); }
@@ -185,6 +192,7 @@ final class Forts {
 		sendAway(fort, story, place);
 		boolean raided = living.raids().isAttacked(fort.site);
 		if (raided) {
+			labors.stop(bodies);
 			alarm(fort, bodies);
 			return;
 		}
@@ -194,6 +202,8 @@ final class Forts {
 		String race = Goods.peopleOf(story.history(), place.site());
 		Storeroom stores = Storeroom.of(level, layout, fort.bell, race);
 		boolean light = Math.floorMod(level.getDefaultClockTime(), (long) DAY) < DUSK;
+		labors.tick(fort, stores, bodies, light, ticks, id -> levelOf(story.world().figure(id), fort.settlers.get(id)), (plan, kept) -> tell(fort,
+			"Done: " + plan.title() + "." + (kept == 0 ? "" : " " + (kept == 1 ? "1 block" : kept + " blocks") + " had to stay, because of what is built there, or water or lava beside it."), ChatFormatting.GOLD));
 		List.copyOf(fort.settlers.entrySet()).forEach(entry -> {
 			// Each has their own hours, so that not everything happens at once.
 			int offset = Math.floorMod(entry.getKey() * 379, SHIFT);
@@ -269,7 +279,9 @@ final class Forts {
 
 	/** Shows a newcomer the way to the bell. */
 	private void lead(FortData.Fort fort, int id, Villager body) {
-		if (!arriving.containsKey(id) && !body.entityTags().contains(Routines.BUSY_TAG)) return;
+		if (labors.isAtWork(id) || !arriving.containsKey(id) && !body.entityTags().contains(Routines.BUSY_TAG)) return;
+		// Whoever has finished their work out there may need help to get back up.
+		if (!arriving.containsKey(id)) arriving.put(id, level.getGameTime() + LONGEST_WAY_BACK);
 		boolean there = body.blockPosition().closerThan(fort.bell, 6);
 		if (!there && level.getGameTime() >= arriving.getOrDefault(id, 0L)) {
 			Vec3 pos = Vec3.atBottomCenterOf(besideBell(fort));
@@ -279,6 +291,7 @@ final class Forts {
 		if (there) {
 			arriving.remove(id);
 			body.removeTag(Routines.BUSY_TAG);
+			Labors.putAway(body);
 		} else {
 			body.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(fort.bell, SPEED, 3));
 		}
@@ -571,6 +584,52 @@ final class Forts {
 		}
 	}
 
+	/** The fortress around this player, if it is theirs to run. */
+	Optional<FortData.Fort> commandedAt(ServerPlayer player) {
+		return living.story().placeAt(player.getBlockX(), player.getBlockZ()).flatMap(p -> data.at(p.site().id())).filter(f -> commands(player, f));
+	}
+
+	/** What the stores there have to build with, by item id without the namespace. */
+	Map<String, Integer> materials(FortData.Fort fort) {
+		Map<String, Integer> found = storesOf(fort).blocks();
+		// What the masons and carpenters there would make.
+		for (String usual : List.of("cobblestone", "stone_bricks", woodAt(fort.bell) + "_planks")) found.putIfAbsent(usual, 0);
+		return found;
+	}
+
+	private Storeroom storesOf(FortData.Fort fort) {
+		return Storeroom.of(level, layouts.getOrDefault(fort.site, new Surveyor.Layout(List.of(), List.of(), 0)), fort.bell,
+			Goods.peopleOf(living.story().history(), living.story().world().site(fort.site)));
+	}
+
+	/** Has the settlers dig or build something. Gives what is wrong with it, or nothing if they will. */
+	Optional<String> order(ServerPlayer player, Plan plan) {
+		FortData.Fort fort = commandedAt(player).orElse(null);
+		if (fort == null) return Optional.of("Only the overseer of a fortress can give orders, and only in it.");
+		StoryLevel.PlacedSite place = living.story().place(fort.site).orElseThrow();
+		int reach = reach(place);
+		if (plan.low().x() < fort.bell.getX() - reach || plan.low().z() < fort.bell.getZ() - reach || plan.high().x() > fort.bell.getX() + reach || plan.high().z() > fort.bell.getZ() + reach) {
+			return Optional.of("Settlers work only within " + reach + " blocks of the bell.");
+		}
+		if (plan.low().y() <= level.getMinY() || plan.high().y() >= level.getMaxY()) return Optional.of("Nobody can work there.");
+		if (fort.orders.size() >= MOST_ORDERS) return Optional.of("Your settlers have " + MOST_ORDERS + " orders already. Let them finish some first.");
+		if (plan.kind().isBuilt() && !materials(fort).containsKey(plan.material())) return Optional.of("There is nothing of that in the stores.");
+		Optional<String> problem = plan.problem();
+		if (problem.isPresent()) return problem;
+		fort.orders.add(new FortData.Order(fort.orders.stream().mapToInt(FortData.Order::id).max().orElse(0) + 1, plan));
+		data.setDirty();
+		return Optional.empty();
+	}
+
+	/** Takes back an order, or moves it before all others. What is done stays. */
+	void reorder(ServerPlayer player, int id, boolean cancel) {
+		commandedAt(player).ifPresent(fort -> fort.orders.stream().filter(o -> o.id() == id).findFirst().ifPresent(order -> {
+			fort.orders.remove(order);
+			if (!cancel) fort.orders.addFirst(order);
+			data.setDirty();
+		}));
+	}
+
 	/** The fortress this player is in, or else the last one they founded. */
 	FortressView view(ServerPlayer player) {
 		StoryLevel story = living.story();
@@ -593,12 +652,16 @@ final class Forts {
 		});
 		String standing = Discovery.standing(level, story, place);
 		if (layout == null) {
-			return new FortressView(title(fort), standing, false, false, settlers.size(), 0, guards(fort.site), 0, List.of(), List.of(), "", settlers);
+			return new FortressView(title(fort), standing, false, false, settlers.size(), 0, guards(fort.site), 0, List.of(), List.of(), "", settlers, List.of());
 		}
 		Storeroom stores = Storeroom.of(level, layout, fort.bell, Goods.peopleOf(story.history(), place.site()));
 		int beds = beds(level, fort.bell, reach(place)), food = Work.food(stores);
 		return new FortressView(title(fort), standing, true, commands(player, fort), settlers.size(), beds, guards(fort.site), Work.days(stores, settlers.size()),
-			stores.describe(12), rooms(layout), advice(fort, layout, stores, settlers.size(), beds, food), settlers);
+			stores.describe(12), rooms(layout), advice(fort, layout, stores, settlers.size(), beds, food), settlers, fort.orders.stream().map(order -> {
+				String problem = labors.problem(fort, order, stores);
+				int left = labors.left(order);
+				return new FortressView.Order(order.id(), order.plan().title(), problem.isEmpty() ? left + (left == 1 ? " block left" : " blocks left") : problem, !problem.isEmpty());
+			}).toList());
 	}
 
 	private static List<String> rooms(Surveyor.Layout layout) {

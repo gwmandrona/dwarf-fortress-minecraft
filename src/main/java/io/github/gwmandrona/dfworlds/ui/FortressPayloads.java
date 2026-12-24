@@ -121,11 +121,18 @@ public final class FortressPayloads {
 			b.writeUtf(settler.note());
 			b.writeBoolean(settler.stuck());
 		});
+		Payloads.writeList(buffer, view.orders(), (b, order) -> {
+			b.writeVarInt(order.id());
+			b.writeUtf(order.title());
+			b.writeUtf(order.note());
+			b.writeBoolean(order.stuck());
+		});
 	}
 
 	private static FortressView read(FriendlyByteBuf buffer) {
 		return new FortressView(buffer.readUtf(), buffer.readUtf(), buffer.readBoolean(), buffer.readBoolean(), buffer.readVarInt(), buffer.readVarInt(),
 			buffer.readVarInt(), buffer.readVarInt(), Payloads.readList(buffer, FriendlyByteBuf::readUtf), Payloads.readList(buffer, FriendlyByteBuf::readUtf), buffer.readUtf(),
-			Payloads.readList(buffer, b -> new FortressView.Settler(b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean())));
+			Payloads.readList(buffer, b -> new FortressView.Settler(b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean())),
+			Payloads.readList(buffer, b -> new FortressView.Order(b.readVarInt(), b.readUtf(), b.readUtf(), b.readBoolean())));
 	}
 }

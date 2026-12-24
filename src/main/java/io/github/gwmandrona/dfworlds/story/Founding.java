@@ -42,7 +42,8 @@ final class Founding {
 		});
 	}
 
-	private static void show(ServerPlayer player) {
+	/** Sends the page about the player's fortress. */
+	static void show(ServerPlayer player) {
 		StoryModule.livingOf(player.level()).ifPresent(living ->
 			ServerPlayNetworking.send(player, new FortressPayloads.Show(living.forts().view(player))));
 	}

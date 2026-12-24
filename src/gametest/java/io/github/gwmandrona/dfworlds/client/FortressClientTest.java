@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.gwmandrona.dfworlds.fortress.Job;
+import io.github.gwmandrona.dfworlds.fortress.PlanKind;
 import io.github.gwmandrona.dfworlds.story.FortressGameTest;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -51,6 +52,36 @@ public class FortressClientTest implements FabricClientGameTest {
 			picture(context, "fortress-work");
 			journal(context, "fortress-page");
 
+			game.getServer().runOnServer(server -> FortressGameTest.prepareOrders(player(server), Job.MASON, Job.MINER, Job.MASON, Job.MINER, Job.FARMER));
+			click(context, game, -5, 3);
+			click(context, game, -11, 9);
+			context.waitForScreen(OrderScreen.class);
+			context.getInput().setCursorPos(100, 100);
+			context.waitTicks(3);
+			picture(context, "fortress-order-dig");
+			context.runOnClient(client -> ((OrderScreen) client.gui.screen()).choose(PlanKind.HOUSE, "stone_bricks"));
+			stand(context, game, -4, 6, 15, 150, 35);
+			picture(context, "fortress-order-house");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitFor(client -> client.gui.screen() == null);
+			waitFor(context, game, 100, level -> FortressGameTest.orders(level) == 1, "the order did not arrive");
+			game.getServer().runOnServer(server -> FortressGameTest.orderMore(player(server)));
+			stand(context, game, 3, 7, 0, 0, 40);
+			context.waitTicks(400);
+			picture(context, "fortress-dig-and-build");
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitForScreen(JournalScreen.class);
+			InterfaceClientTest.openTab(context, JournalScreen.Tab.FORTRESS);
+			context.waitTicks(10);
+			context.runOnClient(client -> ((JournalScreen) client.gui.screen()).fortress().turnOver());
+			context.waitTicks(3);
+			picture(context, "fortress-orders");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(client -> client.gui.screen() == null);
+			waitFor(context, game, 6000, level -> FortressGameTest.orders(level) == 0, "the settlers do not finish");
+			stand(context, game, 1, 7, -2, 20, 40);
+			picture(context, "fortress-built");
+
 			game.getServer().runOnServer(server -> FortressGameTest.besiege(player(server).level()));
 			waitFor(context, game, 1200, level -> !FortressGameTest.raiders(level).isEmpty(), "no enemies came");
 			waitFor(context, game, 1200, level -> FortressGameTest.raiders(level).isEmpty()
@@ -70,6 +101,13 @@ public class FortressClientTest implements FabricClientGameTest {
 		picture(context, name);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitFor(client -> client.gui.screen() == null);
+	}
+
+	/** Uses what the player holds on the ground, this far from the bell. */
+	private static void click(ClientGameTestContext context, TestSingleplayerContext game, int dx, int dz) {
+		stand(context, game, dx, 2, dz, 0, 90);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(5);
 	}
 
 	/** In the air, this far from the bell. */

@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "dfworlds:block/bronze_block"
+		}
+	}
+}

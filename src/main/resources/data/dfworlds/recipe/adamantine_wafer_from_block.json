@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"dfworlds:adamantine_block"
+	],
+	"result": {
+		"id": "dfworlds:adamantine_wafer",
+		"count": 9
+	}
+}

@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
-import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -84,7 +83,7 @@ public final class EverydaySkills {
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(EverydaySkills::tick));
 	}
 
-	private static boolean learns(ServerPlayer player) {
+	public static boolean learns(ServerPlayer player) {
 		return CreatureModule.isDfLevel(player.level()) && !player.hasInfiniteMaterials();
 	}
 
@@ -135,7 +134,8 @@ public final class EverydaySkills {
 		}
 	}
 
-	private static boolean isWorked(ServerLevel level, BlockPos pos) {
+	/** True for ground that a player dug into, and for blocks they placed. */
+	public static boolean isWorked(ServerLevel level, BlockPos pos) {
 		WorkedGround worked = level.getChunk(pos).getAttached(WORKED);
 		return worked != null && worked.isMarked(pos.getX(), pos.getY(), pos.getZ());
 	}
@@ -184,18 +184,9 @@ public final class EverydaySkills {
 			: new FoodProperties(value.nutrition(), (float) (value.saturation() * (1 + bonus)), value.canAlwaysEat());
 	}
 
-	/** A player made something from what lies on the crafting grid. */
-	public static void crafted(Player player, ItemStack made, Iterable<ItemStack> grid, int count) {
-		cooked(player, made, count);
-		if (made.isDamageableItem() && player instanceof ServerPlayer smith && learns(smith)) {
-			int ingots = 0;
-			for (ItemStack part : grid) {
-				if (part.is(ConventionalItemTags.INGOTS)) {
-					ingots++;
-				}
-			}
-			PlayerSkills.practice(smith, Skill.METALSMITH, count * ingots * INGOT);
-		}
+	/** A player made a weapon, tool or piece of armor of this many bars of metal. */
+	public static void smithed(ServerPlayer smith, int bars) {
+		PlayerSkills.practice(smith, Skill.METALSMITH, bars * INGOT);
 	}
 
 	public static void usedAnvil(Player player, int levels) {

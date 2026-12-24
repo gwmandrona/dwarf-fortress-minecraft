@@ -142,7 +142,7 @@ public final class Stores {
 	}
 
 	static ItemStack item(Goods.Stack goods) {
-		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(goods.item())), goods.count());
+		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(goods.item())), goods.count());
 		if (!goods.name().isEmpty()) stack.set(DataComponents.CUSTOM_NAME, Component.literal(goods.name()));
 		if (!goods.lore().isEmpty()) stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal(goods.lore()))));
 		return stack;

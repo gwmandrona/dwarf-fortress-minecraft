@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.smithing.SmithingModule;
 import io.github.gwmandrona.dfworlds.society.SocietyModule;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
@@ -48,6 +49,7 @@ public class DfWorldsMod implements ModInitializer {
 		library().createFolder();
 		LOGGER.info("Dwarf Fortress exports found: {}", library().names());
 
+		SmithingModule.init();
 		TerrainModule.init();
 		CreatureModule.init();
 		Injuries.init();

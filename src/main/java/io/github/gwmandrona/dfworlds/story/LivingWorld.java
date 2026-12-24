@@ -368,6 +368,7 @@ final class LivingWorld {
 		}
 		artifacts.addAll(data.gifts().keySet());
 		caravans.shield(sites, figures);
+		Smiths.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.
 		vampires.scene().ifPresent(site -> {
 			sites.add(site);

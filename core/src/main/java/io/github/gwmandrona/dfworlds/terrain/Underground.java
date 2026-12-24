@@ -141,6 +141,15 @@ final class Underground {
 		}
 	}
 
+	/** What stands in older land where {@link #fill} now puts one of the mod's own ores. Null for every other block. */
+	Block before(Geology.Rocks rocks, int y, Block now) {
+		return now == Block.ADAMANTINE ? Block.OLD_ADAMANTINE : geology.before(rocks, y, now);
+	}
+
+	Geology.Rocks rocks(int x, int z, int tile, int ground) {
+		return geology.rocks(x, z, tile, ground);
+	}
+
 	private void magmaSea(int x, int z, Block[] out) {
 		double open = magma.fbm(x / 120.0, z / 120.0, 3);
 		int roof = MAGMA_SEA_TOP + (int) (12 * Noise.smooth(open, -0.3, 0.1));

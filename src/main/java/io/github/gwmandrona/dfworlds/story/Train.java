@@ -165,7 +165,7 @@ final class Train {
 	}
 
 	static ItemStack item(String id, int count) {
-		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id)), count);
+		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), count);
 	}
 
 	WanderingTrader trader() { return trader; }

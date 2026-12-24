@@ -33,7 +33,7 @@ final class Masterwork {
 	static ItemStack create(RegistryAccess registries, Form form, String material) {
 		// Small things all are the same item, which nothing in the game uses up.
 		ItemStack stack = form.isCharm() ? new ItemStack(Items.HEART_OF_THE_SEA)
-			: new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(form.itemOf(material))));
+			: new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(form.itemOf(material))));
 		stack.set(DataComponents.RARITY, Rarity.EPIC);
 		if (stack.isDamageableItem()) stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
 		ItemEnchantments.Mutable enchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);

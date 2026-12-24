@@ -370,6 +370,34 @@ public final class DfTerrain implements SurfaceHeight {
 		plants.grow(blockX, blockZ, column, patch, this::column, (x, z) -> in.settled(scale, x, z), out);
 	}
 
+	/** One of the mod's own ores, and what older land has in its place. */
+	public record NewOre(int x, int y, int z, Block before, Block now) {
+	}
+
+	/** Where land that was made before the mod had ores of its own should have them, for one chunk. */
+	public List<NewOre> newOres(int chunkX, int chunkZ) {
+		List<NewOre> ores = new ArrayList<>();
+		Block[] blocks = new Block[MAX_Y - MIN_Y];
+		for (int x = chunkX * 16; x < chunkX * 16 + 16; x++) {
+			for (int z = chunkZ * 16; z < chunkZ * 16 + 16; z++) {
+				Column column = column(x, z);
+				fill(x, z, column, blocks);
+				Geology.Rocks rocks = null;
+				for (int y = MIN_Y; y <= column.groundY(); y++) {
+					Block now = blocks[y - MIN_Y];
+					if (now != Block.TIN_ORE && now != Block.DEEP_TIN_ORE && now != Block.ADAMANTINE) {
+						continue;
+					}
+					if (rocks == null) {
+						rocks = underground.rocks(x, z, in.index(column.tileX(), column.tileY()), column.groundY());
+					}
+					ores.add(new NewOre(x, y, z, underground.before(rocks, y, now), now));
+				}
+			}
+		}
+		return ores;
+	}
+
 	/** Y of the highest block that {@link #fill} can place in this column. */
 	public int highestBlock(Column column) {
 		return Math.min(MAX_Y - 1, column.surfaceY() + StrangePlants.REACH);

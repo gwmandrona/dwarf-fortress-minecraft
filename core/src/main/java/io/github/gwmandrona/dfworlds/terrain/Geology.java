@@ -140,6 +140,15 @@ final class Geology {
 		return rocks.real != null ? rocks.real.vein(rocks.depth(y), roll) : ore(rocks.kind(y), rock, roll);
 	}
 
+	/** What stands in older land in place of this block, or null if it is the same there. Tin came to the mod late. */
+	Block before(Rocks rocks, int y, Block now) {
+		if (now != Block.TIN_ORE && now != Block.DEEP_TIN_ORE) {
+			return null;
+		}
+		// Tin from an export used to be copper. Where it is made up, there was only rock.
+		return rocks.real == null ? rockAt(rocks, y) : now == Block.TIN_ORE ? Block.COPPER_ORE : Block.DEEP_COPPER_ORE;
+	}
+
 	/** Whether ore in this rock looks right as deepslate ore. */
 	static boolean isDeep(Block rock) {
 		return rock == Block.SLATE || rock == Block.GABBRO || rock == Block.BASALT;
@@ -148,24 +157,27 @@ final class Geology {
 	private static Block ore(Kind kind, Block rock, double roll) {
 		boolean deep = isDeep(rock);
 		return switch (kind) {
-			// Coal, limonite and magnetite; malachite; lapis lazuli; cinnabar.
+			// Coal, limonite and magnetite; malachite; lapis lazuli; cinnabar; and tin that water washed there.
 			case SEDIMENTARY -> roll < 0.4 ? Block.COAL_ORE : roll < 0.72 ? Block.IRON_ORE : roll < 0.84 ? Block.COPPER_ORE
-				: roll < 0.9 ? Block.LAPIS_ORE : roll < 0.95 ? Block.REDSTONE_ORE : rock;
-			// Native copper, hematite, native gold.
+				: roll < 0.9 ? Block.LAPIS_ORE : roll < 0.95 ? Block.REDSTONE_ORE : Block.TIN_ORE;
+			// Native copper, hematite, native gold, cassiterite.
 			case EXTRUSIVE -> roll < 0.35 ? pick(deep, Block.COPPER_ORE, Block.DEEP_COPPER_ORE)
 				: roll < 0.6 ? pick(deep, Block.IRON_ORE, Block.DEEP_IRON_ORE)
-				: roll < 0.72 ? pick(deep, Block.GOLD_ORE, Block.DEEP_GOLD_ORE) : rock;
+				: roll < 0.72 ? pick(deep, Block.GOLD_ORE, Block.DEEP_GOLD_ORE)
+				: roll < 0.82 ? pick(deep, Block.TIN_ORE, Block.DEEP_TIN_ORE) : rock;
 			case METAMORPHIC -> roll < 0.18 ? pick(deep, Block.REDSTONE_ORE, Block.DEEP_REDSTONE_ORE)
 				: roll < 0.34 ? pick(deep, Block.COPPER_ORE, Block.DEEP_COPPER_ORE)
 				: roll < 0.44 ? pick(deep, Block.LAPIS_ORE, Block.DEEP_LAPIS_ORE)
 				: roll < 0.54 ? pick(deep, Block.IRON_ORE, Block.DEEP_IRON_ORE)
-				: roll < 0.6 ? pick(deep, Block.GOLD_ORE, Block.DEEP_GOLD_ORE) : rock;
-			// Native gold, tetrahedrite, beryl, and diamonds only in gabbro.
+				: roll < 0.6 ? pick(deep, Block.GOLD_ORE, Block.DEEP_GOLD_ORE)
+				: roll < 0.7 ? pick(deep, Block.TIN_ORE, Block.DEEP_TIN_ORE) : rock;
+			// Native gold, tetrahedrite, beryl, diamonds only in gabbro, and cassiterite.
 			case INTRUSIVE -> roll < 0.2 ? pick(deep, Block.GOLD_ORE, Block.DEEP_GOLD_ORE)
 				: roll < 0.32 ? pick(deep, Block.COPPER_ORE, Block.DEEP_COPPER_ORE)
 				: roll < 0.42 ? pick(deep, Block.REDSTONE_ORE, Block.DEEP_REDSTONE_ORE)
 				: roll < 0.48 ? pick(deep, Block.EMERALD_ORE, Block.DEEP_EMERALD_ORE)
-				: roll < 0.68 && rock == Block.GABBRO ? Block.DEEP_DIAMOND_ORE : rock;
+				: roll < 0.68 && rock == Block.GABBRO ? Block.DEEP_DIAMOND_ORE
+				: roll >= 0.68 && roll < 0.84 ? pick(deep, Block.TIN_ORE, Block.DEEP_TIN_ORE) : rock;
 		};
 	}
 

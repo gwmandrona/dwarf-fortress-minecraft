@@ -112,4 +112,18 @@ class WorkTest {
 		assertEquals(Job.MINER, Job.of("miner"));
 		assertEquals(Job.NONE, Job.of("standard"));
 	}
+
+	@Test
+	void smithsMakeBronzeAndSteel() {
+		Heap stock = new Heap(Map.of("iron_ingot", 20, "coal", 8, "calcite", 2, "copper_ingot", 3, "dfworlds:tin_ingot", 3));
+		Work.Result steel = Work.shift(Job.SMITH, stock, 0, "oak", List.of(), new Random(1));
+		assertEquals("dfworlds:steel_ingot", steel.item());
+		assertEquals(2, steel.made());
+		assertEquals(18, stock.count("iron_ingot"));
+		assertEquals(0, stock.count("calcite"));
+		Work.Result bronze = Work.shift(Job.SMITH, stock, 0, "oak", List.of(), new Random(1));
+		assertEquals("dfworlds:bronze_ingot", bronze.item());
+		assertEquals(6, bronze.made());
+		assertEquals(0, stock.count("dfworlds:tin_ingot"));
+	}
 }

@@ -108,6 +108,8 @@ Traders travel between the towns. You can trade with them, guard them or rob the
 
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 
+There is bronze to make, steel to forge and adamantine to find, and smiths who make weapons with a name to order. See [Metals and smithing](metals-and-smithing.md).
+
 Spires of black glass stand at the bottom of the world, with something precious in them. Dig one down to its root and you open the underworld. See [The underworld](underworld.md).
 
 Once you have been somewhere, you can go back quickly from the journal's world map. See [Fast travel](travel.md).

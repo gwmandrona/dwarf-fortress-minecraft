@@ -1,0 +1,16 @@
+{
+	"providers": [
+		{
+			"type": "bitmap",
+			"file": "dfworlds:font/marks.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": [
+				"\u263c"
+			],
+			"filter": {
+				"uniform": false
+			}
+		}
+	]
+}

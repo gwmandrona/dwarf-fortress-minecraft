@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** Takes things from a player, and gives them. */
-final class Purse {
+public final class Purse {
 	private static final List<String> NO_PLURAL = List.of("s", "bread", "leather", "coal", "wool", "meal");
 
 	private Purse() {
@@ -27,12 +27,12 @@ final class Purse {
 		return stack -> stack.is(item) && !stack.has(DataComponents.CUSTOM_NAME) && !stack.isEnchanted();
 	}
 
-	static int count(ServerPlayer player, Item item) {
+	public static int count(ServerPlayer player, Item item) {
 		return player.getInventory().clearOrCountMatchingItems(plain(item), true, 0, player.inventoryMenu.getCraftSlots());
 	}
 
 	/** Takes all of it or nothing. */
-	static boolean take(ServerPlayer player, Item item, int count) {
+	public static boolean take(ServerPlayer player, Item item, int count) {
 		if (count(player, item) < count) {
 			return false;
 		}
@@ -46,7 +46,7 @@ final class Purse {
 		return take(player, Items.EMERALD, emeralds);
 	}
 
-	static void give(ServerPlayer player, ItemStack stack) {
+	public static void give(ServerPlayer player, ItemStack stack) {
 		if (!stack.isEmpty() && !player.addItem(stack)) {
 			player.spawnAtLocation(player.level(), stack);
 		}

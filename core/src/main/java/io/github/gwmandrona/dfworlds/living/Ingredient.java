@@ -7,7 +7,8 @@ import java.util.Optional;
 
 /** What someone in a strange mood can ask for. Any item of the kind will do, as in Dwarf Fortress. */
 public enum Ingredient {
-	METAL("metal bars", "shining bars", 4, 8, "encircled with bands of", "iron_ingot", "iron", "gold_ingot", "gold", "copper_ingot", "copper", "netherite_ingot", "netherite"),
+	METAL("metal bars", "shining bars", 4, 8, "encircled with bands of", "iron_ingot", "iron", "gold_ingot", "gold", "copper_ingot", "copper", "netherite_ingot", "netherite",
+		"dfworlds:bronze_ingot", "bronze", "dfworlds:steel_ingot", "steel", "dfworlds:adamantine_wafer", "adamantine"),
 	STONE("rock", "a quarry", 12, 24, "menaces with spikes of", "stone", "stone", "cobblestone", "stone", "granite", "granite", "diorite", "diorite", "andesite", "andesite",
 		"deepslate", "slate", "cobbled_deepslate", "slate", "tuff", "tuff", "calcite", "calcite", "basalt", "basalt", "blackstone", "blackstone", "sandstone", "sandstone",
 		"obsidian", "obsidian"),
@@ -30,7 +31,7 @@ public enum Ingredient {
 	private final int fewest;
 	private final int most;
 	private final String adorns;
-	/** Minecraft item id without its namespace, to what the finished piece is said to be made of. */
+	/** Item id, without a namespace for Minecraft's own, to what the finished piece is said to be made of. */
 	private final Map<String, String> materials = new LinkedHashMap<>();
 
 	Ingredient(String words, String sketch, int fewest, int most, String adorns, String... materials) {

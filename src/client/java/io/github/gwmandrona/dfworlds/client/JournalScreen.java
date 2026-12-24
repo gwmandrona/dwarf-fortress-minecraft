@@ -144,6 +144,11 @@ public final class JournalScreen extends StoneScreen {
 		}
 	}
 
+	void scrollToTop() {
+		listScroll = 0;
+		textScroll = 0;
+	}
+
 	FortressPage fortress() {
 		return fortress;
 	}

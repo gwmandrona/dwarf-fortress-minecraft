@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.client;
 import io.github.gwmandrona.dfworlds.fortress.Job;
 import io.github.gwmandrona.dfworlds.ui.FortressPayloads;
 import io.github.gwmandrona.dfworlds.ui.FortressView;
+import io.github.gwmandrona.dfworlds.ui.MarkingPayloads;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,6 +20,8 @@ final class FortressPage {
 	/** Null until the server has answered. */
 	private FortressView view;
 	private int age;
+	/** True while the right page shows what there is to dig and build, and not who does what. */
+	private boolean showsOrders;
 
 	FortressPage(JournalScreen journal) {
 		this.journal = journal;
@@ -46,7 +49,7 @@ final class FortressPage {
 	}
 
 	int rows() {
-		return view == null ? 1 : view.settlers().size();
+		return view == null ? 1 : showsOrders ? view.orders().size() : view.settlers().size();
 	}
 
 	/** @param scroll how many settlers are scrolled away */
@@ -60,7 +63,58 @@ final class FortressPage {
 			return;
 		}
 		place(graphics, x, y, bottom, width);
-		settlers(graphics, scroll, right, y, bottom, width);
+		if (!view.near()) showsOrders = false;
+		if (showsOrders) orders(graphics, scroll, right, y, bottom, width);
+		else settlers(graphics, scroll, right, y, bottom, width);
+		if (view.near()) {
+			String other = showsOrders ? "Settlers" : view.orders().isEmpty() ? "Orders" : "Orders: " + view.orders().size();
+			int x2 = right + width - journal.widthOf(other);
+			journal.text(graphics, other, x2, y + 1, StoneScreen.hovered(graphics, x2, y, journal.widthOf(other), 10) ? Look.INK : Look.GOLD);
+			journal.clickable(x2, y, journal.widthOf(other), 10, this::turnOver);
+		}
+	}
+
+	/** Shows the orders instead of the settlers, or the other way round. */
+	void turnOver() {
+		showsOrders = !showsOrders;
+		journal.scrollToTop();
+	}
+
+	private void orders(GuiGraphicsExtractor graphics, int scroll, int x, int y, int bottom, int width) {
+		journal.heading(graphics, "Orders", x, y + 1, width);
+		int row = y + 17, end = view.commands() ? bottom - 20 : bottom;
+		if (view.orders().isEmpty()) {
+			row = journal.lines(graphics, "Your settlers can dig, build and fell trees for you.", x, row, width, Look.INK) + 5;
+			row = journal.lines(graphics, "Hold a marking rod and click two corners. Then say what to do there, and with what.", x, row, width, Look.INK) + 5;
+			journal.lines(graphics, "Miners dig, masons build with stone, carpenters with wood. They take it from the stores, and never touch what you built.", x, row, width, Look.FAINT);
+		}
+		for (FortressView.Order each : view.orders().subList(Math.min(scroll, Math.max(0, view.orders().size() - 1)), view.orders().size())) {
+			if (row + 24 > end) {
+				journal.text(graphics, "...", x + width - 8, end - 7, Look.GOLD);
+				break;
+			}
+			journal.text(graphics, journal.fit(each.title(), width), x, row, Look.INK);
+			int buttons = view.commands() ? 66 : 0;
+			journal.text(graphics, journal.fit(each.note(), width - buttons), x, row + 11, each.stuck() ? Look.BAD : Look.FAINT);
+			if (each.stuck() && StoneScreen.hovered(graphics, x, row + 10, width - buttons, 10)) {
+				graphics.setTooltipForNextFrame(Component.literal(each.note()), graphics.mouseX(), graphics.mouseY());
+			}
+			if (view.commands()) {
+				if (each != view.orders().getFirst()) word(graphics, "First", x + width - 62, row + 11, () -> change(each, false));
+				word(graphics, "Cancel", x + width - 32, row + 11, () -> change(each, true));
+			}
+			row += 27;
+		}
+		if (view.commands()) journal.button(graphics, "Take a marking rod", x, bottom - 16, width, () -> ClientPlayNetworking.send(new MarkingPayloads.TakeRod()));
+	}
+
+	private void word(GuiGraphicsExtractor graphics, String word, int x, int y, Runnable action) {
+		journal.text(graphics, word, x, y, StoneScreen.hovered(graphics, x, y - 1, journal.widthOf(word), 10) ? Look.INK : Look.GOLD);
+		journal.clickable(x, y - 1, journal.widthOf(word), 10, action);
+	}
+
+	private static void change(FortressView.Order order, boolean cancel) {
+		ClientPlayNetworking.send(new MarkingPayloads.Change(order.id(), cancel));
 	}
 
 	private void howTo(GuiGraphicsExtractor graphics, int x, int right, int y, int width) {

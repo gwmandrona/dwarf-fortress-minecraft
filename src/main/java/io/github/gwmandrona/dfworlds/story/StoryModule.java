@@ -66,6 +66,7 @@ public final class StoryModule {
 		HistoryRules.init();
 		Books.init();
 		Founding.init();
+		Marking.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
@@ -89,7 +90,10 @@ public final class StoryModule {
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % 20 != 0) return;
-			livingOf(level).ifPresent(living -> living.tick(20));
+			livingOf(level).ifPresent(living -> {
+				living.tick(20);
+				Marking.show(living, level);
+			});
 			storyOf(level).ifPresent(story -> level.players().forEach(player -> {
 				Inhabitants.wakeNearbySites(level, story, player);
 				discovery.checkArrival(level, story, player);

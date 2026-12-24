@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.fortress.Work;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,15 +20,27 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** The chests and barrels that everyone in a fortress shares: those in its storerooms, and those beside its bell. */
 final class Storeroom implements Stock {
 	/** From the bell, where the provisions of a new place stand in the open. */
 	private static final int NEAR = 3;
+
+	/** Blocks that do something, or are worth more than a wall. */
+	private static final Set<Block> NOT_FOR_WALLS = Set.of(Blocks.TNT, Blocks.CRAFTING_TABLE, Blocks.SMITHING_TABLE, Blocks.CARTOGRAPHY_TABLE, Blocks.FLETCHING_TABLE, Blocks.LOOM,
+		Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK, Blocks.EMERALD_BLOCK, Blocks.NETHERITE_BLOCK, Blocks.ANCIENT_DEBRIS, Blocks.REDSTONE_BLOCK, Blocks.PUMPKIN, Blocks.MELON,
+		Blocks.NOTE_BLOCK, Blocks.OBSERVER, Blocks.TARGET, Blocks.SLIME_BLOCK, Blocks.MAGMA_BLOCK);
 
 	private final List<Container> containers = new ArrayList<>();
 	/** What the people there drink. Theirs is the only thing with a name of its own that anyone may touch. */
@@ -142,6 +155,28 @@ final class Storeroom implements Stock {
 			container.setChanged();
 		}
 		return gone;
+	}
+
+	/** Plain blocks that walls can be made of, and how many, the most first. */
+	Map<String, Integer> blocks() {
+		Map<String, Integer> counts = new HashMap<>();
+		for (Container container : containers) {
+			for (int slot = 0; slot < container.getContainerSize(); slot++) {
+				ItemStack stack = container.getItem(slot);
+				if (!(stack.getItem() instanceof BlockItem item)) continue;
+				Identifier id = BuiltInRegistries.ITEM.getKey(item);
+				if (isForWalls(item.getBlock()) && id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) && kind(id.getPath()).test(stack)) counts.merge(id.getPath(), stack.getCount(), Integer::sum);
+			}
+		}
+		Map<String, Integer> sorted = new LinkedHashMap<>();
+		counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).forEach(e -> sorted.put(e.getKey(), e.getValue()));
+		return sorted;
+	}
+
+	private static boolean isForWalls(Block block) {
+		BlockState state = block.defaultBlockState();
+		return state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && !state.hasBlockEntity() && !(block instanceof FallingBlock)
+			&& !state.is(BlockTags.LEAVES) && !state.is(BlockTags.ICE) && !state.is(BlockTags.ORES) && !NOT_FOR_WALLS.contains(block);
 	}
 
 	/** What lies here, the most first, such as "34 Bread". */

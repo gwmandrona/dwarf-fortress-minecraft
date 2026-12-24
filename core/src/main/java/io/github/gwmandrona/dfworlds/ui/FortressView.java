@@ -13,10 +13,11 @@ import java.util.List;
  * @param stores   what lies there, the most first
  * @param rooms    what was recognized, such as "Kitchen" or "2 Bedrooms"
  * @param advice   what it needs next
+ * @param orders   what the settlers are to dig and build, the most urgent first
  */
 public record FortressView(String name, String standing, boolean near, boolean commands, int people, int beds, int guards, int foodDays,
-		List<String> stores, List<String> rooms, String advice, List<Settler> settlers) {
-	public static final FortressView NONE = new FortressView("", "", false, false, 0, 0, 0, 0, List.of(), List.of(), "", List.of());
+		List<String> stores, List<String> rooms, String advice, List<Settler> settlers, List<Order> orders) {
+	public static final FortressView NONE = new FortressView("", "", false, false, 0, 0, 0, 0, List.of(), List.of(), "", List.of(), List.of());
 
 	/**
 	 * @param job   the ordinal of a {@link io.github.gwmandrona.dfworlds.fortress.Job}, or -1 for a child
@@ -27,10 +28,19 @@ public record FortressView(String name, String standing, boolean near, boolean c
 	public record Settler(int figureId, String name, int job, String skill, String mood, String note, boolean stuck) {
 	}
 
+	/**
+	 * @param title what it is, and how large
+	 * @param note  how much is left, or what it is waiting for
+	 * @param stuck true if the note tells of a problem
+	 */
+	public record Order(int id, String title, String note, boolean stuck) {
+	}
+
 	public FortressView {
 		stores = List.copyOf(stores);
 		rooms = List.copyOf(rooms);
 		settlers = List.copyOf(settlers);
+		orders = List.copyOf(orders);
 	}
 
 	public boolean exists() {

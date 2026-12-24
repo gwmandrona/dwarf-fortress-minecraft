@@ -40,11 +40,41 @@ Settlers have names, families, moods, tastes and opinions of you, like [everyone
 Everyone works in daylight, about five times a day. The page says what each made last, and in red what keeps them from working. They get better with practice, and skilled people make more.
 
 - **Farmers** harvest ripe crops and plant them again. The fields are yours to lay out.
-- **Miners and woodcutters** bring in stone, a little ore, and logs. They do not change your land.
+- **Miners and woodcutters** bring in stone, a little ore, and logs. They change your land only where you [marked](#have-them-dig-and-build) it.
 - **Cooks and brewers** turn crops and raw meat into meals and ale.
 - **Smiths** make what your guards lack, smelt metal, and make [bronze and steel](metals-and-smithing.md).
 - **Masons and carpenters** make stone bricks and planks for you to build with.
 - **Guards** take the best weapon and armor from the stores. They give them back when they get other work.
+
+## Have them dig and build
+
+You decide what goes where, and your settlers do the work.
+
+1. In the journal, open **Your fortress**, click **Orders** at the top right, and take a **marking rod**. It costs nothing.
+2. Hold it and click two corners. Lines show the area. Use the rod in the air to start over.
+3. Choose what to do there. The lines change with your choice, so you see it before you give the order.
+
+| Order | What it does | Who does it |
+| --- | --- | --- |
+| **Dig out** | A pit if you click the ground, a tunnel if you click a slope. You choose how deep. | Miners |
+| **Dig stairs down** | Cobblestone stairs from the first corner towards the second, one block down with each step | Miners |
+| **House** | Walls, a flat roof, a door and a torch: a room as soon as you put furniture in it | Masons or carpenters |
+| **Walls** | Around the area, or one straight wall | Masons or carpenters |
+| **Floor** | In place of the ground. It also makes a bridge. | Masons or carpenters |
+| **Fill up** | A solid block | Masons or carpenters |
+| **Fell trees** | Whole trunks, up to 32 blocks high | Woodcutters |
+
+Masons build with stone and everything like it, and carpenters with logs and planks. They take it from your stores, one block at a time, and what is dug goes there. If something runs out, the Orders page says what is missing, and they go back to their workshops until there is more. A mason with cobblestone makes the bricks that the house waits for.
+
+They walk there and work by daylight, about a block every one or two seconds. More people of the same job, and more skilled ones, are faster. Unhappy ones take twice as long. The first order comes first, and **First** moves one to the top.
+
+**What they never touch:** anything outside the lines, and anything you built inside them. They dig only what is there by nature, and leave a block that holds up your torch, door, sign or fence. They also leave blocks beside water or lava, so nothing floods. When an order is done, you are told how many blocks had to stay.
+
+Limits: 12 orders at once, 4,096 blocks and 32 blocks a side for each, and all of it within the fortress. Nobody mines obsidian or adamantine, so your settlers never open the underworld. The stores keep up to 128 of each kind of stone and earth, and the rest is cleared away. Ore is always kept.
+
+You can also type it: `/df rod`, click the corners, and then `/df order house 3 oak_planks`.
+
+## Food and newcomers
 
 Each day everyone eats. After three days without enough food, someone leaves, and goes on to live in another town. When there are free beds and food to spare, up to three more people come each day, until there are 30. At 12 people your place becomes a village, and at 24 a town.
 
@@ -69,7 +99,7 @@ A [caravan](caravans.md#your-own-fortress) comes by about every half hour that y
 ## Limits
 
 - It needs an export from DFHack that says who holds each town. See [The living world](living-world.md#limits).
-- Settlers do not build or dig. That is up to you.
+- Settlers who cannot find the way to their work within 15 seconds are simply there. The same goes for the way back out of a pit.
 - A room with more than 4,096 blocks of air in it counts as outdoors.
 - Every number here is a first guess, and has not been tried in long play.
 
@@ -77,6 +107,7 @@ A [caravan](caravans.md#your-own-fortress) comes by about every half hour that y
 
 - `core/.../fortress` holds the rules without Minecraft: `Survey` finds the rooms, `Work` says who makes what from what, and `Growth` who comes and who attacks.
 - `Founding` checks the spot and names it. `Forts` runs each place once a second while a player is near: work, meals, arrivals. `FortData` saves it. `Surveyor` looks at the blocks every 30 seconds, and `Storeroom` is all the stores together.
+- `Plan` turns two clicks into pieces with an order to them, so that nobody digs away the ground they need or puts on a roof before the walls. `Groundwork` says what may be done to each block and does it, and `Labors` sends people there. A plan is never ticked off: what is left is seen from the blocks themselves, so you can help, or change something. `Marking` is the rod.
 - History does the rest. `Chronicler.found`, `settle` and `leave` write down who founds a place and who comes and goes, so rumors, conversations, raids and the map know of it as of any other. `StoryLevel.founded` gives it a place in the world.
 - `Guards` gives a settler the will to fight. `Raids` sends the enemies.
 - `FortressGameTest` founds a place, lives in it and has it attacked. `FortressClientTest` does so in a real client and takes pictures.

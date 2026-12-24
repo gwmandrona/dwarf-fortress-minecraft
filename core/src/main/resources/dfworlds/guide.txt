@@ -356,6 +356,19 @@ Everyone eats each day. After three days with too little food, someone leaves.
 
 While you are away, time stands still there.
 
+== Dig and build
+Your settlers can do the digging and building for you.
+
+- In the journal, on the page Your fortress, click Orders and take a marking rod.
+
+- Hold the rod and click two corners.
+
+- Choose what to do there: dig, stairs, a house, walls, a floor, or fell trees.
+
+Miners dig. Masons build with stone, and carpenters with wood. They need the blocks in your stores.
+
+They work only inside the lines, and leave alone what you built.
+
 == Sieges
 Once five people live there, enemies may come. The more people, the more of them. You are warned.
 

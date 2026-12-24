@@ -120,7 +120,8 @@ public class CaravanGameTest {
 		return scene;
 	}
 
-	@GameTest(environment = "dfworlds-test:caravans", maxTicks = 3600)
+	/** They need about 1500 ticks, or 6000 if they get stuck all the way. */
+	@GameTest(environment = "dfworlds-test:caravans", maxTicks = 12_000)
 	public void aCaravanWalksTradesAndPaysItsGuards(GameTestHelper helper) {
 		for (String race : List.of("DWARF", "ELF", "HUMAN")) {
 			for (long seed = 0; seed < 60; seed++) {

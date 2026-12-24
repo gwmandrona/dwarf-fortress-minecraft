@@ -45,6 +45,8 @@ public class DfWorldsClient implements ClientModInitializer {
 		ShrineScreen.register();
 		FoundingScreen.register();
 		FortressPage.register();
+		OrderScreen.register();
+		MarkedAreas.register();
 		SettingsPage.register();
 		AdventurerHud.init();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

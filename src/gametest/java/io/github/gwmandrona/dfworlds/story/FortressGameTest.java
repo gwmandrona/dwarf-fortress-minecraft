@@ -756,6 +756,10 @@ public class FortressGameTest {
 			.thenExecute(() -> {
 				List<Mob> raiders = scene.living().raids().raiders();
 				scene.mobs().stream().filter(m -> m instanceof Villager).forEach(Mob::discard);
+				// A settler may have left it open, and nobody breaks an open door.
+				BlockPos door = scene.bell().offset(8, 0, -3);
+				BlockState state = scene.level().getBlockState(door);
+				((DoorBlock) state.getBlock()).setOpen(null, scene.level(), state, door, false);
 				raiders.forEach(r -> r.teleportTo(scene.bell().getX() + 8.5, GROUND + 1, scene.bell().getZ() - 1.5));
 			})
 			.thenWaitUntil(() -> helper.assertTrue(scene.level().getBlockState(scene.bell().offset(8, 0, -3)).isAir(), "The door holds: " + scene.living().raids().raiders().stream()

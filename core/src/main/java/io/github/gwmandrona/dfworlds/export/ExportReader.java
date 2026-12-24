@@ -21,6 +21,7 @@ import io.github.gwmandrona.dfworlds.model.UndergroundRegion;
 import io.github.gwmandrona.dfworlds.model.WorldConstruction;
 import io.github.gwmandrona.dfworlds.model.WrittenContent;
 
+import io.github.gwmandrona.dfworlds.plot.Intrigue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -313,6 +314,25 @@ final class ExportReader implements LegendsXml.Handler {
 			node.ints("histfig_id"), node.ints("worship_id"), node.fields());
 	}
 
+	/** The figure's own fields, and a line for each plot they are behind. An actor is only known by a number that this figure gave them. */
+	private static Fields withPlots(Node node) {
+		List<Node> plots = node.children(Intrigue.FIELD).stream().filter(plot -> !plot.children().isEmpty()).toList();
+		if (plots.isEmpty()) return node.fields();
+		Map<Integer, Integer> actors = new HashMap<>();
+		for (Node actor : node.children("intrigue_actor")) actors.put(actor.getInt("local_id"), actor.getInt("hfid"));
+		List<String> keys = new ArrayList<>(), values = new ArrayList<>();
+		node.fields().forEach((key, value) -> {
+			keys.add(key);
+			values.add(value);
+		});
+		for (Node plot : plots) {
+			keys.add(Intrigue.FIELD);
+			values.add(new Intrigue(plot.get("type"), actors.getOrDefault(plot.getInt("actor_id"), -1), plot.getInt("artifact_id"),
+				plot.getInt("entity_id"), plot.has("on_hold")).toString());
+		}
+		return new Fields(keys, values);
+	}
+
 	private static HistoricalFigure figure(Node node) {
 		List<HistoricalFigure.EntityLink> entityLinks = new ArrayList<>();
 		for (Node link : node.children("entity_link")) {
@@ -343,7 +363,7 @@ final class ExportReader implements LegendsXml.Handler {
 		return new HistoricalFigure(node.getInt("id"), node.get("name"), node.get("race"), node.get("caste"), node.getInt("sex"),
 			node.getInt("birth_year"), node.getInt("death_year"), node.get("associated_type"), node.has("deity"), node.has("force"),
 			node.texts("sphere"), List.copyOf(entityLinks), List.copyOf(siteLinks), List.copyOf(figureLinks), List.copyOf(skills),
-			List.copyOf(relationships), node.ints("holds_artifact"), node.fields());
+			List.copyOf(relationships), node.ints("holds_artifact"), withPlots(node));
 	}
 
 	private static WrittenContent writtenContent(Node node) {

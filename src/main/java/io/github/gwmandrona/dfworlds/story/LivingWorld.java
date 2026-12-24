@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.living.StrangeMood;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.plot.Plot;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.underworld.Demons;
@@ -46,7 +47,7 @@ final class LivingWorld {
 
 	/** What the background work gives back. {@code timePassed} is false for the end of a raid. */
 	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
-		Map<Integer, Madness> mad, Optional<Raid> raid, boolean timePassed) {}
+		Map<Integer, Madness> mad, List<Plot> plots, Optional<Raid> raid, boolean timePassed) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -57,6 +58,7 @@ final class LivingWorld {
 	private final Werebeasts werebeasts;
 	private final Forts forts;
 	private final Caravans caravans;
+	private final Plots intrigues;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -69,6 +71,7 @@ final class LivingWorld {
 	private List<HistoricalEvent> since;
 	private int seasons;
 	private Map<Integer, Madness> mad = Map.of();
+	private List<Plot> plots = List.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
 		this.level = level;
@@ -80,6 +83,7 @@ final class LivingWorld {
 		werebeasts = new Werebeasts(this, level, data, CurseData.of(level));
 		forts = new Forts(this, level, FortData.of(level));
 		caravans = new Caravans(this, level, CaravanData.of(level));
+		intrigues = new Plots(this, level, PlotData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -99,6 +103,10 @@ final class LivingWorld {
 	Werebeasts werebeasts() { return werebeasts; }
 	Forts forts() { return forts; }
 	Caravans caravans() { return caravans; }
+	/** What players can do about {@link #plots}. */
+	Plots intrigues() { return intrigues; }
+	/** Schemes that nobody has found out yet. Players should only ever learn of them by asking around. */
+	List<Plot> plots() { return plots; }
 	/** False if this export does not say enough for history to go on. */
 	boolean canGoOn() { return chronicler != null; }
 	/** True while nothing is being written into history. */
@@ -144,6 +152,7 @@ final class LivingWorld {
 		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
 		if (next == null) moods.tick(ticks);
 		if (next == null) vampires.tick(ticks);
+		if (next == null) intrigues.tick(ticks);
 		if (next == null && data.addTicks(ticks) >= seasonTicks() && !raids.isUnderWay()) begin();
 	}
 
@@ -180,7 +189,8 @@ final class LivingWorld {
 
 	private void begin() {
 		Strength danger = level.getGameRules().get(WorldSettings.RAID_STRENGTH);
-		start(true, (writer, shield, deeds) -> writer.pass(shield, deeds, danger));
+		Strength schemes = intrigues.activity();
+		start(true, (writer, shield, deeds) -> writer.pass(shield, deeds, danger, schemes));
 	}
 
 	/** Writes the end of a raid into history. */
@@ -196,6 +206,23 @@ final class LivingWorld {
 	/** Has a vampire move to this town under a false name. */
 	void disguise(int town) {
 		start(false, (writer, shield, deeds) -> writer.disguise(town, shield, deeds));
+	}
+
+	/** Has a villain strike in this town or near it. */
+	void strike(int town) {
+		start(false, (writer, shield, deeds) -> writer.strike(town, shield, deeds));
+	}
+
+	/** Someone no longer works for a villain. See {@link Chronicler#turnAgent}. */
+	void turnAgent(int villain, int agent, boolean punished, String player) {
+		if (next != null) finish();
+		start(false, (writer, shield, deeds) -> writer.turnAgent(villain, agent, punished, player, shield, deeds));
+	}
+
+	/** A player ended a plot. See {@link Chronicler#exposeVillain}. */
+	void exposeVillain(int villain, int site, boolean alive, String player) {
+		if (next != null) finish();
+		start(false, (writer, shield, deeds) -> writer.exposeVillain(villain, site, alive, player, shield, deeds));
 	}
 
 	/** A player founds a place, and the first people set out for it. */
@@ -278,7 +305,7 @@ final class LivingWorld {
 
 	private static Turn turn(Chronicler writer, StoryLevel before, List<HistoricalEvent> events, Map<String, Quest> promised, boolean timePassed) {
 		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons(),
-			Map.copyOf(writer.present().mad()), writer.raid(), timePassed);
+			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), writer.raid(), timePassed);
 	}
 
 	private void finish() {
@@ -301,6 +328,7 @@ final class LivingWorld {
 		show(turn);
 		if (!turn.timePassed()) {
 			level.players().forEach(player -> report(player, turn.events()));
+			intrigues.concluded(turn.events());
 			moods.concluded(turn.events());
 			vampires.arrived(turn.events());
 			forts.concluded(turn.events());
@@ -315,6 +343,7 @@ final class LivingWorld {
 		}
 		turn.raid().ifPresent(raids::expect);
 		level.players().forEach(player -> announce(player, turn.events()));
+		intrigues.concluded(turn.events());
 	}
 
 	private void show(Turn turn) {
@@ -323,6 +352,7 @@ final class LivingWorld {
 		since = turn.since();
 		seasons = turn.seasons();
 		mad = turn.mad();
+		plots = turn.plots();
 		CreatureModule.worldChanged(level, story.world());
 	}
 
@@ -371,6 +401,7 @@ final class LivingWorld {
 		}
 		artifacts.addAll(data.gifts().keySet());
 		caravans.shield(sites, figures);
+		intrigues.shield(sites, figures);
 		Smiths.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.
 		vampires.scene().ifPresent(site -> {

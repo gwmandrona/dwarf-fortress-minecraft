@@ -13,6 +13,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **People are struck by strange moods.** They make artifacts or lose their mind. In a town you are in, you can help. See [Strange moods](strange-moods.md).
 - **Caravans travel between towns.** Some are robbed on the way, and people talk about it. See [Caravans](caravans.md).
 - **Vampires hide among people.** They kill at night until somebody finds them out. See [Vampires and werebeasts](vampires-and-werebeasts.md).
+- **Villains scheme.** They win over people in other towns, who rob, burn, kidnap and kill for them, until they get what they want or somebody stops them. See [Villains and plots](villains-and-plots.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.
 
 You can also change the rules below on the journal's [World settings](settings.md) page, without cheats.
@@ -64,6 +65,7 @@ Nothing is decided by chance in a town that a player is in. Instead, a season ca
 - Ruins a player reclaimed, and artifacts a player returned or is about to be given
 - Someone in a strange mood near a player, and their town
 - A town where a vampire hunts, and everyone in it
+- The villain whose trail a player follows, everyone who works for them, and their towns
 - Whoever and whatever an open promise is about: the target, its place and the giver's town
 - Any building a player changed. A town building is only damaged or repaired if every block of it is still as it was built. In a mountain, the same goes for each room, the great hall, and each stretch of passage around a crossing. Containers are never touched.
 

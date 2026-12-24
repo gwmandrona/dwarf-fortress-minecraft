@@ -98,7 +98,7 @@ public final class AdventurerViews {
 		return new AdventurerView(player.getGameProfile().name(), origin, story.year(), here,
 			PlayerSkills.of(player), civilizations(), promises, places, party(),
 			MapMarkers.of(player.level()).of(player.getUUID()),
-			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())), people());
+			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())), people(), StoryModule.inquiry(player));
 	}
 
 	/** The name of someone from the world's history, as the journal writes it. */

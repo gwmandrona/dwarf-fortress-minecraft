@@ -22,7 +22,7 @@ They are ranked by how much they add for the effort, with story and building fir
 ## What gets built first
 
 Ideas 1 to 4 share one base: reading history, putting it into plain sentences, and tying it to places.
-They came first, and all four now have a first version. Idea 8 has one too: see [Strange moods](strange-moods.md). So have ideas 10 and 11: see [Books and secrets](books-and-secrets.md) and [Vampires and werebeasts](vampires-and-werebeasts.md). Ideas 5 and 7 are one now: a ruin you bring back and a place you found are run the same way. See [Your own fortress](fortress.md). Idea 12 has its first version: [the caverns](caverns.md) have peoples, beasts and plants of their own, and [the underworld](underworld.md) lies below them. [Caravans](caravans.md) travel between the towns. [Metals and smithing](metals-and-smithing.md) adds to idea 8: smiths make named things to order.
+They came first, and all four now have a first version. Idea 8 has one too: see [Strange moods](strange-moods.md). So have ideas 10 and 11: see [Books and secrets](books-and-secrets.md) and [Vampires and werebeasts](vampires-and-werebeasts.md). Ideas 5 and 7 are one now: a ruin you bring back and a place you found are run the same way. See [Your own fortress](fortress.md). Idea 12 has its first version: [the caverns](caverns.md) have peoples, beasts and plants of their own, and [the underworld](underworld.md) lies below them. [Caravans](caravans.md) travel between the towns, and [villains](villains-and-plots.md) scheme in them. [Metals and smithing](metals-and-smithing.md) adds to idea 8: smiths make named things to order.
 
 ## Limits that shape these
 

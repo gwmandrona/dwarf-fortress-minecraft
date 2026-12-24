@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.RockLayers;
+import io.github.gwmandrona.dfworlds.plot.Intrigue;
+import io.github.gwmandrona.dfworlds.plot.Plan;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -70,6 +72,26 @@ class ExportLibraryTest {
 		ExportLibrary library = new ExportLibrary(folder);
 		UncheckedIOException error = assertThrows(UncheckedIOException.class, () -> library.load(library.defaultName()));
 		assertTrue(error.getMessage().contains("legends.xml: the file is cut off"), error.getMessage());
+	}
+
+	@Test
+	void readsThePlotsThatTheGameRecorded() throws IOException {
+		copySample(folder, "region1-00200-01-01", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
+		Path legends = folder.resolve("region1-00200-01-01-legends.xml");
+		byte[] bytes = Files.readAllBytes(legends);
+		String text = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+		int first = text.indexOf("<historical_figure>"), end = text.indexOf("</historical_figure>", first);
+		String record = text.substring(first, end);
+		int id = Integer.parseInt(record.substring(record.indexOf("<id>") + 4, record.indexOf("</id>")));
+		String plots = """
+			<intrigue_actor><local_id>3</local_id><hfid>77</hfid><role>assassination target</role></intrigue_actor>
+			<intrigue_plot><local_id>0</local_id><type>assassinate_actor</type><actor_id>3</actor_id></intrigue_plot>
+			<intrigue_plot><local_id>1</local_id><type>acquire_artifact</type><artifact_id>5</artifact_id><on_hold/></intrigue_plot>
+			""";
+		Files.write(legends, (text.substring(0, end) + plots + text.substring(end)).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+		List<Intrigue> read = new ExportLibrary(folder).load("region1-00200-01-01").figure(id).fields().all(Intrigue.FIELD).stream().map(Intrigue::parse).toList();
+		assertEquals(List.of(new Intrigue("assassinate_actor", 77, -1, -1, false), new Intrigue("acquire_artifact", -1, 5, -1, true)), read);
+		assertEquals(List.of(Plan.REVENGE, Plan.TREASURE), read.stream().map(Intrigue::plan).toList());
 	}
 
 	private Path addGeology(String prefix) throws IOException {

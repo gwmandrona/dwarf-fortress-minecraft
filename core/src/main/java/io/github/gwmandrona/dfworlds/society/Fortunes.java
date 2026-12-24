@@ -23,6 +23,9 @@ public final class Fortunes {
 	private final Map<Integer, HistoricalEvent> weddings = new HashMap<>();
 	/** Whoever lost their mind to a mood that came to nothing. */
 	private final Set<Integer> mad = new HashSet<>();
+	/** Those who were carried off, until they come home. */
+	private final Set<Integer> taken = new HashSet<>();
+	private final Set<Integer> freed = new HashSet<>();
 	private final Map<Integer, HistoricalEvent> blows = new HashMap<>();
 
 	/** Looks at every event once, so keep it for as long as the history is the same. */
@@ -33,6 +36,14 @@ public final class Fortunes {
 			if (event.year() < since) continue;
 			switch (event.type()) {
 				case "hf died" -> deaths.put(History.id(event, "hfid", "victim_hf"), event);
+				case "hf abducted" -> {
+					freed.remove(event.fields().getInt("target_hfid"));
+					taken.add(event.fields().getInt("target_hfid"));
+				}
+				case "hf freed" -> {
+					taken.remove(event.fields().getInt("hfid"));
+					freed.add(event.fields().getInt("hfid"));
+				}
 				case "went mad" -> mad.add(event.fields().getInt("hfid"));
 				case "add hf hf link" -> {
 					if (!History.text(event, "link_type").equals("spouse")) continue;
@@ -57,6 +68,11 @@ public final class Fortunes {
 			} else if (mad.contains(tie.other()) && tie.kind() != Tie.Kind.GRUDGE) {
 				thoughts.add(lasting("mad:" + tie.other(), "My " + tie.word() + ", " + name(tie.other()) + ", lost their mind. I still see the person they were.", -Math.max(12, tie.bond() / 3)));
 			}
+			if (taken.contains(tie.other()) && death == null && tie.kind() != Tie.Kind.GRUDGE) {
+				thoughts.add(lasting("taken:" + tie.other(), "They took my " + tie.word() + ", " + name(tie.other()) + ". I do not know if I will ever see them again.", -Math.max(20, tie.bond() / 2)));
+			} else if (freed.contains(tie.other()) && death == null && tie.kind() != Tie.Kind.GRUDGE) {
+				thoughts.add(lasting("freed:" + tie.other(), "My " + tie.word() + ", " + name(tie.other()) + ", is home again. I had given up hope.", 35));
+			}
 			HistoricalFigure other = history.world().figure(tie.other());
 			if (tie.kind() == Tie.Kind.CHILD && other != null && other.isAlive() && other.birthYear() >= history.world().currentYear() - FRESH) {
 				thoughts.add(lasting("birth:" + tie.other(), "My " + tie.word() + ", " + name(tie.other()) + ", was born not long ago.", 30));
@@ -67,6 +83,7 @@ public final class Fortunes {
 			history.artifact(artifact).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty())
 				.ifPresent(n -> thoughts.add(lasting("work:" + artifact, "I made " + n + ". I will never make anything finer.", 35)));
 		}
+		if (freed.contains(person.id())) thoughts.add(lasting("freed", "They kept me in a cellar without a window. I sit outside a lot now.", -10));
 		HistoricalEvent wedding = weddings.get(person.id());
 		if (wedding != null) {
 			int one = wedding.fields().getInt("hfid"), spouse = one == person.id() ? wedding.fields().getInt("hfid_target") : one;

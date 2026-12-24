@@ -30,6 +30,10 @@ public final class HistoryRules {
 	public static final GameRule<Boolean> VAMPIRES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("vampires"));
 
+	/** Whether anyone in the world schemes, near a player or far away. */
+	public static final GameRule<Boolean> VILLAINS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("villains"));
+
 	/** Whether the full moon brings werebeasts. */
 	public static final GameRule<Boolean> WEREBEASTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("werebeasts"));

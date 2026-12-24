@@ -110,6 +110,8 @@ Traders travel between the towns. You can trade with them, guard them or rob the
 
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 
+Somebody can be scheming for a throne, revenge or a treasure, and pays others for crimes. Follow the trail from town to town. See [Villains and plots](villains-and-plots.md).
+
 Each cavern has its own trees, crops, beasts and animal peoples. Win the peoples over with gifts, and they trade and tell you about the land below. See [The caverns](caverns.md).
 
 There is bronze to make, steel to forge and adamantine to find, and smiths who make weapons with a name to order. See [Metals and smithing](metals-and-smithing.md).

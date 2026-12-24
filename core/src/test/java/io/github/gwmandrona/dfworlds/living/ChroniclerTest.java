@@ -248,7 +248,8 @@ class ChroniclerTest {
 					}
 					if (e.isType(Events.GOVERNOR)) {
 						assertTrue(told.contains(" was made ruler of "), told);
-						assertEquals(e.fields().getInt("site_id"), passed.stream().filter(m -> m.isType(Events.MOVED)
+						// Whoever opened the gates lives there already.
+						if (passed.stream().noneMatch(m -> m.fields().getInt(Events.TRAITOR) == e.fields().getInt("new_leader_hfid"))) assertEquals(e.fields().getInt("site_id"), passed.stream().filter(m -> m.isType(Events.MOVED)
 							&& m.fields().getInt("hfid") == e.fields().getInt("new_leader_hfid")).findFirst().orElseThrow().fields().getInt("site_id"));
 					}
 				}

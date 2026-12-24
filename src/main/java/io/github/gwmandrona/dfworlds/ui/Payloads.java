@@ -292,6 +292,19 @@ public final class Payloads {
 			writeList(b, p.ties(), FriendlyByteBuf::writeUtf);
 			writeList(b, p.memories(), FriendlyByteBuf::writeUtf);
 		});
+		AdventurerView.Inquiry inquiry = view.inquiry();
+		buffer.writeBoolean(inquiry != null);
+		if (inquiry != null) {
+			buffer.writeUtf(inquiry.title());
+			writeList(buffer, inquiry.links(), FriendlyByteBuf::writeUtf);
+			buffer.writeUtf(inquiry.wanted());
+			buffer.writeUtf(inquiry.town());
+			buffer.writeUtf(inquiry.direction());
+			writeList(buffer, inquiry.clues(), FriendlyByteBuf::writeUtf);
+			buffer.writeVarInt(inquiry.asked());
+			buffer.writeVarInt(inquiry.people());
+			buffer.writeUtf(inquiry.motive());
+		}
 	}
 
 	private static AdventurerView read(FriendlyByteBuf buffer) {
@@ -312,7 +325,9 @@ public final class Payloads {
 			new Borders(buffer.readVarInt(), buffer.readVarInt(), readList(buffer, b -> new Borders.Realm(b.readUtf(), b.readInt())),
 				readList(buffer, b -> b.readVarInt() - 1)),
 			readList(buffer, b -> new AdventurerView.Person(b.readVarInt(), b.readInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean(),
-				b.readUtf(), b.readByte(), b.readUtf(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf), readList(b, FriendlyByteBuf::readUtf))));
+				b.readUtf(), b.readByte(), b.readUtf(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf), readList(b, FriendlyByteBuf::readUtf))),
+			buffer.readBoolean() ? new AdventurerView.Inquiry(buffer.readUtf(), readList(buffer, FriendlyByteBuf::readUtf), buffer.readUtf(), buffer.readUtf(),
+				buffer.readUtf(), readList(buffer, FriendlyByteBuf::readUtf), buffer.readVarInt(), buffer.readVarInt(), buffer.readUtf()) : null);
 	}
 
 	public static <T> void writeList(FriendlyByteBuf buffer, List<T> items, BiConsumer<FriendlyByteBuf, T> writer) {

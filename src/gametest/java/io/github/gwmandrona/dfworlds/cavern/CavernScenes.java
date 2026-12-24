@@ -114,7 +114,7 @@ public final class CavernScenes {
 			mob.setYBodyRot(0);
 		}
 		fly(player, true);
-		player.teleportTo(level, stage.getX() + 0.5, STAGE + 0.6, stage.getZ() + 8, Set.of(), 180, 6, true);
+		player.teleportTo(level, stage.getX() + 2.5, STAGE + 0.6, stage.getZ() + 8, Set.of(), 180, 6, true);
 	}
 
 	public static void showBeasts(ServerPlayer player, List<CavernBeast> beasts) {

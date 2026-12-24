@@ -388,7 +388,7 @@ From then on, you run it like a place you founded.
 = Settings | comparator
 
 == Set how harsh it is
-Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts, demons and cavern creatures off, or down, or up. All dangers changes them together.
+Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts, demons and cavern beasts off, or down, or up. All dangers changes them together.
 
 Point at a setting to read what it does. You need no cheats, and changes count at once.
 

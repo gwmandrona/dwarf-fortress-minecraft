@@ -43,7 +43,8 @@ final class CampBuilder {
 	/** False if someone has dug, built or lit something here, or if there is no ground for the fire. */
 	static boolean isFree(ServerLevel level, Tribe tribe, DfTerrain terrain) {
 		BlockPos fire = new BlockPos(tribe.x(), tribe.floor() + 1, tribe.z());
-		if (!level.getBlockState(fire.below()).isSolidRender()) {
+		// A pool is no trouble, because it is filled in.
+		if (!level.getBlockState(fire.below()).isSolidRender() && level.getFluidState(fire.below()).isEmpty()) {
 			return false;
 		}
 		int reach = Tribe.RADIUS + 2;

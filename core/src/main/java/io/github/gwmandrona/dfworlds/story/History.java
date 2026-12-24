@@ -16,6 +16,9 @@ public final class History {
 	public static final Comparator<HistoricalEvent> ORDER = Comparator.comparingInt(HistoricalEvent::year)
 		.thenComparingInt(HistoricalEvent::seconds72).thenComparingInt(HistoricalEvent::id);
 
+	/** On a figure whom a villain keeps hidden: the villain. Whoever has it cannot be found at home. */
+	public static final String CAPTIVE = "held_captive_by";
+
 	static final String[] VICTIM = {"hfid", "victim_hf"};
 	static final String[] SLAYER = {"slayer_hfid", "slayer_hf"};
 	public static final String[] SITE = {"site_id", "site"};
@@ -26,6 +29,8 @@ public final class History {
 	private final Map<Integer, List<HistoricalEvent>> bySite = new HashMap<>();
 	private final Map<Integer, List<HistoricalEvent>> byArtifact = new HashMap<>();
 	private final Map<Integer, List<HistoricalEvent>> kills = new HashMap<>();
+	/** Every group that someone ever held an office in. */
+	private final Map<Integer, Set<Integer>> offices = new HashMap<>();
 	private final Map<Integer, Integer> lastSettledAt = new HashMap<>();
 	private final Map<Integer, List<HistoricalFigure>> livingAt = new HashMap<>();
 	/** Worked out when first asked for. */
@@ -52,6 +57,9 @@ public final class History {
 		if (event.isType("hf died")) {
 			int slayer = id(event, SLAYER);
 			if (slayer >= 0) kills.computeIfAbsent(slayer, k -> new ArrayList<>()).add(event);
+		}
+		if (event.isType("add hf entity link") && text(event, "link").equals("position")) {
+			offices.computeIfAbsent(id(event, "hfid", "histfig"), k -> new HashSet<>()).add(id(event, "civ_id", "civ"));
 		}
 		// A visit does not move anyone. Any other state does, and wandering off has no site, which clears the address.
 		if (event.isType("change hf state") && !text(event, "state").equals("visiting")) {
@@ -90,12 +98,21 @@ public final class History {
 	public List<HistoricalEvent> eventsAbout(Artifact artifact) { return byArtifact.getOrDefault(artifact.id(), List.of()); }
 	public List<HistoricalEvent> killsBy(int figureId) { return kills.getOrDefault(figureId, List.of()); }
 
+	/** True if the history says that they once held an office of this group. */
+	public boolean hasRuled(int figureId, int entityId) { return offices.getOrDefault(figureId, Set.of()).contains(entityId); }
+
+	/** Whoever made it, or -1 if nobody knows. */
+	public int makerOf(Artifact artifact) {
+		return eventsAbout(artifact).stream().filter(e -> e.isType("artifact created")).findFirst()
+			.map(e -> id(e, "hist_figure_id", "hist_fig_id", "creator_hfid")).orElse(-1);
+	}
+
 	/** Every living figure whose home is this site, beasts included. */
 	public List<HistoricalFigure> livingAt(int siteId) { return livingAt.getOrDefault(siteId, List.of()); }
 
 	/** Where a figure can be found: a home or lair on record, else where they last settled. */
 	public Optional<Site> homeOf(HistoricalFigure figure) {
-		if (Curses.isHiding(figure)) return Optional.empty();
+		if (Curses.isHiding(figure) || figure.fields().has(CAPTIVE)) return Optional.empty();
 		for (HistoricalFigure.SiteLink link : figure.siteLinks()) {
 			if (world.site(link.siteId()) != null) return site(link.siteId());
 		}

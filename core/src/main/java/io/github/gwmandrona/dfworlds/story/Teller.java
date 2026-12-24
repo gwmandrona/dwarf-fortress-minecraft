@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.plot.Crime;
+import io.github.gwmandrona.dfworlds.plot.Plan;
 import java.util.*;
 
 /** Puts exported events into sentences a player would want to read. */
@@ -12,7 +14,7 @@ public final class Teller {
 			Map.entry("dragonfire", "burned in dragonfire"), Map.entry("burned in dragon fire", "burned in dragonfire"), Map.entry("burned", "burned to death"),
 			Map.entry("drown", "drowned"), Map.entry("drowned", "drowned"), Map.entry("thirst", "died of thirst"),
 			Map.entry("hunger", "starved"), Map.entry("bled", "bled to death"), Map.entry("murdered", "was murdered"),
-			Map.entry("drained", "was found drained of blood"), Map.entry("drained of blood", "was drained of blood"),
+			Map.entry("executed", "was put to death"), Map.entry("drained", "was found drained of blood"), Map.entry("drained of blood", "was drained of blood"),
 			Map.entry("melancholy", "died of melancholy"), Map.entry("raving", "died raving"), Map.entry("berserk", "was struck down in a rage"),
 			Map.entry("suffocated", "suffocated"), Map.entry("infection", "died of an infection"));
 
@@ -34,8 +36,15 @@ public final class Teller {
 			case "site died", "site abandoned" -> site + " was abandoned";
 			case "attacked site" -> entity(e, "attacker_civ_id") + " attacked " + site + outcome(e);
 			case "plundered site" -> entity(e, "attacker_civ_id") + " plundered " + site;
-			case "site taken over" -> entity(e, "attacker_civ_id") + " seized " + site;
-			case "hf abducted" -> figure(e, "snatcher_hfid") + " carried off " + figure(e, "target_hfid") + " from " + site;
+			case "site taken over" -> entity(e, "attacker_civ_id") + " seized " + site
+				+ history.figure(e.fields().getInt("traitor_hfid")).map(f -> ", because " + history.figureName(f.id()) + " opened the gates by night").orElse("");
+			case "hf abducted" -> History.id(e, "snatcher_hfid") >= 0 ? figure(e, "snatcher_hfid") + " carried off " + figure(e, "target_hfid") + " from " + site
+				: alone(e, "target_hfid", " was carried off from " + site + ", and nobody saw by whom");
+			case "hf freed" -> alone(e, "hfid", " came home to " + site + " after a long time in the dark");
+			case "treasury robbed" -> "the coffers of " + site + " were found empty, and the lock was not even broken";
+			case "stores burned" -> "the stores of " + site + " went up in flames, and it was no accident";
+			case "villain exposed" -> "the plot of " + figure(e, "hfid") + " came to light in " + site + ", who had wanted " + goal(e);
+			case "artifact stolen" -> alone(e, "hist_figure_id", " had " + artifact(e) + " stolen" + (History.id(e, History.SITE) >= 0 ? " from " + site : ""));
 			case "artifact created" -> figure(e, "hist_figure_id", "hist_fig_id", "creator_hfid")
 					+ mood(e) + " made " + artifact(e) + " in " + site + helped(e);
 			case "went mad" -> alone(e, "hfid", " was taken by a strange mood" + place(e) + ", could not finish, and " + Madness.valueOf(History.text(e, "madness")).told());
@@ -78,6 +87,9 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf died" -> player + " slew " + figure(e, History.VICTIM) + place(e);
 			case "vampire unmasked" -> player + " saw through " + figure(e, "mask_hfid") + " in " + site + ", who was the vampire " + figure(e, "hfid");
+			case "villain exposed" -> player + " ended the plot of " + figure(e, "hfid") + " in " + site + ", who had wanted " + goal(e);
+			case "hf convicted" -> alone(e, "convicted_hfid", " was handed to the guards of " + site + " by " + player + " for "
+				+ orElse(History.text(e, "crime"), "a crime"));
 			case "created site" -> player + " founded " + site;
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
 			case "artifact given" -> player + " was given " + artifact(e) + place(e);
@@ -91,6 +103,9 @@ public final class Teller {
 			default -> "";
 		};
 	}
+
+	/** What a villain was after. */
+	private String goal(HistoricalEvent e) { return Plan.valueOf(History.text(e, "plan")).goal(history, e.fields().getInt("target")); }
 
 	private String caravan(HistoricalEvent e) { return "a caravan from " + history.siteName(History.id(e, "origin_site_id")); }
 
@@ -246,10 +261,11 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site", "underworld opened", "underworld closed" -> 10;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
-			case "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "changed creature type", "insurrection started", "hf learns secret" -> 7;
-			case "site taken over", "attacked site", "change hf state", "hf abducted", "hf revived", "hf does interaction" -> 6;
+			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret" -> 7;
+			case "site taken over", "attacked site", "change hf state", "hf freed", "hf revived", "hf does interaction" -> 6;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
-			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;
+			// Of murders that a villain ordered, everyone talks.
+			case "hf died" -> e.fields().has(Crime.VILLAIN) ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "caravan lost", "caravan guarded" -> 4;
 			case "competition", "artifact stored", "hf wounded", "add hf hf link" -> 2;

@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.core.BlockPos;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
+import io.github.gwmandrona.dfworlds.cavern.Tribes;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
@@ -159,7 +160,7 @@ public final class StoryModule {
 		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
 			|| player.distanceTo(speaker) > Listening.TALKING_DISTANCE) return;
 		if (livingOf(player.level()).filter(world -> world.caravans().replied(player, speaker, reply)).isPresent()) return;
-		if (CivicModule.replied(player, speaker, reply)) return;
+		if (CivicModule.replied(player, speaker, reply) || Tribes.replied(player, speaker, reply)) return;
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
 		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;
 		new Conversation(player.level(), story, player, speaker).reply(figure, reply);
@@ -207,6 +208,16 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.vampires().notes(player, site)).orElse(List.of());
 	}
 
+	/** For the journal: the villain's trail that this player follows, or null. */
+	public static AdventurerView.Inquiry inquiry(ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.intrigues().inquiry(player)).orElse(null);
+	}
+
+	/** Where that trail leads. Empty once the player is there. */
+	public static Optional<StoryLevel.PlacedSite> trailOf(ServerPlayer player) {
+		return livingOf(player.level()).flatMap(living -> living.intrigues().goal(player));
+	}
+
 	/** For the journal: the caravans that a player promised to guard. */
 	public static List<AdventurerView.Promise> guardedCaravans(ServerPlayer player) {
 		return livingOf(player.level()).map(living -> living.caravans().promises(player)).orElse(List.of());
@@ -232,6 +243,13 @@ public final class StoryModule {
 	}
 
 	private static void remember(LivingEntity entity, DamageSource cause) {
+		count(entity, cause);
+		if (entity.level() instanceof ServerLevel level) {
+			livingOf(level).ifPresent(living -> living.intrigues().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));
+		}
+	}
+
+	private static void count(LivingEntity entity, DamageSource cause) {
 		if (entity.level() instanceof ServerLevel level) {
 			livingOf(level).ifPresent(living -> {
 				living.raids().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null);

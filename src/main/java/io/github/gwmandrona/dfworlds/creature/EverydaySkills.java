@@ -140,6 +140,12 @@ public final class EverydaySkills {
 		return worked != null && worked.isMarked(pos.getX(), pos.getY(), pos.getZ());
 	}
 
+	/** True if a player dug or built anything in this chunk that {@link #isWorked} knows of. */
+	public static boolean isAnyWorked(ChunkAccess chunk) {
+		WorkedGround worked = chunk.getAttached(WORKED);
+		return worked != null && !worked.isEmpty();
+	}
+
 	private static void setWorked(ServerLevel level, BlockPos pos, boolean marked) {
 		ChunkAccess chunk = level.getChunk(pos);
 		WorkedGround worked = chunk.getAttached(WORKED);

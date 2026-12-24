@@ -48,6 +48,8 @@ public final class Chronicler {
 	private final List<String> beastRaces;
 	private final int beastsAtExport;
 
+	private final Schemers schemers;
+
 	private History history;
 	private Ambitions ambitions;
 
@@ -69,6 +71,7 @@ public final class Chronicler {
 		beastRaces = beasts.stream().map(HistoricalFigure::race).toList();
 		beastsAtExport = beasts.size();
 		present = since.isEmpty() ? start : new Present(export, since);
+		schemers = new Schemers(this, present);
 		remember();
 	}
 
@@ -81,6 +84,8 @@ public final class Chronicler {
 	public History history() { return history; }
 	public Ambitions ambitions() { return ambitions; }
 	public Present present() { return present; }
+	Shield shield() { return shield; }
+	Random random() { return random; }
 
 	/**
 	 * Lets one season go by.
@@ -90,8 +95,13 @@ public final class Chronicler {
 	 */
 	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds) { return pass(shield, deeds, Strength.USUAL); }
 
-	/** @param danger how often raids come to towns with a player in them. It changes nothing else. */
-	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds, Strength danger) {
+	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds, Strength danger) { return pass(shield, deeds, danger, Strength.USUAL); }
+
+	/**
+	 * @param danger  how often raids come to towns with a player in them. It changes nothing else.
+	 * @param schemes how busy villains are, or null if they do nothing at all
+	 */
+	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds, Strength danger, Strength schemes) {
 		this.shield = shield;
 		random = new Random(seed * 31 + present.seasons());
 		events = new ArrayList<>();
@@ -109,6 +119,7 @@ public final class Chronicler {
 		successions();
 		raid = raids(danger);
 		weddings();
+		schemers.season(schemes);
 		// Last, because the year turns with it.
 		happen(SEASON);
 		remember();
@@ -176,22 +187,22 @@ public final class Chronicler {
 		return List.copyOf(events);
 	}
 
-	private HistoricalEvent happen(String type, Object... fields) {
+	HistoricalEvent happen(String type, Object... fields) {
 		clock = Math.min(SEASON_LENGTH - 1, clock + random.nextInt(400));
 		HistoricalEvent event = present.happen(present.year(), present.season() * SEASON_LENGTH + clock, type, fields);
 		events.add(event);
 		return event;
 	}
 
-	private boolean chance(double odds) { return random.nextDouble() < odds; }
+	boolean chance(double odds) { return random.nextDouble() < odds; }
 
-	private <T> Optional<T> any(List<T> from) {
+	<T> Optional<T> any(List<T> from) {
 		return from.isEmpty() ? Optional.empty() : Optional.of(from.get(random.nextInt(from.size())));
 	}
 
 	// --- What players did --------------------------------------------------------------------------------------------
 
-	private void record(Deed deed) {
+	void record(Deed deed) {
 		switch (deed.kind()) {
 			case DRAINED -> {
 				HistoricalFigure figure = present.figure(deed.subjectId());
@@ -222,7 +233,7 @@ public final class Chronicler {
 			case SEALED -> happen(CLOSED, "hfid", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			case UNSEALED -> happen(OPENED, "hfid", deed.subjectId(), "site_id", deed.siteId(), AGAIN, true, PLAYER, deed.player());
 			// Written down when it happened, or known only to the player.
-			case BREACHED, FOUNDED, BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
+			case EXPOSED, BREACHED, FOUNDED, BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
 		}
 	}
 
@@ -249,7 +260,7 @@ public final class Chronicler {
 	}
 
 	/** Settlements by the civilization that holds them. */
-	private Map<Integer, List<Site>> realms() {
+	Map<Integer, List<Site>> realms() {
 		Map<Integer, List<Site>> realms = new TreeMap<>();
 		for (Site site : present.sites()) {
 			int holder = present.holderOf(site);
@@ -324,7 +335,7 @@ public final class Chronicler {
 		}
 	}
 
-	private boolean holdsOffice(HistoricalFigure figure) {
+	boolean holdsOffice(HistoricalFigure figure) {
 		return figure.entityLinks().stream().map(l -> present.entity(l.entityId())).filter(Objects::nonNull)
 			.anyMatch(e -> e.assignments().stream().anyMatch(a -> a.figureId() == figure.id()));
 	}
@@ -347,7 +358,7 @@ public final class Chronicler {
 	private static boolean involves(EventCollection war, int civ) { return war.aggressorId() == civ || war.defenderId() == civ; }
 
 	/** Nothing is decided by chance in towns a player cares about, or is in. */
-	private boolean isSafe(Site site) {
+	boolean isSafe(Site site) {
 		return site != null && (shield.sites().contains(site.id()) || shield.watched().contains(site.id()));
 	}
 
@@ -450,7 +461,7 @@ public final class Chronicler {
 	}
 
 	/** True if a people can lose one of these and still have a home. A player's fortress is no home for a whole people. */
-	private boolean hasHomesLeft(List<Site> realm) {
+	boolean hasHomesLeft(List<Site> realm) {
 		return realm.stream().filter(s -> !present.isPlayersOwn(s.id())).count() > 1;
 	}
 
@@ -473,7 +484,7 @@ public final class Chronicler {
 		return trained.isEmpty() ? grown : trained;
 	}
 
-	private List<HistoricalFigure> grown(int site) {
+	List<HistoricalFigure> grown(int site) {
 		return present.residents(site).stream().filter(f -> f.birthYear() + Ages.ADULT <= present.year() && !shield.figures().contains(f.id()))
 			// Masks have no life of their own.
 			.filter(f -> !Curses.isMask(f)).toList();
@@ -839,7 +850,39 @@ public final class Chronicler {
 		return List.copyOf(events);
 	}
 
-	private static Object[] and(Object[] fields, Object... more) {
+	/** Has a villain strike in this town or near it, for a player to look into. No time passes, and nothing happens if nobody could be behind it. */
+	public List<HistoricalEvent> strike(int town, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		schemers.strikeNear(town);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/**
+	 * A player has found out someone who works for a villain, and they never will again. No time passes.
+	 *
+	 * @param punished true if the player handed them to the guards
+	 */
+	public List<HistoricalEvent> turnAgent(int villain, int agent, boolean punished, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		schemers.lose(villain, agent, punished, player);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/**
+	 * A player has brought down a villain. Their captives go home. No time passes.
+	 *
+	 * @param alive true if the villain gave up and is handed over. If not, their death is among the deeds.
+	 */
+	public List<HistoricalEvent> exposeVillain(int villain, int site, boolean alive, String player, Shield shield, List<Deed> deeds) {
+		open(shield, List.of());
+		schemers.expose(villain, player, site, alive, deeds);
+		remember();
+		return List.copyOf(events);
+	}
+
+	static Object[] and(Object[] fields, Object... more) {
 		Object[] all = Arrays.copyOf(fields, fields.length + more.length);
 		System.arraycopy(more, 0, all, fields.length, more.length);
 		return all;

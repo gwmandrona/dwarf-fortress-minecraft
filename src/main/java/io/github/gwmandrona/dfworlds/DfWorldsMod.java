@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
+import io.github.gwmandrona.dfworlds.guide.GuideBook;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.smithing.SmithingModule;
@@ -60,6 +61,7 @@ public class DfWorldsMod implements ModInitializer {
 		Affliction.init();
 		InterfaceModule.init();
 		EmbarkModule.init();
+		GuideBook.init();
 		TravelModule.init();
 		UnderworldModule.init();
 

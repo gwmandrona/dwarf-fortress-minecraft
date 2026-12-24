@@ -73,7 +73,7 @@ final class FirstStepsPage {
 			y += tall + 1;
 		}
 		String key = DfWorldsClient.journalKey().getTranslatedKeyMessage().getString();
-		String end = next < steps.size() ? "Press " + key + " to open or close this journal."
+		String end = next < steps.size() ? "The guide in your pack explains the rest. " + key + " closes this journal."
 			: "You know your way around now. The rest is yours to find.";
 		int endY = bottom - height(end, width);
 		if (y <= endY) {

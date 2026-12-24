@@ -4,18 +4,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Breaks text into pages that fit Minecraft's book, measured with the widths of its font. */
-final class Pages {
+public final class Pages {
 	private static final int LINES = 14;
 	private static final int WIDTH = 114;
 	/** The game shows no more than this. */
-	static final int MOST = 100;
+	public static final int MOST = 100;
 
 	private final List<String> pages = new ArrayList<>();
 	private final StringBuilder page = new StringBuilder();
 	private int lines;
 
 	/** Adds text with an empty line before it. A paragraph that does not fit starts a new page, unless it is longer than one. */
-	Pages paragraph(String text) {
+	public Pages paragraph(String text) {
 		int needed = lines(text);
 		if (lines > 0 && lines + 1 + needed > LINES) turn();
 		if (lines > 0) {
@@ -50,14 +50,14 @@ final class Pages {
 	private String lastLine() { return wrapped.toString(); }
 
 	/** Goes on to a new page. */
-	Pages turn() {
+	public Pages turn() {
 		if (!page.toString().isBlank()) pages.add(page.toString().stripTrailing());
 		page.setLength(0);
 		lines = 0;
 		return this;
 	}
 
-	List<String> done() {
+	public List<String> done() {
 		turn();
 		return List.copyOf(pages.subList(0, Math.min(pages.size(), MOST)));
 	}

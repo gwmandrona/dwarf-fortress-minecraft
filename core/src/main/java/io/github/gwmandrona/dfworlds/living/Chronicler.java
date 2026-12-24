@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.Deed;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -87,7 +88,10 @@ public final class Chronicler {
 	 * @param deeds what players did since the last season
 	 * @return everything that happened, to be saved and handed to a new Chronicler after a restart
 	 */
-	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds) {
+	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds) { return pass(shield, deeds, Strength.USUAL); }
+
+	/** @param danger how often raids come to towns with a player in them. It changes nothing else. */
+	public List<HistoricalEvent> pass(Shield shield, List<Deed> deeds, Strength danger) {
 		this.shield = shield;
 		random = new Random(seed * 31 + present.seasons());
 		events = new ArrayList<>();
@@ -103,7 +107,7 @@ public final class Chronicler {
 		oldAge();
 		newcomers();
 		successions();
-		raid = raids();
+		raid = raids(danger);
 		weddings();
 		// Last, because the year turns with it.
 		happen(SEASON);
@@ -398,25 +402,25 @@ public final class Chronicler {
 	}
 
 	/** At most one a season. Players should fear raids, not tire of them. */
-	private Raid raids() {
+	private Raid raids(Strength danger) {
 		Map<Integer, List<Site>> realms = realms();
 		for (int town : new TreeSet<>(shield.watched())) {
 			Site site = present.site(town);
 			int holder = site == null ? -1 : present.holderOf(site);
 			if (holder < 0) continue;
 			if (present.isPlayersOwn(town)) {
-				Raid siege = chance(Growth.danger(present.people(town))) ? siege(site, holder, realms) : null;
+				Raid siege = chance(danger.odds(Growth.danger(present.people(town)))) ? siege(site, holder, realms) : null;
 				if (siege != null) return siege;
 				continue;
 			}
 			for (EventCollection war : present.wars()) {
 				int enemy = enemyIn(war, holder);
-				if (!realms.containsKey(enemy) || reach(realms.get(enemy), site) > MARCH || !chance(0.25)) continue;
+				if (!realms.containsKey(enemy) || reach(realms.get(enemy), site) > MARCH || !chance(danger.odds(0.25))) continue;
 				return army(town, holder, enemy, realms);
 			}
 			for (HistoricalFigure beast : loneBeasts()) {
 				boolean near = Ambitions.distance(present.site(present.homeOf(beast.id())), site) <= PROWL;
-				if (near && !shield.figures().contains(beast.id()) && chance(0.08)) return new Raid(town, -1, holder, beast.id(), 1);
+				if (near && !shield.figures().contains(beast.id()) && chance(danger.odds(0.08))) return new Raid(town, -1, holder, beast.id(), 1);
 			}
 		}
 		return null;

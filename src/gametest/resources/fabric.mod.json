@@ -34,6 +34,7 @@
 			"io.github.gwmandrona.dfworlds.story.InjuryGameTest",
 			"io.github.gwmandrona.dfworlds.test.DeepGameTest",
 			"io.github.gwmandrona.dfworlds.test.InterfaceGameTest",
+			"io.github.gwmandrona.dfworlds.settings.SettingsGameTest",
 			"io.github.gwmandrona.dfworlds.test.LookoutGameTest",
 			"io.github.gwmandrona.dfworlds.test.ListeningGameTest",
 			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
@@ -41,6 +42,7 @@
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"
 		],
 		"fabric-client-gametest": [
+			"io.github.gwmandrona.dfworlds.client.SettingsClientTest",
 			"io.github.gwmandrona.dfworlds.client.CaravanClientTest",
 			"io.github.gwmandrona.dfworlds.client.UnderworldClientTest",
 			"io.github.gwmandrona.dfworlds.client.FortressClientTest",

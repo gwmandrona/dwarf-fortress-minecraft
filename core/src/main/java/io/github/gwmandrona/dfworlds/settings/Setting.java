@@ -1,0 +1,115 @@
+package io.github.gwmandrona.dfworlds.settings;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * Everything on the journal's settings page, in its order. Each one belongs to the world, not to a player. The game rules
+ * behind them are in {@code WorldSettings}.
+ */
+public enum Setting {
+	RAIDS(Group.DANGERS, "Raids and sieges", "Armies and beasts that attack the town you are in, and sieges of your own fortress.",
+		dangers("None come while you are there. History still has its wars far away.", "Half as often, and with a third fewer attackers.",
+			"In a town at war, about once in four hours of play.", "Twice as often, and with half again as many attackers.")),
+	AMBUSHES(Group.DANGERS, "Ambushes", "Animals, bandits, patrols and the dead that stop you during fast travel.",
+		dangers("Nothing stops you on the way.", "Half as often, and with fewer of them.", "How likely it is depends on the land. The map tells you before you leave.",
+			"Twice as often, and with more of them.")),
+	NIGHT_HUNTERS(Group.DANGERS, "Night hunters", "Bogeymen, who hunt lone travelers in evil lands after dark, and thieving kobolds elsewhere.",
+		dangers("Neither comes for you at night.", "Half as often.", "Alone in evil lands, on most nights.", "Twice as often. Do not sleep outside.")),
+	VAMPIRES(Group.DANGERS, "Vampires", "Someone in town who kills at night, until you find out who it is.",
+		dangers("None hunt near you. One who is hunting now stops.", "Half as often, with a death every third night.", "After an hour or two in towns, with a death every second night.",
+			"Twice as often, with a death every night.")),
+	WEREBEASTS(Group.DANGERS, "Werebeasts", "What the full moon brings, one night in eight.",
+		dangers("Nobody transforms, not even you.", "Half of the full moons stay quiet.", "On most full moons in a town, and on some outside.", "On every full moon in a town, and on most outside.")),
+	DEMONS(Group.DANGERS, "Demons", "What roams the underworld, and climbs out once someone has opened it.",
+		dangers("None climb out. Some still wait below for those who go there.", "Half as often, and fewer at once below.", "They climb out on most nights near an open shaft.", "Twice as often, and more at once below.")),
+	INJURIES(Group.DANGERS, "Lasting injuries", "Hard hits can cut you or break a bone.",
+		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
+
+	SEASON(Group.WORLD, "Season length", "How long you play until a season of history has passed. Seasons bring news, wars and births.",
+		new Choices(3, List.of(new Choice("Endless", "History stands still. So do raids, vampires, moods and new quests."), season(240), season(120), season(60), season(30), season(15)))),
+	WAR_DAMAGE(Group.WORLD, "War damage", "Whether wars leave marks on towns that you have already seen.",
+		onOff(true, "They are burned, plundered and repaired. What you built or changed is never touched.", "Towns you have seen stay as they are.")),
+	CARAVANS(Group.WORLD, "Caravans", "Traders who bring goods from town to town, and to your own fortress.",
+		onOff(true, "You can trade with them, guard them or rob them.", "Nobody is on the road.")),
+	STRANGE_MOODS(Group.WORLD, "Strange moods", "Someone in town must make an artifact, and loses their mind if nobody brings what they ask for.",
+		onOff(true, "People near you can be struck.", "It only happens far away, in the news.")),
+	OVERHEARD(Group.WORLD, "Overheard talk", "What people near you say to each other, in gray in the chat.",
+		onOff(true, "You hear them within 10 blocks.", "They still talk, but you do not hear it.")),
+	FAST_TRAVEL(Group.WORLD, "Fast travel", "Traveling from the world map.",
+		onOff(true, "Click a place on the map to go there.", "You make every journey yourself.")),
+	TRAVEL_UNSEEN(Group.WORLD, "Travel anywhere", "Whether fast travel also takes you where you have never been.",
+		onOff(false, "You can go to any place you have heard of.", "The first time, you have to find your own way."));
+
+	public enum Group { DANGERS, WORLD }
+
+	/** @param effect what this choice does, in a sentence or two */
+	public record Choice(String label, String effect) {}
+
+	private record Choices(int usual, List<Choice> all) {}
+
+	/** For all dangers together, if they are not all set alike. */
+	public static final int MIXED = -1;
+
+	private final Group group;
+	private final String title;
+	private final String about;
+	private final Choices choices;
+
+	Setting(Group group, String title, String about, Choices choices) {
+		this.group = group;
+		this.title = title;
+		this.about = about;
+		this.choices = choices;
+	}
+
+	public Group group() { return group; }
+	public String title() { return title; }
+	public String about() { return about; }
+	public List<Choice> choices() { return choices.all; }
+	/** The choice in a new world, as an index into {@link #choices}. */
+	public int usual() { return choices.usual; }
+
+	/** True if this can be off, or have any {@link Strength}: choice 0 is off, and the others follow the order there. */
+	public boolean hasStrength() { return choices.all.size() == Strength.values().length + 1; }
+
+	/** Those that are turned up and down together. */
+	public static List<Setting> withStrength() { return Stream.of(values()).filter(Setting::hasStrength).toList(); }
+
+	/** The choice that all dangers have in common, or {@link #MIXED}. */
+	public static int common(List<Integer> choices) {
+		return choices.stream().distinct().count() == 1 ? choices.getFirst() : MIXED;
+	}
+
+	/** Minutes of play for each choice of {@link #SEASON}. */
+	private static final List<Integer> SEASON_MINUTES = List.of(0, 240, 120, 60, 30, 15);
+
+	public static int seasonMinutes(int choice) { return SEASON_MINUTES.get(choice); }
+
+	/** The choice nearest to a length that was set with the command. */
+	public static int seasonChoice(int minutes) {
+		if (minutes == 0) return 0;
+		int best = 1;
+		for (int i = 2; i < SEASON_MINUTES.size(); i++) {
+			if (Math.abs(SEASON_MINUTES.get(i) - minutes) < Math.abs(SEASON_MINUTES.get(best) - minutes)) best = i;
+		}
+		return best;
+	}
+
+	public static String duration(int minutes) {
+		if (minutes == 0) return "Endless";
+		return minutes % 60 != 0 ? minutes + " min" : minutes == 60 ? "1 hour" : minutes / 60 + " hours";
+	}
+
+	private static Choice season(int minutes) {
+		return new Choice(duration(minutes), "A year takes " + duration(minutes * 4).replace("min", "minutes") + " of play.");
+	}
+
+	private static Choices dangers(String off, String low, String usual, String high) {
+		return new Choices(2, List.of(new Choice("Off", off), new Choice("Low", low), new Choice("Usual", usual), new Choice("High", high)));
+	}
+
+	private static Choices onOff(boolean usual, String on, String off) {
+		return new Choices(usual ? 1 : 0, List.of(new Choice("Off", off), new Choice("On", on)));
+	}
+}

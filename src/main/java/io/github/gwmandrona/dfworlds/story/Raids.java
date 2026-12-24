@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +75,10 @@ final class Raids {
 
 	/** An army or a beast is on its way, and arrives after this many ticks. */
 	void expect(Raid raid, int wait) {
-		if (isAllowed()) data.setAssault(new Assault(raid, wait));
+		if (!isAllowed()) return;
+		// A lone beast stays one.
+		int size = raid.isBeast() ? raid.size() : level.getGameRules().get(WorldSettings.RAID_STRENGTH).crowd(raid.size());
+		data.setAssault(new Assault(new Raid(raid.siteId(), raid.attackerId(), raid.defenderId(), raid.leaderId(), size), wait));
 	}
 
 	/** Some time from now, so that raids do not always come right after a season has passed. */

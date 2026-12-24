@@ -25,6 +25,7 @@ The journal has these tabs:
 - **Places and history:** every place you have seen or heard of, and the stories you know about it.
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show a small body beside the hotbar while you are wounded.
 - **Your fortress:** how to found a place of your own, and then how it fares: its people, food, rooms and stores, and who does what work. See [Your own fortress](fortress.md).
+- **World settings:** how harsh the world is, and how fast its history moves. See [World settings](settings.md).
 - **First steps:** who you are and what to try first. See [Making a character](embark.md#your-first-steps).
 - **World map:** the whole land, with those same places on it. Click one to read about it. Colored borders show who holds the land. Point at it to see their name. **Travel here** takes you to a place you know. See [Fast travel](travel.md).
 

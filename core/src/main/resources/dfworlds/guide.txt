@@ -341,23 +341,20 @@ From then on, you run it like a place you founded.
 
 = Settings | comparator
 
-== Change the rules
-Most of what this mod adds can be turned off or on under the game rules. Choose them when you make a world, or type /gamerule dfworlds: in the chat and pick from the list. That needs cheats.
+== Set how harsh it is
+Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts and demons off, or down, or up. All dangers changes them together.
 
-You can turn off raids, vampires, werebeasts, strange moods, caravans, demons, fast travel and its ambushes, each on its own.
+Point at a setting to read what it does. You need no cheats, and changes count at once.
 
-On Peaceful, no enemies come.
+On a friend's world, only the friend can change them. On Peaceful, few enemies come at all.
 
 == How fast time goes
-History moves on by one season for each hour you play.
+History moves on by one season for each hour you play. Season length, under World settings, makes that 15 minutes, or up to 4 hours. Endless stops history, and then there are no raids, moods or murders either.
 
-/gamerule dfworlds:season_minutes 30 makes it twice as fast. 0 stops it, and then there are no moods or murders either.
-
-To keep wars from damaging towns you have seen, set dfworlds:change_seen_towns to false. What you built is never touched.
+To keep wars from damaging towns you have seen, turn off War damage. What you built is never touched.
 
 == Lasting injuries
-Off unless you turn it on, with
-/gamerule dfworlds:injuries true
+Off unless you turn it on under World settings.
 
 Hard hits can then break a bone or leave a cut that bleeds. The journal gets a page Wounds, where you treat them with wool, string or paper, and sticks for a bone.
 

@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.travel;
 
+import io.github.gwmandrona.dfworlds.settings.Strength;
+
 /**
  * Something that may stop a traveler on one stretch of the way.
  *
@@ -8,6 +10,8 @@ package io.github.gwmandrona.dfworlds.travel;
  * @param chance from 0 to 1
  */
 public record Peril(Kind kind, int who, int site, double chance) {
+	public Peril at(Strength strength) { return new Peril(kind, who, site, strength.odds(chance)); }
+
 	public enum Kind {
 		/** Wolves and bears. */
 		ANIMALS,

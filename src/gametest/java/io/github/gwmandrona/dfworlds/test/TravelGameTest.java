@@ -8,6 +8,8 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.settings.Strength;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.StoryData;
@@ -25,6 +27,7 @@ import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import io.github.gwmandrona.dfworlds.ui.TravelView;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -215,6 +218,26 @@ public class TravelGameTest {
 			level.getGameRules().set(TravelRules.AMBUSHES, true, level.getServer());
 			leave(player);
 		});
+	}
+
+	/** Alone, because other journeys turn ambushes off. */
+	@GameTest(environment = "dfworlds-test:travel_strength", maxTicks = WAIT)
+	public void theMapKnowsHowStrongAmbushesAre(GameTestHelper helper) {
+		ServerPlayer player = traveler(helper);
+		ServerLevel level = player.level();
+		int[] danger = new int[Strength.values().length];
+		for (Strength strength : Strength.values()) {
+			level.getGameRules().set(WorldSettings.AMBUSH_STRENGTH, strength, level.getServer());
+			// On most ways here, little can happen, so one of them would not tell.
+			for (StoryLevel.PlacedSite town : towns(story(player))) {
+				TravelView view = Journeys.plan(player, place(town.site().id())).orElseThrow();
+				if (view.problem().isEmpty()) danger[strength.ordinal()] += view.danger().ordinal();
+			}
+		}
+		level.getGameRules().set(WorldSettings.AMBUSH_STRENGTH, Strength.USUAL, level.getServer());
+		leave(player);
+		helper.assertTrue(danger[0] <= danger[1] && danger[1] <= danger[2] && danger[0] < danger[2], "Dangers: " + Arrays.toString(danger));
+		helper.succeed();
 	}
 
 	@GameTest(environment = "dfworlds-test:travel", maxTicks = WAIT)

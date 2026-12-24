@@ -1,0 +1,148 @@
+package io.github.gwmandrona.dfworlds.settings;
+
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.injury.Injuries;
+import io.github.gwmandrona.dfworlds.society.Routines;
+import io.github.gwmandrona.dfworlds.story.HistoryRules;
+import io.github.gwmandrona.dfworlds.travel.TravelRules;
+import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
+import java.util.List;
+import java.util.stream.Stream;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.gamerules.GameRules;
+
+/**
+ * The server's side of the settings page. Every setting is kept in game rules, so the page, the command and the screen for
+ * new worlds all change the same thing. A danger has two rules: one turns it on, and one says how strong it is.
+ */
+public final class WorldSettings {
+	public static final GameRule<Strength> RAID_STRENGTH = strength("raid_strength");
+	public static final GameRule<Strength> AMBUSH_STRENGTH = strength("ambush_strength");
+	public static final GameRule<Boolean> NIGHT_HUNTERS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("night_hunters"));
+	public static final GameRule<Strength> NIGHT_HUNTER_STRENGTH = strength("night_hunter_strength");
+	public static final GameRule<Strength> VAMPIRE_STRENGTH = strength("vampire_strength");
+	public static final GameRule<Strength> WEREBEAST_STRENGTH = strength("werebeast_strength");
+	public static final GameRule<Strength> DEMON_STRENGTH = strength("demon_strength");
+
+	private WorldSettings() {
+	}
+
+	/** Called once when the mod starts. */
+	public static void init() {
+		SettingsPayloads.register();
+		ServerPlayNetworking.registerGlobalReceiver(SettingsPayloads.Ask.TYPE, (ask, context) -> show(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(SettingsPayloads.Change.TYPE, (change, context) -> {
+			change(context.player(), change.setting(), change.choice());
+			show(context.player());
+		});
+	}
+
+	private static void show(ServerPlayer player) {
+		ServerPlayNetworking.send(player, new SettingsPayloads.Show(view(player)));
+	}
+
+	public static SettingsView view(ServerPlayer player) {
+		GameRules rules = player.level().getGameRules();
+		return new SettingsView(mayChange(player), Stream.of(Setting.values()).map(setting -> get(rules, setting)).toList(), rules.get(HistoryRules.SEASON_MINUTES));
+	}
+
+	/** Whoever's world it is can change it even without cheats. On a server, that takes the same rank as the command. */
+	public static boolean mayChange(ServerPlayer player) {
+		return player.level().getServer().isSingleplayerOwner(player.nameAndId()) || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+	}
+
+	/**
+	 * Does nothing if the player may not, or if there is no such choice.
+	 *
+	 * @param setting an ordinal, or {@link SettingsPayloads#ALL_DANGERS}
+	 */
+	public static void change(ServerPlayer player, int setting, int choice) {
+		if (!mayChange(player) || setting < SettingsPayloads.ALL_DANGERS || setting >= Setting.values().length) {
+			return;
+		}
+		boolean all = setting == SettingsPayloads.ALL_DANGERS;
+		List<Setting> chosen = all ? Setting.withStrength() : List.of(Setting.values()[setting]);
+		Setting first = chosen.getFirst();
+		if (choice < 0 || choice >= first.choices().size()) {
+			return;
+		}
+		MinecraftServer server = player.level().getServer();
+		GameRules rules = player.level().getGameRules();
+		if (chosen.stream().allMatch(each -> get(rules, each) == choice)) {
+			return;
+		}
+		chosen.forEach(each -> set(rules, each, choice, server));
+		Component news = Component.literal(player.getGameProfile().name() + " set \"" + (all ? "All dangers" : first.title()) + "\" to \"" + first.choices().get(choice).label() + "\".")
+			.withStyle(ChatFormatting.GRAY);
+		server.getPlayerList().getPlayers().stream().filter(other -> other != player).forEach(other -> other.sendSystemMessage(news));
+	}
+
+	/** An index into the setting's choices. */
+	public static int get(GameRules rules, Setting setting) {
+		if (setting == Setting.SEASON) {
+			return Setting.seasonChoice(rules.get(HistoryRules.SEASON_MINUTES));
+		}
+		boolean on = rules.get(switchOf(setting));
+		return !on ? 0 : setting.hasStrength() ? 1 + rules.get(strengthOf(setting)).ordinal() : 1;
+	}
+
+	public static void set(GameRules rules, Setting setting, int choice, MinecraftServer server) {
+		if (setting == Setting.SEASON) {
+			rules.set(HistoryRules.SEASON_MINUTES, Setting.seasonMinutes(choice), server);
+			return;
+		}
+		if (choice > 0 && setting.hasStrength()) {
+			rules.set(strengthOf(setting), Strength.values()[choice - 1], server);
+		}
+		rules.set(switchOf(setting), choice > 0, server);
+	}
+
+	/** The rule that turns this on and off. */
+	private static GameRule<Boolean> switchOf(Setting setting) {
+		return switch (setting) {
+			case RAIDS -> HistoryRules.RAIDS;
+			case AMBUSHES -> TravelRules.AMBUSHES;
+			case NIGHT_HUNTERS -> NIGHT_HUNTERS;
+			case VAMPIRES -> HistoryRules.VAMPIRES;
+			case WEREBEASTS -> HistoryRules.WEREBEASTS;
+			case DEMONS -> UnderworldModule.DEMONS;
+			case INJURIES -> Injuries.INJURIES;
+			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
+			case CARAVANS -> HistoryRules.CARAVANS;
+			case STRANGE_MOODS -> HistoryRules.STRANGE_MOODS;
+			case OVERHEARD -> Routines.OVERHEAR;
+			case FAST_TRAVEL -> TravelRules.FAST_TRAVEL;
+			case TRAVEL_UNSEEN -> TravelRules.TRAVEL_UNSEEN;
+			case SEASON -> throw new IllegalArgumentException("A number, not a switch");
+		};
+	}
+
+	private static GameRule<Strength> strengthOf(Setting setting) {
+		return switch (setting) {
+			case RAIDS -> RAID_STRENGTH;
+			case AMBUSHES -> AMBUSH_STRENGTH;
+			case NIGHT_HUNTERS -> NIGHT_HUNTER_STRENGTH;
+			case VAMPIRES -> VAMPIRE_STRENGTH;
+			case WEREBEASTS -> WEREBEAST_STRENGTH;
+			case DEMONS -> DEMON_STRENGTH;
+			default -> throw new IllegalArgumentException(setting + " has no strength");
+		};
+	}
+
+	private static GameRule<Strength> strength(String name) {
+		return GameRuleBuilder.forEnum(Strength.USUAL).category(GameRuleCategory.MISC).buildAndRegister(id(name));
+	}
+
+	private static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, path);
+	}
+}

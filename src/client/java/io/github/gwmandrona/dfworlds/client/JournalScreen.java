@@ -46,6 +46,7 @@ public final class JournalScreen extends StoneScreen {
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
 		MAP("World map", new ItemStack(Items.FILLED_MAP)),
 		FORTRESS("Your fortress", new ItemStack(Items.BELL)),
+		SETTINGS("World settings", new ItemStack(Items.COMPARATOR)),
 		FIRST_STEPS("First steps", new ItemStack(Items.LANTERN)),
 		/** Only in worlds with lasting wounds. */
 		WOUNDS("Wounds", new ItemStack(Items.WOOL.white()));
@@ -73,6 +74,7 @@ public final class JournalScreen extends StoneScreen {
 	private final FirstStepsPage firstSteps = new FirstStepsPage(this);
 	private final RelationshipsPage relationships = new RelationshipsPage(this);
 	private final FortressPage fortress = new FortressPage(this);
+	private final SettingsPage settings = new SettingsPage(this);
 	private WorldSketch sketch;
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
@@ -146,6 +148,10 @@ public final class JournalScreen extends StoneScreen {
 		return fortress;
 	}
 
+	SettingsPage settings() {
+		return settings;
+	}
+
 	FirstStepsPage firstSteps() {
 		return firstSteps;
 	}
@@ -160,6 +166,8 @@ public final class JournalScreen extends StoneScreen {
 		super.init();
 		if (tab == Tab.FORTRESS) {
 			fortress.refresh();
+		} else if (tab == Tab.SETTINGS) {
+			settings.refresh();
 		}
 		if (draft != null) {
 			// The window changed its size.
@@ -192,7 +200,7 @@ public final class JournalScreen extends StoneScreen {
 	@Override
 	protected void draw(GuiGraphicsExtractor graphics) {
 		tabs(graphics, false);
-		Look.panel(graphics, left, top, tab != Tab.MAP);
+		Look.panel(graphics, left, top, tab != Tab.MAP && tab != Tab.SETTINGS);
 		tabs(graphics, true);
 		switch (tab) {
 			case CHARACTER -> character(graphics);
@@ -203,6 +211,7 @@ public final class JournalScreen extends StoneScreen {
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
 			case FORTRESS -> fortress.draw(graphics, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
+			case SETTINGS -> settings.draw(graphics, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case FIRST_STEPS -> firstSteps.draw(graphics, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case WOUNDS -> WoundsPage.draw(this, graphics, left + MARGIN, top + MARGIN, PAGE);
 		}
@@ -217,6 +226,8 @@ public final class JournalScreen extends StoneScreen {
 		firstSteps.refresh();
 		if (next == Tab.FORTRESS) {
 			fortress.refresh();
+		} else if (next == Tab.SETTINGS) {
+			settings.refresh();
 		}
 		listScroll = 0;
 		textScroll = 0;
@@ -229,6 +240,8 @@ public final class JournalScreen extends StoneScreen {
 		super.tick();
 		if (tab == Tab.FORTRESS) {
 			fortress.tick();
+		} else if (tab == Tab.SETTINGS) {
+			settings.tick();
 		}
 	}
 
@@ -274,9 +287,10 @@ public final class JournalScreen extends StoneScreen {
 	}
 
 	private void tabs(GuiGraphicsExtractor graphics, boolean selected) {
+		int count = Tab.values().length - (hasWoundsTab() ? 0 : 1);
 		for (Tab each : Tab.values()) {
 			if ((each == tab) == selected && (each != Tab.WOUNDS || hasWoundsTab())) {
-				tab(graphics, each.ordinal(), each.title, each.icon, selected, () -> open(each));
+				tab(graphics, each.ordinal(), count, each.title, each.icon, selected, () -> open(each));
 			}
 		}
 	}

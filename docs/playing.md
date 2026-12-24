@@ -100,7 +100,7 @@ You can pray to your world's gods at the altar of any temple. See [Gods and shri
 
 Rulers want things, crimes can be answered for in court, and taverns have songs and drink in the evening. See [Nobles, justice and taverns](civic-life.md).
 
-History goes on while you play, one Dwarf Fortress season for each hour. To change the speed, use `/gamerule dfworlds:season_minutes`. See [The living world](living-world.md).
+History goes on while you play, one Dwarf Fortress season for each hour. To change the speed, open **World settings** in your journal. See [The living world](living-world.md).
 
 Now and then, someone in a town you are in is taken by a strange mood. Bring them what they ask for, and they make you a legendary artifact. See [Strange moods](strange-moods.md).
 
@@ -114,4 +114,6 @@ Spires of black glass stand at the bottom of the world, with something precious 
 
 Once you have been somewhere, you can go back quickly from the journal's world map. See [Fast travel](travel.md).
 
-Fights are as in normal Minecraft. For wounds that last until they heal or are treated, use `/gamerule dfworlds:injuries true`, or turn on **Lasting injuries** under the game rules when you create the world. See [Lasting injuries](injuries.md).
+How harsh the world is, is up to you: the journal's **World settings** page turns raids, ambushes, vampires, demons and more up, down or off. See [World settings](settings.md).
+
+Fights are as in normal Minecraft. For wounds that last until they heal or are treated, turn on **Lasting injuries** on that page, or under the game rules when you create the world. See [Lasting injuries](injuries.md).

@@ -26,7 +26,13 @@ public enum Block {
 	TIN_ORE("dfworlds:tin_ore"), DEEP_TIN_ORE("dfworlds:deepslate_tin_ore"), ADAMANTINE("dfworlds:adamantine_ore"),
 	/** What stood in for adamantine before the mod had any. No new land has it. */
 	OLD_ADAMANTINE("ancient_debris"),
-	SOUL_FIRE("soul_fire"), CRYING_OBSIDIAN("crying_obsidian"), EERIE_GLOW("pearlescent_froglight");
+	SOUL_FIRE("soul_fire"), CRYING_OBSIDIAN("crying_obsidian"), EERIE_GLOW("pearlescent_froglight"),
+	/** What came later to the caverns. */
+	FUNGIWOOD("stripped_bamboo_block"), FUNGIWOOD_SHELF("honeycomb_block"), SPORE_WOOD("warped_stem"), SPORE_CAP("warped_wart_block"), SPORES("spore_blossom"),
+	TUBE("purpur_pillar"), COLD_CAP("blue_ice"), BLACK_CAP("sculk"), THORN_WOOD("stripped_mangrove_log"),
+	/** The mod's own cavern plants. */
+	PLUMP_HELMET("dfworlds:plump_helmet"), CAVE_WHEAT("dfworlds:cave_wheat"), SWEET_POD("dfworlds:sweet_pod"), PIG_TAIL("dfworlds:pig_tail"),
+	DIMPLE_CUP("dfworlds:dimple_cup"), QUARRY_BUSH("dfworlds:quarry_bush");
 
 	public final String id;
 

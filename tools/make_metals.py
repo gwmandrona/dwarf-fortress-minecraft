@@ -455,5 +455,4 @@ picture("font", "marks", glyph)
 write(ROOT / "assets/minecraft/font/default.json", {"providers": [
     {"type": "bitmap", "file": "dfworlds:font/marks.png", "ascent": 7, "height": 8, "chars": ["\u263c"], "filter": {"uniform": False}}]})
 lang = ASSETS / "lang/en_us.json"
-others = {key: text for key, text in json.loads(lang.read_text()).items() if not key.startswith(("item.dfworlds.", "block.dfworlds."))}
-write(lang, others | names)
+write(lang, json.loads(lang.read_text()) | names)

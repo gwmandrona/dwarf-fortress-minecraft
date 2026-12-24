@@ -110,7 +110,7 @@ class RealRockTest {
 			for (int i = 0; i < 12; i++) {
 				int[] centre = land.centreOf(new Coord(8 + i, 16));
 				int chunkX = centre[0] >> 4, chunkZ = centre[1] >> 4;
-				for (DfTerrain.NewOre ore : land.newOres(chunkX, chunkZ)) {
+				for (DfTerrain.Change ore : land.newOres(chunkX, chunkZ)) {
 					assertEquals(chunkX, ore.x() >> 4);
 					land.fill(ore.x(), ore.z(), land.column(ore.x(), ore.z()), out);
 					assertEquals(ore.now(), out[ore.y() - DfTerrain.MIN_Y]);

@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.core.BlockPos;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
+import io.github.gwmandrona.dfworlds.cavern.Tribes;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
@@ -155,7 +156,7 @@ public final class StoryModule {
 		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
 			|| player.distanceTo(speaker) > Listening.TALKING_DISTANCE) return;
 		if (livingOf(player.level()).filter(world -> world.caravans().replied(player, speaker, reply)).isPresent()) return;
-		if (CivicModule.replied(player, speaker, reply)) return;
+		if (CivicModule.replied(player, speaker, reply) || Tribes.replied(player, speaker, reply)) return;
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
 		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;
 		new Conversation(player.level(), story, player, speaker).reply(figure, reply);

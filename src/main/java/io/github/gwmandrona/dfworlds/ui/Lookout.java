@@ -112,7 +112,8 @@ public final class Lookout {
 			return !person.isSpectator() && !person.isCrouching();
 		}
 		Role role = MobRoles.of(other);
-		return other instanceof AbstractVillager || role == Role.CITIZEN || role == Role.SOLDIER || role == Role.GOBLIN || role == Role.BANDIT;
+		return other instanceof AbstractVillager || role == Role.CITIZEN || role == Role.SOLDIER || role == Role.GOBLIN || role == Role.BANDIT
+			|| role == Role.TRIBESMAN;
 	}
 
 	private static boolean sees(ServerPlayer player, Mob mob) {

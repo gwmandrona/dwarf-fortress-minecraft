@@ -21,7 +21,7 @@ public final class Threats {
 		}
 		return switch (MobRoles.of(mob)) {
 			case null -> mob instanceof Enemy && !(mob instanceof NeutralMob);
-			case GOBLIN, BANDIT, TROLL, UNDEAD, BEAST, KOBOLD, SOLDIER -> true;
+			case GOBLIN, BANDIT, TROLL, UNDEAD, BEAST, KOBOLD, SOLDIER, TRIBESMAN -> true;
 			case GUARD -> Standing.isEnemy(player, MobRoles.civilizationOf(mob));
 			case CITIZEN, PREDATOR, GRAZER -> false;
 		};

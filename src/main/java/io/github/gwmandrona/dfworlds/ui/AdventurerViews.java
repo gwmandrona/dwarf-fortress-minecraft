@@ -211,13 +211,13 @@ public final class AdventurerViews {
 			if (journal.rumors().containsKey(id)) rumors.about(id).ifPresent(r -> lines.add(r.words()));
 			known.stream().filter(e -> History.id(e, History.SITE) == id).forEach(e -> teller.tell(e).ifPresent(lines::add));
 			data.deeds().stream().filter(d -> d.siteId() == id).forEach(d -> lines.add(d.tell(history)));
-			boolean reclaimed = data.reclaimed(id).isPresent();
+			Deed founding = data.founding(id).orElse(null);
 			boolean visited = journal.visitedSites().contains(id);
 			if (visited) lines.addAll(Temples.describe(player, story, place));
 			if (visited) lines.addAll(CivicModule.describe(player, story, place));
 			places.add(new AdventurerView.Place(id, Names.title(place.site().name()), place.site().type().toLowerCase(Locale.ROOT),
-				!visited ? "You have only heard of it." : reclaimed ? "Its people have come home." : place.plan().fate().describe(history),
-				place.plan().fate().kind().ruined() && !reclaimed, visited, place.centerX(), place.centerZ(), direction(id), lines));
+				!visited ? "You have only heard of it." : founding != null ? founding.kind() == Deed.Kind.FOUNDED ? "Founded by " + founding.player() + "." : "Its people have come home." : place.plan().fate().describe(history),
+				place.plan().fate().kind().ruined() && founding == null, visited, place.centerX(), place.centerZ(), direction(id), lines));
 		}
 		return places;
 	}

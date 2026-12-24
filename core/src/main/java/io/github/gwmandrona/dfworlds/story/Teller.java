@@ -77,6 +77,7 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf died" -> player + " slew " + figure(e, History.VICTIM) + place(e);
 			case "vampire unmasked" -> player + " saw through " + figure(e, "mask_hfid") + " in " + site + ", who was the vampire " + figure(e, "hfid");
+			case "created site" -> player + " founded " + site;
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
 			case "artifact given" -> player + " was given " + artifact(e) + place(e);
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;

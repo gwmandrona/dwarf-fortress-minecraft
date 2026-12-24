@@ -284,8 +284,8 @@ public class EverydaySkillGameTest {
 		}
 		Vec3 shore = helper.absoluteVec(new Vec3(0.5, 3, 3.5));
 		player.teleportTo(shore.x, shore.y, shore.z);
-		// Lured so well that a fish comes at once.
-		FishingHook hook = new FishingHook(player, helper.getLevel(), 0, 595);
+		// Lured well, so that a fish comes soon. The wait is 100 to 600 ticks less this, drawn anew each tick until it is above 0. Any closer to 600 can take minutes.
+		FishingHook hook = new FishingHook(player, helper.getLevel(), 0, 560);
 		helper.getLevel().addFreshEntity(hook);
 		Vec3 middle = helper.absoluteVec(new Vec3(3.5, 3, 3.5));
 		hook.setPos(middle);

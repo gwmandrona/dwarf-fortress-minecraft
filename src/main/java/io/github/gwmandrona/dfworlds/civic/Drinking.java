@@ -35,6 +35,11 @@ public final class Drinking {
 		return bottle;
 	}
 
+	/** What people of this race drink at home, such as "DWARF". */
+	public static ItemStack houseDrink(String race) {
+		return pour(Drink.of(race).getFirst());
+	}
+
 	static Tipsiness.Stage stage(ServerPlayer player) {
 		return player.getAttachedOrElse(TIPSINESS, Tipsiness.SOBER).stage(player.level().getGameTime());
 	}

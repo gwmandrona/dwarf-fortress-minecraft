@@ -4,10 +4,13 @@ import io.github.gwmandrona.dfworlds.creature.March;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
+import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -17,8 +20,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
@@ -39,10 +51,18 @@ final class Raids {
 	/** A player this far outside the town has left it. */
 	private static final int GONE = 128;
 	private static final int THANKS = 10;
+	/** How far raiders see who are after a player's fortress. */
+	private static final double SIEGE_SIGHT = 40;
+	/** Raiders this close to the bell are in the fortress. */
+	private static final double INSIDE = 12;
+	/** Seconds that one raider needs for a wooden door. */
+	private static final int DOOR_BLOWS = 15;
 
 	private final LivingWorld living;
 	private final ServerLevel level;
 	private final LivingData data;
+	/** How often each door was struck. Not worth saving. */
+	private final Map<BlockPos, Integer> doors = new HashMap<>();
 
 	Raids(LivingWorld living, ServerLevel level, LivingData data) {
 		this.living = living;
@@ -83,7 +103,8 @@ final class Raids {
 	/** Ends the raid as it looks now. If it has not begun, chance decides. */
 	void settle() {
 		data.assault().ifPresent(now -> {
-			boolean held = now.hasArrived() ? strength(now) < 0.5 : level.getRandom().nextInt(5) < 3;
+			boolean held = now.hasArrived() ? strength(now) < 0.5 : fortOf(now.raid()) == null ? level.getRandom().nextInt(5) < 3
+				: level.getRandom().nextDouble() < Growth.odds(living.forts().guards(now.raid().siteId()), now.raid().size());
 			end(now, held);
 		});
 	}
@@ -100,6 +121,17 @@ final class Raids {
 	/** True for those who fought in a raid that is over. */
 	boolean isLeftOver(Mob mob) {
 		return !isUnderWay() && (mob.entityTags().contains(RAIDER_TAG) || mob.entityTags().contains(DEFENDER_TAG));
+	}
+
+	/** True while enemies are in this place. */
+	boolean isAttacked(int site) { return data.assault().filter(a -> a.hasArrived() && a.raid().siteId() == site).isPresent(); }
+
+	boolean isFighting(Mob mob) { return isUnderWay() && mob.entityTags().contains(RAIDER_TAG); }
+
+	/** Everyone who still attacks. */
+	List<Mob> raiders() {
+		return data.assault().flatMap(a -> living.story().place(a.raid().siteId())).map(p -> fighters(p, RAIDER_TAG)).orElse(List.of())
+			.stream().filter(m -> !Surrender.hasSurrendered(m)).toList();
 	}
 
 	private boolean isAllowed() {
@@ -128,7 +160,8 @@ final class Raids {
 		}
 		Raid raid = now.raid();
 		data.setAssault(now.arrived(new Raid(raid.siteId(), raid.attackerId(), raid.defenderId(), raid.leaderId(), came)));
-		defend(raid, place);
+		// A player's fortress has only the guards that its overseer made.
+		if (fortOf(raid) == null) defend(raid, place);
 		level.playSound(null, start, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 16, 1);
 		tell(place, attacker(raid) + (raid.isBeast() ? " attacks " : " attack ") + title(place) + "!", ChatFormatting.RED);
 	}
@@ -153,7 +186,11 @@ final class Raids {
 				raider.addTag(Inhabitants.HOME_TAG + place.site().id());
 				data.embody(figure.id(), place.site().id());
 			}
-			March.sendTo(raider, middleOf(level, place));
+			FortData.Fort fort = fortOf(raid);
+			AttributeInstance sight = raider.getAttribute(Attributes.FOLLOW_RANGE);
+			// They have to find a way in.
+			if (fort != null && sight != null) sight.setBaseValue(Math.max(sight.getBaseValue(), SIEGE_SIGHT));
+			March.sendTo(raider, fort == null ? middleOf(level, place) : fort.bell);
 			came++;
 		}
 		return came;
@@ -170,12 +207,45 @@ final class Raids {
 	private void fight(Assault now, StoryLevel.PlacedSite place) {
 		data.setAssault(now);
 		double left = strength(now);
+		FortData.Fort fort = fortOf(now.raid());
 		if (left <= BROKEN) {
 			end(now, true);
 		} else if (now.fought() >= LONGEST_FIGHT) {
-			end(now, left < 0.5);
+			// Walls that nobody got through have done their work.
+			end(now, left < 0.5 || fort != null && raiders().stream().noneMatch(m -> m.blockPosition().closerThan(fort.bell, INSIDE)));
+		} else if (fort != null) {
+			raiders().forEach(raider -> breakIn(raider, fort));
 		}
 	}
+
+	/** Raiders hack their way through wooden doors. Iron and stone keep them out. */
+	private void breakIn(Mob raider, FortData.Fort fort) {
+		// They look for a way through doors as if these were open.
+		if (raider.getNavigation() instanceof GroundPathNavigation way) way.setCanOpenDoors(true);
+		if (raider.getTarget() == null && !March.isMarching(raider)) {
+			if (!raider.blockPosition().closerThan(fort.bell, INSIDE)) March.sendTo(raider, fort.bell);
+			// Once they are in, they are after the stores.
+			else living.forts().storeNear(fort, raider.blockPosition()).ifPresent(at -> raider.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 1));
+		}
+		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(raider.blockPosition(), 1, 1, 1)) {
+			BlockState state = level.getBlockState(pos);
+			if (!DoorBlock.isWoodenDoor(state) || state.getValue(DoorBlock.OPEN)) continue;
+			BlockPos door = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos.immutable();
+			int blows = doors.merge(door, 1, Integer::sum);
+			raider.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+			level.levelEvent(LevelEvent.SOUND_ZOMBIE_WOODEN_DOOR, door, 0);
+			level.destroyBlockProgress(door.hashCode(), door, blows * 10 / DOOR_BLOWS);
+			if (blows >= DOOR_BLOWS) {
+				doors.remove(door);
+				level.destroyBlockProgress(door.hashCode(), door, -1);
+				level.destroyBlock(door, true, raider);
+			}
+			return;
+		}
+	}
+
+	/** The player's own fortress that is attacked, or null if it is another town. */
+	private FortData.Fort fortOf(Raid raid) { return living.forts().at(raid.siteId()).orElse(null); }
 
 	/** The share of the raiders that can still fight. For a lone beast, its health. */
 	private double strength(Assault now) {
@@ -204,6 +274,8 @@ final class Raids {
 		if (held) {
 			level.players().stream().filter(p -> helpers.contains(p.getGameProfile().name())).forEach(p -> Standing.change(p, raid.defenderId(), THANKS));
 		}
+		doors.clear();
+		if (!held) living.forts().plundered(raid);
 		living.conclude(raid, held, String.join(" and ", helpers));
 	}
 

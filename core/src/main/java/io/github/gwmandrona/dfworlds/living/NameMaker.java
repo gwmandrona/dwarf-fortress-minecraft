@@ -8,6 +8,10 @@ import java.util.*;
 
 /** Makes new names out of the export's own, so newcomers sound like their people. */
 public final class NameMaker {
+	/** Two words in one, like the names that players remember best. */
+	private static final List<String> PLACE_FIRSTS = List.of("stone", "iron", "gold", "deep", "ember", "hammer", "oak", "boat", "crown", "salt", "thunder", "lantern");
+	private static final List<String> PLACE_LASTS = List.of("hold", "gate", "hall", "delve", "murdered", "forged", "watch", "rest", "bastion", "home", "mantle", "reach");
+
 	private final Map<String, List<String>> firsts = new HashMap<>();
 	private final Map<String, List<String>> lasts = new HashMap<>();
 	private final List<String> beastFirsts = new ArrayList<>();
@@ -47,6 +51,10 @@ public final class NameMaker {
 
 	Optional<String> thing(Random random) {
 		return join(thingFirsts, thingLasts, random);
+	}
+
+	static String place(Random random) {
+		return PLACE_FIRSTS.get(random.nextInt(PLACE_FIRSTS.size())) + PLACE_LASTS.get(random.nextInt(PLACE_LASTS.size()));
 	}
 
 	private static Optional<String> join(List<String> before, List<String> after, Random random) {

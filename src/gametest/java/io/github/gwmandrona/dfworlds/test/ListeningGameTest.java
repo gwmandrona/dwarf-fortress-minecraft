@@ -77,8 +77,13 @@ public class ListeningGameTest {
 			Listening.begin(player, villager, true);
 		});
 		helper.runAfterDelay(35, () -> at[0] = villager.position());
+		// This fails about once in hundreds of runs, and nobody knows why yet. The first step tells more than where they end up.
+		String[] step = {""};
+		helper.onEachTick(() -> {
+			if (step[0].isEmpty() && at[0] != null && moved(villager, at[0]) > 0.01) step[0] = "; first moved on tick " + helper.getTick() + (Listening.isInDanger(villager) ? " in danger" : "") + situation(villager);
+		});
 		helper.runAfterDelay(120, () -> {
-			helper.assertTrue(moved(villager, at[0]) < 0.1, "They wandered off by " + moved(villager, at[0]) + situation(villager));
+			helper.assertTrue(moved(villager, at[0]) < 0.1, "They wandered off by " + moved(villager, at[0]) + situation(villager) + step[0]);
 			double toPlayer = Math.toDegrees(Math.atan2(player.getZ() - villager.getZ(), player.getX() - villager.getX())) - 90;
 			helper.assertTrue(Math.abs(Mth.wrapDegrees(toPlayer - villager.getYHeadRot())) < 20, "They look away");
 			Listening.end(player);

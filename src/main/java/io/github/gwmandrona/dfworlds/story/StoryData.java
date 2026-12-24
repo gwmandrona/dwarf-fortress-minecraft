@@ -114,6 +114,11 @@ public final class StoryData extends SavedData {
 		return deeds.stream().filter(d -> d.kind() == Deed.Kind.RECLAIMED && d.subjectId() == siteId).findFirst();
 	}
 
+	/** Who founded this place or brought it back, if a player did. */
+	public Optional<Deed> founding(int siteId) {
+		return deeds.stream().filter(d -> (d.kind() == Deed.Kind.RECLAIMED || d.kind() == Deed.Kind.FOUNDED) && d.subjectId() == siteId).findFirst();
+	}
+
 	public boolean has(Deed.Kind kind, int subjectId) {
 		return deeds.stream().anyMatch(d -> d.kind() == kind && d.subjectId() == subjectId);
 	}

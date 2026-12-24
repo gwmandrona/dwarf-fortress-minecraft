@@ -38,7 +38,7 @@ final class Upkeep {
 			SiteFate.Kind now = SiteFate.lookOf(story.history(), place.site());
 			int banners = data.seen(site).map(LivingData.Seen::banners).orElse(-1), conqueror = SiteFate.conquerorOf(story.history(), place.site());
 			// A player who reclaimed a ruin rebuilds it, not the settlers.
-			boolean mayChange = told.reclaimed(site).isEmpty() && (first || level.getGameRules().get(HistoryRules.CHANGE_SEEN_TOWNS));
+			boolean mayChange = told.founding(site).isEmpty() && (first || level.getGameRules().get(HistoryRules.CHANGE_SEEN_TOWNS));
 			// Nothing lies in the streets before the first visit.
 			boolean littered = !first && data.seen(site).isPresent() && shown == SiteFate.Kind.PLUNDERED;
 			if (mayChange && (littered != (now == SiteFate.Kind.PLUNDERED) || banners != conqueror)) {

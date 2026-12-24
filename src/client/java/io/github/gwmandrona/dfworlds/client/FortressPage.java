@@ -1,0 +1,179 @@
+package io.github.gwmandrona.dfworlds.client;
+
+import io.github.gwmandrona.dfworlds.fortress.Job;
+import io.github.gwmandrona.dfworlds.ui.FortressPayloads;
+import io.github.gwmandrona.dfworlds.ui.FortressView;
+import java.util.List;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+
+/** The journal's page about the player's own fortress: what it has, what it needs, and who does what. */
+final class FortressPage {
+	private static final int ROW = 36;
+	/** Ticks between two looks at how things are. */
+	private static final int REFRESH = 60;
+	private static final int JOB = 76;
+
+	private final JournalScreen journal;
+	/** Null until the server has answered. */
+	private FortressView view;
+	private int age;
+
+	FortressPage(JournalScreen journal) {
+		this.journal = journal;
+	}
+
+	static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(FortressPayloads.Show.TYPE, (show, context) -> {
+			if (context.client().gui.screen() instanceof JournalScreen open) {
+				open.fortress().view = show.view();
+			}
+		});
+	}
+
+	void refresh() {
+		age = 0;
+		if (ClientPlayNetworking.canSend(FortressPayloads.Ask.TYPE)) {
+			ClientPlayNetworking.send(new FortressPayloads.Ask());
+		}
+	}
+
+	void tick() {
+		if (++age >= REFRESH) {
+			refresh();
+		}
+	}
+
+	int rows() {
+		return view == null ? 1 : view.settlers().size();
+	}
+
+	/** @param scroll how many settlers are scrolled away */
+	void draw(GuiGraphicsExtractor graphics, int scroll, int x, int right, int y, int bottom, int width) {
+		if (view == null) {
+			journal.heading(graphics, "Your fortress", x, y + 1, width);
+			return;
+		}
+		if (!view.exists()) {
+			howTo(graphics, x, right, y, width);
+			return;
+		}
+		place(graphics, x, y, bottom, width);
+		settlers(graphics, scroll, right, y, bottom, width);
+	}
+
+	private void howTo(GuiGraphicsExtractor graphics, int x, int right, int y, int width) {
+		journal.heading(graphics, "Your fortress", x, y + 1, width);
+		int line = journal.lines(graphics, "You can found a place of your own, and people of this world will come to live there.", x, y + 18, width, Look.INK) + 6;
+		line = journal.lines(graphics, "1. Find a spot in the wild, away from other places.", x, line, width, Look.INK) + 3;
+		line = journal.lines(graphics, "2. Put down a bell and at least 3 beds.", x, line, width, Look.INK) + 3;
+		line = journal.lines(graphics, "3. Ring the bell, and give the place a name.", x, line, width, Look.INK) + 6;
+		journal.lines(graphics, "A ruin can be brought back too. That takes 6 beds and a bell in it.", x, line, width, Look.FAINT);
+		journal.heading(graphics, "What comes then", right, y + 1, width);
+		line = journal.lines(graphics, "Up to 7 settlers come first, one for each bed. More follow when there are free beds and enough food.", right, y + 18, width, Look.INK) + 6;
+		line = journal.lines(graphics, "Build it as you like. A closed room is known by what stands in it: a smoker makes a kitchen, a chest makes a storeroom.", right, line, width, Look.INK) + 6;
+		journal.lines(graphics, "Here you give each settler their work. Keep some as guards, because others will want what you have.", right, line, width, Look.INK);
+	}
+
+	private void place(GuiGraphicsExtractor graphics, int x, int y, int bottom, int width) {
+		journal.heading(graphics, view.name(), x, y + 1, width);
+		y = journal.lines(graphics, view.standing(), x, y + 16, width, Look.FAINT) + 4;
+		if (!view.near()) {
+			journal.lines(graphics, view.people() + (view.people() == 1 ? " person lives" : " people live") + " there. Go there to see how it fares, and to give out work. While you are away, time stands still for it.",
+				x, y, width, Look.INK);
+			return;
+		}
+		y = fact(graphics, "People", view.people() + ", " + view.guards() + (view.guards() == 1 ? " guard" : " guards"), x, y, width, Look.INK);
+		y = fact(graphics, "Beds", Integer.toString(view.beds()), x, y, width, view.beds() < view.people() ? Look.BAD : Look.INK);
+		int days = view.foodDays();
+		y = fact(graphics, "Food for", days < 0 ? "nobody to feed" : days == 0 ? "less than a day" : days == 1 ? "1 day" : days > 99 ? "99+ days" : days + " days", x, y, width,
+			days >= 0 && days < 2 ? Look.BAD : Look.INK) + 3;
+		int adviceTop = bottom - journal.height(view.advice(), width) - 1;
+		y = section(graphics, "Rooms", view.rooms(), "None yet", x, y, adviceTop - 4, width);
+		section(graphics, "Stores", view.stores(), "Empty", x, y, adviceTop - 4, width);
+		graphics.fill(x, adviceTop - 4, x + width, adviceTop - 3, Look.GOLD);
+		journal.lines(graphics, view.advice(), x, adviceTop, width, Look.INK);
+	}
+
+	private int fact(GuiGraphicsExtractor graphics, String what, String value, int x, int y, int width, int color) {
+		journal.text(graphics, what, x, y, Look.FAINT);
+		journal.text(graphics, value, x + width - journal.widthOf(value), y, color);
+		return y + 10;
+	}
+
+	/** As many as fit, in one flowing line. */
+	private int section(GuiGraphicsExtractor graphics, String title, List<String> items, String none, int x, int y, int bottom, int width) {
+		if (y + 19 > bottom) {
+			return y;
+		}
+		journal.text(graphics, title, x, y, Look.GOLD);
+		String words = items.isEmpty() ? none : String.join(", ", items);
+		int shown = items.size();
+		while (shown > 1 && y + 10 + journal.height(words, width) > bottom) {
+			words = String.join(", ", items.subList(0, --shown)) + "...";
+		}
+		return journal.lines(graphics, words, x, y + 10, width, items.isEmpty() ? Look.FAINT : Look.INK) + 3;
+	}
+
+	private void settlers(GuiGraphicsExtractor graphics, int scroll, int x, int y, int bottom, int width) {
+		journal.heading(graphics, "Settlers", x, y + 1, width);
+		int row = y + 17;
+		if (view.settlers().isEmpty()) {
+			journal.lines(graphics, "Nobody lives here yet.", x, row, width, Look.FAINT);
+			return;
+		}
+		int first = Math.min(scroll, view.settlers().size() - 1);
+		for (FortressView.Settler each : view.settlers().subList(first, view.settlers().size())) {
+			if (row + ROW - 2 > bottom) {
+				journal.text(graphics, "...", x + width - 8, bottom - 7, Look.GOLD);
+				break;
+			}
+			String mood = JournalScreen.capital(each.mood());
+			journal.text(graphics, journal.fit(each.name(), width), x, row, Look.INK);
+			journal.text(graphics, mood, x + width - journal.widthOf(mood), row + 12, moodColor(each.mood()));
+			job(graphics, each, x, row + 10, width);
+			row += ROW;
+		}
+	}
+
+	private void job(GuiGraphicsExtractor graphics, FortressView.Settler settler, int x, int y, int width) {
+		if (settler.job() < 0) {
+			journal.text(graphics, "Child", x, y + 1, Look.FAINT);
+			return;
+		}
+		Job job = Job.values()[settler.job()];
+		if (view.commands()) {
+			boolean over = StoneScreen.hovered(graphics, x, y, JOB, 12);
+			graphics.fill(x, y, x + JOB, y + 12, over ? Look.FAINT : Look.HIGHLIGHT);
+			Look.arrow(graphics, x + 5, y + 6, -1, Look.GOLD);
+			Look.arrow(graphics, x + JOB - 5, y + 6, 1, Look.GOLD);
+			journal.text(graphics, job.title(), x + (JOB - journal.widthOf(job.title())) / 2, y + 2, Look.INK);
+			// The left half goes back, and the right half goes on.
+			journal.clickable(x, y, JOB / 2, 12, () -> assign(settler, job.turn(-1)));
+			journal.clickable(x + JOB / 2, y, JOB / 2, 12, () -> assign(settler, job.turn(1)));
+			if (over) {
+				graphics.setTooltipForNextFrame(Component.literal(job.task() + (settler.skill().isEmpty() ? "" : " Skill: " + settler.skill() + ".")), graphics.mouseX(), graphics.mouseY());
+			}
+		} else {
+			journal.text(graphics, job.title(), x, y + 2, Look.FAINT);
+		}
+		String note = journal.fit(settler.note(), width);
+		journal.text(graphics, note, x, y + 14, settler.stuck() ? Look.BAD : Look.FAINT);
+		if (!note.equals(settler.note()) && StoneScreen.hovered(graphics, x, y + 13, width, 10)) {
+			graphics.setTooltipForNextFrame(Component.literal(settler.note()), graphics.mouseX(), graphics.mouseY());
+		}
+	}
+
+	private static void assign(FortressView.Settler settler, Job job) {
+		ClientPlayNetworking.send(new FortressPayloads.Assign(settler.figureId(), job.ordinal()));
+	}
+
+	private static int moodColor(String mood) {
+		return switch (mood) {
+			case "miserable", "unhappy" -> Look.BAD;
+			case "happy", "elated" -> Look.GOOD;
+			default -> Look.FAINT;
+		};
+	}
+}

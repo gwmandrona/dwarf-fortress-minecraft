@@ -66,6 +66,8 @@ public final class Inhabitants {
 
 	/** Everyone who should be met here, those that quests are about first. */
 	static List<HistoricalFigure> peopleOf(StoryLevel story, StoryData data, int site) {
+		// Those who settled in a player's own place come one by one, see Forts.
+		boolean fortress = data.founding(site).isPresent();
 		// Anyone history wants dealt with has to be there to be found, even in a ruin.
 		Set<HistoricalFigure> all = new LinkedHashSet<>();
 		for (Quest quest : story.questMaker().open(data.deeds())) {
@@ -73,6 +75,7 @@ public final class Inhabitants {
 				story.history().figure(quest.targetId()).ifPresent(all::add);
 			}
 		}
+		if (fortress) return List.copyOf(all);
 		// Without their body, nobody could find them out.
 		story.residents().of(site).stream().filter(Curses::isMask).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).toList().forEach(all::add);
@@ -93,6 +96,11 @@ public final class Inhabitants {
 		// Beasts are too big for a house, so they wait outside the door.
 		BlockPos pos = Beasts.isBeast(figure) && home.plot().use() != TownPlan.Use.DEN
 			? surface(story, home.at(0, 0, home.plot().depth() / 2 + 3)) : home.at(0, 1, 0);
+		embody(level, story, place, figure, pos);
+	}
+
+	/** Gives a figure a body right here. Null if Minecraft refuses. */
+	static Mob embody(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, HistoricalFigure figure, BlockPos pos) {
 		Mob body;
 		if (Outlaws.isBandit(story.history(), figure)) {
 			body = NamedCreatures.spawnBandit(level, pos, figure, place.site().ownerId(), figure.race());
@@ -107,6 +115,7 @@ public final class Inhabitants {
 			if (body != null && Curses.isMask(figure)) body.addTag(Curses.MASK_TAG);
 		}
 		if (body != null) body.addTag(HOME_TAG + place.site().id());
+		return body;
 	}
 
 	private static BlockPos surface(StoryLevel story, BlockPos pos) {

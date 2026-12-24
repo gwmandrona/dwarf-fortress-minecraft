@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -42,23 +43,36 @@ final class Reclaiming {
 		data.markGrown(place.site().id(), level.getGameTime() / 24_000);
 		Standing.earn(player, place.site().civId(), RECLAIM_STANDING);
 		EverydaySkills.reclaimedTown(player);
-		settle(level, story, place, bell, Math.min(beds, MAX_SETTLERS));
 		announce(level, story, deed);
+		LivingWorld living = StoryModule.livingOf(level).filter(l -> Forts.canReclaim(l, place)).orElse(null);
+		if (living != null) {
+			living.forts().reclaimed(player, place.site().id(), bell, Math.min(beds, Growth.FIRST_WAVE));
+		} else {
+			// Nobody can write their names into history.
+			settle(level, story, place, bell, Math.min(beds, MAX_SETTLERS));
+		}
 		return true;
 	}
 
-	/** Once a day, while a player is there: new settlers for free beds, and a new title when there are enough people. */
+	/** For places where {@link Forts} cannot run things. Once a day, while a player is there: new settlers for free beds, and a new title when there are enough people. */
 	static void grow(ServerLevel level, StoryLevel story, ServerPlayer player) {
 		StoryLevel.PlacedSite place = story.placeAt(player.getBlockX(), player.getBlockZ()).orElse(null);
 		if (place == null) return;
 		int site = place.site().id();
 		StoryData data = StoryData.of(level);
 		Deed founding = data.reclaimed(site).orElse(null);
-		if (founding == null || !data.markGrown(site, level.getGameTime() / 24_000)) return;
+		if (founding == null || StoryModule.livingOf(level).filter(l -> Forts.canReclaim(l, place)).isPresent() || !data.markGrown(site, level.getGameTime() / 24_000)) return;
 		int people = people(level, place), arrivals = Settlement.arrivals(people, beds(level, place, player.blockPosition()));
 		settle(level, story, place, player.blockPosition(), arrivals);
 		if (arrivals > 0) player.sendSystemMessage(Component.literal(arrivals == 1 ? "A settler has arrived." : arrivals + " settlers have arrived."));
-		Settlement size = Settlement.of(people + arrivals);
+		promote(level, story, site, people + arrivals);
+	}
+
+	/** Gives a player's own place its new title once it has enough people. */
+	static void promote(ServerLevel level, StoryLevel story, int site, int people) {
+		Deed founding = StoryData.of(level).founding(site).orElse(null);
+		if (founding == null) return;
+		Settlement size = Settlement.of(people);
 		if (size != Settlement.HAMLET) promote(level, story, founding, Deed.Kind.BECAME_VILLAGE);
 		if (size == Settlement.TOWN) promote(level, story, founding, Deed.Kind.BECAME_TOWN);
 	}
@@ -71,7 +85,7 @@ final class Reclaiming {
 		announce(level, story, deed);
 	}
 
-	private static void announce(ServerLevel level, StoryLevel story, Deed deed) {
+	static void announce(ServerLevel level, StoryLevel story, Deed deed) {
 		Component news = Component.literal(deed.tell(story.history())).withStyle(ChatFormatting.GOLD);
 		level.players().forEach(p -> p.sendSystemMessage(news));
 	}

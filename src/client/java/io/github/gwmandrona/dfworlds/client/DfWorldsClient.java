@@ -42,6 +42,8 @@ public class DfWorldsClient implements ClientModInitializer {
 			new KeyMapping("key.dfworlds.journal", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY));
 		WoundFigure.init();
 		ShrineScreen.register();
+		FoundingScreen.register();
+		FortressPage.register();
 		AdventurerHud.init();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (journalKey.consumeClick()) {

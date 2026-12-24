@@ -20,7 +20,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, learn, news, accept, give, pass, raid, mood, vampire and moon. */
+/** /df story, quests, journal, learn, found, news, accept, give, pass, raid, mood, vampire and moon. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -36,6 +36,8 @@ final class StoryCommands {
 			.then(Commands.literal("journal").executes(c -> run(c, StoryCommands::journal)))
 			// Books of necromancy run this one.
 			.then(Commands.literal("learn").executes(c -> run(c, Books::learn)))
+			.then(Commands.literal("found").then(Commands.argument("name", StringArgument.greedyString()).executes(c -> run(c,
+				(story, player) -> Founding.found(player, StringArgument.getString(c, "name"))))))
 			.then(Commands.literal("news").executes(c -> run(c, StoryCommands::news)))
 			.then(Commands.literal("pass").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.argument("seasons", IntegerArgument.integer(1, 400)).executes(c -> run(c,

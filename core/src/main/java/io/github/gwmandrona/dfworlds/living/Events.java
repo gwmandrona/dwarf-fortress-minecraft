@@ -14,14 +14,14 @@ public final class Events {
 	/** A season went by: towns grow. */
 	static final String SEASON = HIDDEN + "season";
 	/** Someone new enters history. */
-	static final String FIGURE = HIDDEN + "figure";
+	public static final String FIGURE = HIDDEN + "figure";
 	/** A new artifact, always followed by the event that tells who made it. */
 	static final String ARTIFACT = HIDDEN + "artifact";
 
 	static final String DIED = "hf died";
 	/** Two people marry. Dwarf Fortress uses the same type for every tie between two figures. */
 	public static final String LINKED = "add hf hf link";
-	static final String MOVED = "change hf state";
+	public static final String MOVED = "change hf state";
 	static final String APPOINTED = "add hf entity link";
 	static final String ATTACKED = "attacked site";
 	public static final String PLUNDERED = "plundered site";
@@ -33,6 +33,8 @@ public final class Events {
 	static final String BEAST_DESTROYED = "hf destroyed site";
 	static final String ABANDONED = "site died";
 	public static final String RECLAIMED = "reclaim site";
+	/** A new place. Holds its "name", and the block of the bell in its middle as "x", "y" and "z". */
+	public static final String FOUNDED = "created site";
 	/** Has {@link #MOOD} if a strange mood brought it about, and "helper" if a player brought what it took. */
 	static final String CREATED = "artifact created";
 	/** Holds the {@link StrangeMood.Kind}. */

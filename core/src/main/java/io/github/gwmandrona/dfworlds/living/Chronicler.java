@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.living;
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.Deed;
@@ -32,6 +33,9 @@ public final class Chronicler {
 	private static final int FEWEST_NAMED = 4;
 	/** What someone with nothing special about them does, for newcomers. */
 	private static final List<String> JOBS = List.of("standard", "farmer", "trader", "axeman", "swordsman", "bowman", "blacksmith", "mason", "weaver");
+	/** What those do who set out for a player's fortress. */
+	private static final List<String> SETTLERS = List.of("farmer", "farmer", "miner", "miner", "mason", "carpenter",
+		"woodcutter", "blacksmith", "brewer", "cook", "axeman", "swordsman", "hammerman", "standard");
 
 	private final Present present;
 	private final long seed;
@@ -119,6 +123,10 @@ public final class Chronicler {
 			int enemy = enemyIn(war, holder);
 			if (realms.containsKey(enemy)) return Optional.of(army(town, holder, enemy, realms));
 		}
+		if (present.isPlayersOwn(town)) {
+			Raid siege = siege(site, holder, realms);
+			if (siege != null) return Optional.of(siege);
+		}
 		return any(loneBeasts()).map(beast -> new Raid(town, -1, holder, beast.id(), 1));
 	}
 
@@ -149,7 +157,7 @@ public final class Chronicler {
 			happen(ATTACKED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "site_civ_id", owner, "site_id", town,
 				"attacker_general_hfid", raid.leaderId(), "defender_general_hfid", -1, "lost", lost, "held", held, "helper", helper);
 			// The player saw the town stand, so it is never razed. One they care about does not change hands either.
-			boolean mayFall = !shield.sites().contains(town) && realms().getOrDefault(raid.defenderId(), List.of()).size() > 1;
+			boolean mayFall = !shield.sites().contains(town) && hasHomesLeft(realms().getOrDefault(raid.defenderId(), List.of()));
 			if (!held && mayFall && chance(0.4)) {
 				seize(raid.attackerId(), raid.defenderId(), present.site(town), realms().getOrDefault(raid.attackerId(), List.of()));
 			} else if (!held) {
@@ -205,7 +213,7 @@ public final class Chronicler {
 			}
 			case GIFTED -> happen(GIVEN, "artifact_id", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			// Nobody writes down what only the player knows.
-			case BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
+			case FOUNDED, BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
 		}
 	}
 
@@ -370,7 +378,7 @@ public final class Chronicler {
 		if (!won) return;
 		double fate = random.nextDouble();
 		// Nobody loses their last home.
-		if (theirs.size() <= 1 || fate < 0.45) {
+		if (!hasHomesLeft(theirs) || fate < 0.45) {
 			happen(PLUNDERED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "lost", lost / 4);
 			(target == keep ? Optional.of(present.artifact(wish.targetId())) : loot(target)).ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", ours.getFirst().id()));
 		} else {
@@ -391,6 +399,11 @@ public final class Chronicler {
 			Site site = present.site(town);
 			int holder = site == null ? -1 : present.holderOf(site);
 			if (holder < 0) continue;
+			if (present.isPlayersOwn(town)) {
+				Raid siege = chance(Growth.danger(present.people(town))) ? siege(site, holder, realms) : null;
+				if (siege != null) return siege;
+				continue;
+			}
 			for (EventCollection war : present.wars()) {
 				int enemy = enemyIn(war, holder);
 				if (!realms.containsKey(enemy) || reach(realms.get(enemy), site) > MARCH || !chance(0.25)) continue;
@@ -404,9 +417,22 @@ public final class Chronicler {
 		return null;
 	}
 
+	/** Whoever wants a player's fortress: an enemy at war, goblins, who need no reason, or else a beast. Null if there is nobody. */
+	private Raid siege(Site site, int holder, Map<Integer, List<Site>> realms) {
+		List<Integer> enemies = present.wars().stream().map(war -> enemyIn(war, holder)).filter(realms::containsKey).toList();
+		List<Integer> goblins = realms.keySet().stream().filter(civ -> civ != holder && present.entity(civ).race().equalsIgnoreCase("GOBLIN")).toList();
+		Optional<Integer> army = any(enemies.isEmpty() || !goblins.isEmpty() && chance(0.4) ? goblins : enemies);
+		List<HistoricalFigure> beasts = loneBeasts().stream().filter(b -> !shield.figures().contains(b.id())
+			&& Ambitions.distance(present.site(present.homeOf(b.id())), site) <= MARCH).toList();
+		// Beasts are after large places, and too much for a small one.
+		if (!beasts.isEmpty() && present.people(site.id()) >= 12 && (army.isEmpty() || chance(0.2))) return new Raid(site.id(), -1, holder, any(beasts).orElseThrow().id(), 1);
+		return army.map(civ -> army(site.id(), holder, civ, realms)).orElse(null);
+	}
+
 	private Raid army(int town, int holder, int enemy, Map<Integer, List<Site>> realms) {
 		int general = any(soldiers(realms.get(enemy))).map(HistoricalFigure::id).orElse(-1);
-		return new Raid(town, enemy, holder, general, Math.clamp(6 + present.people(town) / 40, 6, 14));
+		return new Raid(town, enemy, holder, general, present.isPlayersOwn(town) ? Growth.besiegers(present.people(town))
+			: Math.clamp(6 + present.people(town) / 40, 6, 14));
 	}
 
 	/** The other side of a war that this civilization is in, or -1. */
@@ -414,8 +440,15 @@ public final class Chronicler {
 		return war.aggressorId() == civ ? war.defenderId() : war.defenderId() == civ ? war.aggressorId() : -1;
 	}
 
-	private static int refuge(List<Site> among, Site from) {
-		return among.stream().filter(s -> s.id() != from.id()).min(Comparator.comparingInt((Site s) -> Ambitions.distance(s, from)).thenComparingInt(Site::id))
+	/** True if a people can lose one of these and still have a home. A player's fortress is no home for a whole people. */
+	private boolean hasHomesLeft(List<Site> realm) {
+		return realm.stream().filter(s -> !present.isPlayersOwn(s.id())).count() > 1;
+	}
+
+	/** Refugees go to a player's fortress only if there is nothing else, because nobody there has a bed for them. */
+	private int refuge(List<Site> among, Site from) {
+		return among.stream().filter(s -> s.id() != from.id()).min(Comparator.comparing((Site s) -> present.isPlayersOwn(s.id()))
+			.thenComparingInt(s -> Ambitions.distance(s, from)).thenComparingInt(Site::id))
 			.map(Site::id).orElse(-1);
 	}
 
@@ -481,7 +514,7 @@ public final class Chronicler {
 			any(defenders.stream().filter(f -> present.figure(f.id()).isAlive()).toList()).ifPresent(hero -> kill(beast, hero, town.id(), "struck"));
 		} else if (ambitions.of(beast).kind() == Ambition.Kind.HOARD && chance(0.5)) {
 			loot(town).ifPresent(a -> happen(CLAIMED, "artifact_id", a.id(), "hist_figure_id", beast.id(), "site_id", town.id()));
-		} else if (chance(0.15) && Present.capacity(town) <= 80 && realms().get(holder).size() > 1) {
+		} else if (chance(0.15) && Present.capacity(town) <= 80 && hasHomesLeft(realms().get(holder))) {
 			happen(BEAST_DESTROYED, "attacker_hfid", beast.id(), "defender_civ_id", holder, "site_id", town.id(), "refuge_site_id", refuge(realms().get(holder), town));
 		}
 	}
@@ -548,7 +581,7 @@ public final class Chronicler {
 		for (List<Site> realm : realms.values()) {
 			for (Site site : realm) {
 				int people = present.people(site.id());
-				if (realm.size() > 1 && people > 0 && people < Present.capacity(site) / 6 && !isSafe(site) && chance(0.05)) {
+				if (hasHomesLeft(realm) && people > 0 && people < Present.capacity(site) / 6 && !isSafe(site) && chance(0.05)) {
 					happen(ABANDONED, "civ_id", present.holderOf(site), "site_id", site.id(), "refuge_site_id", refuge(realm, site));
 				}
 			}
@@ -675,6 +708,91 @@ public final class Chronicler {
 		return List.copyOf(events);
 	}
 
+	/**
+	 * A player founds a new place. No time passes.
+	 *
+	 * @param civ the civilization that its settlers will come from
+	 */
+	public List<HistoricalEvent> found(String name, int civ, int x, int y, int z, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		happen(FOUNDED, "civ_id", civ, "site_civ_id", civ, "site_id", present.nextSite(), "name", name.toLowerCase(Locale.ROOT), "x", x, "y", y, "z", z, PLAYER, player);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/**
+	 * People move to a place that a player holds. Some are tired of the town they live in and bring their family, and
+	 * the rest are new to history. No time passes. Fewer come if the world has no names for them.
+	 */
+	public List<HistoricalEvent> settle(int town, int count, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		Site site = present.site(town);
+		int holder = site == null ? -1 : present.holderOf(site), left = count;
+		if (holder < 0) return List.copyOf(events);
+		List<HistoricalFigure> restless = new ArrayList<>(realms().get(holder).stream()
+			.filter(s -> !isSafe(s) && s.id() != town && present.residents(s.id()).size() > 2 * FEWEST_NAMED).flatMap(s -> grown(s.id()).stream())
+			.filter(f -> !holdsOffice(f) && !present.mad().containsKey(f.id())).toList());
+		Collections.shuffle(restless, random);
+		// Most are new, or the towns nearby would soon be empty.
+		for (HistoricalFigure settler : restless.subList(0, Math.min(restless.size(), 1 + count / 4))) {
+			List<HistoricalFigure> family = familyOf(settler);
+			if (family.size() > left || present.homeOf(settler.id()) == town) continue;
+			for (HistoricalFigure member : family) {
+				happen(MOVED, "hfid", member.id(), "state", "settled", "reason", "none", "site_id", town);
+				left--;
+			}
+		}
+		String race = present.entity(holder).race();
+		for (; left > 0; left--) {
+			Optional<String> name = names.person(race, random);
+			if (name.isEmpty()) break;
+			happen(FIGURE, "hfid", present.nextFigure(), "name", name.get(), "race", race, "sex", random.nextInt(2), "birth_year",
+				present.year() - Ages.ADULT - 2 - random.nextInt(25), "job", any(SETTLERS).orElseThrow(), "site_id", town, "civ_id", holder, "parent_hfid", -1, "rival_hfid", -1);
+		}
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** Someone and those who go where they go. Empty if one of them cannot leave. */
+	private List<HistoricalFigure> familyOf(HistoricalFigure settler) {
+		List<HistoricalFigure> family = new ArrayList<>(List.of(settler));
+		for (HistoricalFigure.FigureLink link : settler.figureLinks()) {
+			HistoricalFigure other = present.figure(link.figureId());
+			boolean follows = other != null && other.isAlive() && present.homeOf(other.id()) == present.homeOf(settler.id())
+				&& (link.type().equals("spouse") || link.type().equals("child") && other.birthYear() + Ages.ADULT > present.year());
+			if (!follows || family.contains(other)) continue;
+			if (shield.figures().contains(other.id()) || holdsOffice(other)) return List.of();
+			family.add(other);
+		}
+		return family;
+	}
+
+	/** Someone has had enough of a player's fortress, and goes to the nearest town of their people. They stay if there is none. No time passes. */
+	public List<HistoricalEvent> leave(int figure, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		Site home = present.site(present.homeOf(figure));
+		int town = home == null || present.holderOf(home) < 0 ? -1 : refuge(realms().get(present.holderOf(home)), home);
+		if (town >= 0) happen(MOVED, "hfid", figure, "state", "settled", "reason", "none", "site_id", town);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** Begins to write down something that takes no time. */
+	private void open(Shield shield, List<Deed> deeds) {
+		this.shield = shield;
+		random = new Random(seed * 31 + present.seasons() * 1_009L + present.told().size() * 31L + present.nextFigure());
+		events = new ArrayList<>();
+		clock = SEASON_LENGTH / 2;
+		deeds.forEach(this::record);
+	}
+
+	/** Names to choose from for a new place. */
+	public static List<String> placeNames(int count, Random dice) {
+		Set<String> found = new LinkedHashSet<>();
+		for (int i = 0; i < count * 8 && found.size() < count; i++) found.add(NameMaker.place(dice));
+		return List.copyOf(found);
+	}
+
 	/** Goblins do not mind a killer among them. */
 	private static boolean livesInPeace(HistoricalFigure figure) { return !figure.race().equalsIgnoreCase("GOBLIN"); }
 
@@ -724,7 +842,7 @@ public final class Chronicler {
 	/** Children come of age, so towns never run out of names. */
 	private void newcomers() {
 		for (Site town : List.copyOf(present.sites())) {
-			if (present.people(town.id()) == 0) continue;
+			if (present.people(town.id()) == 0 || present.isPlayersOwn(town.id())) continue;
 			int wanted = Math.clamp(namedAtExport.getOrDefault(town.id(), 0), present.holderOf(town) >= 0 ? FEWEST_NAMED : 0, MOST_NAMED);
 			List<HistoricalFigure> here = present.residents(town.id());
 			if (here.size() >= wanted || !chance(0.4)) continue;

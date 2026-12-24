@@ -62,6 +62,8 @@ public final class PromiseMarks {
 		// A client says what it can receive a moment after it joins. Until then it may have been given these marks.
 		StoryModule.storyOf(player.level()).filter(story -> !hasCompass).ifPresent(story -> {
 			wanted(player, story).forEach((id, pos) -> wanted.put(id, new Mark(pos, GOLD)));
+			StoryModule.trailOf(player).ifPresent(place -> wanted.put(UUID.nameUUIDFromBytes("trail".getBytes(StandardCharsets.UTF_8)),
+				new Mark(new BlockPos(place.centerX(), place.gateY(), place.centerZ()), GOLD)));
 			MapMarkers.of(player.level()).of(player.getUUID()).stream().filter(MapMarker::followed).forEach(marker -> wanted.put(
 				UUID.nameUUIDFromBytes(("marker " + marker.id()).getBytes(StandardCharsets.UTF_8)),
 				new Mark(new BlockPos(marker.x(), marker.y(), marker.z()), marker.color().rgb())));
@@ -95,6 +97,7 @@ public final class PromiseMarks {
 		}
 		List<CompassMark> marks = new ArrayList<>();
 		goals(player, story).forEach((quest, pos) -> marks.add(new CompassMark(quest.title(), GOLD, pos.getX(), pos.getY(), pos.getZ())));
+		StoryModule.trailOf(player).ifPresent(place -> marks.add(new CompassMark("The trail leads here", GOLD, place.centerX(), place.gateY(), place.centerZ())));
 		for (MapMarker marker : MapMarkers.of(player.level()).of(player.getUUID())) {
 			if (marker.followed()) {
 				marks.add(new CompassMark(marker.name(), marker.color().rgb(), marker.x(), marker.y(), marker.z()));

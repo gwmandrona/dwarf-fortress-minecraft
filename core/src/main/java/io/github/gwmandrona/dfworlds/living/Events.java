@@ -62,6 +62,22 @@ public final class Events {
 	/** A player sealed it. */
 	public static final String CLOSED = "underworld closed";
 	static final String AGAIN = "again";
+	/** Someone begins to scheme. Holds the {@link io.github.gwmandrona.dfworlds.plot.Plan} as "plan", its "target" and the "reason". */
+	static final String PLOT = HIDDEN + "plot";
+	/** Someone works for a villain from now on. */
+	static final String AGENT = HIDDEN + "agent";
+	static final String AGENT_LOST = HIDDEN + "agent lost";
+	/** The villain has what they wanted, or no longer wants it. */
+	static final String PLOT_OVER = HIDDEN + "plot over";
+	/** Everyone knows of the plot now, which ends it. Has {@link #PLAYER} if a player found out. */
+	public static final String EXPOSED = "villain exposed";
+	public static final String ABDUCTED = "hf abducted";
+	/** Someone who was carried off comes home. */
+	public static final String FREED = "hf freed";
+	static final String STOLEN = "artifact stolen";
+	static final String CONVICTED = "hf convicted";
+	/** On {@link #SEIZED}: whoever opened the gates. */
+	static final String TRAITOR = "traitor_hfid";
 	/** Dwarf Fortress exports a war without saying when it was declared, so this one is ours. */
 	public static final String WAR = "war declared";
 	public static final String PEACE = "peace accepted";

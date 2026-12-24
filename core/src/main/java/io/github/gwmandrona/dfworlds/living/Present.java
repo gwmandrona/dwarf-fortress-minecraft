@@ -5,6 +5,7 @@ import static io.github.gwmandrona.dfworlds.living.Events.*;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.plot.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
@@ -19,6 +20,10 @@ import java.util.stream.Stream;
 public final class Present {
 	/** A town without its leader. {@code before} held the office last. */
 	record Vacancy(int entityId, int assignmentId, int before) {
+	}
+
+	/** Someone whom a villain keeps hidden, and where they belong. */
+	record Captive(int villain, int home) {
 	}
 
 	private static final int SETTLERS = 25;
@@ -48,6 +53,11 @@ public final class Present {
 	private final Map<Integer, Breach> breaches = new LinkedHashMap<>();
 	/** Demons who wait below a way that was ever opened. */
 	private final Set<Integer> lords = new HashSet<>();
+	/** By villain. */
+	private final Map<Integer, Plot> plots = new LinkedHashMap<>();
+	private final Map<Integer, Captive> captives = new HashMap<>();
+	/** Everyone who ever began a plot since the export. */
+	private final Set<Integer> schemed = new HashSet<>();
 	private int seasons;
 	private int nextEvent;
 	private int nextFigure;
@@ -141,9 +151,38 @@ public final class Present {
 				lords.add(f.getInt("hfid"));
 			}
 			case CLOSED -> breaches.remove(f.getInt("hfid"));
+			case PLOT -> {
+				int villain = f.getInt("hfid");
+				schemed.add(villain);
+				plots.put(villain, new Plot(villain, Plan.valueOf(f.get("plan")), f.getInt("target"), f.getInt("reason"), List.of(), 0));
+			}
+			case AGENT -> plots.computeIfPresent(f.getInt("villain_hfid"), (id, plot) -> plot.with(new Agent(f.getInt("hfid"),
+				Agent.Rank.valueOf(f.get("rank")), Agent.Hold.valueOf(f.get("hold")))));
+			case AGENT_LOST -> plots.computeIfPresent(f.getInt("villain_hfid"), (id, plot) -> plot.without(f.getInt("hfid")));
+			case PLOT_OVER, EXPOSED -> plots.remove(f.getInt("hfid"));
+			case ABDUCTED -> hide(f.getInt("target_hfid"), f.getInt(Crime.VILLAIN));
+			case FREED -> free(f.getInt("hfid"), site);
+			case STOLEN -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
 			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
+		if (Crime.of(event).isPresent()) plots.computeIfPresent(f.getInt(Crime.VILLAIN), (id, plot) -> plot.afterCrime());
+	}
+
+	/** Nobody can find them, although they are alive and will come home one day. */
+	private void hide(int id, int villain) {
+		HistoricalFigure figure = figures.get(id);
+		if (figure == null || !figure.isAlive()) return;
+		captives.put(id, new Captive(villain, homes.getOrDefault(id, -1)));
+		settle(id, -1);
+		figures.put(id, withFields(figures.get(id), figure.fields().with(History.CAPTIVE, String.valueOf(villain))));
+	}
+
+	private void free(int id, int site) {
+		HistoricalFigure figure = figures.get(id);
+		if (captives.remove(id) == null || figure == null) return;
+		figures.put(id, withFields(figure, figure.fields().without(History.CAPTIVE)));
+		settle(id, site);
 	}
 
 	private void found(HistoricalEvent event) {
@@ -208,6 +247,9 @@ public final class Present {
 		if (figure == null || !figure.isAlive()) return;
 		int home = homes.getOrDefault(id, -1);
 		mad.remove(id);
+		captives.remove(id);
+		plots.remove(id);
+		plots.replaceAll((villain, plot) -> plot.involves(id) ? plot.without(id) : plot);
 		settle(id, -1);
 		figure = figures.get(id);
 		replace(figure, year, figure.siteLinks(), figure.entityLinks(), figure.figureLinks(), figure.heldArtifactIds());
@@ -287,6 +329,11 @@ public final class Present {
 			f.relationships(), List.copyOf(held), f.fields()));
 	}
 
+	private static HistoricalFigure withFields(HistoricalFigure f, Fields fields) {
+		return new HistoricalFigure(f.id(), f.name(), f.race(), f.caste(), f.sex(), f.birthYear(), f.deathYear(), f.associatedType(), f.deity(), f.force(),
+			f.spheres(), f.entityLinks(), f.siteLinks(), f.figureLinks(), f.skills(), f.relationships(), f.heldArtifactIds(), fields);
+	}
+
 	private void own(int siteId, int owner) {
 		Site s = sites.get(siteId);
 		if (s != null) sites.put(siteId, new Site(s.id(), s.type(), s.name(), s.coord(), s.bounds(), s.civId(), owner, s.structures(), s.fields()));
@@ -346,6 +393,12 @@ public final class Present {
 
 	/** Those who lost their mind to a strange mood and are still alive. */
 	public Map<Integer, Madness> mad() { return Collections.unmodifiableMap(mad); }
+
+	/** Schemes that nobody has found out yet. */
+	public Collection<Plot> plots() { return Collections.unmodifiableCollection(plots.values()); }
+	Optional<Plot> plotOf(int villain) { return Optional.ofNullable(plots.get(villain)); }
+	boolean hasSchemed(int figure) { return schemed.contains(figure); }
+	Map<Integer, Captive> captives() { return Collections.unmodifiableMap(captives); }
 
 	/** Ways to the underworld that nobody has sealed. */
 	public Collection<Breach> breaches() { return Collections.unmodifiableCollection(breaches.values()); }

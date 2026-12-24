@@ -23,6 +23,9 @@ public enum Setting {
 		dangers("Nobody transforms, not even you.", "Half of the full moons stay quiet.", "On most full moons in a town, and on some outside.", "On every full moon in a town, and on most outside.")),
 	DEMONS(Group.DANGERS, "Demons", "What roams the underworld, and climbs out once someone has opened it.",
 		dangers("None climb out. Some still wait below for those who go there.", "Half as often, and fewer at once below.", "They climb out on most nights near an open shaft.", "Twice as often, and more at once below.")),
+	VILLAINS(Group.DANGERS, "Villains", "People who scheme for power, revenge or treasure, and pay others to do the dirty work.",
+		dangers("Nobody schemes, and running plots stand still.", "Half as often, and fewer killers after you.", "A crime near you every two hours or so. Killers come if you follow the trail.",
+			"Twice as often, and more killers after you.")),
 	INJURIES(Group.DANGERS, "Lasting injuries", "Hard hits can cut you or break a bone.",
 		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
 

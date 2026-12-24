@@ -68,6 +68,25 @@ public final class Fields {
 		return found;
 	}
 
+	/** The same with one more value. */
+	public Fields with(String key, String value) {
+		List<String> newKeys = new ArrayList<>(List.of(keys)), newValues = new ArrayList<>(List.of(values));
+		newKeys.add(key);
+		newValues.add(value);
+		return new Fields(newKeys, newValues);
+	}
+
+	/** The same without any value for the key. */
+	public Fields without(String key) {
+		List<String> newKeys = new ArrayList<>(), newValues = new ArrayList<>();
+		for (int i = 0; i < keys.length; i++) {
+			if (keys[i].equals(key)) continue;
+			newKeys.add(keys[i]);
+			newValues.add(values[i]);
+		}
+		return new Fields(newKeys, newValues);
+	}
+
 	/** Every value for the key as a number, without the -1 values. */
 	public List<Integer> allInts(String key) {
 		return all(key).stream().map(Fields::parseInt).filter(n -> n != -1).toList();

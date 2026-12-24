@@ -30,14 +30,20 @@ public final class Ties {
 
 	/** What someone says about the people who matter to them, one sentence for each. */
 	public static List<String> describe(History history, List<Tie> ties) {
-		List<String> lines = new ArrayList<>();
-		ties.stream().filter(t -> t.kind().isFamily()).sorted(Comparator.comparing(t -> !isAlive(history, t))).limit(MOST_FAMILY)
-			.forEach(t -> lines.add("My " + t.word() + " is " + history.figureName(t.other()) + (isAlive(history, t) ? "." : ", who is dead.")));
-		ties.stream().filter(t -> t.kind() == Tie.Kind.FRIEND && isAlive(history, t)).limit(MOST_FRIENDS)
-			.forEach(t -> lines.add(Names.sentences(history.figureName(t.other()) + " is a good friend.")));
-		ties.stream().filter(t -> t.kind() == Tie.Kind.GRUDGE && isAlive(history, t)).limit(1)
-			.forEach(t -> lines.add("Do not get me started on " + history.figureName(t.other()) + "."));
-		return lines;
+		return named(history, ties).stream().map(t -> {
+			String name = history.figureName(t.other());
+			return t.kind().isFamily() ? "My " + t.word() + " is " + name + (isAlive(history, t) ? "." : ", who is dead.")
+				: t.kind() == Tie.Kind.FRIEND ? Names.sentences(name + " is a good friend.") : "Do not get me started on " + name + ".";
+		}).toList();
+	}
+
+	/** Those whom {@link #describe} names. */
+	public static List<Tie> named(History history, List<Tie> ties) {
+		List<Tie> named = new ArrayList<>();
+		ties.stream().filter(t -> t.kind().isFamily()).sorted(Comparator.comparing(t -> !isAlive(history, t))).limit(MOST_FAMILY).forEach(named::add);
+		ties.stream().filter(t -> t.kind() == Tie.Kind.FRIEND && isAlive(history, t)).limit(MOST_FRIENDS).forEach(named::add);
+		ties.stream().filter(t -> t.kind() == Tie.Kind.GRUDGE && isAlive(history, t)).limit(1).forEach(named::add);
+		return named;
 	}
 
 	private static boolean isAlive(History history, Tie tie) {

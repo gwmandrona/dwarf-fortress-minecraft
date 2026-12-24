@@ -77,7 +77,7 @@ public final class Inhabitants {
 		}
 		if (fortress) return List.copyOf(all);
 		// Without their body, nobody could find them out.
-		story.residents().of(site).stream().filter(Curses::isMask).forEach(all::add);
+		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || f.id() == data.wanted).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).filter(f -> !data.away.contains(f.id())).toList().forEach(all::add);
 		return List.copyOf(all);
 	}

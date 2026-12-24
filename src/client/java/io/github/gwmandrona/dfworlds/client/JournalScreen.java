@@ -222,7 +222,7 @@ public final class JournalScreen extends StoneScreen {
 		}
 	}
 
-	private boolean hasWoundsTab() {
+	boolean hasWoundsTab() {
 		return minecraft.player != null && Injuries.isOn(minecraft.player);
 	}
 

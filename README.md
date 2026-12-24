@@ -25,6 +25,7 @@ See [Playing with your own Dwarf Fortress world](docs/playing.md) for how to ins
 | `src/main/` | The mod itself |
 | `src/gametest/` | Tests that run inside a Minecraft server |
 | `tools/make_sample.py` | Makes the built-in sample world |
+| `tools/make_metals.py` | Draws the metals and writes their recipes and models |
 
 ## Building it yourself
 

@@ -26,6 +26,7 @@ import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.Rumors;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
+import io.github.gwmandrona.dfworlds.story.Smiths;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.story.Teller;
 import java.util.ArrayList;
@@ -84,6 +85,7 @@ public final class AdventurerViews {
 		addPromises(journal.accepted(), false, promises);
 		promises.addAll(CivicModule.promises(player, story));
 		promises.addAll(StoryModule.guardedCaravans(player));
+		promises.addAll(Smiths.promises(player, story));
 		addPromises(journal.finished(), true, promises);
 		List<AdventurerView.Place> places = places();
 		String origin = Origins.of(player)
@@ -216,6 +218,7 @@ public final class AdventurerViews {
 			boolean visited = journal.visitedSites().contains(id);
 			if (visited) lines.addAll(Temples.describe(player, story, place));
 			if (visited) lines.addAll(CivicModule.describe(player, story, place));
+			if (visited) lines.addAll(Smiths.describe(player, story, id));
 			places.add(new AdventurerView.Place(id, Names.title(place.site().name()), place.site().type().toLowerCase(Locale.ROOT),
 				!visited ? "You have only heard of it." : founding != null ? founding.kind() == Deed.Kind.FOUNDED ? "Founded by " + founding.player() + "." : "Its people have come home." : place.plan().fate().describe(history),
 				place.plan().fate().kind().ruined() && founding == null, visited, place.centerX(), place.centerZ(), direction(id), lines));

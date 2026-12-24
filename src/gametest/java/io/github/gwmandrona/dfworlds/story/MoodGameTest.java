@@ -152,14 +152,14 @@ public class MoodGameTest {
 
 				int before = Standing.of(scene.player(), scene.town().site().ownerId());
 				StrangeMood mood = scene.struggle().mood();
-				ItemStack keepsake = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(mood.wants().getFirst().what().items().getFirst())));
+				ItemStack keepsake = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(mood.wants().getFirst().what().items().getFirst())));
 				keepsake.set(DataComponents.CUSTOM_NAME, Component.literal("Keepsake"));
 				scene.player().addItem(keepsake.copy());
 				check(moods.talk(scene.player(), maker).orElseThrow().replies().isEmpty(), "They would take something with a name");
 				new Conversation(scene.level(), scene.living().story(), scene.player(), scene.body(maker.id())).talk(maker);
 				for (int i = 0; i < mood.wants().size(); i++) {
 					String item = mood.wants().get(i).what().items().getFirst();
-					scene.player().addItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(item)), mood.wants().get(i).count() + 1));
+					scene.player().addItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item)), mood.wants().get(i).count() + 1));
 					new Conversation(scene.level(), scene.living().story(), scene.player(), scene.body(maker.id())).reply(maker, Moods.GIVE + i + ":" + item);
 					check(scene.struggle().missing(i) == 0, item + " was not taken");
 				}

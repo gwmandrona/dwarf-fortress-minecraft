@@ -386,7 +386,7 @@ final class Forts {
 
 	private static void finished(FortData.Settler settler, int count, String item) {
 		settler.practice.merge(settler.job, 1, Integer::sum);
-		settler.did(count + " " + item.replace('_', ' '));
+		settler.did(count + " " + item.substring(item.indexOf(':') + 1).replace('_', ' '));
 	}
 
 	/** Brings in what is ripe, and plants it again. */

@@ -62,6 +62,7 @@ public final class StoryModule {
 	}
 
 	public static void init() {
+		Smiths.init();
 		StoryCommands.init();
 		HistoryRules.init();
 		Books.init();

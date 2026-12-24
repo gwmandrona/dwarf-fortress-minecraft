@@ -99,4 +99,33 @@ class RealRockTest {
 		b.fill(centre[0], centre[1], column, second);
 		assertArrayEquals(first, second);
 	}
+
+	/** Whatever old land gets has to end up exactly as in new land. */
+	@Test
+	void oldLandGetsTheSameOresAsNewLand() {
+		DfTerrain madeUp = new DfTerrain(world, 1, false);
+		int tin = 0;
+		Block[] out = new Block[HEIGHT];
+		for (DfTerrain land : new DfTerrain[] {terrain, madeUp}) {
+			for (int i = 0; i < 12; i++) {
+				int[] centre = land.centreOf(new Coord(8 + i, 16));
+				int chunkX = centre[0] >> 4, chunkZ = centre[1] >> 4;
+				for (DfTerrain.NewOre ore : land.newOres(chunkX, chunkZ)) {
+					assertEquals(chunkX, ore.x() >> 4);
+					land.fill(ore.x(), ore.z(), land.column(ore.x(), ore.z()), out);
+					assertEquals(ore.now(), out[ore.y() - DfTerrain.MIN_Y]);
+					boolean copper = ore.before() == Block.COPPER_ORE || ore.before() == Block.DEEP_COPPER_ORE;
+					assertTrue(ore.now() == Block.ADAMANTINE ? ore.before() == Block.OLD_ADAMANTINE : land != madeUp || !copper, ore.toString());
+					if (ore.now() != Block.ADAMANTINE) tin++;
+				}
+			}
+		}
+		assertTrue(tin > 200, "Only " + tin + " blocks of tin in 24 chunks");
+	}
+
+	@Test
+	void everySpireHasTheNewAdamantine() {
+		Spire spire = terrain.spireNear(0, 0, 2000).orElseThrow();
+		assertTrue(terrain.newOres(spire.x() >> 4, spire.z() >> 4).stream().anyMatch(ore -> ore.now() == Block.ADAMANTINE && ore.before() == Block.OLD_ADAMANTINE));
+	}
 }

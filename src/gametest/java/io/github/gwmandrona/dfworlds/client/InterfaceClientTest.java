@@ -544,7 +544,9 @@ public class InterfaceClientTest implements FabricClientGameTest {
 
 	/** The interface is drawn at four times its size, and the first tab is 92 wide pixels from the left. */
 	static void openTab(ClientGameTestContext context, JournalScreen.Tab tab) {
-		click(context, 4 * (92 + 14 + tab.ordinal() * 30), 140);
+		// They stand closer together once the tab for wounds is there too.
+		int apart = context.computeOnClient(client -> ((JournalScreen) client.gui.screen()).hasWoundsTab()) ? (Look.WIDTH - 20 - Look.TAB) / (JournalScreen.Tab.values().length - 1) : Look.TAB + 2;
+		click(context, 4 * (92 + 14 + tab.ordinal() * apart), 140);
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {

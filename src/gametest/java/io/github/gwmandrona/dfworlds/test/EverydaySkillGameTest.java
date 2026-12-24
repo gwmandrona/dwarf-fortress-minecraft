@@ -164,6 +164,7 @@ public class EverydaySkillGameTest {
 	public void craftingMetalGearTeachesSmithing(GameTestHelper helper) {
 		ServerPlayer player = worker(helper, Items.AIR);
 		CraftingMenu menu = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(SPOT)));
+		player.containerMenu = menu;
 		for (int slot = 1; slot <= 3; slot++) {
 			menu.getSlot(slot).set(new ItemStack(Items.IRON_INGOT));
 		}

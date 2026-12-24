@@ -116,6 +116,12 @@ final class Conversation {
 				return;
 			}
 		}
+		String made = personal.isHated(speaker) ? null : Smiths.claim(player, story, speaker, home).orElse(null);
+		if (made != null) {
+			personal.meet(speaker);
+			say(speaker, made);
+			return;
+		}
 		if (personal.isHated(speaker)) {
 			say(speaker, "I remember what you did. Leave me alone.", personal.amends(speaker, FAREWELL));
 			return;
@@ -170,6 +176,11 @@ final class Conversation {
 		if (enemy) return;
 		if (id.startsWith(Vampires.REPLY)) {
 			accuse(speaker, id);
+			return;
+		}
+		Answer order = Smiths.answer(player, story, speaker, home, id);
+		if (order != null) {
+			say(speaker, order.words(), order.replies() == null ? usualReplies() : withFarewell(order.replies()));
 			return;
 		}
 		if (id.startsWith(ACCEPT)) {
@@ -380,6 +391,13 @@ final class Conversation {
 		return all;
 	}
 
+	/** The smith talks about work and not about gods, so that everything still fits. */
+	private List<TalkView.Reply> withOrders(HistoricalFigure speaker, List<TalkView.Reply> replies) {
+		if (replies.stream().noneMatch(r -> r.id().equals(FAITH))) return replies;
+		TalkView.Reply order = Smiths.reply(player, story, speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1)).orElse(null);
+		return order == null ? replies : replies.stream().map(r -> r.id().equals(FAITH) ? order : r).toList();
+	}
+
 	/** A story of this place that the player has not heard, or an old one once they know them all. */
 	private String tellMore(int home) {
 		Teller teller = new Teller(story.history());
@@ -525,11 +543,13 @@ final class Conversation {
 		if (body != null) {
 			String job = Names.race(speaker.associatedType());
 			String home = story.history().homeOf(speaker).map(s -> story.history().siteName(s.id())).orElse("");
-			boolean heals = isHealer(speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1));
-			String role = heals ? "healer" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
+			int site = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
+			boolean heals = isHealer(speaker, site);
+			boolean forges = Smiths.smithOf(level, story, site).filter(speaker::equals).isPresent();
+			String role = heals ? "healer" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, withCivics(speaker, withFaith(withWounds(speaker, withDeaths(speaker, replies)))))));
+				home.isEmpty() ? role : role + " of " + home, words, withOrders(speaker, withCivics(speaker, withFaith(withWounds(speaker, withDeaths(speaker, replies))))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

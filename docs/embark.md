@@ -35,7 +35,6 @@ A character from before this page existed gets a line in the chat that points to
 ## Who does not see it
 
 - Players who already played in a world before this step existed. With cheats on, `/df embark` opens it for them. It moves them to the hometown and adds the goods to what they carry.
-- Players whose own game lacks the mod. They start as in any Minecraft world.
 
 A people with no living town can't be chosen. If no people has one, only the outsider is left. That is also the case for exports without DFHack's `legends_plus.xml`, which says who holds each town.
 

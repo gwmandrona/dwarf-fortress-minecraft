@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -42,7 +43,7 @@ public final class Necromancy {
 					&& !(source.getEntity() instanceof Zombie) && hasNecromancerNear(victim)) {
 				String name = victim instanceof Player || victim.hasCustomName() ? victim.getName().getString() : "";
 				CORPSES.add(new Corpse(level, victim.blockPosition(),
-					MobRoles.of(victim) == Role.CITIZEN ? EntityTypes.ZOMBIE_VILLAGER : EntityTypes.ZOMBIE,
+					bodyOf(victim),
 					name, victim.getScale(), level.getGameTime() + RISE_AFTER_TICKS));
 			}
 		});
@@ -66,14 +67,18 @@ public final class Necromancy {
 		ServerLevel level = (ServerLevel) necromancer.level();
 		for (int i = 0; i < 2; i++) {
 			BlockPos pos = necromancer.blockPosition().offset(level.getRandom().nextInt(5) - 2, 0, level.getRandom().nextInt(5) - 2);
-			Mob skeleton = spawn(level, level.isEmptyBlock(pos) ? pos : necromancer.blockPosition(), EntityTypes.SKELETON);
+			Mob skeleton = rise(level, level.isEmptyBlock(pos) ? pos : necromancer.blockPosition(), EntityTypes.SKELETON, "", 1, mob -> { });
 			if (skeleton != null) {
 				skeleton.setTarget(necromancer.getTarget());
 			}
 		}
 	}
 
-	private static boolean isPerson(LivingEntity entity) {
+	static EntityType<? extends Mob> bodyOf(LivingEntity victim) {
+		return MobRoles.of(victim) == Role.CITIZEN ? EntityTypes.ZOMBIE_VILLAGER : EntityTypes.ZOMBIE;
+	}
+
+	static boolean isPerson(LivingEntity entity) {
 		Role role = MobRoles.of(entity);
 		return entity instanceof Player || role != null && role.kind() == Role.Kind.CIVILIZED && role != Role.GUARD;
 	}
@@ -84,22 +89,27 @@ public final class Necromancy {
 	}
 
 	private static void raise(Corpse corpse) {
-		Mob risen = spawn(corpse.level(), corpse.pos(), corpse.body());
-		if (risen != null) {
-			risen.getAttribute(Attributes.SCALE).setBaseValue(corpse.height());
-			if (!corpse.name().isEmpty()) {
-				risen.setCustomName(Component.literal(corpse.name() + ", risen"));
-			}
-		}
+		rise(corpse.level(), corpse.pos(), corpse.body(), corpse.name(), corpse.height(), mob -> { });
 	}
 
-	private static Mob spawn(ServerLevel level, BlockPos pos, EntityType<? extends Mob> type) {
-		Mob mob = type.spawn(level, pos, EntitySpawnReason.MOB_SUMMONED);
-		if (mob != null) {
-			// Keeps a necromancer's servants from burning up by day.
-			mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
-			mob.setDropChance(EquipmentSlot.HEAD, 0);
+	/** @param name of the person this was, or an empty string */
+	static Mob rise(ServerLevel level, BlockPos pos, EntityType<? extends Mob> body, String name, double height, Consumer<Mob> before) {
+		Mob risen = body.create(level, null, pos, EntitySpawnReason.MOB_SUMMONED, false, false);
+		if (risen == null) {
+			return null;
 		}
-		return mob;
+		if (risen instanceof Zombie zombie) {
+			zombie.setBaby(false);
+		}
+		risen.getAttribute(Attributes.SCALE).setBaseValue(height);
+		if (!name.isEmpty()) {
+			risen.setCustomName(Component.literal(name + ", risen"));
+		}
+		// Keeps a necromancer's servants from burning up by day.
+		risen.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+		risen.setDropChance(EquipmentSlot.HEAD, 0);
+		// Whose they are has to be known before they enter the level, because their goals are chosen then.
+		before.accept(risen);
+		return level.addFreshEntity(risen) ? risen : null;
 	}
 }

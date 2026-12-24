@@ -204,7 +204,8 @@ public final class Chronicler {
 				if (site != null) happen(RECLAIMED, "civ_id", site.civId(), "site_id", site.id(), PLAYER, deed.player());
 			}
 			case GIFTED -> happen(GIVEN, "artifact_id", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
-			case BECAME_VILLAGE, BECAME_TOWN -> { }
+			// Nobody writes down what only the player knows.
+			case BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
 		}
 	}
 

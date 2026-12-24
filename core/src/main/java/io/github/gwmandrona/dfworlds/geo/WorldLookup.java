@@ -66,6 +66,10 @@ public final class WorldLookup {
 
 	/** The civilization a group belongs to, such as a town's government, or null if it has none. */
 	public Entity civilizationOf(Entity group) {
+		return civilizationOf(world, group);
+	}
+
+	public static Entity civilizationOf(DfWorld world, Entity group) {
 		Entity current = group;
 		for (int steps = 0; current != null && steps < 8; steps++) {
 			if (current.type().equals("civilization")) {

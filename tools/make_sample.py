@@ -504,6 +504,28 @@ add_artifact("slab", "", "slate", "a slate slab", necromancer, tower, 74, holder
 add_artifact("figurine", "", "oak", "an oak figurine of an elf", residents[retreat["id"]][1], retreat, 88, site=pits)
 add_artifact("amulet", "", "bone", "a bone amulet", residents[town["id"]][5], town, 61, site=tomb)
 
+# Books that exist only as written works.
+texts[1]["refs"] = [("INTERACTION", None)]
+texts[0]["refs"] = [("SITE", ruins[0]["id"])]
+
+
+def write(form, title, author, made_at, year, *refs, styles=("melancholy",)):
+    texts.append(dict(id=len(texts), title=title, author=author["id"], form=form, refs=list(refs), styles=list(styles)))
+    # Without add_event, whose random time of day would change everything that comes after.
+    events.append(dict(id=None, year=year, seconds=len(texts) * 9000, type="written content composed", plus_type="written_content_composed", plus={},
+                       fields=dict(wc_id=texts[-1]["id"], hist_figure_id=author["id"], site_id=made_at["id"], subregion_id=-1)))
+
+
+scholars, dwarf_scholars = residents[town2["id"]], residents[fortress["id"]]
+write("chronicle", "The Ashen Years", dwarf_scholars[4], fortress, 112, ("ENTITY", civs["DWARF"]["id"]), styles=("serious", "mechanical"))
+write("biography", "The Crown and Its Keeper", scholars[3], town2, 113, ("HISTORICAL_FIGURE", rulers["HUMAN"]["id"]), styles=("florid",))
+write("autobiography", "My Days Among Books", scholars[4], town2, 121)
+write("poem", "Flame Over the Hills", scholars[5], town2, 118, ("HISTORICAL_FIGURE", beasts[0]["id"]))
+write("short story", "The Night They Came", scholars[6], town2, 116, ("SITE", ruins[1]["id"]), styles=("disjointed", "cruel"))
+write("atlas", "Roads and Halls", scholars[3], town2, 120, *(("SITE", s["id"]) for s in (town, town2, fortress, retreat)), styles=())
+write("guide", "On the Nature of Numbers", scholars[5], town2, 122, ("KNOWLEDGE_SCHOLAR_FLAG", None), styles=("mechanical",))
+write("essay", "What the Crown Is Worth", dwarf_scholars[5], fortress, 119, ("ARTIFACT", 3), ("WRITTEN_CONTENT", 0), styles=("witty",))
+
 # Deaths of the old rulers, which happened before anyone else was made.
 for race in ("DWARF", "HUMAN", "ELF"):
     old = next(f for f in figures if f["race"] == race and f["birth"] == -30)
@@ -774,8 +796,16 @@ with section("historical_eras", game, plus):
     game.group("historical_era", [("name", "Age of Legends"), ("start_year", 73)], 1)
 with section("written_contents", game, plus):
     for t in texts:
-        game.group("written_content", [("id", t["id"]), ("title", t["title"]), ("author_hfid", t["author"]), ("author_roll", 40), ("form", t["form"]), ("form_id", -1)], 1)
-        plus.group("written_content", [("id", t["id"]), ("title", t["title"]), ("page_start", 1), ("page_end", 40), ("type", "Chronicle"), ("author", t["author"])], 1)
+        game.group("written_content", [("id", t["id"]), ("title", t["title"]), ("author_hfid", t["author"]), ("author_roll", 40), ("form", t["form"]), ("form_id", -1)]
+                   + [("style", f"{style}:{1 + len(style) % 3}") for style in t.get("styles", [])], 1)
+        plus.open("written_content", 1)
+        for key, value in (("id", t["id"]), ("title", t["title"]), ("page_start", 1), ("page_end", 40)):
+            plus.put(key, value)
+        for kind, about in t.get("refs", []):
+            plus.group("reference", [("type", kind)] + ([("id", about)] if about is not None else []))
+        for key, value in [("type", "".join(word.title() for word in t["form"].split()))] + [("style", style.title()) for style in t.get("styles", [])] + [("author", t["author"])]:
+            plus.put(key, value)
+        plus.close("written_content", 1)
 for xml in (game, plus):
     xml.close("df_world", 0)
 

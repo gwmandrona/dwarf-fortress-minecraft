@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Listening;
+import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.curse.Curses;
@@ -12,6 +13,7 @@ import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
@@ -44,6 +46,8 @@ import net.minecraft.world.level.block.Blocks;
 public final class StoryModule {
 	static final Function<ServerLevel, Optional<StoryLevel>> EXPORTS = level ->
 		ExportTerrain.of(level).map(export -> storyOf(export.world(), export.terrain()));
+	/** What it does to someone, and to what they think of a player, to see the dead walk. */
+	private static final int HORROR = -25;
 	private static final Map<ServerLevel, Optional<LivingWorld>> LEVELS = new WeakHashMap<>();
 	/** Shared by the world generation threads and the levels, so both see the same towns. */
 	private static final Map<DfWorld, StoryLevel> STORIES = new ConcurrentHashMap<>();
@@ -55,6 +59,8 @@ public final class StoryModule {
 	public static void init() {
 		StoryCommands.init();
 		HistoryRules.init();
+		Books.init();
+		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
 			public void decorate(ChunkAccess chunk, DfWorld world, SurfaceHeight ground) {
@@ -86,6 +92,12 @@ public final class StoryModule {
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> discovery.forget(handler.player.getUUID()));
 		ServerLivingEntityEvents.AFTER_DEATH.register(StoryModule::remember);
+		Necromancers.SEEN.register((player, witnesses) -> witnesses.forEach(witness -> {
+			int figure = Inhabitants.figureId(witness);
+			if (figure < 0) return;
+			Society.befriend(player, figure, HORROR, "You walk with the dead.");
+			Society.feel(player.level(), figure, "undead", "I saw the dead walk. I cannot get it out of my head.", HORROR, 5);
+		}));
 		Vampires.init();
 		Werebeasts.init();
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {

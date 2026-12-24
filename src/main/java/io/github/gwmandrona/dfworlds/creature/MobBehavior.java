@@ -49,6 +49,10 @@ final class MobBehavior {
 		if (role == null) {
 			return;
 		}
+		if (Necromancers.isServant(mob)) {
+			Necromancers.addGoals(mob, ((MobAccessor) mob).dfworlds$goals(), ((MobAccessor) mob).dfworlds$targets());
+			return;
+		}
 		if (role == Role.CITIZEN || role == Role.GUARD) {
 			MobRoles.joinLocalCivilization(mob);
 		}

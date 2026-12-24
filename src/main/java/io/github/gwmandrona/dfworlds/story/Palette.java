@@ -8,9 +8,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -60,6 +62,9 @@ public record Palette(Block foundation, Block floor, Block wall, Block corner, B
 			case LIGHT -> Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
 			case BED -> Blocks.BED.red().defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
 			case TABLE -> Blocks.CRAFTING_TABLE.defaultBlockState();
+			case BOOKCASE -> Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(ChiseledBookShelfBlock.FACING, Direction.EAST);
+			case LECTERN_NORTH -> Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.NORTH);
+			case LECTERN_SOUTH -> Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.SOUTH);
 			case SHELF -> Blocks.BOOKSHELF.defaultBlockState();
 			case ALTAR -> Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState();
 			case GRAVE -> Blocks.SMOOTH_STONE.defaultBlockState();

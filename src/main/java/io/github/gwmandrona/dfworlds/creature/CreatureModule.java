@@ -28,6 +28,7 @@ public final class CreatureModule {
 		ForgottenBeasts.init();
 		Mummies.init();
 		Necromancy.init();
+		Necromancers.init();
 		NightDangers.init();
 		PlayerSkills.init();
 		EverydaySkills.init();

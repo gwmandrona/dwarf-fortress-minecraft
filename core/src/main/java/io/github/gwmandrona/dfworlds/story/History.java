@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.faith.Gods;
+import io.github.gwmandrona.dfworlds.lore.Library;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
 
@@ -29,6 +30,7 @@ public final class History {
 	private final Map<Integer, List<HistoricalFigure>> livingAt = new HashMap<>();
 	/** Worked out when first asked for. */
 	private Gods gods;
+	private Library library;
 
 	public History(DfWorld world) {
 		this.world = world;
@@ -70,6 +72,12 @@ public final class History {
 	public synchronized Gods gods() {
 		if (gods == null) gods = new Gods(this);
 		return gods;
+	}
+
+	/** Its books. Only for the server's own thread. */
+	public Library library() {
+		if (library == null) library = new Library(this);
+		return library;
 	}
 
 	/** False if the export came without DFHack's file, which is the one that says who owns each site. */

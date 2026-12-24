@@ -56,6 +56,7 @@ public final class Teller {
 			case "insurrection started" -> "the people of " + site + " rose against " + entity(e, "target_civ_id");
 			case "hf does interaction" -> curse(e);
 			case "written content composed" -> writing(e);
+			case "hf learns secret" -> secret(e);
 			case "artifact found" -> alone(e, "hist_figure_id", " found " + artifact(e) + place(e));
 			case "artifact recovered" -> alone(e, "hist_figure_id", " recovered " + artifact(e) + place(e)
 					+ history.figure(e.fields().getInt("sent_by_hfid")).map(f -> " for " + history.figureName(f.id())).orElse(""));
@@ -150,6 +151,15 @@ public final class Teller {
 		return form.isEmpty() ? "" : between(e, "doer_hfid", " cursed ", "target_hfid", " to live as a " + form + place(e));
 	}
 
+	/** The two files name the teacher and the slab or book differently. */
+	private String secret(HistoricalEvent e) {
+		int teacher = History.id(e, "teacher_hfid", "teacher");
+		String from = history.figure(teacher).map(f -> " from " + history.figureName(teacher)).orElse("")
+			+ (history.artifact(History.id(e, History.ARTIFACT)).isPresent() ? " from " + artifact(e) : "");
+		int student = History.id(e, "student_hfid", "student");
+		return history.figure(student).isEmpty() ? "" : history.figureName(student) + " learned the secrets of life and death" + from;
+	}
+
 	private String writing(HistoricalEvent e) {
 		WrittenContent work = history.world().writtenContent(History.id(e, "wc_id"));
 		if (work == null || work.title() == null || work.title().isBlank()) return "";
@@ -215,7 +225,7 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site" -> 10;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
-			case "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "changed creature type", "insurrection started" -> 7;
+			case "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "changed creature type", "insurrection started", "hf learns secret" -> 7;
 			case "site taken over", "attacked site", "change hf state", "hf abducted", "hf revived", "hf does interaction" -> 6;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			case "hf died" -> History.id(e, History.SLAYER) >= 0 ? 5 : 1;

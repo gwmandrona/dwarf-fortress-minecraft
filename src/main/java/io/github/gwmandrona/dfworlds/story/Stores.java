@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -45,6 +46,7 @@ public final class Stores {
 		}
 		List<Goods.Stack> hoard = Goods.hoard(story.history(), place.site());
 		if (!hoard.isEmpty()) put(chest(level, hoardAt(story, place)), hoard);
+		Shelves.fill(level, story, place);
 	}
 
 	/** Deep in the halls if the place has any, else in its first building. */
@@ -68,8 +70,17 @@ public final class Stores {
 		}
 	}
 
+	/** Puts someone to work in a building of a town. */
+	static void staff(ServerLevel level, StoryLevel story, StoryLevel.PlacedPlot placed, ResourceKey<VillagerProfession> trade) {
+		Site site = placed.place().site();
+		if (spawn(level, EntityTypes.VILLAGER, placed.at(0, 1, 1), Goods.civilizationOf(story.history(), site), Goods.peopleOf(story.history(), site)) instanceof Villager keeper) {
+			employ(level, keeper, trade);
+		}
+	}
+
 	/** The goods in the shops belong to whoever holds the town, so stealing from them offends the new rulers. */
 	static void handOver(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, int owner) {
+		Shelves.handOver(level, story, place, owner);
 		for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) {
 			for (int[] at : Builder.barrels(placed.plot())) {
 				BlockEntity block = level.getBlockEntity(placed.at(at[0], at[1], at[2]));
@@ -117,15 +128,17 @@ public final class Stores {
 	}
 
 	private static void put(Container container, List<Goods.Stack> stacks) {
-		if (container == null) return;
-		for (Goods.Stack goods : stacks) {
-			for (int slot = 0; slot < container.getContainerSize(); slot++) {
-				if (!container.getItem(slot).isEmpty()) continue;
-				container.setItem(slot, item(goods));
-				break;
-			}
+		stacks.forEach(goods -> put(container, item(goods)));
+	}
+
+	/** Puts something in the first empty slot, if there is one. */
+	static void put(Container container, ItemStack stack) {
+		for (int slot = 0; container != null && slot < container.getContainerSize(); slot++) {
+			if (!container.getItem(slot).isEmpty()) continue;
+			container.setItem(slot, stack);
+			container.setChanged();
+			return;
 		}
-		container.setChanged();
 	}
 
 	static ItemStack item(Goods.Stack goods) {

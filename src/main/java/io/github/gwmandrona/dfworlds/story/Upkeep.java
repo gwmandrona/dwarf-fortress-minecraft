@@ -72,6 +72,11 @@ final class Upkeep {
 		data.seen(site).ifPresent(seen -> data.see(site, new LivingData.Seen(-1, seen.shown(), seen.halls(), seen.banners())));
 	}
 
+	/** This artifact lies somewhere in the game now, so history leaves it there. */
+	void placed(int artifact) {
+		data.placeTreasure(artifact);
+	}
+
 	/** A save from before history went on has people in it already. */
 	private void adopt(StoryLevel exported, StoryData told, int site) {
 		remember(exported, told, exported.place(site).orElseThrow());

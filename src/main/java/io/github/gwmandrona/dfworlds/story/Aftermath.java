@@ -8,11 +8,12 @@ import net.minecraft.world.Container;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Wears down or repairs a town that already stands. A building, a room in the rock or a stretch of passage changes only if
- * every block of it is still as the mod built it, so whatever a player built or altered stays. Containers are never touched.
+ * every block of it is still as the mod built it, so whatever a player built or altered stays. Containers and lecterns are never touched.
  */
 final class Aftermath {
 	/** No drops, and no neighbours falling off before their own turn. */
@@ -42,9 +43,13 @@ final class Aftermath {
 			changed.forEach((pos, state) -> {
 				// What grew in a place that stays empty may stay too.
 				if (state.equals(blocks.get(pos))) return;
-				if (!level.getBlockState(pos).equals(state) && !(level.getBlockEntity(pos) instanceof Container)) level.setBlock(pos, state, QUIETLY);
+				if (!level.getBlockState(pos).equals(state) && !isFull(level, pos)) level.setBlock(pos, state, QUIETLY);
 			});
 		});
+	}
+
+	private static boolean isFull(ServerLevel level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof Container || level.getBlockEntity(pos) instanceof LecternBlockEntity;
 	}
 
 	/** Every block of a site, by section. Written in the same order as {@link TownPlacer#decorate}, because the later one counts. */
@@ -85,6 +90,9 @@ final class Aftermath {
 
 	/** Chests where {@link Stores} and {@link Inhabitants} put them in a ruin, and shop barrels, which outlast the shop. */
 	private static boolean isStore(StoryLevel.PlacedPlot placed, BlockPos pos, BlockState actual) {
+		// Libraries used to have plain bookshelves, and halls a table.
+		if (actual.is(Blocks.CHISELED_BOOKSHELF) || actual.is(Blocks.BOOKSHELF)) return Builder.bookcases(placed.plot()).stream().anyMatch(at -> pos.equals(placed.at(at[0], at[1], at[2])));
+		if (actual.is(Blocks.LECTERN) || actual.is(Blocks.CRAFTING_TABLE)) return Builder.lectern(placed.plot()).filter(at -> pos.equals(placed.at(at[0], at[1], at[2]))).isPresent();
 		if (actual.is(Blocks.CHEST)) return pos.equals(placed.at(1, 1, -1)) || pos.equals(placed.at(-1, 1, -1));
 		return actual.is(Blocks.BARREL) && Builder.barrels(placed.plot()).stream().anyMatch(at -> pos.equals(placed.at(at[0], at[1], at[2])));
 	}

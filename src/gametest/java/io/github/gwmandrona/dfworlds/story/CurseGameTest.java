@@ -114,7 +114,12 @@ public class CurseGameTest {
 				skipTo(level, 14_100, false);
 				check(hunt(level).nextNight() <= Moon.day(level.getDefaultClockTime()), "They wait for another night");
 				// Everyone lies still, as they would in bed. The vampire has somewhere to be.
-				scene.people().stream().filter(m -> Inhabitants.figureId(m) != mask.id()).forEach(m -> m.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0));
+				// Apart from each other, because people who stand in a queue block the way to each other.
+				List<Mob> still = scene.people().stream().filter(m -> Inhabitants.figureId(m) != mask.id()).toList();
+				for (int i = 0; i < still.size(); i++) {
+					still.get(i).getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+					still.get(i).teleportTo(scene.town().centerX() + 0.5 + 4 * (i % 5 - 2), 261, scene.town().centerZ() + 0.5 + 4 * (i / 5 - 1));
+				}
 			})
 			.thenWaitUntil(() -> helper.assertTrue(hasKilled(level), "Nobody died"))
 			.thenExecute(() -> {

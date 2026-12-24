@@ -220,7 +220,7 @@ public final class Present {
 		carry(a.holderId(), artifactId, false);
 		carry(holder, artifactId, true);
 		artifacts.put(a.id(), new Artifact(a.id(), a.name(), a.itemType(), a.itemSubtype(), a.material(), a.description(),
-			holder >= 0 ? -1 : site, holder, a.fields()));
+			holder >= 0 ? -1 : site, holder, a.writingIds(), a.fields()));
 	}
 
 	private void carry(int figureId, int artifactId, boolean has) {

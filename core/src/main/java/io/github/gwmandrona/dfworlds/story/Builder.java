@@ -10,6 +10,10 @@ import java.util.*;
 public final class Builder {
 	public enum Part { AIR, LADDER, FOUNDATION, FLOOR, WALL, CORNER, WINDOW, ROOF, DOOR, LIGHT, BED, TABLE, SHELF, ALTAR, GRAVE,
 		BARREL, ENGRAVING, RUBBLE, SCORCHED, OVERGROWN, LAMP, CLOTH, CAMPFIRE, CANDLE,
+		/** Holds books that can be taken out, like barrels hold goods. */
+		BOOKCASE,
+		/** With an open book on it, for a reader who stands on the named side. */
+		LECTERN_NORTH, LECTERN_SOUTH,
 		/** Opens for a button and not for a hand. Like DOOR, this is the lower half. */
 		IRON_DOOR,
 		/** On the named side of a wall. */
@@ -22,6 +26,8 @@ public final class Builder {
 			return switch (this) {
 				case STEP_NORTH -> STEP_SOUTH;
 				case STEP_SOUTH -> STEP_NORTH;
+				case LECTERN_NORTH -> LECTERN_SOUTH;
+				case LECTERN_SOUTH -> LECTERN_NORTH;
 				case BUTTON_NORTH -> BUTTON_SOUTH;
 				case BUTTON_SOUTH -> BUTTON_NORTH;
 				default -> this;
@@ -133,6 +139,19 @@ public final class Builder {
 		return places;
 	}
 
+	/** Where the bookcases of a library stand. Other buildings have none. They face east. */
+	public static List<int[]> bookcases(Plot plot) {
+		if (plot.use() != Use.LIBRARY) return List.of();
+		List<int[]> places = new ArrayList<>();
+		for (int z = -plot.depth() / 2 + 2; z < plot.depth() / 2 - 1; z += 2) places.add(new int[] {-plot.width() / 2 + 1, 2, z});
+		return places;
+	}
+
+	/** Where the lectern of a hall or tower stands, if the plot is one and no ruin. */
+	public static Optional<int[]> lectern(Plot plot) {
+		return plot.use() == Use.HALL || plot.use() == Use.TOWER ? Optional.of(new int[] {0, 1, -plot.depth() / 2 + 2}) : Optional.empty();
+	}
+
 	/** Where the altar of a temple stands, unless it is a ruin. */
 	public static int[] altar(Plot plot) {
 		return new int[] {0, 1, -plot.depth() / 2 + 2};
@@ -158,7 +177,13 @@ public final class Builder {
 					for (int z = 1; z < hz - 1; z += 2) for (int x = 2; x < hx - 1; x++) sink.set(side * x, 1, z, Part.STEP_SOUTH);
 				}
 			}
-			case LIBRARY -> { for (int z = -hz + 2; z < hz - 1; z += 2) for (int y = 1; y < 3; y++) sink.set(-hx + 1, y, z, Part.SHELF); }
+			case LIBRARY -> {
+				for (int[] at : bookcases(plot)) {
+					sink.set(at[0], at[1] - 1, at[2], Part.SHELF);
+					sink.set(at[0], at[1], at[2], Part.BOOKCASE);
+				}
+			}
+			case HALL, TOWER -> lectern(plot).ifPresent(at -> sink.set(at[0], at[1], at[2], Part.LECTERN_SOUTH));
 			case TAVERN, MARKET -> { for (int[] at : barrels(plot)) sink.set(at[0], at[1], at[2], Part.BARREL); sink.set(2, 1, 0, Part.TABLE); }
 			case TOMB -> { for (int z = -hz + 2; z < hz - 1; z += 2) sink.set(-hx + 2, 1, z, Part.GRAVE); }
 			default -> sink.set(0, 1, -hz + 2, Part.TABLE);

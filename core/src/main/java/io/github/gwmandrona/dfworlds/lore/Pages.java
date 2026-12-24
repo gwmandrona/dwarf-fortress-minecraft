@@ -1,0 +1,92 @@
+package io.github.gwmandrona.dfworlds.lore;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Breaks text into pages that fit Minecraft's book, measured with the widths of its font. */
+final class Pages {
+	private static final int LINES = 14;
+	private static final int WIDTH = 114;
+	/** The game shows no more than this. */
+	static final int MOST = 100;
+
+	private final List<String> pages = new ArrayList<>();
+	private final StringBuilder page = new StringBuilder();
+	private int lines;
+
+	/** Adds text with an empty line before it. A paragraph that does not fit starts a new page, unless it is longer than one. */
+	Pages paragraph(String text) {
+		int needed = lines(text);
+		if (lines > 0 && lines + 1 + needed > LINES) turn();
+		if (lines > 0) {
+			page.append('\n');
+			lines++;
+		}
+		for (String line : text.split("\n")) {
+			for (String word : line.split(" ")) {
+				String grown = lastLine() + (lastLine().isEmpty() ? "" : " ") + word;
+				if (!lastLine().isEmpty() && width(grown) > WIDTH) {
+					// The game wraps by itself, so the space stays and only the count goes up.
+					lines++;
+					if (lines >= LINES) turn();
+					wrapped.setLength(0);
+				}
+				if (!wrapped.isEmpty() || !page.isEmpty() && page.charAt(page.length() - 1) != '\n') page.append(' ');
+				if (!wrapped.isEmpty()) wrapped.append(' ');
+				wrapped.append(word);
+				page.append(word);
+			}
+			page.append('\n');
+			wrapped.setLength(0);
+			lines++;
+			if (lines >= LINES) turn();
+		}
+		return this;
+	}
+
+	/** The line being written, as the game will show it. */
+	private final StringBuilder wrapped = new StringBuilder();
+
+	private String lastLine() { return wrapped.toString(); }
+
+	/** Goes on to a new page. */
+	Pages turn() {
+		if (!page.toString().isBlank()) pages.add(page.toString().stripTrailing());
+		page.setLength(0);
+		lines = 0;
+		return this;
+	}
+
+	List<String> done() {
+		turn();
+		return List.copyOf(pages.subList(0, Math.min(pages.size(), MOST)));
+	}
+
+	/** How many lines the text takes up. */
+	static int lines(String text) {
+		int count = 0;
+		for (String line : text.split("\n", -1)) {
+			count++;
+			StringBuilder shown = new StringBuilder();
+			for (String word : line.split(" ")) {
+				if (!shown.isEmpty() && width(shown + " " + word) > WIDTH) {
+					count++;
+					shown.setLength(0);
+				}
+				if (!shown.isEmpty()) shown.append(' ');
+				shown.append(word);
+			}
+		}
+		return count;
+	}
+
+	static int width(String text) {
+		return text.chars().map(c -> switch (c) {
+			case 'i', '!', '.', ',', ':', ';', '|', '\'' -> 2;
+			case 'l', '`' -> 3;
+			case 'I', 't', ' ', '"', '(', ')', '[', ']' -> 4;
+			case 'f', 'k' -> 5;
+			default -> 6;
+		}).sum();
+	}
+}

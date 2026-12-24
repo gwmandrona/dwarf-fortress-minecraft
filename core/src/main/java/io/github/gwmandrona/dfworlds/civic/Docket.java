@@ -23,6 +23,7 @@ public record Docket(List<Charge> charges, Plea plea) {
 		int gravity() {
 			return switch (deed) {
 				case MURDER -> 6;
+				case NECROMANCY -> 4;
 				case DESECRATION -> 3;
 				case THEFT, ASSAULT -> 2;
 				default -> 0;
@@ -33,6 +34,7 @@ public record Docket(List<Charge> charges, Plea plea) {
 			return switch (deed) {
 				case MURDER -> "murder";
 				case DESECRATION -> "breaking an altar";
+				case NECROMANCY -> "raising the dead";
 				case THEFT -> "theft";
 				case ASSAULT -> "assault";
 				default -> "a crime";

@@ -45,6 +45,8 @@ public final class Reputation {
 		THEFT(-15),
 		MURDER(-40),
 		DESECRATION(-20),
+		/** Raising the dead, or being seen with them. */
+		NECROMANCY(-30),
 		KILLED_SOLDIER(-5),
 		KILLED_THEIR_ENEMY(2),
 		SPARED(10);

@@ -6296,6 +6296,16 @@
 	<historical_event>
 		<id>146</id>
 		<year>112</year>
+		<seconds72>27000</seconds72>
+		<type>written content composed</type>
+		<wc_id>2</wc_id>
+		<hist_figure_id>17</hist_figure_id>
+		<site_id>1</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>147</id>
+		<year>112</year>
 		<seconds72>30493</seconds72>
 		<type>change hf state</type>
 		<hfid>46</hfid>
@@ -6307,7 +6317,7 @@
 		<coords>18,25</coords>
 	</historical_event>
 	<historical_event>
-		<id>147</id>
+		<id>148</id>
 		<year>112</year>
 		<seconds72>150546</seconds72>
 		<type>add hf entity link</type>
@@ -6317,7 +6327,17 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>148</id>
+		<id>149</id>
+		<year>113</year>
+		<seconds72>36000</seconds72>
+		<type>written content composed</type>
+		<wc_id>3</wc_id>
+		<hist_figure_id>45</hist_figure_id>
+		<site_id>6</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>150</id>
 		<year>113</year>
 		<seconds72>97916</seconds72>
 		<type>change hf state</type>
@@ -6330,7 +6350,7 @@
 		<coords>11,14</coords>
 	</historical_event>
 	<historical_event>
-		<id>149</id>
+		<id>151</id>
 		<year>113</year>
 		<seconds72>277030</seconds72>
 		<type>change hf state</type>
@@ -6343,7 +6363,7 @@
 		<coords>14,12</coords>
 	</historical_event>
 	<historical_event>
-		<id>150</id>
+		<id>152</id>
 		<year>114</year>
 		<seconds72>266243</seconds72>
 		<type>change hf state</type>
@@ -6356,7 +6376,7 @@
 		<coords>7,18</coords>
 	</historical_event>
 	<historical_event>
-		<id>151</id>
+		<id>153</id>
 		<year>114</year>
 		<seconds72>337379</seconds72>
 		<type>change hf state</type>
@@ -6369,7 +6389,7 @@
 		<coords>14,20</coords>
 	</historical_event>
 	<historical_event>
-		<id>152</id>
+		<id>154</id>
 		<year>115</year>
 		<seconds72>26671</seconds72>
 		<type>add hf entity link</type>
@@ -6379,7 +6399,7 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>153</id>
+		<id>155</id>
 		<year>115</year>
 		<seconds72>68320</seconds72>
 		<type>change hf state</type>
@@ -6392,7 +6412,7 @@
 		<coords>16,19</coords>
 	</historical_event>
 	<historical_event>
-		<id>154</id>
+		<id>156</id>
 		<year>115</year>
 		<seconds72>163938</seconds72>
 		<type>change hf state</type>
@@ -6405,7 +6425,7 @@
 		<coords>18,25</coords>
 	</historical_event>
 	<historical_event>
-		<id>155</id>
+		<id>157</id>
 		<year>115</year>
 		<seconds72>325392</seconds72>
 		<type>add hf entity link</type>
@@ -6415,7 +6435,7 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>156</id>
+		<id>158</id>
 		<year>115</year>
 		<seconds72>368253</seconds72>
 		<type>add hf entity link</type>
@@ -6425,7 +6445,7 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>157</id>
+		<id>159</id>
 		<year>115</year>
 		<seconds72>392663</seconds72>
 		<type>artifact created</type>
@@ -6435,7 +6455,17 @@
 		<site_id>5</site_id>
 	</historical_event>
 	<historical_event>
-		<id>158</id>
+		<id>160</id>
+		<year>116</year>
+		<seconds72>63000</seconds72>
+		<type>written content composed</type>
+		<wc_id>6</wc_id>
+		<hist_figure_id>48</hist_figure_id>
+		<site_id>6</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>161</id>
 		<year>116</year>
 		<seconds72>198961</seconds72>
 		<type>change hf state</type>
@@ -6448,7 +6478,7 @@
 		<coords>16,19</coords>
 	</historical_event>
 	<historical_event>
-		<id>159</id>
+		<id>162</id>
 		<year>116</year>
 		<seconds72>361186</seconds72>
 		<type>change hf state</type>
@@ -6461,7 +6491,7 @@
 		<coords>20,10</coords>
 	</historical_event>
 	<historical_event>
-		<id>160</id>
+		<id>163</id>
 		<year>117</year>
 		<seconds72>145634</seconds72>
 		<type>artifact created</type>
@@ -6471,7 +6501,7 @@
 		<site_id>6</site_id>
 	</historical_event>
 	<historical_event>
-		<id>161</id>
+		<id>164</id>
 		<year>117</year>
 		<seconds72>158677</seconds72>
 		<type>change hf state</type>
@@ -6484,7 +6514,7 @@
 		<coords>19,24</coords>
 	</historical_event>
 	<historical_event>
-		<id>162</id>
+		<id>165</id>
 		<year>117</year>
 		<seconds72>209402</seconds72>
 		<type>change hf state</type>
@@ -6497,7 +6527,7 @@
 		<coords>14,12</coords>
 	</historical_event>
 	<historical_event>
-		<id>163</id>
+		<id>166</id>
 		<year>117</year>
 		<seconds72>307373</seconds72>
 		<type>add hf entity link</type>
@@ -6507,7 +6537,17 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>164</id>
+		<id>167</id>
+		<year>118</year>
+		<seconds72>54000</seconds72>
+		<type>written content composed</type>
+		<wc_id>5</wc_id>
+		<hist_figure_id>47</hist_figure_id>
+		<site_id>6</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>168</id>
 		<year>118</year>
 		<seconds72>284176</seconds72>
 		<type>add hf entity link</type>
@@ -6517,7 +6557,7 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>165</id>
+		<id>169</id>
 		<year>118</year>
 		<seconds72>289573</seconds72>
 		<type>created site</type>
@@ -6526,7 +6566,7 @@
 		<site_id>25</site_id>
 	</historical_event>
 	<historical_event>
-		<id>166</id>
+		<id>170</id>
 		<year>119</year>
 		<seconds72>67947</seconds72>
 		<type>hf attacked site</type>
@@ -6536,7 +6576,7 @@
 		<site_id>7</site_id>
 	</historical_event>
 	<historical_event>
-		<id>167</id>
+		<id>171</id>
 		<year>119</year>
 		<seconds72>73107</seconds72>
 		<type>add hf entity link</type>
@@ -6546,7 +6586,17 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>168</id>
+		<id>172</id>
+		<year>119</year>
+		<seconds72>90000</seconds72>
+		<type>written content composed</type>
+		<wc_id>9</wc_id>
+		<hist_figure_id>18</hist_figure_id>
+		<site_id>1</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>173</id>
 		<year>119</year>
 		<seconds72>112374</seconds72>
 		<type>hf died</type>
@@ -6562,7 +6612,7 @@
 		<feature_layer_id>-1</feature_layer_id>
 	</historical_event>
 	<historical_event>
-		<id>169</id>
+		<id>174</id>
 		<year>119</year>
 		<seconds72>211065</seconds72>
 		<type>add hf entity link</type>
@@ -6572,7 +6622,17 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>170</id>
+		<id>175</id>
+		<year>120</year>
+		<seconds72>72000</seconds72>
+		<type>written content composed</type>
+		<wc_id>7</wc_id>
+		<hist_figure_id>45</hist_figure_id>
+		<site_id>6</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>176</id>
 		<year>120</year>
 		<seconds72>317191</seconds72>
 		<type>add hf entity link</type>
@@ -6582,7 +6642,7 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>171</id>
+		<id>177</id>
 		<year>120</year>
 		<seconds72>330131</seconds72>
 		<type>add hf entity link</type>
@@ -6592,7 +6652,17 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>172</id>
+		<id>178</id>
+		<year>121</year>
+		<seconds72>45000</seconds72>
+		<type>written content composed</type>
+		<wc_id>4</wc_id>
+		<hist_figure_id>46</hist_figure_id>
+		<site_id>6</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>179</id>
 		<year>121</year>
 		<seconds72>128673</seconds72>
 		<type>add hf entity link</type>
@@ -6602,7 +6672,17 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>173</id>
+		<id>180</id>
+		<year>122</year>
+		<seconds72>81000</seconds72>
+		<type>written content composed</type>
+		<wc_id>8</wc_id>
+		<hist_figure_id>47</hist_figure_id>
+		<site_id>6</site_id>
+		<subregion_id>-1</subregion_id>
+	</historical_event>
+	<historical_event>
+		<id>181</id>
 		<year>122</year>
 		<seconds72>206538</seconds72>
 		<type>hf attacked site</type>
@@ -6612,7 +6692,7 @@
 		<site_id>8</site_id>
 	</historical_event>
 	<historical_event>
-		<id>174</id>
+		<id>182</id>
 		<year>122</year>
 		<seconds72>221599</seconds72>
 		<type>hf died</type>
@@ -6628,7 +6708,7 @@
 		<feature_layer_id>-1</feature_layer_id>
 	</historical_event>
 	<historical_event>
-		<id>175</id>
+		<id>183</id>
 		<year>124</year>
 		<seconds72>29015</seconds72>
 		<type>add hf entity link</type>
@@ -6638,7 +6718,7 @@
 		<position_id>0</position_id>
 	</historical_event>
 	<historical_event>
-		<id>176</id>
+		<id>184</id>
 		<year>124</year>
 		<seconds72>264213</seconds72>
 		<type>add hf entity link</type>
@@ -6833,8 +6913,8 @@
 		<start_seconds72>0</start_seconds72>
 		<end_year>119</end_year>
 		<end_seconds72>403199</end_seconds72>
-		<event>166</event>
-		<event>168</event>
+		<event>170</event>
+		<event>173</event>
 		<type>beast attack</type>
 		<site_id>7</site_id>
 		<coords>14,20</coords>
@@ -6847,8 +6927,8 @@
 		<start_seconds72>0</start_seconds72>
 		<end_year>122</end_year>
 		<end_seconds72>403199</end_seconds72>
-		<event>173</event>
-		<event>174</event>
+		<event>181</event>
+		<event>182</event>
 		<type>beast attack</type>
 		<site_id>8</site_id>
 		<coords>17,21</coords>
@@ -6896,6 +6976,79 @@
 		<author_roll>40</author_roll>
 		<form>chronicle</form>
 		<form_id>-1</form_id>
+	</written_content>
+	<written_content>
+		<id>2</id>
+		<title>The Ashen Years</title>
+		<author_hfid>17</author_hfid>
+		<author_roll>40</author_roll>
+		<form>chronicle</form>
+		<form_id>-1</form_id>
+		<style>serious:2</style>
+		<style>mechanical:2</style>
+	</written_content>
+	<written_content>
+		<id>3</id>
+		<title>The Crown and Its Keeper</title>
+		<author_hfid>45</author_hfid>
+		<author_roll>40</author_roll>
+		<form>biography</form>
+		<form_id>-1</form_id>
+		<style>florid:1</style>
+	</written_content>
+	<written_content>
+		<id>4</id>
+		<title>My Days Among Books</title>
+		<author_hfid>46</author_hfid>
+		<author_roll>40</author_roll>
+		<form>autobiography</form>
+		<form_id>-1</form_id>
+		<style>melancholy:2</style>
+	</written_content>
+	<written_content>
+		<id>5</id>
+		<title>Flame Over the Hills</title>
+		<author_hfid>47</author_hfid>
+		<author_roll>40</author_roll>
+		<form>poem</form>
+		<form_id>-1</form_id>
+		<style>melancholy:2</style>
+	</written_content>
+	<written_content>
+		<id>6</id>
+		<title>The Night They Came</title>
+		<author_hfid>48</author_hfid>
+		<author_roll>40</author_roll>
+		<form>short story</form>
+		<form_id>-1</form_id>
+		<style>disjointed:2</style>
+		<style>cruel:3</style>
+	</written_content>
+	<written_content>
+		<id>7</id>
+		<title>Roads and Halls</title>
+		<author_hfid>45</author_hfid>
+		<author_roll>40</author_roll>
+		<form>atlas</form>
+		<form_id>-1</form_id>
+	</written_content>
+	<written_content>
+		<id>8</id>
+		<title>On the Nature of Numbers</title>
+		<author_hfid>47</author_hfid>
+		<author_roll>40</author_roll>
+		<form>guide</form>
+		<form_id>-1</form_id>
+		<style>mechanical:2</style>
+	</written_content>
+	<written_content>
+		<id>9</id>
+		<title>What the Crown Is Worth</title>
+		<author_hfid>18</author_hfid>
+		<author_roll>40</author_roll>
+		<form>essay</form>
+		<form_id>-1</form_id>
+		<style>witty:3</style>
 	</written_content>
 </written_contents>
 </df_world>

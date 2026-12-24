@@ -2,7 +2,9 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.model.Entity;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -26,6 +28,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 
 /** Attacks, killings and theft. A civilization only holds against a player what one of its people saw. */
 public final class Crime {
@@ -65,6 +68,37 @@ public final class Crime {
 		container.setAttached(OWNER, civId);
 	}
 
+	/** True if taking things from this block is theft. */
+	public static boolean isOwned(BlockEntity block) {
+		return block.hasAttached(OWNER);
+	}
+
+	/** The player took something out of this block by other means than its own screen. */
+	public static void took(ServerPlayer player, BlockEntity from) {
+		if (isOwned(from) && CreatureModule.isDfLevel(player.level())) {
+			report(player, from.getAttached(OWNER), Reputation.Deed.THEFT, null);
+		}
+	}
+
+	/** Everyone who sees the player with the dead and minds. Their civilizations hold it against the player. */
+	static List<Mob> sawNecromancy(ServerPlayer player) {
+		ExportedWorld export = ExportedWorld.of(player.level());
+		List<Mob> witnesses = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(WITNESS_RANGE), mob -> {
+			Role role = MobRoles.of(mob);
+			// Goblins see nothing wrong with it.
+			return mob.isAlive() && !isGoblin(export, MobRoles.civilizationOf(mob)) && (role == Role.CITIZEN || role == Role.GUARD || role == Role.SOLDIER) && MobRoles.civilizationOf(mob) != Allegiance.NO_CIV
+				&& !Companions.isCompanionOf(mob, player) && mob.hasLineOfSight(player);
+		});
+		witnesses.stream().map(mob -> Standing.peopleOf(player.level(), MobRoles.civilizationOf(mob))).distinct()
+			.forEach(civ -> hold(player, civ, Reputation.Deed.NECROMANCY));
+		return witnesses;
+	}
+
+	private static boolean isGoblin(ExportedWorld export, int groupId) {
+		Entity group = export.lookup().civilizationOf(export.world().entity(groupId));
+		return group != null && group.race().equals("GOBLIN");
+	}
+
 	static void init() {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, dealt, taken, blocked) -> {
 			if (source.getEntity() instanceof ServerPlayer player && taken > 0 && isVictim(victim, player)) {
@@ -82,7 +116,8 @@ public final class Crime {
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
 			if (player instanceof ServerPlayer thief && CreatureModule.isDfLevel(thief.level())
-					&& blockEntity instanceof Container container && !container.isEmpty() && blockEntity.hasAttached(OWNER)) {
+					&& blockEntity != null && isOwned(blockEntity) && (blockEntity instanceof Container container && !container.isEmpty()
+						|| blockEntity instanceof LecternBlockEntity lectern && lectern.hasBook())) {
 				report(thief, blockEntity.getAttached(OWNER), Reputation.Deed.THEFT, null);
 			}
 			return true;

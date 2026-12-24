@@ -31,6 +31,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -383,7 +384,7 @@ public class LivingGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(environment = "dfworlds-test:living_garrison", maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:living_garrison", maxTicks = 100_000)
 	public void conquerorsHoldTheTownUntilItIsWonBack(GameTestHelper helper) {
 		ServerLevel level = export(helper);
 		LivingData data = new LivingData();
@@ -399,54 +400,61 @@ public class LivingGameTest {
 		for (BlockPos pos : BlockPos.betweenClosed(town.centerX() - reach, 200, town.centerZ() - reach, town.centerX() + reach, 200, town.centerZ() + reach)) {
 			if (level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
 		}
-		// People from an earlier run of the tests load a moment after the ground.
-		helper.runAfterDelay(20, () -> {
-			mobs(level, town).forEach(Mob::discard);
-			LivingWorld before = new LivingWorld(level, exported);
-			before.upkeep().visit(level, before.story(), town);
-		});
-		LivingWorld[] freed = new LivingWorld[1];
-		// Upkeep only clears people away on some ticks.
-		helper.onEachTick(() -> {
-			if (freed[0] != null) freed[0].upkeep().visit(level, freed[0].story(), freed[0].story().place(site).orElseThrow());
-		});
-		helper.runAfterDelay(40, () -> {
-			check(mobs(level, town).stream().anyMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Nobody lived here before");
-			data.record(List.of(event(exported, 1, Events.SEIZED, "attacker_civ_id", goblins, "defender_civ_id", dwarves, "site_id", site)), 0);
-			LivingWorld conquered = new LivingWorld(level, exported);
-			conquered.upkeep().refresh(site);
-			conquered.upkeep().visit(level, conquered.story(), conquered.story().place(site).orElseThrow());
-		});
-		StoryLevel.PlacedPlot tavern = exported.plotsOf(site).stream().filter(p -> p.plot().use() != TownPlan.Use.HOME).findFirst().orElseThrow();
-		BlockPos banner = tavern.at(1, 3, tavern.plot().depth() / 2 + 1), pole = new BlockPos(town.centerX() + 4, 203, town.centerZ() + 4);
-		int[] people = new int[1];
-		helper.runAfterDelay(60, () -> {
-			people[0] = (int) mobs(level, town).stream().filter(m -> m instanceof Villager).count();
-			check(people[0] > 0, "The townspeople are gone");
-			check(level.getBlockState(banner).is(Blocks.WALL_BANNER.black()) && level.getBlockState(pole).is(Blocks.BANNER.black()), "No goblin banners");
-			check(level.getBlockState(pole.below()).is(Blocks.DARK_OAK_LOG), "The banner floats");
-			check(LivingData.of(level).seen(site).orElseThrow().shown() == SiteFate.Kind.PLUNDERED, "The town looks unharmed");
-			check(scorched(level, exported, site) > 10, "Only " + scorched(level, exported, site) + " scorched blocks");
-		});
-		helper.runAfterDelay(260, () -> {
-			List<Mob> here = mobs(level, town);
-			long soldiers = here.stream().filter(m -> m.entityTags().contains("dfworlds.garrison." + goblins)).count();
-			check(soldiers >= 2, "No garrison, only " + soldiers);
-			check(here.stream().noneMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Someone still serves the old rulers: " + here.stream().filter(m -> MobRoles.civilizationOf(m) == dwarves).map(m -> m + " " + m.entityTags()).toList());
-			check(here.stream().filter(m -> m instanceof Villager).count() == people[0], "The garrison kills its own subjects");
-			data.record(List.of(event(exported, 2, Events.SEIZED, "attacker_civ_id", dwarves, "defender_civ_id", goblins, "site_id", site)), 0);
-			freed[0] = new LivingWorld(level, exported);
-			freed[0].upkeep().refresh(site);
-		});
-		helper.runAfterDelay(400, () -> {
-			List<Mob> here = mobs(level, town);
-			check(here.stream().noneMatch(m -> m.entityTags().stream().anyMatch(t -> t.startsWith("dfworlds.garrison."))), "The garrison stays after it lost the town");
-			check(here.stream().filter(m -> m instanceof Villager).allMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Not everyone is free");
-			check(level.getBlockState(banner).isAir() && level.getBlockState(pole).isAir() && level.getBlockState(pole.below()).isAir(), "The goblins' banners still hang");
-			here.forEach(Mob::discard);
-			startOver(level);
-			level.getDataStorage().set(StoryData.TYPE, new StoryData());
-			helper.succeed();
+		// People from earlier tests load after the ground, in their own time. Until then, nobody can be counted.
+		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(ChunkPos.containing(new BlockPos(town.centerX(), 0, town.centerZ())), (reach >> 4) + 1)
+			.allMatch(chunk -> level.areEntitiesLoaded(chunk.pack())), "Not everyone has loaded")).thenExecute(() -> {
+			helper.runAfterDelay(20, () -> {
+				mobs(level, town).forEach(Mob::discard);
+				LivingWorld before = new LivingWorld(level, exported);
+				before.upkeep().visit(level, before.story(), town);
+			});
+			LivingWorld[] freed = new LivingWorld[1];
+			// Upkeep only clears people away on some ticks.
+			helper.onEachTick(() -> {
+				if (freed[0] != null) freed[0].upkeep().visit(level, freed[0].story(), freed[0].story().place(site).orElseThrow());
+			});
+			helper.runAfterDelay(40, () -> {
+				check(mobs(level, town).stream().anyMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Nobody lived here before");
+				data.record(List.of(event(exported, 1, Events.SEIZED, "attacker_civ_id", goblins, "defender_civ_id", dwarves, "site_id", site)), 0);
+				LivingWorld conquered = new LivingWorld(level, exported);
+				conquered.upkeep().refresh(site);
+				conquered.upkeep().visit(level, conquered.story(), conquered.story().place(site).orElseThrow());
+			});
+			StoryLevel.PlacedPlot tavern = exported.plotsOf(site).stream().filter(p -> p.plot().use() != TownPlan.Use.HOME).findFirst().orElseThrow();
+			BlockPos banner = tavern.at(1, 3, tavern.plot().depth() / 2 + 1), pole = new BlockPos(town.centerX() + 4, 203, town.centerZ() + 4);
+			int[] people = new int[1];
+			List<Mob> lived = new ArrayList<>();
+			helper.runAfterDelay(60, () -> {
+				mobs(level, town).stream().filter(m -> m instanceof Villager).forEach(lived::add);
+				people[0] = (int) mobs(level, town).stream().filter(m -> m instanceof Villager).count();
+				check(people[0] > 0, "The townspeople are gone");
+				check(level.getBlockState(banner).is(Blocks.WALL_BANNER.black()) && level.getBlockState(pole).is(Blocks.BANNER.black()), "No goblin banners");
+				check(level.getBlockState(pole.below()).is(Blocks.DARK_OAK_LOG), "The banner floats");
+				check(LivingData.of(level).seen(site).orElseThrow().shown() == SiteFate.Kind.PLUNDERED, "The town looks unharmed");
+				check(scorched(level, exported, site) > 10, "Only " + scorched(level, exported, site) + " scorched blocks");
+			});
+			helper.runAfterDelay(260, () -> {
+				List<Mob> here = mobs(level, town);
+				long soldiers = here.stream().filter(m -> m.entityTags().contains("dfworlds.garrison." + goblins)).count();
+				check(soldiers >= 2, "No garrison, only " + soldiers);
+				check(here.stream().noneMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Someone still serves the old rulers: " + here.stream().filter(m -> MobRoles.civilizationOf(m) == dwarves).map(m -> m + " " + m.entityTags()).toList());
+				check(here.stream().filter(m -> m instanceof Villager).count() == people[0], "The garrison kills its own subjects: of " + people[0] + " there are "
+					+ here.stream().filter(m -> m instanceof Villager).count() + " left. Gone: " + lived.stream().filter(m -> !here.contains(m))
+					.map(m -> m.getName().getString() + " at " + m.blockPosition().toShortString() + " " + m.getRemovalReason() + ", hurt by " + m.getLastDamageSource() + ", health " + m.getHealth()).toList());
+				data.record(List.of(event(exported, 2, Events.SEIZED, "attacker_civ_id", dwarves, "defender_civ_id", goblins, "site_id", site)), 0);
+				freed[0] = new LivingWorld(level, exported);
+				freed[0].upkeep().refresh(site);
+			});
+			helper.runAfterDelay(400, () -> {
+				List<Mob> here = mobs(level, town);
+				check(here.stream().noneMatch(m -> m.entityTags().stream().anyMatch(t -> t.startsWith("dfworlds.garrison."))), "The garrison stays after it lost the town");
+				check(here.stream().filter(m -> m instanceof Villager).allMatch(m -> MobRoles.civilizationOf(m) == dwarves), "Not everyone is free");
+				check(level.getBlockState(banner).isAir() && level.getBlockState(pole).isAir() && level.getBlockState(pole.below()).isAir(), "The goblins' banners still hang");
+				here.forEach(Mob::discard);
+				startOver(level);
+				level.getDataStorage().set(StoryData.TYPE, new StoryData());
+				helper.succeed();
+			});
 		});
 	}
 }

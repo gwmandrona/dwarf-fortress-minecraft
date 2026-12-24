@@ -236,6 +236,8 @@ public class CreatureGameTest {
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
 		new EmbeddedChannel(connection);
 		server.getPlayerList().placeNewPlayer(connection, player, cookie);
+		// Everyone gets the guide book when they join, but most tests want empty hands.
+		player.getInventory().clearContent();
 		player.setGameMode(GameType.SURVIVAL);
 		Vec3 spot = helper.absoluteVec(new Vec3(x, 1, z));
 		player.teleportTo(spot.x, spot.y, spot.z);

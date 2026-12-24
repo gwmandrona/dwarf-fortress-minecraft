@@ -28,7 +28,7 @@ You know a few stories of your hometown, and you return there when you die witho
 
 ## Your first steps
 
-Once you set out, the journal opens on its page **First steps**. The left side says who you are. The right side has a few things to try, with names from your own world: someone to talk to, someone who needs help, how to find company, and the nearest town that will welcome you. Each gets a green mark once you have done it. The page stays in the journal, so press **J** to read it again.
+Once you set out, the journal opens on its page **First steps**. The left side says who you are. The right side has a few things to try, with names from your own world: someone to talk to, someone who needs help, how to find company, and the nearest town that will welcome you. Each gets a green mark once you have done it. The page stays in the journal, so press **J** to read it again. How things work in general is in [the guide book](guide.md), which you carry.
 
 A character from before this page existed gets a line in the chat that points to it.
 

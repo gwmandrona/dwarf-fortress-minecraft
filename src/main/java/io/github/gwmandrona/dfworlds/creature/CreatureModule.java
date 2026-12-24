@@ -23,6 +23,7 @@ public final class CreatureModule {
 		Soldiers.init();
 		March.init();
 		Companions.init();
+		Guards.init();
 		Listening.init();
 		Megabeasts.init();
 		ForgottenBeasts.init();

@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature.mixin;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
+import io.github.gwmandrona.dfworlds.creature.Guards;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
@@ -18,17 +19,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Villager.class)
 abstract class VillagerMixin {
-	/** Vanilla villagers cannot hit anything. The value matters only for companions. */
+	/** Vanilla villagers cannot hit anything. The value matters only for companions and guards. */
 	@Inject(method = "createAttributes", at = @At("RETURN"))
 	private static void dfworlds$canFight(CallbackInfoReturnable<AttributeSupplier.Builder> result) {
 		result.getReturnValue().add(Attributes.ATTACK_DAMAGE, 1);
 	}
 
-	/** A companion follows its leader instead of a villager's daily routine. */
+	/** A companion follows its leader instead of a villager's daily routine, and a guard has no time for it in a fight. */
 	@WrapWithCondition(method = "customServerAiStep", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/world/entity/ai/Brain;tick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V"))
 	private boolean dfworlds$leaveRoutine(Brain<Villager> brain, ServerLevel level, LivingEntity villager) {
-		return !Companions.isTravelling((Villager) (Object) this);
+		Villager self = (Villager) (Object) this;
+		return !Companions.isTravelling(self) && !Guards.isFighting(self);
 	}
 
 	/** Right after vanilla's own discounts, before the prices are shown. */

@@ -13,7 +13,8 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **People have lives.** They have family, friends, rivals and moods, and an opinion of you. See [The lives of townspeople](town-life.md).
 - **Rumors** give you somewhere to go. Ask anyone "Have you heard any rumors?" and they tell of a beast, a bandit camp, a ruin or a lost treasure within 12 world tiles, about 3,000 blocks, and mark it on your map. Easier and closer places come first. History leaves a place alone while you have a rumor to follow there.
 - **Quests** come from unfinished history: beasts that have killed and still live, murders nobody avenged, and artifacts lying in lairs, ruins and tombs or held by beasts and bandits. A victim's family asks first.
-- **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. After that, up to three more come each day you are there while beds are free. At 12 people it becomes a village, and at 24 a town.
+- **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. From then on you run it like a place of your own.
+- **You can found your own place.** Three beds and a bell in the wild bring the first settlers. You give them work and defend them. See [Your own fortress](fortress.md).
 - **Your standing matters.** Finishing a quest or reclaiming a ruin raises it with the people concerned. Enemies of a people get no quests from them.
 - **Bandit camps fight back.** A camp has tents around a fire, its named leader and a gang. They attack everyone else, and killing one is no crime.
 - **Shops and taverns are stocked** with what each people makes or drinks. A shopkeeper trades with you. Taking things from the barrels is theft if one of the townspeople sees it. An iron golem guards each living town.

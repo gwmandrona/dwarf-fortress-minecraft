@@ -20,7 +20,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 
 /** A town people live in, as it is now. History goes on, so do not keep it. */
 record Town(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
-	/** Empty for ruins, camps and lairs. */
+	/** Empty for ruins, camps, lairs, and places that a player founded. */
 	static Optional<Town> of(ServerLevel level, StoryLevel story, int site) {
 		return story.place(site).map(place -> new Town(level, story, place)).filter(Town::isLivedIn);
 	}
@@ -30,7 +30,9 @@ record Town(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 	}
 
 	private boolean isLivedIn() {
-		return place.plan().fate().kind() == SiteFate.Kind.STANDING && !Outlaws.isCamp(place.site());
+		return place.plan().fate().kind() == SiteFate.Kind.STANDING && !Outlaws.isCamp(place.site())
+			// There a player gives the orders.
+			&& StoryData.of(level).founding(id()).isEmpty();
 	}
 
 	int id() {

@@ -64,6 +64,8 @@ public final class Routines {
 	/** Seconds between two errands of one person, on average. */
 	private static final int REST = 25;
 	private static final int LONGEST_WALK = 1200;
+	/** Times of day in a player's fortress. */
+	private static final int WORK_BEGINS = 500, WORK_ENDS = 9_000, BEDTIME = 12_000;
 	private static final double ARRIVED = 1.6;
 	private static final double AT_DOOR = 2.5;
 	private static final double TOGETHER = 3.5;
@@ -194,9 +196,22 @@ public final class Routines {
 		Society.needsOf(level, id).forEach(need -> levels.put(need, Society.needOf(level, id, need)));
 		Set<Need> possible = EnumSet.of(Need.WORK, Need.COMPANY, Need.FAMILY);
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
+		int time = (int) Math.floorMod(level.getDefaultClockTime(), 24_000L), site = place.site().id();
+		// In a player's fortress people have work to do, whether they miss it or not.
+		if (time >= WORK_BEGINS && time < WORK_ENDS && level.getRandom().nextBoolean()
+			&& StoryModule.spotFor(level, site, id, null).map(spot -> visit(level, people.get(id), Need.WORK, spot)).orElse(false)) return;
+		if (levels.getOrDefault(Need.DRINK, 0) > 0 && time >= WORK_ENDS && time < BEDTIME && level.getRandom().nextBoolean()
+			&& StoryModule.spotFor(level, site, id, Need.DRINK).map(spot -> visit(level, people.get(id), Need.DRINK, spot)).orElse(false)) return;
 		if (plots.stream().anyMatch(p -> p.plot().use() == TownPlan.Use.TAVERN)) possible.add(Need.DRINK);
 		if (plots.stream().anyMatch(p -> p.plot().use() == TownPlan.Use.TEMPLE)) possible.add(Need.PRAYER);
-		Errand.next(levels, possible, (int) Math.floorMod(level.getDefaultClockTime(), 24_000L)).ifPresent(need -> go(level, plots, people, id, need));
+		Errand.next(levels, possible, time).ifPresent(need -> go(level, plots, people, id, need));
+	}
+
+	/** Sends someone to a spot in a room that a player built. False if somebody else is there. */
+	private static boolean visit(ServerLevel level, Villager villager, Need need, Vec3[] spot) {
+		if (OUTINGS.values().stream().anyMatch(o -> o.spot.distanceToSqr(spot[0]) < 1)) return false;
+		OUTINGS.put(villager, new Outing(need, spot[0], spot[1], need == Need.WORK ? 800 : 600, level.getGameTime() + LONGEST_WALK));
+		return true;
 	}
 
 	/** Sends someone out for something they need. False if there is no way to get it. */

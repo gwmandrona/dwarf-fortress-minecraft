@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.living;
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -21,6 +22,10 @@ public final class Present {
 	}
 
 	private static final int SETTLERS = 25;
+	/** What a place is called that a player founded. Not "fortress", because the mod builds those inside mountains. */
+	public static final String STRONGHOLD = "stronghold";
+	/** Chunks from the bell to the edge of such a place. */
+	private static final int STRONGHOLD_REACH = 3;
 
 	private final DfWorld export;
 	private final Map<Integer, HistoricalFigure> figures = new LinkedHashMap<>();
@@ -34,6 +39,8 @@ public final class Present {
 	private final Map<Integer, Set<Integer>> livingAt = new HashMap<>();
 	private final Map<Integer, Integer> people = new HashMap<>();
 	private final Map<Integer, Integer> civilizations = new HashMap<>();
+	/** Places that a player founded or reclaimed. Only those who settled there live there. */
+	private final Set<Integer> playersOwn = new HashSet<>();
 	/** Those who lost their mind and are still alive. */
 	private final Map<Integer, Madness> mad = new LinkedHashMap<>();
 	private final Set<Vacancy> vacancies = new LinkedHashSet<>();
@@ -41,6 +48,7 @@ public final class Present {
 	private int nextEvent;
 	private int nextFigure;
 	private int nextArtifact;
+	private int nextSite;
 	private int nextCollection;
 
 	public Present(DfWorld export, List<HistoricalEvent> since) {
@@ -53,6 +61,7 @@ public final class Present {
 		nextEvent = 1 + export.events().stream().mapToInt(HistoricalEvent::id).max().orElse(-1);
 		nextFigure = 1 + figures.keySet().stream().mapToInt(i -> i).max().orElse(-1);
 		nextArtifact = 1 + artifacts.keySet().stream().mapToInt(i -> i).max().orElse(-1);
+		nextSite = 1 + sites.keySet().stream().mapToInt(i -> i).max().orElse(-1);
 		nextCollection = 1 + collections.keySet().stream().mapToInt(i -> i).max().orElse(-1);
 		History history = new History(export);
 		for (HistoricalFigure figure : figures.values()) {
@@ -112,6 +121,12 @@ public final class Present {
 			case RECLAIMED -> {
 				own(site, f.getInt("civ_id"));
 				people.put(site, SETTLERS);
+				if (f.has(PLAYER)) playersOwn.add(site);
+			}
+			case FOUNDED -> {
+				found(event);
+				people.put(site, SETTLERS);
+				playersOwn.add(site);
 			}
 			case CLAIMED, RECOVERED -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
 			case STORED -> give(f.getInt("artifact_id"), -1, site);
@@ -120,6 +135,16 @@ public final class Present {
 			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
+	}
+
+	private void found(HistoricalEvent event) {
+		Fields f = event.fields();
+		int id = f.getInt("site_id"), civ = f.getInt("civ_id");
+		nextSite = Math.max(nextSite, id + 1);
+		WorldScale scale = new WorldScale(export.width(), export.height(), WorldScale.DEFAULT_BLOCKS_PER_TILE);
+		int x = Math.floorDiv(f.getInt("x") - scale.blockX(0), 16), y = Math.floorDiv(f.getInt("z") - scale.blockZ(0), 16);
+		sites.put(id, new Site(id, STRONGHOLD, f.get("name"), scale.tileAt(f.getInt("x"), f.getInt("z")), new Site.Bounds(x - STRONGHOLD_REACH,
+			y - STRONGHOLD_REACH, x + STRONGHOLD_REACH, y + STRONGHOLD_REACH), civ, civ, List.of(), f));
 	}
 
 	private void addFigure(HistoricalEvent event) {
@@ -266,7 +291,7 @@ public final class Present {
 	static int capacity(Site site) {
 		return switch (site.type().toLowerCase(Locale.ROOT)) {
 			case "town", "city", "dark fortress" -> 400;
-			case "fortress", "mountain halls", "forest retreat" -> 200;
+			case "fortress", "mountain halls", "forest retreat", STRONGHOLD -> 200;
 			case "hamlet", "hillocks", "dark pits" -> 80;
 			default -> 40;
 		};
@@ -314,6 +339,7 @@ public final class Present {
 	public Map<Integer, Madness> mad() { return Collections.unmodifiableMap(mad); }
 
 	int nextFigure() { return nextFigure; }
+	int nextSite() { return nextSite; }
 	int nextArtifact() { return nextArtifact; }
 	Collection<Site> sites() { return sites.values(); }
 	Collection<Artifact> artifacts() { return artifacts.values(); }
@@ -333,7 +359,13 @@ public final class Present {
 	}
 
 	/** How many live in a settlement, named or not. 0 for ruins and the wilds. */
-	public int people(int siteId) { return people.getOrDefault(siteId, 0); }
+	public int people(int siteId) {
+		int count = people.getOrDefault(siteId, 0);
+		return count > 0 && playersOwn.contains(siteId) ? Math.max(1, residents(siteId).size()) : count;
+	}
+
+	/** True for a place that a player founded or brought back, where nobody turns up by chance. */
+	boolean isPlayersOwn(int siteId) { return playersOwn.contains(siteId); }
 
 	/** The civilization that a group such as a town's government belongs to, or -1. */
 	int civilizationOf(int entityId) {

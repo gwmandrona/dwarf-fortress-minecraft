@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Need;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
@@ -41,6 +42,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /** Towns, history and quests. Called once when the mod starts. */
 public final class StoryModule {
@@ -60,6 +62,7 @@ public final class StoryModule {
 		StoryCommands.init();
 		HistoryRules.init();
 		Books.init();
+		Founding.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
@@ -121,7 +124,9 @@ public final class StoryModule {
 			boolean read = storyOf(reader.level()).map(s -> discovery.read(reader.level(), s, reader, hit.getBlockPos())).orElse(false);
 			if (!read && level.getBlockState(hit.getBlockPos()).is(Blocks.BELL)) {
 				// The bell still rings as usual.
-				storyOf(reader.level()).ifPresent(s -> Reclaiming.ring(reader.level(), s, reader, hit.getBlockPos()));
+				storyOf(reader.level()).ifPresent(s -> {
+					if (!Reclaiming.ring(reader.level(), s, reader, hit.getBlockPos())) Founding.ring(reader, hit.getBlockPos());
+				});
 			}
 			return read ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		});
@@ -165,6 +170,15 @@ public final class StoryModule {
 	/** True while an army or a beast is on its way to a town here, or in it. */
 	public static boolean isRaided(ServerLevel level) {
 		return livingOf(level).filter(l -> l.raids().isUnderWay()).isPresent();
+	}
+
+	/**
+	 * Where someone in a player's fortress goes for this, and what they look at there. Empty in any other place.
+	 *
+	 * @param need null for their daily work
+	 */
+	public static Optional<Vec3[]> spotFor(ServerLevel level, int site, int figure, Need need) {
+		return livingOf(level).flatMap(living -> living.forts().spotFor(site, figure, need));
 	}
 
 	/** Called every tick after a mob has decided where to go, and before it moves. */

@@ -1,0 +1,101 @@
+package io.github.gwmandrona.dfworlds.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.gwmandrona.dfworlds.fortress.Job;
+import io.github.gwmandrona.dfworlds.story.FortressGameTest;
+import java.util.Set;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Founds a fortress in a real client, gives its settlers work, sees it attacked, and takes pictures. */
+public class FortressClientTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.runOnClient(client -> client.getWindow().setWindowed(1920, 1080));
+		try (TestSingleplayerContext game = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings -> {
+			settings.setWorldType(settings.getNormalPresetList().stream()
+				.filter(type -> type.preset().is(Identifier.parse("dfworlds:dwarf_fortress"))).findFirst().orElseThrow());
+			settings.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+			settings.setAllowCommands(true);
+		}).create()) {
+			EmbarkClientTest.skip(context);
+			for (String command : new String[] {"gamerule send_command_feedback false", "gamerule show_advancement_messages false", "time set 1000",
+				"gamerule advance_time false", "gamerule spawn_mobs false"}) {
+				game.getServer().runCommand(command);
+			}
+			journal(context, "fortress-how-to");
+			game.getServer().runOnServer(server -> FortressGameTest.buildInTheWild(player(server)));
+			context.waitTicks(200);
+			picture(context, "fortress-bell");
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitForScreen(FoundingScreen.class);
+			context.waitTicks(3);
+			picture(context, "fortress-founding");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitFor(client -> client.gui.screen() == null);
+			waitFor(context, game, 1800, level -> FortressGameTest.arrived(level) == 5, "the settlers did not arrive");
+			stand(context, game, 0, 9, 11, 180, 30);
+			picture(context, "fortress-settlers");
+
+			game.getServer().runOnServer(server -> FortressGameTest.work(player(server), Job.FARMER, Job.COOK, Job.MASON, Job.GUARD, Job.SMITH));
+			context.waitTicks(200);
+			picture(context, "fortress-work");
+			journal(context, "fortress-page");
+
+			game.getServer().runOnServer(server -> FortressGameTest.besiege(player(server).level()));
+			waitFor(context, game, 1200, level -> !FortressGameTest.raiders(level).isEmpty(), "no enemies came");
+			waitFor(context, game, 1200, level -> FortressGameTest.raiders(level).isEmpty()
+				|| FortressGameTest.raiders(level).stream().anyMatch(r -> r.blockPosition().closerThan(FortressGameTest.bellOf(level), 16)), "the enemies do not reach the bell");
+			picture(context, "fortress-siege");
+			context.waitTicks(100);
+			picture(context, "fortress-siege-later");
+			journal(context, "fortress-page-siege");
+		}
+	}
+
+	private static void journal(ClientGameTestContext context, String name) {
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitForScreen(JournalScreen.class);
+		InterfaceClientTest.openTab(context, JournalScreen.Tab.FORTRESS);
+		context.waitTicks(10);
+		picture(context, name);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitFor(client -> client.gui.screen() == null);
+	}
+
+	/** In the air, this far from the bell. */
+	private static void stand(ClientGameTestContext context, TestSingleplayerContext game, int dx, int dy, int dz, float yaw, float pitch) {
+		game.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			BlockPos bell = FortressGameTest.bellOf(player.level());
+			player.getAbilities().flying = true;
+			player.onUpdateAbilities();
+			player.teleportTo(player.level(), bell.getX() + dx + 0.5, bell.getY() + dy, bell.getZ() + dz + 0.5, Set.of(), yaw, pitch, true);
+		});
+		context.waitTicks(20);
+	}
+
+	private static void waitFor(ClientGameTestContext context, TestSingleplayerContext game, int ticks, Predicate<ServerLevel> condition, String problem) {
+		for (int waited = 0; waited < ticks; waited += 10) {
+			if (game.getServer().computeOnServer(server -> condition.test(player(server).level()))) return;
+			context.waitTicks(10);
+		}
+		picture(context, "fortress-problem");
+		throw new IllegalStateException(problem);
+	}
+
+	private static ServerPlayer player(MinecraftServer server) { return server.getPlayerList().getPlayers().getFirst(); }
+
+	private static void picture(ClientGameTestContext context, String name) {
+		context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix());
+	}
+}

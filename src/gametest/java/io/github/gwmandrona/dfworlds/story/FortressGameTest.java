@@ -1,0 +1,447 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.creature.Guards;
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.fortress.Growth;
+import io.github.gwmandrona.dfworlds.fortress.Job;
+import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.living.Raid;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Society;
+import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
+import io.github.gwmandrona.dfworlds.ui.FortressView;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
+
+/** Founds a fortress high above the land, lives in it, and has it attacked. */
+public class FortressGameTest {
+	private static final int GROUND = 200, REACH = 76;
+	private static final int SHIFT = 2400;
+
+	private static void check(boolean condition, String message) {
+		if (!condition) throw new IllegalStateException(message);
+	}
+
+	private record Scene(ServerLevel level, ServerPlayer player, BlockPos bell) {
+		LivingWorld living() { return StoryModule.livingOf(level).orElseThrow(); }
+
+		FortData.Fort fort() { return FortData.of(level).all().stream().findFirst().orElse(null); }
+
+		StoryLevel.PlacedSite place() { return living().story().place(fort().site).orElseThrow(); }
+
+		void set(int dx, int dy, int dz, BlockState state) { level.setBlockAndUpdate(bell.offset(dx, dy, dz), state); }
+
+		void bed(int dx, int dz) {
+			set(dx, 0, dz, Blocks.BED.red().defaultBlockState().setValue(BedBlock.PART, BedPart.HEAD).setValue(BedBlock.FACING, Direction.NORTH));
+			set(dx, 0, dz + 1, Blocks.BED.red().defaultBlockState().setValue(BedBlock.PART, BedPart.FOOT).setValue(BedBlock.FACING, Direction.NORTH));
+		}
+
+		/** Four walls, a roof and a door in the south. The corners are the outside. */
+		void house(int x, int z, int width, int depth, Block door) {
+			for (int dx = 0; dx < width; dx++) {
+				for (int dz = 0; dz < depth; dz++) {
+					boolean wall = dx == 0 || dz == 0 || dx == width - 1 || dz == depth - 1;
+					for (int dy = 0; dy < 3; dy++) set(x + dx, dy, z + dz, wall ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+					set(x + dx, 3, z + dz, Blocks.STONE_BRICKS.defaultBlockState());
+				}
+			}
+			set(x + width / 2, 0, z + depth - 1, door.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH));
+			set(x + width / 2, 1, z + depth - 1, door.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH).setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+		}
+
+		List<Mob> mobs() {
+			return level.getEntitiesOfClass(Mob.class, new AABB(bell).inflate(130, 60, 130), Mob::isAlive);
+		}
+
+		Villager body(int figure) {
+			return mobs().stream().filter(m -> Inhabitants.figureId(m) == figure).map(m -> (Villager) m).findFirst().orElse(null);
+		}
+
+		Container container(int dx, int dy, int dz) { return (Container) level.getBlockEntity(bell.offset(dx, dy, dz)); }
+
+		int stored(Item item) {
+			int count = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-20, -2, -20), bell.offset(20, 4, 20))) {
+				if (level.getBlockEntity(pos) instanceof Container container) count += container.countItem(item);
+			}
+			return count;
+		}
+
+		/** Works everyone's shift, in daylight. */
+		void shifts(int count) {
+			for (int i = 0; i < count; i++) living().forts().tick(SHIFT);
+		}
+
+		void clear() {
+			for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-20, -2, -20), bell.offset(20, 6, 20))) {
+				if (level.getBlockEntity(pos) instanceof Container container) container.clearContent();
+			}
+			for (int x = -REACH; x <= REACH; x++) {
+				for (int z = -REACH; z <= REACH; z++) level.setBlock(new BlockPos(bell.getX() + x, GROUND, bell.getZ() + z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+			}
+			for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-20, 0, -20), bell.offset(20, 6, 20))) {
+				if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+			}
+			mobs().forEach(Mob::discard);
+		}
+
+		void close() {
+			clear();
+			LivingGameTest.startOver(level);
+			level.getDataStorage().set(StoryData.TYPE, new StoryData());
+			level.getDataStorage().set(FortData.TYPE, new FortData());
+			player.discard();
+			level.getServer().getPlayerList().remove(player);
+		}
+	}
+
+	/** For the test in the real client: beds, workshops and a bell on fairly flat land in the wild, with the player in front of the bell. */
+	public static void buildInTheWild(ServerPlayer player) {
+		ServerLevel level = player.level();
+		DfTerrain terrain = ExportTerrain.of(level).orElseThrow().terrain();
+		StoryLevel story = StoryModule.storyOf(level).orElseThrow();
+		BlockPos bell = null;
+		int half = Math.min(story.world().width(), story.world().height()) / 2 * 256 - 100, flattest = Integer.MAX_VALUE;
+		for (int x = -half; x < half; x += 96) {
+			for (int z = -half; z < half; z += 96) {
+				int fx = x, fz = z, low = Integer.MAX_VALUE, high = 0;
+				if (story.places().stream().anyMatch(p -> p.distance(fx, fz) < p.plan().radius() + 140)) continue;
+				for (int dx = -48; dx <= 48; dx += 12) {
+					for (int dz = -48; dz <= 48; dz += 12) {
+						int y = terrain.column(x + dx, z + dz).isWater() ? -1000 : terrain.column(x + dx, z + dz).surfaceY();
+						low = Math.min(low, y);
+						high = Math.max(high, y);
+					}
+				}
+				if (low < 0 || high - low >= flattest) continue;
+				flattest = high - low;
+				bell = new BlockPos(x, terrain.column(x, z).surfaceY(), z);
+			}
+		}
+		check(bell != null, "No dry land in the wild");
+		Scene scene = new Scene(level, player, bell);
+		for (int cx = bell.getX() - 32 >> 4; cx <= bell.getX() + 32 >> 4; cx++) {
+			for (int cz = bell.getZ() - 32 >> 4; cz <= bell.getZ() + 32 >> 4; cz++) level.getChunk(cx, cz);
+		}
+		for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-20, 0, -14), bell.offset(20, 12, 14))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+		for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-20, -4, -14), bell.offset(20, -1, 14))) {
+			if (!level.getBlockState(pos).isSolid() || pos.getY() == bell.getY() - 1) level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+		}
+		build(scene);
+		scene.set(0, 0, 0, Blocks.BELL.defaultBlockState());
+		player.teleportTo(level, bell.getX() + 0.5, bell.getY(), bell.getZ() + 2.5, Set.of(), 180, 35, true);
+	}
+
+	/** Where the bell of the only fortress stands. */
+	public static BlockPos bellOf(ServerLevel level) { return FortData.of(level).all().iterator().next().bell; }
+
+	/** Settlers who are there, and not still on their way. */
+	public static long arrived(ServerLevel level) {
+		return FortData.of(level).all().stream().flatMap(f -> new Scene(level, null, f.bell).mobs().stream())
+			.filter(m -> Inhabitants.figureId(m) >= 0 && !m.entityTags().contains("dfworlds.busy")).count();
+	}
+
+	/** Gives out work and lets a few hours of it pass. */
+	public static void work(ServerPlayer player, Job... jobs) {
+		LivingWorld living = StoryModule.livingOf(player.level()).orElseThrow();
+		Scene scene = new Scene(player.level(), player, bellOf(player.level()));
+		int i = 0;
+		for (int id : List.copyOf(scene.fort().settlers.keySet())) living.forts().assign(player, id, jobs[i++ % jobs.length]);
+		Container chest = scene.container(5, 0, -9);
+		chest.setItem(5, new ItemStack(Items.IRON_SWORD));
+		chest.setItem(6, new ItemStack(Items.IRON_CHESTPLATE));
+		chest.setItem(7, new ItemStack(Items.COBBLESTONE, 40));
+		scene.shifts(2);
+	}
+
+	/** Sends an army. */
+	public static void besiege(ServerLevel level) {
+		LivingWorld living = StoryModule.livingOf(level).orElseThrow();
+		for (int season = 0; season < 100; season++) {
+			if (living.raidNow(FortData.of(level).all().iterator().next().site) && !LivingData.of(level).assault().orElseThrow().raid().isBeast()) return;
+			LivingData.of(level).setAssault(null);
+			living.passNow(1);
+		}
+		throw new IllegalStateException("No enemies in all these years");
+	}
+
+	public static List<Mob> raiders(ServerLevel level) { return StoryModule.livingOf(level).orElseThrow().raids().raiders(); }
+
+	/** Flat land with a bell on it, far from everything in the sample world. */
+	private static Scene prepare(GameTestHelper helper) {
+		ServerLevel level = LivingGameTest.export(helper);
+		level.getDataStorage().set(LivingData.TYPE, new LivingData());
+		level.getDataStorage().set(StoryData.TYPE, new StoryData());
+		level.getDataStorage().set(FortData.TYPE, new FortData());
+		StoryLevel story = LivingGameTest.copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
+		StoryModule.setSource(l -> l == level ? Optional.of(story) : StoryModule.EXPORTS.apply(l));
+		BlockPos bell = null;
+		int half = Math.min(story.world().width(), story.world().height()) / 2 * 256 - 100;
+		for (int x = -half; x < half && bell == null; x += 48) {
+			for (int z = -half; z < half && bell == null; z += 48) {
+				int fx = x, fz = z;
+				if (story.places().stream().allMatch(p -> p.distance(fx, fz) > p.plan().radius() + 140)) bell = new BlockPos(x, GROUND + 1, z);
+			}
+		}
+		check(bell != null, "No room for a fortress in the sample");
+		for (int cx = bell.getX() - REACH >> 4; cx <= bell.getX() + REACH >> 4; cx++) {
+			for (int cz = bell.getZ() - REACH >> 4; cz <= bell.getZ() + REACH >> 4; cz++) level.setChunkForced(cx, cz, true);
+		}
+		ServerPlayer player = CreatureGameTest.survivor(helper, 1, 1);
+		player.getAbilities().invulnerable = true;
+		player.teleportTo(level, bell.getX() + 2.5, GROUND + 1, bell.getZ() + 0.5, Set.of(), 0, 0, false);
+		Scene scene = new Scene(level, player, bell);
+		scene.clear();
+		scene.set(0, 0, 0, Blocks.BELL.defaultBlockState());
+		// Early in the morning, whatever time other tests have left.
+		int ahead = Math.floorMod(24_500 - (int) (level.getDefaultClockTime() % 24_000), 24_000);
+		level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().addTicks(clock, ahead));
+		return scene;
+	}
+
+	/** A hall of two rooms, and fields: beds in the west, work and stores in the east. */
+	private static void build(Scene scene) {
+		scene.house(-14, -10, 8, 8, Blocks.OAK_DOOR);
+		for (int i = 0; i < 5; i++) scene.bed(-13 + i, -9);
+		scene.house(4, -10, 8, 8, Blocks.OAK_DOOR);
+		scene.set(5, 0, -9, Blocks.CHEST.defaultBlockState());
+		scene.set(10, 0, -9, Blocks.SMOKER.defaultBlockState());
+		scene.set(10, 0, -7, Blocks.CAULDRON.defaultBlockState());
+		scene.set(10, 0, -5, Blocks.STONECUTTER.defaultBlockState());
+		for (int dx = 0; dx < 6; dx++) {
+			scene.set(6 + dx, -1, 6, Blocks.FARMLAND.defaultBlockState());
+			scene.set(6 + dx, 0, 6, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
+		}
+	}
+
+	@GameTest(environment = "dfworlds-test:fortress", maxTicks = 3000)
+	public void aBellAndBedsMakeAHomeForPeople(GameTestHelper helper) {
+		Scene scene = prepare(helper);
+		int[] left = new int[1];
+		check(!Founding.found(scene.player(), scene.bell(), "Testhold"), "Founded without beds");
+		build(scene);
+		check(!Founding.found(scene.player(), scene.bell(), "123 !"), "Founded without a name");
+		helper.startSequence()
+			// The game notes new beds a little later.
+			.thenWaitUntil(() -> helper.assertTrue(Forts.beds(scene.level(), scene.bell(), 32) == 5, "The beds are not found"))
+			.thenExecute(() -> check(Founding.found(scene.player(), scene.bell(), "Testhold!"), "Five beds and a bell are not enough: " + Founding.problem(scene.player(), scene.living(), scene.bell())))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort() != null && scene.fort().settlers.size() == 5, "Nobody has come"))
+			.thenExecute(() -> {
+				StoryLevel story = scene.living().story();
+				StoryLevel.PlacedSite place = scene.place();
+				check(Names.title(place.site().name()).equals("Testhold"), "It is called " + place.site().name());
+				check(story.placeAt(scene.bell().getX() + 20, scene.bell().getZ()).orElseThrow() == place, "Nobody can tell that this is a place");
+				check(Discovery.standing(scene.level(), story, place).startsWith("A hamlet, founded by survivor"), Discovery.standing(scene.level(), story, place));
+				check(StoryData.of(scene.level()).has(Deed.Kind.FOUNDED, place.site().id()), "Nobody remembers who founded it");
+				check(scene.living().since().stream().anyMatch(e -> e.isType(Events.FOUNDED)), "History does not know of it");
+				check(scene.stored(Items.BREAD) == 40, "No provisions");
+				check(!Founding.found(scene.player(), scene.bell(), "Otherhold"), "Founded a second place in the first");
+				check(scene.fort().settlers.values().stream().map(s -> s.job).toList().containsAll(List.of(Job.FARMER, Job.COOK)), "Nobody sees to the food");
+				check(scene.mobs().stream().filter(m -> Inhabitants.homeId(m) == place.site().id()).allMatch(Mob::hasCustomName), "Settlers without names");
+			})
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort().settlers.keySet().stream().allMatch(id -> scene.body(id) != null
+				&& scene.body(id).blockPosition().closerThan(scene.bell(), 40) && !scene.body(id).entityTags().contains("dfworlds.busy")), "They have not arrived"))
+			.thenExecute(() -> {
+				FortressView view = scene.living().forts().view(scene.player());
+				check(view.name().equals("Testhold") && view.near() && view.commands() && view.people() == 5 && view.beds() == 5, "Shown wrongly: " + view);
+				check(view.rooms().equals(List.of("Dormitory", "Storeroom", "Kitchen", "Brewery", "Mason's workshop")), "Rooms: " + view.rooms());
+
+				List<Integer> people = List.copyOf(scene.fort().settlers.keySet());
+				List<Job> jobs = List.of(Job.FARMER, Job.COOK, Job.MASON, Job.MASON, Job.SMITH);
+				for (int i = 0; i < 5; i++) scene.living().forts().assign(scene.player(), people.get(i), jobs.get(i));
+				scene.container(5, 0, -9).setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+				scene.shifts(1);
+				List<FortData.Settler> at = people.stream().map(scene.fort().settlers::get).toList();
+				check(scene.stored(Items.WHEAT) + 2 * (scene.stored(Items.BREAD) - 40) == 6, "The harvest is gone: " + at.get(0).note);
+				check(scene.level().getBlockState(scene.bell().offset(6, 0, 6)).equals(((CropBlock) Blocks.WHEAT).getStateForAge(0)), "The field was not planted again");
+				check(scene.stored(Items.STONE_BRICKS) >= 8 && !at.get(2).stuck, "The mason made nothing: " + at.get(2).note);
+				check(at.get(3).note.equals("The workshop is taken"), "Two masons at one stonecutter: " + at.get(3).note);
+				check(at.get(4).stuck && at.get(4).note.startsWith("Needs "), "A smith without a smithy: " + at.get(4).note);
+
+				// The rest of the day.
+				scene.shifts(9);
+				check(scene.fort().clock >= 24_000 && scene.stored(Items.BREAD) <= 40 + 3 - 10, "Nobody ate: " + scene.stored(Items.BREAD));
+				check(scene.stored(Items.HONEY_BOTTLE) < 16, "Nobody drank");
+				check(people.stream().allMatch(id -> Society.thoughtsOf(scene.level(), id).stream().anyMatch(t -> t.key().equals("fort.bed"))), "Nobody minds where they sleep");
+
+				var saved = FortData.CODEC.encodeStart(JsonOps.INSTANCE, FortData.of(scene.level())).getOrThrow();
+				FortData.Fort loaded = FortData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow().at(scene.fort().site).orElseThrow();
+				check(loaded.bell.equals(scene.bell()) && loaded.clock == scene.fort().clock && scene.player().getUUID().equals(loaded.overseer)
+					&& loaded.settlers.get(people.get(2)).job == Job.MASON && loaded.settlers.get(people.get(2)).practice.equals(at.get(2).practice), "The fortress was not saved");
+				scene.house(-14, 2, 6, 6, Blocks.OAK_DOOR);
+				for (int i = 0; i < 2; i++) scene.bed(-13 + i, 3);
+			})
+			.thenWaitUntil(() -> helper.assertTrue(Forts.beds(scene.level(), scene.bell(), 48) == 7, "The new beds are not found"))
+			.thenWaitUntil(() -> helper.assertTrue(scene.living().isIdle(), "History is busy"))
+			.thenExecute(() -> scene.shifts(10))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort().settlers.size() == 7, "Nobody came for the free beds: " + scene.fort().settlers.size()))
+			.thenExecute(() -> {
+				scene.living().passNow(1);
+				check(scene.fort().settlers.size() == 7 && scene.place().plan().fate().kind() == SiteFate.Kind.STANDING, "A season changed the fortress");
+				for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(-20, 0, -20), scene.bell().offset(20, 3, 20))) {
+					if (scene.level().getBlockEntity(pos) instanceof Container container) container.clearContent();
+				}
+				scene.shifts(10 * Growth.HUNGER);
+			})
+			.thenWaitUntil(() -> helper.assertTrue(scene.living().isIdle(), "History is busy"))
+			.thenExecute(() -> scene.shifts(1))
+			.thenExecute(() -> {
+				check(scene.fort().hungryDays >= Growth.HUNGER, "Nobody is hungry after " + scene.fort().hungryDays + " days");
+				check(scene.fort().settlers.size() < 7, "Everyone stays to starve");
+			})
+			.thenExecute(scene::close).thenSucceed();
+	}
+
+	/** The people of a ruin come back with names, and it is run like a fortress. Also if it was reclaimed long ago, before that was so. */
+	@GameTest(environment = "dfworlds-test:fortress_ruin", maxTicks = 1200)
+	public void aReclaimedRuinIsAFortress(GameTestHelper helper) {
+		Scene scene = prepare(helper);
+		StoryLevel.PlacedSite ruin = scene.living().story().places().stream()
+			.filter(p -> p.plan().fate().kind().ruined() && Forts.canReclaim(scene.living(), p)).findFirst().orElseThrow();
+		Scene there = new Scene(scene.level(), scene.player(), new BlockPos(ruin.centerX(), GROUND + 1, ruin.centerZ()));
+		for (int cx = there.bell().getX() - REACH >> 4; cx <= there.bell().getX() + REACH >> 4; cx++) {
+			for (int cz = there.bell().getZ() - REACH >> 4; cz <= there.bell().getZ() + REACH >> 4; cz++) there.level().setChunkForced(cx, cz, true);
+		}
+		there.clear();
+		there.set(0, 0, 0, Blocks.BELL.defaultBlockState());
+		for (int i = 0; i < 6; i++) there.bed(-3 + i, 3);
+		there.player().teleportTo(there.level(), there.bell().getX() + 2.5, GROUND + 1, there.bell().getZ() + 0.5, Set.of(), 0, 0, false);
+		int site = ruin.site().id();
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(Forts.beds(there.level(), there.bell(), 32) == 6, "The beds are not found"))
+			.thenExecute(() -> check(Reclaiming.ring(there.level(), there.living().story(), there.player(), there.bell()), "Nobody heard the bell"))
+			.thenWaitUntil(() -> helper.assertTrue(there.fort() != null && there.fort().settlers.size() == 6
+				&& there.fort().settlers.keySet().stream().allMatch(id -> there.body(id) != null && there.body(id).hasCustomName()), "Its people have not come back"))
+			.thenExecute(() -> {
+				check(there.fort().site == site && there.place().plan().fate().kind() == SiteFate.Kind.STANDING, "Still a ruin");
+				check(there.living().forts().view(there.player()).commands(), "Not run by who reclaimed it");
+				// As in a world saved by an older version.
+				there.level().getDataStorage().set(FortData.TYPE, new FortData());
+				there.level().getDataStorage().set(LivingData.TYPE, new LivingData());
+				StoryLevel again = LivingGameTest.copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
+				StoryModule.setSource(l -> l == there.level() ? Optional.of(again) : StoryModule.EXPORTS.apply(l));
+				StoryData.of(there.level()).add(new Deed(Deed.Kind.RECLAIMED, site, site, there.living().story().year(), there.player().getGameProfile().name()));
+			})
+			.thenWaitUntil(() -> helper.assertTrue(there.fort() != null && there.fort().bell.equals(there.bell()), "A place reclaimed long ago is not taken over"))
+			.thenExecute(() -> {
+				there.clear();
+				scene.close();
+			}).thenSucceed();
+	}
+
+	@GameTest(environment = "dfworlds-test:fortress_siege", maxTicks = 3600)
+	public void guardsAndWallsHoldAFortress(GameTestHelper helper) {
+		Scene scene = prepare(helper);
+		build(scene);
+		LivingData[] data = {LivingData.of(scene.level())};
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(Forts.beds(scene.level(), scene.bell(), 32) == 5, "The beds are not found"))
+			.thenExecute(() -> check(Founding.found(scene.player(), scene.bell(), "Wallhold"), "Not founded"))
+			.thenWaitUntil(() -> helper.assertTrue(scene.fort() != null && scene.fort().settlers.keySet().stream().allMatch(id -> scene.body(id) != null) && scene.fort().settlers.size() == 5, "Nobody has come"))
+			.thenExecute(() -> {
+				Container chest = scene.container(5, 0, -9);
+				chest.setItem(0, new ItemStack(Items.DIAMOND_SWORD));
+				chest.setItem(1, new ItemStack(Items.IRON_SWORD));
+				chest.setItem(2, new ItemStack(Items.IRON_CHESTPLATE));
+				chest.setItem(3, new ItemStack(Items.GOLD_INGOT, 30));
+				List<Integer> people = List.copyOf(scene.fort().settlers.keySet());
+				people.forEach(id -> scene.living().forts().assign(scene.player(), id, Job.NONE));
+				scene.living().forts().assign(scene.player(), people.getFirst(), Job.GUARD);
+				scene.shifts(1);
+				Villager guard = scene.body(people.getFirst());
+				check(Guards.isGuard(guard) && guard.getMainHandItem().is(Items.DIAMOND_SWORD) && guard.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE),
+					"The guard has " + guard.getMainHandItem() + " and " + guard.getItemBySlot(EquipmentSlot.CHEST));
+				check(!chest.getItem(1).isEmpty() && chest.getItem(0).isEmpty(), "The guard's sword is still in the chest");
+				// Back to other work, and the weapons go back too.
+				scene.living().forts().assign(scene.player(), people.getFirst(), Job.MINER);
+				check(guard.getMainHandItem().isEmpty() && scene.stored(Items.DIAMOND_SWORD) == 1 && !Guards.isGuard(guard), "The sword is gone");
+				for (int i = 0; i < 3; i++) scene.living().forts().assign(scene.player(), people.get(i), Job.GUARD);
+				scene.shifts(1);
+
+				boolean coming = false;
+				for (int season = 0; season < 100 && !coming; season++) {
+					coming = scene.living().raidNow(scene.fort().site) && !data[0].assault().orElseThrow().raid().isBeast();
+					if (!coming) {
+						data[0].setAssault(null);
+						scene.living().passNow(1);
+					}
+				}
+				check(coming, "No enemies in all these years");
+				Raid raid = data[0].assault().orElseThrow().raid();
+				check(raid.size() == Growth.besiegers(scene.fort().settlers.size()), "An army of " + raid.size());
+			})
+			.thenWaitUntil(() -> helper.assertTrue(data[0].assault().orElseThrow().hasArrived(), "They do not come"))
+			.thenIdle(40)
+			.thenExecute(() -> {
+				List<Mob> raiders = scene.living().raids().raiders();
+				check(!raiders.isEmpty() && raiders.stream().allMatch(r -> r.blockPosition().distSqr(scene.bell()) > 30 * 30), "Raiders came out of nowhere");
+				check(scene.mobs().stream().noneMatch(m -> m.entityTags().contains("dfworlds.defender")), "Defenders came out of nowhere");
+				// Closer, so that the guards meet them now.
+				raiders.forEach(r -> r.teleportTo(scene.bell().getX() + 6.5, GROUND + 1, scene.bell().getZ() + 12.5));
+			})
+			.thenWaitUntil(() -> helper.assertTrue(scene.mobs().stream().anyMatch(m -> m instanceof Villager v && Guards.isFighting(v)), "No guard fights"))
+			.thenWaitUntil(() -> helper.assertTrue(scene.living().raids().raiders().stream().anyMatch(r -> r.getHealth() < r.getMaxHealth())
+				|| data[0].assault().filter(a -> a.fallen() > 0).isPresent(), "No guard hits anyone"))
+			.thenExecute(() -> scene.living().raids().raiders().forEach(r -> r.hurtServer(scene.level(), scene.level().damageSources().playerAttack(scene.player()), 10_000)))
+			.thenWaitUntil(() -> helper.assertTrue(data[0].assault().isEmpty() && scene.living().isIdle(), "The siege goes on without raiders"))
+			.thenExecute(() -> {
+				check(scene.stored(Items.GOLD_INGOT) == 30, "They lost and took the gold");
+				check(scene.living().since().stream().anyMatch(e -> History.id(e, History.SITE) == scene.fort().site && History.text(e, "held").equals("true")), "History does not know that it held");
+				// The next ones find a door of wood, and nobody to stop them.
+				List.copyOf(scene.fort().settlers.keySet()).forEach(id -> scene.living().forts().assign(scene.player(), id, Job.NONE));
+				boolean coming = false;
+				for (int season = 0; season < 100 && !coming; season++) {
+					coming = scene.living().raidNow(scene.fort().site) && !data[0].assault().orElseThrow().raid().isBeast();
+					if (!coming) {
+						data[0].setAssault(null);
+						scene.living().passNow(1);
+					}
+				}
+				check(coming, "No enemies in all these years");
+			})
+			.thenWaitUntil(() -> helper.assertTrue(data[0].assault().orElseThrow().hasArrived(), "They do not come"))
+			.thenExecute(() -> {
+				List<Mob> raiders = scene.living().raids().raiders();
+				scene.mobs().stream().filter(m -> m instanceof Villager).forEach(Mob::discard);
+				raiders.forEach(r -> r.teleportTo(scene.bell().getX() + 8.5, GROUND + 1, scene.bell().getZ() - 1.5));
+			})
+			.thenWaitUntil(() -> helper.assertTrue(scene.level().getBlockState(scene.bell().offset(8, 0, -3)).isAir(), "The door holds"))
+			.thenExecute(() -> {
+				scene.living().raids().raiders().forEach(r -> r.teleportTo(scene.bell().getX() + 3.5, GROUND + 1, scene.bell().getZ() + 0.5));
+				data[0].setAssault(data[0].assault().orElseThrow().fighting(5 * 60 * 20));
+			})
+			.thenWaitUntil(() -> helper.assertTrue(data[0].assault().isEmpty() && scene.living().isIdle(), "The siege does not end"))
+			.thenExecute(() -> {
+				check(scene.stored(Items.GOLD_INGOT) == 20, "They won, and left " + scene.stored(Items.GOLD_INGOT) + " gold");
+				check(scene.place().plan().fate().kind() == SiteFate.Kind.STANDING, "One defeat ended the fortress");
+			})
+			.thenExecute(scene::close).thenSucceed();
+	}
+}

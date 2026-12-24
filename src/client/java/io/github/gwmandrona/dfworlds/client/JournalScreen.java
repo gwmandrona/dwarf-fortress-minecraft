@@ -45,6 +45,7 @@ public final class JournalScreen extends StoneScreen {
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
 		MAP("World map", new ItemStack(Items.FILLED_MAP)),
+		FORTRESS("Your fortress", new ItemStack(Items.BELL)),
 		FIRST_STEPS("First steps", new ItemStack(Items.LANTERN)),
 		/** Only in worlds with lasting wounds. */
 		WOUNDS("Wounds", new ItemStack(Items.WOOL.white()));
@@ -71,6 +72,7 @@ public final class JournalScreen extends StoneScreen {
 	private final SkillsPage skills;
 	private final FirstStepsPage firstSteps = new FirstStepsPage(this);
 	private final RelationshipsPage relationships = new RelationshipsPage(this);
+	private final FortressPage fortress = new FortressPage(this);
 	private WorldSketch sketch;
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
@@ -140,6 +142,10 @@ public final class JournalScreen extends StoneScreen {
 		}
 	}
 
+	FortressPage fortress() {
+		return fortress;
+	}
+
 	FirstStepsPage firstSteps() {
 		return firstSteps;
 	}
@@ -152,6 +158,9 @@ public final class JournalScreen extends StoneScreen {
 	@Override
 	protected void init() {
 		super.init();
+		if (tab == Tab.FORTRESS) {
+			fortress.refresh();
+		}
 		if (draft != null) {
 			// The window changed its size.
 			edit(draft.named(draftName.getValue()));
@@ -193,6 +202,7 @@ public final class JournalScreen extends StoneScreen {
 			case PROMISES -> promises(graphics);
 			case HISTORY -> history(graphics);
 			case MAP -> map(graphics);
+			case FORTRESS -> fortress.draw(graphics, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case FIRST_STEPS -> firstSteps.draw(graphics, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case WOUNDS -> WoundsPage.draw(this, graphics, left + MARGIN, top + MARGIN, PAGE);
 		}
@@ -205,10 +215,21 @@ public final class JournalScreen extends StoneScreen {
 	private void open(Tab next) {
 		tab = next;
 		firstSteps.refresh();
+		if (next == Tab.FORTRESS) {
+			fortress.refresh();
+		}
 		listScroll = 0;
 		textScroll = 0;
 		sure = false;
 		stopEditing();
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (tab == Tab.FORTRESS) {
+			fortress.tick();
+		}
 	}
 
 	@Override
@@ -220,7 +241,7 @@ public final class JournalScreen extends StoneScreen {
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
-			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : 1;
+			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows() : 1;
 			textScroll = Math.clamp(textScroll + step, 0, Math.max(0, rows - 1));
 		}
 		return true;
@@ -363,6 +384,10 @@ public final class JournalScreen extends StoneScreen {
 	/** As much of the words as fits on one line. */
 	String fit(String words, int width) {
 		return font.plainSubstrByWidth(words, width);
+	}
+
+	int widthOf(String words) {
+		return font.width(words);
 	}
 
 	/** Of the text when {@link #lines} draws it. */

@@ -18,6 +18,8 @@ import net.minecraft.world.level.ChunkPos;
 public final class StoryLevel {
 	/** How far past the last building a town still counts as the town. */
 	private static final int OUTSKIRTS = 12;
+	/** From the bell of a place that a player founded to its edge. */
+	static final int FOUNDED_RADIUS = 48;
 	private static final int LONGEST_STAIR = 48;
 	/** Room kept above a street, so that branches hang over it and not into it. */
 	private static final int STREET_HEIGHT = 4;
@@ -121,6 +123,16 @@ public final class StoryLevel {
 			places.add(place);
 			plotsBySite.put(site.id(), built.plotsOf(site.id()).stream().map(p -> new PlacedPlot(place, p.plot(), p.x(), p.floorY(), p.z())).toList());
 		}
+		for (Site site : world.sites()) {
+			if (built.world.site(site.id()) == null) places.add(founded(history, site));
+		}
+	}
+
+	/** A place that a player founded. All that stands there is what players built, around the bell in its middle. */
+	private static PlacedSite founded(History history, Site site) {
+		int bell = site.fields().getInt("y");
+		return new PlacedSite(site, new TownPlan(site.id(), SiteFate.of(history, site), List.of(), false, FOUNDED_RADIUS),
+			site.fields().getInt("x"), site.fields().getInt("z"), bell, bell, Optional.empty());
 	}
 
 	/**

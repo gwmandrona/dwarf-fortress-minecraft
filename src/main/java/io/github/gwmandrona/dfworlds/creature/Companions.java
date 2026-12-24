@@ -76,9 +76,9 @@ public final class Companions {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) ->
 			// The sweep of a sword should not hurt friends.
 			!(source.getEntity() instanceof ServerPlayer player && isCompanionOf(victim, player))
-				&& !(source.getEntity() instanceof Villager fighter && isTravelling(fighter) && isFriend(fighter, victim)));
+				&& !(source.getEntity() instanceof Villager fighter && isFighter(fighter) && isFriend(fighter, victim)));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, dealt, taken, blocked) -> {
-			if (taken > 0 && source.getEntity() instanceof Villager fighter && isTravelling(fighter)) {
+			if (taken > 0 && source.getEntity() instanceof Villager fighter && isFighter(fighter)) {
 				learn(fighter, source.getDirectEntity() instanceof AbstractArrow);
 			}
 		});
@@ -142,6 +142,11 @@ public final class Companions {
 
 	public static boolean isTravelling(LivingEntity entity) {
 		return entity.hasAttached(BOND);
+	}
+
+	/** True for companions, and for the guards of a fortress. */
+	private static boolean isFighter(LivingEntity entity) {
+		return isTravelling(entity) || Guards.isGuard(entity);
 	}
 
 	public static boolean isCompanionOf(LivingEntity entity, ServerPlayer player) {
@@ -317,8 +322,8 @@ public final class Companions {
 		}
 	}
 
-	private static void updateWeaponBonus(Villager villager) {
-		Skill weapon = isTravelling(villager) ? PlayerSkills.weaponSkill(villager.getMainHandItem()) : null;
+	static void updateWeaponBonus(Villager villager) {
+		Skill weapon = isFighter(villager) ? PlayerSkills.weaponSkill(villager.getMainHandItem()) : null;
 		PlayerSkills.setBonus(villager, Attributes.ATTACK_DAMAGE, PlayerSkills.WEAPON_BONUS,
 			weapon == null ? 0 : skillsOf(villager).bonus(weapon), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 	}

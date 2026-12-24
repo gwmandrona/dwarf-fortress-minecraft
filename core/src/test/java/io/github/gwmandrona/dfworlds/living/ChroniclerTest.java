@@ -126,6 +126,51 @@ class ChroniclerTest {
 	}
 
 	@Test
+	void aPlayersFortressLivesOnlyByItsSettlers() {
+		Entity dwarves = sample.entities().stream().filter(e -> e.type().equals("civilization") && e.race().equals("DWARF")).findFirst().orElseThrow();
+		Chronicler chronicler = new Chronicler(sample, List.of(), 5);
+		List<HistoricalEvent> log = new ArrayList<>(chronicler.found("Hammerhold", dwarves.id(), -300, 70, 411, "Alex", Shield.NONE, List.of()));
+		int id = log.getLast().fields().getInt("site_id");
+		assertNull(sample.site(id));
+		Site site = chronicler.history().world().site(id);
+		var area = io.github.gwmandrona.dfworlds.geo.WorldScale.of(sample).areaOf(site);
+		assertTrue(area.minX() < -340 && area.maxX() > -260 && area.minZ() < 370 && area.maxZ() > 450, area.toString());
+		assertEquals("In the year " + sample.currentYear() + ", Alex founded Hammerhold.", new Teller(chronicler.history()).tell(log.getLast()).orElseThrow());
+
+		log.addAll(chronicler.settle(id, 7, Shield.NONE, List.of()));
+		List<HistoricalFigure> settlers = new Residents(chronicler.history()).of(id);
+		assertEquals(7, settlers.size());
+		assertEquals(7, chronicler.present().people(id));
+		assertTrue(settlers.stream().allMatch(f -> f.race().equals("DWARF") && !f.name().isBlank()), settlers.toString());
+		assertTrue(settlers.stream().map(HistoricalFigure::name).distinct().count() > 4);
+
+		Shield cared = new Shield(Set.of(id), settlers.stream().map(HistoricalFigure::id).collect(Collectors.toSet()), Set.of(), Set.of(id));
+		int sieges = 0, seasons = 160;
+		for (int season = 0; season < seasons; season++) {
+			log.addAll(chronicler.pass(cared, List.of()));
+			Raid raid = chronicler.raid().orElse(null);
+			if (raid == null) continue;
+			sieges++;
+			assertEquals(id, raid.siteId());
+			assertTrue(raid.size() <= 5, "Too many for seven people: " + raid);
+			log.addAll(chronicler.conclude(raid, season % 2 == 0, "Alex", cared, List.of()));
+		}
+		assertTrue(sieges > seasons / 10 && sieges < seasons / 2, sieges + " sieges");
+		assertEquals(7, chronicler.present().people(id), "Someone turned up or vanished by chance");
+		assertEquals(dwarves.id(), chronicler.history().world().site(id).ownerId());
+
+		int leaver = settlers.getLast().id();
+		log.addAll(chronicler.leave(leaver, cared, List.of()));
+		assertEquals(6, chronicler.present().people(id));
+		assertNotEquals(id, chronicler.history().homeOf(chronicler.history().world().figure(leaver)).orElseThrow().id());
+
+		Chronicler resumed = new Chronicler(sample, log, 5);
+		assertEquals(chronicler.history().world().sites().toString(), resumed.history().world().sites().toString());
+		assertEquals(chronicler.history().world().figures().toString(), resumed.history().world().figures().toString());
+		assertEquals(5, Chronicler.placeNames(5, new Random(1)).size());
+	}
+
+	@Test
 	void raidsComeToWatchedTownsAndEndTheWayTheyWereFought() {
 		Site town = sample.sites().stream().filter(s -> s.type().equals("fortress") && s.ownerId() >= 0).findFirst().orElseThrow();
 		Shield watching = new Shield(Set.of(), Set.of(), Set.of(), Set.of(town.id()));

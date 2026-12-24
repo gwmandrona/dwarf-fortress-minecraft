@@ -48,7 +48,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 Nothing is decided by chance in a town that a player is in. Instead, a season can bring one raid: an army from a civilization at war with the town, led by one of its real people, or a beast that lives nearby. In a town at war, that is about once in four hours of play.
 
 - 6 to 14 raiders appear outside the town and march on its middle, 2 to 15 minutes after the season began. A few soldiers defend it, next to the town's own guards.
-- Raiders do not open doors, so people indoors are safe. For a town inside a mountain, the fight is at the gate.
+- Raiders do not open doors, so people indoors are safe. [Your own fortress](fortress.md#sieges) is different: they break down its wooden doors, and nobody but your guards defends it. For a town inside a mountain, the fight is at the gate.
 - The town holds if about two thirds of the raiders are killed or give up. A beast leaves when it has lost about two thirds of its health. After five minutes, whoever has the upper hand has won. The same goes if you leave.
 - A lost town is plundered or conquered, never destroyed. One you made a promise about, or reclaimed, is only plundered.
 - A leader killed in the raid is dead in history too. Whoever killed a raider in a town that held gains standing there, and is named in the story.
@@ -84,7 +84,7 @@ Town layouts and terrain always come from the export, never from the current sta
 
 - It needs DFHack's `legends_plus.xml`, which says who holds each town. Without it, history stands still.
 - Raids only fight in the part of the world that is loaded, so they come only to towns with a player in them.
-- No new places are founded, because the land may already be explored. Only ruins are resettled.
+- Only players found new places, because the land may already be explored. Everyone else resettles ruins. See [Your own fortress](fortress.md).
 - In land explored before buildings were kept clear of growth, a boulder, mushroom or flower inside a building counts as a change, so that building stays as it is.
 - The player cannot free a conquered town alone. Only its old rulers can win it back.
 - The size of each town is a guess from its type, because the export does not give it.

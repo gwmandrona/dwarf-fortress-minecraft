@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.living.StrangeMood;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +51,7 @@ final class LivingWorld {
 	private final Moods moods;
 	private final Vampires vampires;
 	private final Werebeasts werebeasts;
+	private final Forts forts;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -68,6 +71,7 @@ final class LivingWorld {
 		moods = new Moods(this, level, data);
 		vampires = new Vampires(this, level, CurseData.of(level));
 		werebeasts = new Werebeasts(this, level, data, CurseData.of(level));
+		forts = new Forts(this, level, FortData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -85,6 +89,15 @@ final class LivingWorld {
 	Moods moods() { return moods; }
 	Vampires vampires() { return vampires; }
 	Werebeasts werebeasts() { return werebeasts; }
+	Forts forts() { return forts; }
+	/** False if this export does not say enough for history to go on. */
+	boolean canGoOn() { return chronicler != null; }
+	/** True while nothing is being written into history. */
+	boolean isIdle() { return next == null; }
+	/** The site this figure's body was put in, or -1. */
+	int embodiedAt(int figure) { return data.bodyOf(figure); }
+	void embodied(int figure, int site) { data.embody(figure, site); }
+	void disembodied(int figure) { data.disembody(figure); }
 	/** Everything worth telling that happened since the export, oldest first. */
 	List<HistoricalEvent> since() { return since; }
 	int seasons() { return seasons; }
@@ -114,6 +127,7 @@ final class LivingWorld {
 			return;
 		}
 		raids.tick(ticks);
+		if (next == null && chronicler != null && !level.players().isEmpty()) forts.tick(ticks);
 		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
 		if (next == null) moods.tick(ticks);
 		if (next == null) vampires.tick(ticks);
@@ -169,6 +183,31 @@ final class LivingWorld {
 		start(false, (writer, shield, deeds) -> writer.disguise(town, shield, deeds));
 	}
 
+	/** A player founds a place, and the first people set out for it. */
+	void found(ServerPlayer player, String name, int civ, BlockPos bell, int settlers) {
+		if (next != null) finish();
+		forts.expect(player.getUUID());
+		String founder = player.getGameProfile().name();
+		start(false, (writer, shield, deeds) -> {
+			List<HistoricalEvent> events = new ArrayList<>(writer.found(name, civ, bell.getX(), bell.getY(), bell.getZ(), founder, shield, deeds));
+			int site = events.stream().filter(e -> e.isType(Events.FOUNDED)).mapToInt(e -> History.id(e, History.SITE)).findFirst().orElseThrow();
+			events.addAll(writer.settle(site, settlers, shield, List.of()));
+			return events;
+		});
+	}
+
+	/** People move to a player's own place. */
+	void settle(int site, int count) {
+		if (next != null) finish();
+		start(false, (writer, shield, deeds) -> writer.settle(site, count, shield, deeds));
+	}
+
+	/** Someone moves away from a player's own place. */
+	void leave(int figure) {
+		if (next != null) finish();
+		start(false, (writer, shield, deeds) -> writer.leave(figure, shield, deeds));
+	}
+
 	private interface Chapter {
 		List<HistoricalEvent> write(Chronicler writer, Shield shield, List<Deed> deeds);
 	}
@@ -214,6 +253,7 @@ final class LivingWorld {
 			level.players().forEach(player -> report(player, turn.events()));
 			moods.concluded(turn.events());
 			vampires.arrived(turn.events());
+			forts.concluded(turn.events());
 			// The victors move in at once.
 			turn.events().stream().filter(e -> e.isType(Events.SEIZED)).forEach(e -> upkeep.refresh(History.id(e, History.SITE)));
 			return;
@@ -252,6 +292,8 @@ final class LivingWorld {
 		for (HistoricalEvent event : events) {
 			StoryLevel.PlacedSite place = story.place(History.id(event, History.SITE)).orElse(null);
 			if (event.fields().has(Events.PLAYER) || place == null || !isIn(player, place)) continue;
+			// Forts tells about its own people.
+			if (event.isType(Events.MOVED) && forts.at(place.site().id()).isPresent()) continue;
 			teller.tell(event).ifPresent(line -> {
 				player.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GOLD));
 				told.journal(player.getUUID()).knownEvents().add(event.id());
@@ -285,7 +327,11 @@ final class LivingWorld {
 		// Their fate is the player's to share.
 		story.world().figures().stream().map(HistoricalFigure::id).filter(id -> Companions.isCompanion(level, id)).forEach(figures::add);
 		for (Deed deed : told.deeds()) {
-			if (deed.kind() == Deed.Kind.RECLAIMED) sites.add(deed.subjectId());
+			if (deed.kind() == Deed.Kind.RECLAIMED || deed.kind() == Deed.Kind.FOUNDED) {
+				// Whatever happens to these people, the player should be there to see it.
+				sites.add(deed.subjectId());
+				story.history().livingAt(deed.subjectId()).forEach(f -> figures.add(f.id()));
+			}
 			if (deed.kind() == Deed.Kind.RETURNED) artifacts.add(deed.subjectId());
 		}
 		for (String key : told.promised()) {

@@ -45,19 +45,20 @@ final class Discovery {
 
 	/** How the place fares now, counting what players have done. */
 	static String standing(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
-		return StoryData.of(level).reclaimed(place.site().id())
+		return StoryData.of(level).founding(place.site().id())
 			.map(d -> {
 				StoryData data = StoryData.of(level);
 				int site = place.site().id();
 				Settlement size = data.has(Deed.Kind.BECAME_TOWN, site) ? Settlement.TOWN
 					: data.has(Deed.Kind.BECAME_VILLAGE, site) ? Settlement.VILLAGE : Settlement.HAMLET;
-				return "A " + size.title() + ", reclaimed by " + d.player() + " in the year " + d.year() + ".";
+				return "A " + size.title() + (d.kind() == Deed.Kind.FOUNDED ? ", founded by " : ", reclaimed by ") + d.player() + " in the year " + d.year() + ".";
 			})
 			.orElseGet(() -> conqueror(story, place).orElseGet(() -> place.plan().fate().describe(story.history())));
 	}
 
 	/** Says who rules here if the town changed hands since the export. */
 	private static Optional<String> conqueror(StoryLevel story, StoryLevel.PlacedSite place) {
+		if (story.built().world().site(place.site().id()) == null) return Optional.empty();
 		int before = story.built().world().site(place.site().id()).ownerId(), now = place.site().ownerId();
 		return place.plan().fate().kind() == SiteFate.Kind.STANDING && before >= 0 && now != before
 			? Optional.of("Now in the hands of " + story.history().entityName(now) + ".") : Optional.empty();

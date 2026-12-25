@@ -79,7 +79,7 @@ public final class Rumors {
 		String place = history.siteName(site.id());
 		if (beast != null) {
 			HistoricalFigure figure = history.figure(beast.targetId()).orElseThrow();
-			String race = Names.race(figure.race()), name = Names.within(figure.name());
+			String race = Names.race(figure), name = Names.within(figure.name());
 			int kills = history.killsBy(figure.id()).size();
 			return new Rumor(site.id(), Kind.BEAST, label(race, site), Names.sentences(Names.withArticle(race) + (name.isEmpty() ? "" : " called " + name)
 					+ " lives in " + place + ". It has killed " + (kills == 1 ? "one person" : kills + " people") + " that we know of, so do not go there unprepared."
@@ -98,13 +98,18 @@ public final class Rumors {
 		}
 		if (treasure != null) {
 			return new Rumor(site.id(), Kind.TREASURE, label("treasure", site), Names.sentences(treasure(treasure) + " is said to lie in " + place + "."
-					+ (fate.kind().ruined() ? " " + fate.describe(history) : "") + " Nobody has brought it back."));
+					+ (fate.kind().ruined() ? " " + fate.describe(history) : "") + guarded(site) + " Nobody has brought it back."));
 		}
 		if (fate.kind().ruined()) {
 			return new Rumor(site.id(), Kind.RUIN, label("ruin", site), Names.sentences("nobody lives in " + place + " any more. " + fate.describe(history)
 					+ " There may be something left worth finding."));
 		}
 		return null;
+	}
+
+	private String guarded(Site site) {
+		return history.livingAt(site.id()).stream().filter(Beasts::isGuardian).findFirst()
+			.map(f -> " " + history.figureName(f.id()) + " guards the place, and does not age or tire.").orElse("");
 	}
 
 	/** The caravan that this gang robbed last, for as long as people talk about it. */

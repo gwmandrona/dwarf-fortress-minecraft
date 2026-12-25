@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -32,6 +34,12 @@ public final class Names {
 	public static String sentences(String text) {
 		return java.util.regex.Pattern.compile("(^|[.?!] )(\\p{Ll})").matcher(text)
 			.replaceAll(m -> m.group(1) + m.group(2).toUpperCase(Locale.ROOT));
+	}
+
+	/** What the figure is. DFHack exports the name of its race, which the id often does not tell, such as "gloom troll" for NIGHT_CREATURE_1. */
+	public static String race(HistoricalFigure figure) {
+		List<String> known = figure.fields().all("race");
+		return known.size() > 1 && !known.getLast().isBlank() ? known.getLast().toLowerCase(Locale.ROOT).replace('_', ' ') : race(figure.race());
 	}
 
 	/** "FORGOTTEN_BEAST_12" becomes "forgotten beast". */

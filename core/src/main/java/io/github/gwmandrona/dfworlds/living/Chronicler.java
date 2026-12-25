@@ -745,7 +745,8 @@ public final class Chronicler {
 		// A world full of werebeasts should not lose a town a week.
 		double odds = Math.min(0.08, (2 + towns.size() / 20.0) / Math.max(1, beasts.size()));
 		for (HistoricalFigure beast : beasts) {
-			if (!chance(odds)) continue;
+			// Animals hunt around their lair and seldom come to town.
+			if (!chance(beast.fields().has(Beasts.WILD) ? odds / 4 : odds)) continue;
 			Site lair = present.site(present.homeOf(beast.id()));
 			List<Site> near = towns.stream().filter(s -> Ambitions.distance(s, lair) <= PROWL && present.people(s.id()) > 0).toList();
 			any(near).ifPresent(town -> prowl(beast, town));

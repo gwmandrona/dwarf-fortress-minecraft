@@ -38,7 +38,7 @@ public final class Commerce {
 		relations = new CivRelations(history.world(), lookup);
 		for (Site site : history.world().sites()) {
 			Entity holder = lookup.civilizationOf(site);
-			if (holder == null || THIEVES.contains(holder.race().toUpperCase(Locale.ROOT)) || Outlaws.isCamp(site)
+			if (holder == null || THIEVES.contains(holder.race().toUpperCase(Locale.ROOT)) || Outlaws.isCamp(site) || Outlaws.isRefuge(site)
 				|| SiteFate.of(history, site).kind() != SiteFate.Kind.STANDING) continue;
 			holders.put(site.id(), holder);
 		}

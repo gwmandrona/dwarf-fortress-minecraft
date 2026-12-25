@@ -1,12 +1,12 @@
 # World settings
 
-Press **J** and open the tab with the comparator. Here you set how harsh the world is, without typing commands or turning on cheats. Point at a setting to read what it does, and click the arrows beside it to change it. A choice in gold is not the usual one. Changes count at once.
+Press **J** and open the tab with the comparator. Here you set how harsh the world is, without typing commands or turning on cheats. Point at a setting to read what it does, and click the arrows beside it to change it. The mouse wheel shows the rest of a long column. A choice in gold is not the usual one. Changes count at once.
 
 The settings belong to the world, not to a player. In your own world you can always change them, also after opening it to friends. On a server, that takes the same rank as `/gamerule` (operator level 2). Everyone else can read the page, and is told in the chat when something changes.
 
 ## Dangers
 
-**All dangers** changes the first eight together.
+**All dangers** changes the first nine together.
 
 | Setting | Off | Low | Usual | High |
 |---|---|---|---|---|
@@ -18,6 +18,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Demons** | None climb out, but some wait below | Half as often, up to 4 around you below | Up to 6 below | Twice as often, up to 9 below |
 | **Villains** | Nobody schemes, and running plots stand still | Half as often, two thirds as many killers | See [Villains and plots](villains-and-plots.md) | Twice as often, half again as many killers |
 | **Cavern beasts** | Minecraft's own monsters live in the [caverns](caverns.md), and no tribe attacks first | Up to 5 fierce beasts around you, the worst half as often | Up to 8 | Up to 12, the worst twice as often |
+| **Hunting beasts** | Beasts stay in their lairs, and predators never turn on groups | Half as often | See [Wild lands](wild-lands.md) | Twice as often |
 
 - **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
 - A lone beast that raids a town stays a lone beast. On High it only comes more often.
@@ -32,6 +33,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 |---|---|---|
 | **Season length** | 1 hour | How long you play until a season has passed: 15 minutes to 4 hours, or Endless, which stops history. That also stops raids, vampires, villains, moods and new quests. |
 | **Towns change** | On | Whether towns you have seen [grow, empty out](town-growth.md), and are damaged and repaired, and whether settlers found new villages |
+| **Wild lands change** | On | Whether [beasts take land, evil spreads and heals, and animals grow scarce](wild-lands.md) |
 | **Caravans** | On | Whether traders are on the road |
 | **Nobles** | On | Whether a noble moves into [your own fortress](fortress.md#nobles) and makes demands |
 | **Strange moods** | On | Whether people near you can be struck |
@@ -54,9 +56,11 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Werebeasts | `dfworlds:werebeasts`, `dfworlds:werebeast_strength` |
 | Demons | `dfworlds:demons`, `dfworlds:demon_strength` |
 | Villains | `dfworlds:villains`, `dfworlds:villain_strength` |
+| Hunting beasts | `dfworlds:prowlers`, `dfworlds:prowler_strength` |
 | Lasting injuries | `dfworlds:injuries` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
 | Towns change | `dfworlds:change_seen_towns` |
+| Wild lands change | `dfworlds:wild_lands` |
 | Caravans, Nobles, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:nobles`, `dfworlds:strange_moods`, `dfworlds:overhear` |
 | War animals, Animals forget | `dfworlds:war_animals`, `dfworlds:training_fades` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |

@@ -4,8 +4,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
+import io.github.gwmandrona.dfworlds.husbandry.Animals;
 import io.github.gwmandrona.dfworlds.model.Region;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.wilds.Game;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -18,12 +20,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 
 /** Wild animals keep away from people, and savage regions turn on those who cut down too much. */
 public final class Wildlife {
 	private static final float FLEE_DISTANCE = 8;
+	/** The same where they are hunted a lot. */
+	private static final float WARY_DISTANCE = 16;
 	/** Animals this close to a site when they first load are its livestock. */
 	private static final double LIVESTOCK_RANGE = 48;
 
@@ -91,12 +97,13 @@ public final class Wildlife {
 
 	static void addGoals(Animal animal) {
 		((MobAccessor) animal).dfworlds$goals().addGoal(1,
-			new AvoidEntityGoal<>(animal, Player.class, FLEE_DISTANCE, 1.0, 1.3, person -> isScaredOf(animal, person)));
+			new AvoidEntityGoal<>(animal, Player.class, WARY_DISTANCE, 1.0, 1.3, person -> isScaredOf(animal, person)));
 	}
 
 	private static boolean isScaredOf(Animal animal, LivingEntity person) {
 		// Someone who sneaks or holds out its food can come close, and feeding it makes it tame for good.
-		return isWild(animal) && !person.isCrouching() && !animal.isFood(person.getMainHandItem()) && !animal.isLeashed();
+		return isWild(animal) && !person.isCrouching() && !animal.isFood(person.getMainHandItem()) && !animal.isLeashed()
+			&& (animal.distanceToSqr(person) < FLEE_DISTANCE * FLEE_DISTANCE || Game.pressureAt((ServerLevel) animal.level(), animal.blockPosition()) >= Quarry.SCARCE);
 	}
 
 	/** Someone trained it, or it forgot what it learned. */
@@ -109,6 +116,12 @@ public final class Wildlife {
 			animal.setAttached(WILD, false);
 		}
 		return animal.getAttachedOrCreate(WILD, () -> !isLivestock(animal));
+	}
+
+	/** True for a wild animal that nobody has ever tamed, caught, led, ridden or named, and that is no part of a story. */
+	public static boolean isGame(Animal animal) {
+		return !animal.hasCustomName() && !animal.isLeashed() && !animal.isPersistenceRequired() && !animal.isVehicle() && !animal.isPassenger() && !(animal instanceof TamableAnimal pet && pet.isTame())
+			&& !(animal instanceof AbstractHorse horse && horse.isTamed()) && animal.entityTags().stream().noneMatch(tag -> tag.startsWith("dfworlds.")) && !Animals.isTrained(animal) && isWild(animal);
 	}
 
 	private static boolean isLivestock(Animal animal) {

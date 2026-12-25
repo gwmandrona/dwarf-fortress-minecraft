@@ -40,6 +40,13 @@ public final class Present {
 	/** Chunks from the bell to the edge of such a place. */
 	private static final int STRONGHOLD_REACH = 3;
 
+	/** Evilness of land that turned evil, and of evil land that was healed. */
+	private static final int EVIL = 80, HEALED = 50;
+
+	/** What someone made evil, and from where. */
+	private record Blight(int site, Set<Coord> tiles) {
+	}
+
 	private final DfWorld export;
 	private final Map<Integer, HistoricalFigure> figures = new LinkedHashMap<>();
 	private final Map<Integer, Entity> entities = new LinkedHashMap<>();
@@ -69,6 +76,13 @@ public final class Present {
 	/** By villain. */
 	private final Map<Integer, Plot> plots = new LinkedHashMap<>();
 	private final Map<Integer, Captive> captives = new HashMap<>();
+	/** The hunting ground of each beast, and the beast that holds each tile. */
+	private final Map<Integer, Set<Coord>> hunts = new TreeMap<>();
+	private final Map<Coord, Integer> claims = new HashMap<>();
+	/** By whoever feeds the evil. */
+	private final Map<Integer, Blight> blights = new TreeMap<>();
+	/** Evilness of tiles where it is not as exported any more. */
+	private final Map<Coord, Integer> evilness = new HashMap<>();
 	/** Everyone who ever began a plot since the export. */
 	private final Set<Integer> schemed = new HashSet<>();
 	/** Armies on their way, by id. */
@@ -220,10 +234,30 @@ public final class Present {
 			case ABDUCTED -> hide(f.getInt("target_hfid"), f.getInt(Crime.VILLAIN));
 			case FREED -> free(f.getInt("hfid"), site);
 			case STOLEN -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
+			case LAND_CLAIMED -> Wilderness.tilesOf(event).forEach(tile -> {
+				hunts.computeIfAbsent(f.getInt("hfid"), k -> new LinkedHashSet<>()).add(tile);
+				claims.put(tile, f.getInt("hfid"));
+			});
+			case LAND_BLIGHTED -> Wilderness.tilesOf(event).forEach(tile -> {
+				blights.computeIfAbsent(f.getInt("hfid"), k -> new Blight(site, new LinkedHashSet<>())).tiles().add(tile);
+				turn(tile, EVIL);
+			});
+			case LAND_HEALED -> Wilderness.tilesOf(event).forEach(tile -> {
+				blights.values().forEach(b -> b.tiles().remove(tile));
+				blights.values().removeIf(b -> b.tiles().isEmpty());
+				turn(tile, HEALED);
+			});
 			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
 		if (Crime.of(event).isPresent()) plots.computeIfPresent(f.getInt(Crime.VILLAIN), (id, plot) -> plot.afterCrime());
+	}
+
+	/** Makes a tile evil or not. It is as exported again if that is what it was. */
+	private void turn(Coord tile, int to) {
+		boolean wasEvil = export.tile(tile.x(), tile.y()).isEvil();
+		if (wasEvil == (to == EVIL)) evilness.remove(tile);
+		else evilness.put(tile, to);
 	}
 
 	/** Nobody can find them, although they are alive and will come home one day. */
@@ -305,6 +339,7 @@ public final class Present {
 		HistoricalFigure figure = figures.get(id);
 		if (figure == null || !figure.isAlive()) return;
 		int home = homes.getOrDefault(id, -1);
+		abandonLand(id);
 		mad.remove(id);
 		captives.remove(id);
 		plots.remove(id);
@@ -317,6 +352,11 @@ public final class Present {
 			give(artifact, killer != null && killer.isAlive() ? slayer : -1, site >= 0 ? site : home);
 		}
 		for (HistoricalFigure.EntityLink link : figure.entityLinks()) vacate(link.entityId(), id);
+	}
+
+	private void abandonLand(int beast) {
+		Set<Coord> land = hunts.remove(beast);
+		if (land != null) land.forEach(claims::remove);
 	}
 
 	private void vacate(int entityId, int figureId) {
@@ -371,6 +411,7 @@ public final class Present {
 	private void settle(int figureId, int siteId) {
 		HistoricalFigure figure = figures.get(figureId);
 		if (figure == null) return;
+		if (hunts.containsKey(figureId) && homeOf(figureId) != siteId) abandonLand(figureId);
 		Integer before = siteId >= 0 ? homes.put(figureId, siteId) : homes.remove(figureId);
 		if (before != null && livingAt.containsKey(before)) livingAt.get(before).remove(figureId);
 		if (siteId >= 0) livingAt.computeIfAbsent(siteId, k -> new LinkedHashSet<>()).add(figureId);
@@ -427,7 +468,7 @@ public final class Present {
 		w.width = export.width();
 		w.height = export.height();
 		w.currentYear = year();
-		w.tiles = export.tiles();
+		w.tiles = tiles();
 		w.regions = List.copyOf(export.regions());
 		w.undergroundRegions = export.undergroundRegions();
 		w.landmasses = export.landmasses();
@@ -446,6 +487,36 @@ public final class Present {
 		w.eras = export.eras();
 		w.writtenContents = List.copyOf(export.writtenContents());
 		return w.build();
+	}
+
+	private List<WorldTile> tiles() {
+		if (evilness.isEmpty()) return export.tiles();
+		return export.tiles().stream().map(t -> tile(new Coord(t.x(), t.y()))).toList();
+	}
+
+	/** A tile of the map as it is now. */
+	WorldTile tile(Coord at) {
+		WorldTile t = export.tile(at.x(), at.y());
+		Integer now = evilness.get(at);
+		return now == null ? t : new WorldTile(t.x(), t.y(), t.biome(), now, t.savagery(), t.elevation(), t.lake(), t.river(), t.road(), t.volcanism(), t.peak(), t.riverDirs());
+	}
+
+	/** The beast that hunts on a tile, or null. */
+	public HistoricalFigure claimOf(Coord tile) { return figures.get(claims.getOrDefault(tile, -1)); }
+	Set<Coord> landOf(int beast) { return Collections.unmodifiableSet(hunts.getOrDefault(beast, Set.of())); }
+	/** Whoever made land evil that still is. */
+	List<Integer> blighters() { return List.copyOf(blights.keySet()); }
+	Set<Coord> blightOf(int figure) { return blights.containsKey(figure) ? Collections.unmodifiableSet(blights.get(figure).tiles()) : Set.of(); }
+	boolean isBlighted(Coord tile) { return blights.values().stream().anyMatch(b -> b.tiles().contains(tile)); }
+	int blightedFrom(int figure) { return blights.get(figure).site(); }
+
+	/** What became of the land since the export. */
+	public Wilderness wilderness() {
+		Map<Coord, Wilderness.Claim> held = new HashMap<>();
+		claims.forEach((tile, beast) -> held.put(tile, new Wilderness.Claim(beast, homeOf(beast))));
+		Map<Coord, Boolean> evil = new HashMap<>();
+		evilness.forEach((tile, now) -> evil.put(tile, now == EVIL));
+		return new Wilderness(held, evil);
 	}
 
 	/** Seasons since the export. */

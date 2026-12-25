@@ -52,7 +52,12 @@ public class SettingsClientTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			picture(context, "settings-changed");
 			// The page about wounds shows up beside the others.
-			step(context, 0, 9, true);
+			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + 40));
+			for (int i = 0; i < 4; i++) {
+				context.getInput().scroll(-1);
+				context.waitTick();
+			}
+			step(context, 0, 8, true);
 			expect(context, game, Setting.INJURIES, 1);
 			context.waitTicks(30);
 			picture(context, "settings-injuries");

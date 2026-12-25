@@ -85,6 +85,8 @@ public final class Inhabitants {
 		// Without their body, nobody could find them out.
 		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || f.id() == data.wanted).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).filter(f -> !data.away.contains(f.id())).toList().forEach(all::add);
+		// It is out hunting, and comes home after that.
+		all.removeIf(f -> f.id() == data.prowling);
 		return List.copyOf(all);
 	}
 

@@ -19,6 +19,8 @@ import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
 import io.github.gwmandrona.dfworlds.travel.TravelModule;
 import io.github.gwmandrona.dfworlds.ui.InterfaceModule;
 import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
+import io.github.gwmandrona.dfworlds.wilds.Game;
+import io.github.gwmandrona.dfworlds.wilds.Landscape;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -60,6 +62,8 @@ public class DfWorldsMod implements ModInitializer {
 		CreatureModule.init();
 		Injuries.init();
 		FaithModule.init();
+		Landscape.init();
+		Game.init();
 		StoryModule.init();
 		CivicModule.init();
 		SocietyModule.init();

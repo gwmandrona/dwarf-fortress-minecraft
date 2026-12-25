@@ -108,6 +108,11 @@ public final class DfChunkGenerator extends ChunkGenerator {
 		return ExportTerrain.load(exportName, realRock);
 	}
 
+	/** One of the biomes that {@link DfTerrain} names. */
+	public Holder<Biome> biome(String id) {
+		return ((DfBiomeSource) biomeSource).biome(id);
+	}
+
 	public String exportName() {
 		return exportName;
 	}

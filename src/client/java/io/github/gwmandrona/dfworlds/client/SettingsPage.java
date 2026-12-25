@@ -12,8 +12,9 @@ import net.minecraft.world.Difficulty;
 
 /** The journal's page that sets how harsh the world is. Everything on it comes from {@link Setting}. */
 final class SettingsPage {
-	/** As high as leaves room for the words below. */
-	static final int ROW = Math.min(13, 117 / Math.max(1 + rows(Setting.Group.DANGERS), rows(Setting.Group.WORLD)));
+	static final int ROW = 13;
+	/** Rows that leave room for the words below. The mouse wheel shows the others. */
+	private static final int FITTING = 9;
 	private static final int VALUE = 52;
 	private static final List<Setting> STRONG = Setting.withStrength();
 	private static final int REFRESH = 60;
@@ -24,13 +25,16 @@ final class SettingsPage {
 	/** The setting that is explained, {@link SettingsPayloads#ALL_DANGERS}, or null while the player has not pointed at any. */
 	private Integer shown;
 	private int age;
+	/** How many rows are scrolled away in each column. */
+	private final int[] scrolled = {0, 0};
 
 	SettingsPage(JournalScreen journal) {
 		this.journal = journal;
 	}
 
+	/** Settings, and the row for all dangers together. */
 	private static int rows(Setting.Group group) {
-		return (int) Stream.of(Setting.values()).filter(setting -> setting.group() == group).count();
+		return (group == Setting.Group.DANGERS ? 1 : 0) + (int) Stream.of(Setting.values()).filter(setting -> setting.group() == group).count();
 	}
 
 	static void register() {
@@ -48,6 +52,20 @@ final class SettingsPage {
 		}
 	}
 
+	void scroll(boolean dangers, int step) {
+		Setting.Group group = dangers ? Setting.Group.DANGERS : Setting.Group.WORLD;
+		scrolled[group.ordinal()] = Math.clamp(scrolled[group.ordinal()] + step, 0, Math.max(0, rows(group) - FITTING));
+	}
+
+	private void hint(GuiGraphicsExtractor graphics, Setting.Group group, int x, int y, int width) {
+		int rows = rows(group), first = scrolled[group.ordinal()];
+		if (rows <= FITTING) {
+			return;
+		}
+		String shown = first + 1 + "-" + (first + FITTING) + " of " + rows;
+		journal.text(graphics, shown, x + width - journal.widthOf(shown), y, Look.FAINT);
+	}
+
 	/** Someone else may change them too. */
 	void tick() {
 		if (++age >= REFRESH) {
@@ -61,17 +79,22 @@ final class SettingsPage {
 		if (view == null) {
 			return;
 		}
+		hint(graphics, Setting.Group.DANGERS, left, top + 1, width);
+		hint(graphics, Setting.Group.WORLD, right, top + 1, width);
 		int first = top + 17;
 		int all = view.allDangers();
-		row(graphics, SettingsPayloads.ALL_DANGERS, "All dangers", all == Setting.MIXED ? "Mixed" : STRONG.getFirst().choices().get(all).label(),
-			all, STRONG.getFirst(), left, first, width);
-		int[] y = {first + ROW, first};
-		for (Setting setting : Setting.values()) {
-			int column = setting.group().ordinal();
-			row(graphics, setting.ordinal(), setting.title(), view.label(setting), view.chosen(setting), setting, column == 0 ? left : right, y[column], width);
-			y[column] += ROW;
+		if (scrolled[0] == 0) {
+			row(graphics, SettingsPayloads.ALL_DANGERS, "All dangers", all == Setting.MIXED ? "Mixed" : STRONG.getFirst().choices().get(all).label(),
+				all, STRONG.getFirst(), left, first, width);
 		}
-		int below = Math.max(y[0], y[1]) + 1;
+		int[] rows = {1 - scrolled[0], -scrolled[1]};
+		for (Setting setting : Setting.values()) {
+			int column = setting.group().ordinal(), row = rows[column]++;
+			if (row >= 0 && row < FITTING) {
+				row(graphics, setting.ordinal(), setting.title(), view.label(setting), view.chosen(setting), setting, column == 0 ? left : right, first + row * ROW, width);
+			}
+		}
+		int below = first + FITTING * ROW + 1;
 		graphics.fill(left, below, right + width, below + 1, Look.GOLD);
 		explain(graphics, left, below + 6, right + width - left);
 	}

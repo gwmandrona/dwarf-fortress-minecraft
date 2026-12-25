@@ -58,6 +58,7 @@ public final class Chronicler {
 
 	private final Schemers schemers;
 	private final Settlers settlers;
+	private final Wilds wilds;
 	private Land land;
 
 	private History history;
@@ -85,6 +86,7 @@ public final class Chronicler {
 		present = since.isEmpty() ? start : new Present(export, since);
 		schemers = new Schemers(this, present);
 		settlers = new Settlers(this, present);
+		wilds = new Wilds(this, present);
 		land = Land.of(export);
 		remember();
 	}
@@ -134,6 +136,7 @@ public final class Chronicler {
 		raid = raids(danger);
 		weddings();
 		schemers.season(schemes);
+		wilds.season(new Random(seed * 37 + present.seasons()), stage);
 		// Last, because the year turns with it.
 		happen(SEASON);
 		remember();
@@ -142,6 +145,34 @@ public final class Chronicler {
 
 	/** Where new villages may stand from now on. {@link Land#NONE} if there should be none. */
 	public void settleOn(Land land) { this.land = land; }
+
+	/** Leaves the land on these tiles as it is, because players live there, or all of it if {@code all}. Not saved. */
+	public void spare(Set<Coord> tiles, boolean all) { wilds.spare(tiles, all); }
+
+	/** A player broke the hold of evil on a tile. No time passes. */
+	public List<HistoricalEvent> cleanse(Coord tile, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		if (present.tile(tile).isEvil()) wilds.cleanse(tile, player);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/**
+	 * Has a tile change now. For trying it out. No time passes.
+	 *
+	 * @param evil true to have the nearest necromancer or demon make it evil, false to have the nearest beast claim it
+	 */
+	public List<HistoricalEvent> shift(Coord tile, boolean evil, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		if (evil && !present.tile(tile).isEvil()) {
+			wilds.sources().stream().min(Comparator.comparingInt(s -> Wilds.distance(s.at().coord(), tile))).ifPresent(s -> wilds.blight(s.figure(), s.at().id(), tile));
+		} else if (!evil && present.claimOf(tile) == null) {
+			loneBeasts().stream().min(Comparator.comparingInt(b -> Wilds.distance(present.site(present.homeOf(b.id())).coord(), tile)))
+				.ifPresent(b -> wilds.claim(b.id(), present.homeOf(b.id()), tile));
+		}
+		remember();
+		return List.copyOf(events);
+	}
 
 	/** Has wars be fought rather among these settlements than elsewhere, because players are near them. Not saved. */
 	public void drawTo(Set<Integer> sites) { stage = Set.copyOf(sites); }
@@ -697,7 +728,7 @@ public final class Chronicler {
 		return Beasts.isBeast(figure) && home != null && present.people(home.id()) == 0;
 	}
 
-	private List<HistoricalFigure> loneBeasts() {
+	List<HistoricalFigure> loneBeasts() {
 		return List.copyOf(present.inhabited()).stream().flatMap(s -> present.livingAt(s).stream()).map(present::figure)
 			.filter(f -> isLoneBeast(present, f)).sorted(Comparator.comparingInt(HistoricalFigure::id)).toList();
 	}

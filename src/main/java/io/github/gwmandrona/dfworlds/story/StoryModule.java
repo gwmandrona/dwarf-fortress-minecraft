@@ -21,6 +21,7 @@ import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
+import io.github.gwmandrona.dfworlds.ui.Borders;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +70,7 @@ public final class StoryModule {
 		Books.init();
 		Founding.init();
 		Marking.init();
+		Wilds.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
@@ -106,6 +108,7 @@ public final class StoryModule {
 		ServerLivingEntityEvents.AFTER_DEATH.register(StoryModule::remember);
 		ServerEntityEvents.ENTITY_LOAD.register(Caravans::loaded);
 		ServerEntityEvents.ENTITY_LOAD.register(Armies::loaded);
+		ServerEntityEvents.ENTITY_LOAD.register(Prowler::loaded);
 		Necromancers.SEEN.register((player, witnesses) -> witnesses.forEach(witness -> {
 			int figure = Inhabitants.figureId(witness);
 			if (figure < 0) return;
@@ -236,6 +239,11 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.armies().promises(player)).orElse(List.of());
 	}
 
+	/** The borders a player knows, and the wild land they have seen change. */
+	public static Borders wildsOn(Borders borders, ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.wilds().on(borders, player)).orElse(borders);
+	}
+
 	/** True if the full moon means anything in this level. */
 	public static boolean hasWerebeasts(ServerLevel level) {
 		return level.getGameRules().get(HistoryRules.WEREBEASTS);
@@ -258,7 +266,11 @@ public final class StoryModule {
 	private static void remember(LivingEntity entity, DamageSource cause) {
 		count(entity, cause);
 		if (entity.level() instanceof ServerLevel level) {
-			livingOf(level).ifPresent(living -> living.intrigues().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null));
+			livingOf(level).ifPresent(living -> {
+				ServerPlayer slayer = cause.getEntity() instanceof ServerPlayer p ? p : null;
+				living.intrigues().died(entity, slayer);
+				living.wilds().died(entity, slayer);
+			});
 		}
 	}
 

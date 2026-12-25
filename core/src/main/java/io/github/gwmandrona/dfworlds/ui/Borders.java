@@ -1,7 +1,10 @@
 package io.github.gwmandrona.dfworlds.ui;
 
+import io.github.gwmandrona.dfworlds.model.Coord;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Who holds which land, as far as one player knows. A grid laid over the whole world, row by row from the north-west.
@@ -11,6 +14,10 @@ import java.util.List;
  */
 public record Borders(int width, int height, List<Realm> realms, List<Integer> runs) {
 	public static final Borders NONE = new Borders(0, 0, List.of(), List.of());
+
+	/** Whole world tiles that are marked on top. */
+	public record Land(String name, int rgb, Set<Coord> tiles) {
+	}
 
 	/** @param rgb the color of its ink on the map */
 	public record Realm(String name, int rgb) {
@@ -26,6 +33,24 @@ public record Borders(int width, int height, List<Realm> realms, List<Integer> r
 			}
 		}
 		return new Borders(width, height, List.copyOf(realms), List.copyOf(runs));
+	}
+
+	/** The same with these lands on top. The world is this many tiles wide and high. */
+	public Borders with(List<Land> lands, int tilesWide, int tilesHigh) {
+		if (lands.isEmpty()) return this;
+		boolean blank = realms.isEmpty();
+		// Two cells are enough where nothing else is drawn.
+		int wide = blank ? tilesWide * 2 : width, high = blank ? tilesHigh * 2 : height;
+		int[] cells = blank ? new int[wide * high] : cells();
+		if (blank) Arrays.fill(cells, -1);
+		List<Realm> all = new ArrayList<>(realms);
+		for (Land land : lands) {
+			for (int i = 0; i < cells.length; i++) {
+				if (land.tiles.contains(new Coord(i % wide * tilesWide / wide, i / wide * tilesHigh / high))) cells[i] = all.size();
+			}
+			all.add(new Realm(land.name, land.rgb));
+		}
+		return of(wide, high, all, cells);
 	}
 
 	/** The grid with an index into {@link #realms} for each cell, or -1 where nobody rules or the player knows of nobody. */

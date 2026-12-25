@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.IntBinaryOperator;
 
 /**
  * The whole landscape as a pure function of position: any column can be asked for in any order, from any thread, and
@@ -420,6 +421,69 @@ public final class DfTerrain implements SurfaceHeight {
 			}
 		}
 		return found;
+	}
+
+	/** Blocks around a chunk that {@link Redrawn} covers too. */
+	public static final int MARGIN = 8;
+
+	/**
+	 * One chunk of land that is no longer as exported.
+	 *
+	 * @param columns those of the chunk and the {@link #MARGIN} around it, row by row from the north-west
+	 * @param plants  what marks good and evil land in the chunk, compared to the export
+	 */
+	public record Redrawn(int chunkX, int chunkZ, Column[] columns, List<Change> plants) {
+		public static final int SPAN = 16 + 2 * MARGIN;
+
+		/** Takes any block position in the chunk or its margin. */
+		public Column column(int x, int z) {
+			return columns[(z - chunkZ * 16 + MARGIN) * SPAN + x - chunkX * 16 + MARGIN];
+		}
+	}
+
+	/** @param evilness of any world tile, as it is now */
+	public Redrawn redraw(int chunkX, int chunkZ, IntBinaryOperator evilness) {
+		int west = chunkX * 16, north = chunkZ * 16;
+		Column[] columns = new Column[Redrawn.SPAN * Redrawn.SPAN];
+		boolean shifted = false;
+		for (int i = 0; i < columns.length; i++) {
+			Column column = column(west - MARGIN + i % Redrawn.SPAN, north - MARGIN + i / Redrawn.SPAN);
+			columns[i] = column;
+			shifted |= evilness.applyAsInt(column.tileX(), column.tileY()) != in.evilness[in.index(column.tileX(), column.tileY())];
+		}
+		Redrawn redrawn = new Redrawn(chunkX, chunkZ, columns, new ArrayList<>());
+		for (int i = 0; i < 256 && shifted; i++) {
+			int x = west + i % 16, z = north + i / 16;
+			comparePlants(x, z, redrawn.column(x, z), evilness, redrawn.plants);
+		}
+		return redrawn;
+	}
+
+	private void comparePlants(int x, int z, Column column, IntBinaryOperator evilness, List<Change> found) {
+		Block[] before = new Block[MAX_Y - MIN_Y];
+		Arrays.fill(before, Block.AIR);
+		int tile = in.index(column.tileX(), column.tileY());
+		double patch = relief.at(x / 9.0, z / 9.0);
+		underground.fill(x, z, column, tile, craterDistance(x, z), true, before, this::column);
+		SurfaceRules.paint(column, climate[tile], patch, before);
+		Block[] now = before.clone();
+		StrangePlants.Reserved reserved = (atX, atZ) -> in.settled(scale, atX, atZ);
+		plants.grow(x, z, column, patch, this::column, reserved, before);
+		plants.grow(x, z, column, patch, this::column, reserved, evilness, now);
+		for (int y = column.groundY(); y <= highestBlock(column); y++) {
+			if (now[y - MIN_Y] != before[y - MIN_Y]) found.add(new Change(x, y, z, before[y - MIN_Y], now[y - MIN_Y]));
+		}
+	}
+
+	public int exportedEvilness(int tileX, int tileY) {
+		return in.evilness[in.index(tileX, tileY)];
+	}
+
+	/** The Minecraft biome of a column if its tile were this evil. Only open land shows it. */
+	public String biomeIf(Column column, int evilness) {
+		int tile = in.index(column.tileX(), column.tileY());
+		boolean plain = column.biome().equals(BiomeMapper.land(column.dfBiome(), in.evilness[tile], in.savagery[tile]));
+		return plain && (column.feature() == Feature.LAND || column.feature() == Feature.ROAD) ? BiomeMapper.changed(column.dfBiome(), evilness, in.savagery[tile]) : column.biome();
 	}
 
 	/** Y of the highest block that {@link #fill} can place in this column. */

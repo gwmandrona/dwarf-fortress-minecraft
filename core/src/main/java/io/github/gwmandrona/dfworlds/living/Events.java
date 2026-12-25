@@ -115,6 +115,17 @@ public final class Events {
 	public static final String CARAVAN_LOST = "caravan lost";
 	/** A player walked with a caravan until it was safe. "fought" is true if somebody attacked it on the way. */
 	public static final String CARAVAN_GUARDED = "caravan guarded";
+	/** A beast takes a {@link #TILE} for its hunting ground. "site_id" is its lair, and "first" is true if it had none. */
+	public static final String LAND_CLAIMED = "land claimed";
+	/** A {@link #TILE} turns evil. "hfid" is whoever feeds the evil from "site_id", and "first" is true if they had not before. */
+	public static final String LAND_BLIGHTED = "land blighted";
+	/**
+	 * Tiles are no longer evil. The {@link #CAUSE} is "source" if whoever fed it is gone, "elves" if those of "site_id" did it, or
+	 * "player" together with {@link #PLAYER}.
+	 */
+	public static final String LAND_HEALED = "land healed";
+	/** A tile of the world map as "x:y". There can be several. */
+	static final String TILE = "tile";
 	public static final String ORIGIN = "origin_site_id";
 	/** The kind of peril in small letters, or an empty string if nobody knows. */
 	public static final String CAUSE = "cause";

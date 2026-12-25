@@ -9,6 +9,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **People want things.** Ask "What do you want most?". The answer comes from what really happened to them.
 - **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
 - **Towns grow and shrink.** Thriving ones add houses and walls, failing ones empty out, and settlers found new villages. See [Towns that grow and shrink](town-growth.md).
+- **Wild lands shift.** Beasts take land to hunt on, and evil land spreads or is driven back. See [Wild lands that shift](wild-lands.md).
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **Armies march.** When two peoples are at war, their armies take the road, and you can meet them there. See [Armies](armies.md).

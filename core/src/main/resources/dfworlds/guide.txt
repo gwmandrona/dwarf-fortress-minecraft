@@ -135,6 +135,15 @@ From a crowded town, settlers set out to found a village. It begins with tents a
 
 When you come back to a town, you are told what changed there and why. Nobody builds where you dug or built, and nobody touches a house you changed.
 
+== Wild land
+Land does not stay as it is. Great beasts claim it: look for clawed trees and bones. Few animals are left there, and in the open the beast may come for you. It keeps away from houses and camps.
+
+Evil spreads from those who feed it, and trees turn pale. Slay many of the dead there to free a stretch of it. It only ends for good with whoever is behind it.
+
+Hunt too much in one place, and animals grow rare for some days.
+
+Land around anything you build stays as it is.
+
 == Ruins and lairs
 Every ruin was somebody's home, and you can see how it ended. There is often a chest of what is left.
 

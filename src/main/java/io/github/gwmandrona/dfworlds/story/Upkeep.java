@@ -63,6 +63,7 @@ final class Upkeep {
 			} else {
 				welcome(level, story, told, place);
 			}
+			living.monuments().raise(place);
 			Garrison.update(level, story, living, place, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
 			data.see(site, new LivingData.Seen(living.seasons(), shown, shown == halls, banners));
 		}

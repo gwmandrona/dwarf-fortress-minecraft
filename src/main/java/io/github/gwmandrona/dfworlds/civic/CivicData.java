@@ -19,7 +19,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /** What players owe to rulers and courts, and what taverns remember. Saved with the level. */
-final class CivicData extends SavedData {
+public final class CivicData extends SavedData {
 	/**
 	 * One player's affairs. Change the sets and maps in place, then call {@link #setDirty()}.
 	 *
@@ -133,5 +133,13 @@ final class CivicData extends SavedData {
 	void hire(int site, long day) {
 		hired.put(site, day);
 		setDirty();
+	}
+
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerLevel land, ServerPlayer player) {
+		CivicData data = of(land);
+		if (data.players.remove(player.getUUID()) != null) {
+			data.setDirty();
+		}
 	}
 }

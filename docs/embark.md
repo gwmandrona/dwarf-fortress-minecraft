@@ -24,6 +24,8 @@ Escape opens the game menu. The choice waits until you come back, even if you le
 
 Goblins normally attack every player. They spare you if you are one of them, or if your people are at peace with theirs. Hit one, and its whole civilization fights back for two minutes.
 
+Your first character has the name of your account unless you type another on the first page. Later ones get a name that suits their people. See [Your own legend](legend.md).
+
 You know a few stories of your hometown, and you return there when you die without a bed. An outsider starts where the world begins.
 
 ## Your first steps

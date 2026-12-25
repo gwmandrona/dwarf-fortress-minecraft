@@ -54,6 +54,10 @@ public final class Origins {
 		player.setAttached(CHOOSING, true);
 	}
 
+	static void forget(ServerPlayer player) {
+		player.removeAttached(ORIGIN);
+	}
+
 	/** @param origin null for an outsider */
 	static void choose(ServerPlayer player, Origin origin) {
 		player.setAttached(ORIGIN, origin == null ? Origin.NONE : origin);

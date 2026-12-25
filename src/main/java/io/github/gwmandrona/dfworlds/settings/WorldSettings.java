@@ -36,6 +36,8 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> CAVERN_CREATURES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cavern_creatures"));
 	public static final GameRule<Strength> CAVERN_CREATURE_STRENGTH = strength("cavern_creature_strength");
 
+	/** Whether a character who dies is gone, so that the player goes on as someone else. */
+	public static final GameRule<Boolean> FINAL_DEATH = GameRuleBuilder.forBoolean(false).category(GameRuleCategory.PLAYER).buildAndRegister(id("final_death"));
 	/** Whether raiders and patrols come with riders and war dogs. */
 	public static final GameRule<Boolean> WAR_ANIMALS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("war_animals"));
 	/** Whether trained animals go wild again without lessons. */
@@ -126,6 +128,7 @@ public final class WorldSettings {
 			case VILLAINS -> HistoryRules.VILLAINS;
 			case CAVERNS -> CAVERN_CREATURES;
 			case INJURIES -> Injuries.INJURIES;
+			case FINAL_DEATH -> FINAL_DEATH;
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
 			case CARAVANS -> HistoryRules.CARAVANS;
 			case NOBLES -> HistoryRules.NOBLES;

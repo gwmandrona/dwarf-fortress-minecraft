@@ -67,6 +67,11 @@ final class OrderData extends SavedData {
 		setDirty();
 	}
 
+	/** Nobody will come for these. */
+	void forget(UUID player) {
+		if (orders.removeIf(o -> o.player().equals(player))) setDirty();
+	}
+
 	void remove(Order order) {
 		orders.remove(order);
 		setDirty();

@@ -52,7 +52,7 @@ public final class Necromancers {
 		AttachmentRegistry.create(CreatureData.id("necromancer"), builder -> builder.persistent(Codec.BOOL).copyOnDeath());
 	/** On the risen: the player who called them. */
 	private static final AttachmentType<UUID> MASTER =
-		AttachmentRegistry.createPersistent(CreatureData.id("master"), UUIDUtil.CODEC);
+		AttachmentRegistry.createPersistent(CreatureData.id("risen_master"), UUIDUtil.CODEC);
 	private static final AttachmentType<Boolean> WAITING =
 		AttachmentRegistry.createPersistent(CreatureData.id("servant_waits"), Codec.BOOL);
 
@@ -172,6 +172,10 @@ public final class Necromancers {
 		return master != null && servant.level().getPlayerByUUID(master) instanceof ServerPlayer player && player.isAlive() ? player : null;
 	}
 
+	static void setMaster(Entity risen, UUID player) {
+		risen.setAttached(MASTER, player);
+	}
+
 	/** True for someone a player raised, even while that player is away. */
 	static boolean isServant(LivingEntity entity) {
 		return entity.hasAttached(MASTER);
@@ -224,7 +228,7 @@ public final class Necromancers {
 		ServerLevel level = player.level();
 		Mob risen = Necromancy.rise(level, pos, fallen == null ? EntityTypes.SKELETON : fallen.body(), fallen == null ? "" : fallen.name(),
 			fallen == null ? 1 : fallen.height(), mob -> {
-				mob.setAttached(MASTER, player.getUUID());
+				setMaster(mob, player.getUUID());
 				mob.setPersistenceRequired();
 			});
 		if (risen != null) {

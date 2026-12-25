@@ -20,6 +20,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -41,7 +42,7 @@ public final class Cavalry {
 	private static final double NEAR = 20;
 
 	/** Whom it came with. Taken off once it is someone else's. */
-	private static final AttachmentType<UUID> MASTER = AttachmentRegistry.createPersistent(Animals.id("master"), UUIDUtil.STRING_CODEC);
+	private static final AttachmentType<UUID> MASTER = AttachmentRegistry.createPersistent(Animals.id("war_master"), UUIDUtil.STRING_CODEC);
 
 	private static final Set<Mob> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -60,6 +61,10 @@ public final class Cavalry {
 				List.copyOf(LOADED).forEach(Cavalry::check);
 			}
 		});
+	}
+
+	public static void setMaster(Entity animal, UUID soldier) {
+		animal.setAttached(MASTER, soldier);
 	}
 
 	private static LivingEntity masterOf(Mob mob) {
@@ -124,7 +129,7 @@ public final class Cavalry {
 			return null;
 		}
 		MobRoles.serve(animal, civId);
-		animal.setAttached(MASTER, soldier.getUUID());
+		setMaster(animal, soldier.getUUID());
 		animal.setPersistenceRequired();
 		animal.snapTo(soldier.getX(), soldier.getY(), soldier.getZ(), soldier.getYRot(), 0);
 		if (kind != Mounts.HORSE) {

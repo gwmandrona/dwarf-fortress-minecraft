@@ -5,10 +5,10 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
-import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.Wildlife;
@@ -28,16 +28,21 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityProcessor;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -53,6 +58,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** Checks the behavior on real mobs in a running server. */
@@ -430,5 +436,22 @@ public class CreatureGameTest {
 		helper.assertTrue(PlayerSkills.of(player).experience(Skill.AXEMAN) > 0, "No axe experience");
 		helper.assertTrue(PlayerSkills.of(player).experience(Skill.FIGHTER) > 0, "No fighter experience");
 		helper.succeed();
+	}
+
+	/** What the game writes down about a creature when its chunk is saved. */
+	public static CompoundTag save(Mob mob) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, mob.registryAccess());
+		mob.save(output);
+		return output.buildResult();
+	}
+
+	/** Takes a creature out of the world and brings it back from what was saved about it. */
+	public static Mob reload(ServerLevel level, Mob mob, CompoundTag saved) {
+		mob.discard();
+		Entity loaded = EntityType.loadEntityRecursive(saved, level, new EntitySpawnRequest(EntitySpawnReason.LOAD, false), EntityProcessor.NOP);
+		// A creature with the id of one that has just gone is not let in.
+		loaded.setUUID(UUID.randomUUID());
+		level.addFreshEntity(loaded);
+		return (Mob) loaded;
 	}
 }

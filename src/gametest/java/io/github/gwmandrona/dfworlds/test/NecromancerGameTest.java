@@ -3,13 +3,16 @@ package io.github.gwmandrona.dfworlds.test;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.husbandry.Cavalry;
 import java.util.List;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -126,6 +129,33 @@ public class NecromancerGameTest {
 			helper.assertFalse(skeleton.canAttack(witness), "It attacks townspeople");
 			servants(helper, player).forEach(Mob::discard);
 			witness.discard();
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(environment = "dfworlds-test:necromancy", maxTicks = 200)
+	public void theRisenKnowTheirMasterAfterLoading(GameTestHelper helper) {
+		CreatureGameTest.prepare(helper);
+		ServerPlayer player = CreatureGameTest.survivor(helper, 1.5, 1.5);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE, 20));
+		Necromancers.learn(player);
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(call(helper, player, 3, 3) == InteractionResult.SUCCESS, "No skeleton came");
+			Mob servant = servants(helper, player).getFirst();
+			CompoundTag saved = CreatureGameTest.save(servant);
+			Mob loaded = CreatureGameTest.reload(helper.getLevel(), servant, saved);
+			helper.assertTrue(Necromancers.follows(loaded, player) && !loaded.canAttack(player), "It forgot its master: " + saved.getCompoundOrEmpty("fabric:attachments"));
+			helper.assertFalse(Cavalry.isWarAnimal(loaded), "It became a war animal");
+			// Older saves have the master of the risen under a name that war animals used as well.
+			CompoundTag attached = saved.getCompoundOrEmpty("fabric:attachments");
+			attached.remove("dfworlds:risen_master");
+			attached.store("dfworlds:master", UUIDUtil.CODEC, player.getUUID());
+			loaded = CreatureGameTest.reload(helper.getLevel(), loaded, saved);
+			helper.assertTrue(Necromancers.follows(loaded, player) && !loaded.canAttack(player), "One from an older save forgot its master");
+			helper.assertFalse(Cavalry.isWarAnimal(loaded), "One from an older save became a war animal");
+			helper.assertFalse(CreatureGameTest.save(loaded).getCompoundOrEmpty("fabric:attachments").contains("dfworlds:master"), "The old name is still in use");
+			loaded.discard();
 			leave(player);
 			helper.succeed();
 		});

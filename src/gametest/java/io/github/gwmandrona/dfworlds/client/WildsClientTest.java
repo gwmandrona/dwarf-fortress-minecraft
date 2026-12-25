@@ -17,7 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 public class WildsClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		context.runOnClient(client -> client.getWindow().setWindowed(1920, 1080));
+		context.runOnClient(client -> client.options.renderDistance().set(8));
+		size(context, true);
 		try (TestSingleplayerContext game = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings -> {
 			settings.setWorldType(settings.getNormalPresetList().stream()
 				.filter(type -> type.preset().is(Identifier.parse("dfworlds:dwarf_fortress"))).findFirst().orElseThrow());
@@ -37,7 +38,7 @@ public class WildsClientTest implements FabricClientGameTest {
 			waitFor(context, game, 3000, player -> WildsScenes.isDone(player.level(), forest, 3), "the land does not wither");
 			view(context, game, forest, "wilds-evil");
 			game.getServer().runOnServer(server -> WildsScenes.look(player(server), forest, 8, 10, 2));
-			context.waitTicks(260);
+			pause(context, 260);
 			picture(context, "wilds-evil-close");
 
 			shift(game, "heal");
@@ -50,7 +51,7 @@ public class WildsClientTest implements FabricClientGameTest {
 			waitFor(context, game, 3000, player -> WildsScenes.isDone(player.level(), forest, 3), "the land has no marks");
 			view(context, game, forest, "wilds-hunted");
 			game.getServer().runOnServer(server -> WildsScenes.look(player(server), forest, 6, 8, 2));
-			context.waitTicks(260);
+			pause(context, 260);
 			picture(context, "wilds-hunted-close");
 
 			context.getInput().pressKey(InputConstants.KEY_J);
@@ -63,7 +64,7 @@ public class WildsClientTest implements FabricClientGameTest {
 			// Out in the open, face to face.
 			BlockPos plain = game.getServer().computeOnServer(server -> WildsScenes.land(player(server).level(), biome -> biome.contains("plains") || biome.contains("savanna"), tile -> true));
 			game.getServer().runOnServer(server -> WildsScenes.look(player(server), plain, 1, 1, 0));
-			context.waitTicks(200);
+			pause(context, 200);
 			shift(game, "beast");
 			leave(game, plain);
 			waitFor(context, game, 3000, player -> WildsScenes.isDone(player.level(), plain, 2), "the plain has no marks");
@@ -90,21 +91,38 @@ public class WildsClientTest implements FabricClientGameTest {
 		if (!game.getServer().computeOnServer(server -> WildsScenes.shift(player(server), how))) throw new IllegalStateException("The land does not change: " + how);
 	}
 
-	/** Land that nobody sees changes at once. */
+	/** Land that nobody sees changes at once. It has to stay loaded, though. */
 	private static void leave(TestSingleplayerContext game, BlockPos from) {
+		game.getServer().runCommand("forceload add %d %d %d %d".formatted(from.getX() - 72, from.getZ() - 72, from.getX() + 72, from.getZ() + 72));
 		game.getServer().runOnServer(server -> WildsScenes.look(player(server), from, 112, 0, 12));
 	}
 
 	/** From above, once the chat has faded. */
 	private static void view(ClientGameTestContext context, TestSingleplayerContext game, BlockPos at, String name) {
 		game.getServer().runOnServer(server -> WildsScenes.look(player(server), at, 26, 30, 12));
-		context.waitTicks(260);
+		pause(context, 260);
 		picture(context, name);
 	}
 
+	/** While nothing is to be seen, a small window saves most of the drawing, which takes longest where there is no graphics card. */
+	private static void size(ClientGameTestContext context, boolean large) {
+		context.runOnClient(client -> client.getWindow().setWindowed(large ? 1920 : 320, large ? 1080 : 180));
+		context.waitTicks(3);
+	}
+
+	private static void pause(ClientGameTestContext context, int ticks) {
+		size(context, false);
+		context.waitTicks(ticks);
+		size(context, true);
+	}
+
 	private static void waitFor(ClientGameTestContext context, TestSingleplayerContext game, int ticks, Predicate<ServerPlayer> condition, String problem) {
+		size(context, false);
 		for (int waited = 0; waited < ticks; waited += 10) {
-			if (game.getServer().computeOnServer(server -> condition.test(player(server)))) return;
+			if (game.getServer().computeOnServer(server -> condition.test(player(server)))) {
+				size(context, true);
+				return;
+			}
 			context.waitTicks(10);
 		}
 		picture(context, "wilds-problem");

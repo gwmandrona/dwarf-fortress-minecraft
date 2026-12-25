@@ -175,8 +175,11 @@ public class CurseGameTest {
 			.thenExecute(() -> {
 				Mob mask = scene.body(hunt(level).mask());
 				int vampire = Curses.vampireBehind(scene.living().story().world().figure(hunt(level).mask())), standing = Standing.of(player, scene.town().site().ownerId());
-				mask.hurtServer(level, level.damageSources().playerAttack(player), 1);
-				check(scene.body(vampire) instanceof Vindicator, "A blow does not unmask them");
+				String before = "health " + mask.getHealth() + ", safe for " + mask.getInvulnerableTime() + " ticks, removed " + mask.isRemoved();
+				// Whoever was hurt a moment ago, by a fall for example, cannot be hurt again at once.
+				mask.setInvulnerableTime(0);
+				boolean hit = mask.hurtServer(level, level.damageSources().playerAttack(player), 1);
+				check(scene.body(vampire) instanceof Vindicator, "A blow does not unmask them: hit " + hit + ", " + before + ", now " + mask.getHealth() + ", " + scene.body(vampire));
 				check(Standing.of(player, scene.town().site().ownerId()) == standing, "Striking a vampire is a crime");
 				scene.body(vampire).discard();
 				forget(level);

@@ -135,7 +135,7 @@ final class SettingsPage {
 
 	private void explain(GuiGraphicsExtractor graphics, int x, int y, int width) {
 		if (shown == null) {
-			y = journal.lines(graphics, "Set how harsh this world is. Point at a setting to read what it does. Changes count at once, for everyone in this world.",
+			y = journal.lines(graphics, "Set how harsh this world is. Point at a setting to read what it does, and turn the mouse wheel to see more of them. Changes count at once, for everyone in this world.",
 				x, y, width, Look.INK) + 3;
 		} else if (shown == SettingsPayloads.ALL_DANGERS) {
 			y = journal.lines(graphics, "Everything in this list at once, except lasting injuries.", x, y, width, Look.INK) + 3;

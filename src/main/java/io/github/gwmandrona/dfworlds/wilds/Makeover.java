@@ -234,7 +234,7 @@ final class Makeover {
 
 	private BlockState marked(Look.Marks marks, int x, int y, int z, int ground, BlockState was) {
 		Kind kind = kindOf(was);
-		boolean struck = patch(x, z, 11, 0.4, 8);
+		boolean struck = isStruck(marks, x, z);
 		if (marks == Look.Marks.SCORCHED && struck) {
 			return kind == Kind.LEAVES && roll(x, y, z, 9) < 0.8 || kind == Kind.PLANT ? Blocks.AIR.defaultBlockState() : kind == Kind.LOG ? as(Blocks.DARK_OAK_LOG, was) : was;
 		}
@@ -243,8 +243,13 @@ final class Makeover {
 		return kind == Kind.LOG && y <= ground + 5 && roll(x, 0, z, 10) < 0.5 ? stripped(was) : was;
 	}
 
+	/** Where its breath went. Fire burns whole clearings into a forest, which can be seen from far away. */
+	private static boolean isStruck(Look.Marks marks, int x, int z) {
+		return marks == Look.Marks.SCORCHED ? patch(x, z, 26, 0.6, 8) : patch(x, z, 11, 0.4, 8);
+	}
+
 	private BlockState trampled(Look.Marks marks, int x, int z, int ground, BlockState was) {
-		boolean struck = patch(x, z, 11, 0.4, 8);
+		boolean struck = isStruck(marks, x, z);
 		if (marks == Look.Marks.SCORCHED && struck) {
 			double roll = roll(x, 0, z, 11);
 			return (roll < 0.15 ? Blocks.BLACKSTONE : roll < 0.4 ? Blocks.GRAVEL : Blocks.COARSE_DIRT).defaultBlockState();

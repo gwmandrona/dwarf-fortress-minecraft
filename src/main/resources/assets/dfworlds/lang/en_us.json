@@ -36,7 +36,7 @@
 	"gamerule.dfworlds.villains.description": "Follow the trail from town to town to find them. Without this, running plots stand still.",
 	"gamerule.dfworlds.werebeasts": "The full moon brings werebeasts",
 	"gamerule.dfworlds.werebeasts.description": "They attack one night in eight. Without this, nobody transforms, not even you.",
-	"gamerule.dfworlds.change_seen_towns": "Wars can damage towns you have seen",
+	"gamerule.dfworlds.change_seen_towns": "Towns you have seen grow, empty out and can be damaged",
 	"gamerule.dfworlds.change_seen_towns.description": "Buildings you changed, and everything you built, are never damaged.",
 	"gamerule.dfworlds.raid_strength": "How often raids come, and with how many",
 	"gamerule.dfworlds.raid_strength.low": "Low",

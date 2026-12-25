@@ -126,6 +126,15 @@ Shops, libraries, taverns and temples are open to you. What lies in the barrels 
 
 Right-click an engraving on a wall to learn what happened there.
 
+== Towns that change
+Towns with years of peace grow. People clear a lot, and a house goes up block by block. Some towns raise a wall, with two gateways on each side.
+
+After an attack, people leave for safer places. Houses at the edge stand empty and fall apart, and are repaired if people come back.
+
+From a crowded town, settlers set out to found a village. It begins with tents and a fire.
+
+When you come back to a town, you are told what changed there and why. Nobody builds where you dug or built, and nobody touches a house you changed.
+
 == Ruins and lairs
 Every ruin was somebody's home, and you can see how it ended. There is often a chest of what is left.
 

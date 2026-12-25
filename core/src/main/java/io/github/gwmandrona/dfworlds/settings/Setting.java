@@ -34,8 +34,8 @@ public enum Setting {
 
 	SEASON(Group.WORLD, "Season length", "How long you play until a season of history has passed. Seasons bring news, wars and births.",
 		new Choices(3, List.of(new Choice("Endless", "History stands still. So do raids, vampires, moods and new quests."), season(240), season(120), season(60), season(30), season(15)))),
-	WAR_DAMAGE(Group.WORLD, "War damage", "Whether wars leave marks on towns that you have already seen.",
-		onOff(true, "They are burned, plundered and repaired. What you built or changed is never touched.", "Towns you have seen stay as they are.")),
+	WAR_DAMAGE(Group.WORLD, "Towns change", "Whether towns that you have already seen grow, empty out and show the marks of war.",
+		onOff(true, "They add houses and walls, and fall into ruin. What you built or changed is never touched.", "Towns you have seen stay as they are, and nobody founds new villages.")),
 	CARAVANS(Group.WORLD, "Caravans", "Traders who bring goods from town to town, and to your own fortress.",
 		onOff(true, "You can trade with them, guard them or rob them.", "Nobody is on the road.")),
 	NOBLES(Group.WORLD, "Nobles", "Barons and counts who move into your own fortress once it has grown.",

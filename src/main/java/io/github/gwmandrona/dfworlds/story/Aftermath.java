@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -25,21 +27,29 @@ final class Aftermath {
 	private Aftermath() {}
 
 	static void show(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, SiteFate.Kind before, SiteFate.Kind now) {
-		show(level, story, place, before, before, now);
+		show(level, story, place, before, now, placed -> before, placed -> now);
 	}
 
-	/** @param halls the state of the halls until now, which in older saves is not that of the buildings above */
-	static void show(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, SiteFate.Kind before, SiteFate.Kind halls, SiteFate.Kind now) {
+	/**
+	 * The same for a town where not every building is in the same state.
+	 *
+	 * @param before how the passages and the great hall look, if there are any
+	 * @param was    how a building looks
+	 */
+	static void show(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, SiteFate.Kind before, SiteFate.Kind now,
+			Function<StoryLevel.PlacedPlot, SiteFate.Kind> was, Function<StoryLevel.PlacedPlot, SiteFate.Kind> is) {
 		Map<Halls.Section, StoryLevel.PlacedPlot> plots = new HashMap<>();
-		story.plotsOf(place.site().id()).forEach(p -> plots.put(Halls.Section.of(p.plot()), p));
-		Map<Halls.Section, Map<BlockPos, BlockState>> built = sections(story, place, before, halls), next = sections(story, place, now, now);
+		story.plotsOf(place.site().id()).forEach(p -> plots.put(sectionOf(p), p));
+		Map<Halls.Section, Map<BlockPos, BlockState>> built = sections(story, place, before, was), next = sections(story, place, now, is);
 		built.forEach((section, blocks) -> {
 			Map<BlockPos, BlockState> changed = next.get(section);
+			StoryLevel.PlacedPlot placed = plots.get(section);
+			SiteFate.Kind old = placed == null ? before : was.apply(placed), current = placed == null ? now : is.apply(placed);
 			// Halls that were already in ruins at the export used to have no marks in what everyone shares.
-			boolean plain = section.kind() != Halls.Section.Kind.PLOT && !now.ruined()
+			boolean plain = placed == null && !current.ruined()
 				// The same goes for towns that were plundered shortly before the export.
-				|| before == SiteFate.Kind.PLUNDERED && now == SiteFate.Kind.STANDING;
-			if (!isUntouched(level, plots.get(section), blocks, plain ? changed : blocks)) return;
+				|| old == SiteFate.Kind.PLUNDERED && current == SiteFate.Kind.STANDING;
+			if (!isUntouched(level, placed, blocks, plain ? changed : blocks)) return;
 			changed.forEach((pos, state) -> {
 				// What grew in a place that stays empty may stay too.
 				if (state.equals(blocks.get(pos))) return;
@@ -48,21 +58,41 @@ final class Aftermath {
 		});
 	}
 
+	private static Halls.Section sectionOf(StoryLevel.PlacedPlot placed) {
+		return placed.place().plan().underground() && !StoryLevel.isCarved(placed) && placed.plot().use() != TownPlan.Use.GATE
+			? Halls.Section.cottage(placed.plot()) : Halls.Section.of(placed.plot());
+	}
+
 	private static boolean isFull(ServerLevel level, BlockPos pos) {
 		return level.getBlockEntity(pos) instanceof Container || level.getBlockEntity(pos) instanceof LecternBlockEntity;
 	}
 
 	/** Every block of a site, by section. Written in the same order as {@link TownPlacer#decorate}, because the later one counts. */
-	private static Map<Halls.Section, Map<BlockPos, BlockState>> sections(StoryLevel story, StoryLevel.PlacedSite place, SiteFate.Kind above, SiteFate.Kind halls) {
+	private static Map<Halls.Section, Map<BlockPos, BlockState>> sections(StoryLevel story, StoryLevel.PlacedSite place, SiteFate.Kind shared,
+			Function<StoryLevel.PlacedPlot, SiteFate.Kind> looks) {
 		Palette palette = Palette.of(story, place);
 		Map<BlockPos, Claim> claims = new HashMap<>();
+		// Rooms in the rock that do not look like the passages before them.
+		Map<Halls.Section, SiteFate.Kind> others = new HashMap<>();
 		for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) {
-			if (StoryLevel.carved(place, placed.plot())) continue;
-			Halls.Section section = Halls.Section.of(placed.plot());
-			TownPlacer.blocks(placed, palette, above, (pos, state) -> claims.put(pos, new Claim(section, state)));
+			Halls.Section section = sectionOf(placed);
+			SiteFate.Kind look = looks.apply(placed);
+			if (StoryLevel.isCarved(placed)) {
+				if (look != shared) others.put(section, look);
+				continue;
+			}
+			TownPlacer.blocks(placed, palette, look, (pos, state) -> claims.put(pos, new Claim(section, state)));
 		}
 		if (place.plan().underground()) {
-			TownPlacer.halls(place, palette, halls, section -> (pos, state) -> claims.put(pos, new Claim(section, state)));
+			TownPlacer.halls(place, palette, shared, section -> (pos, state) -> claims.put(pos, new Claim(section, state)));
+			for (SiteFate.Kind look : Set.copyOf(others.values())) {
+				Map<BlockPos, Claim> all = new HashMap<>();
+				TownPlacer.halls(place, palette, look, section -> (pos, state) -> all.put(pos, new Claim(section, state)));
+				claims.values().removeIf(claim -> others.get(claim.section()) == look);
+				all.forEach((pos, claim) -> {
+					if (others.get(claim.section()) == look) claims.put(pos, claim);
+				});
+			}
 		}
 		Map<Halls.Section, Map<BlockPos, BlockState>> sections = new HashMap<>();
 		claims.forEach((pos, claim) -> sections.computeIfAbsent(claim.section(), s -> new HashMap<>()).put(pos, claim.state()));
@@ -75,7 +105,7 @@ final class Aftermath {
 			BlockPos pos = block.getKey();
 			BlockState actual = level.getBlockState(pos);
 			// Doors open and close, so only the kind of block counts.
-			if (actual.is(block.getValue().getBlock()) || actual.is(alsoFine.get(pos).getBlock())) continue;
+			if (actual.is(block.getValue().getBlock()) || actual.is(alsoFine.getOrDefault(pos, block.getValue()).getBlock())) continue;
 			boolean nature = block.getValue().isAir() && (actual.canBeReplaced() || growsWild(actual));
 			if (!nature && (placed == null || !isStore(placed, pos, actual))) return false;
 		}

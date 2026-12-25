@@ -20,7 +20,7 @@ final class Doorsteps {
 
 	/** Every block to change, from the ground as it was generated. */
 	static void blocks(StoryLevel story, StoryLevel.PlacedPlot placed, BiConsumer<BlockPos, BlockState> out) {
-		if (WITHOUT_DOOR.contains(placed.plot().use()) || StoryLevel.carved(placed.place(), placed.plot())) return;
+		if (WITHOUT_DOOR.contains(placed.plot().use()) || StoryLevel.isCarved(placed)) return;
 		BlockState step = Palette.of(story, placed.place()).foundation().defaultBlockState();
 		for (int away = 1; away <= REACH; away++) {
 			for (int side = -1; side <= 1; side++) {
@@ -46,7 +46,7 @@ final class Doorsteps {
 		});
 	}
 
-	private static boolean isNatural(BlockState state) {
+	static boolean isNatural(BlockState state) {
 		return !state.isAir() && (state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.TERRACOTTA)
 			|| state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.GRAVEL) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.SNOW_BLOCK) || state.is(BlockTags.FLOWERS)
 			|| state.canBeReplaced() && state.getFluidState().isEmpty());

@@ -392,6 +392,7 @@ final class Train {
 			next = 10;
 			Vec3 goal = where.get();
 			if (goal == null) return;
+			if (mob.level() instanceof ServerLevel level) goal = StoryModule.wayTo(level, mob.position(), goal);
 			Vec3 step = goal.distanceTo(mob.position()) < 16 ? goal : DefaultRandomPos.getPosTowards(mob, 14, 7, goal, Math.PI / 3);
 			if (step != null) mob.getNavigation().moveTo(step.x, step.y, step.z, speed);
 		}

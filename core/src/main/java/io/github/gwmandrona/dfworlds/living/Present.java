@@ -26,7 +26,15 @@ public final class Present {
 	record Captive(int villain, int home) {
 	}
 
+	/** A village that nobody but history founded. */
+	record Village(int civ, int season) {
+	}
+
 	private static final int SETTLERS = 25;
+	/** How many follow the founders to a new village each season, until it is full. */
+	private static final int NEWCOMERS = 3;
+	/** Chunks from the middle of a new village to its edge. */
+	private static final int VILLAGE_REACH = 5;
 	/** What a place is called that a player founded. Not "fortress", because the mod builds those inside mountains. */
 	public static final String STRONGHOLD = "stronghold";
 	/** Chunks from the bell to the edge of such a place. */
@@ -43,6 +51,11 @@ public final class Present {
 	/** Living people and beasts by home, so a season does not have to look at everyone who ever lived. */
 	private final Map<Integer, Set<Integer>> livingAt = new HashMap<>();
 	private final Map<Integer, Integer> people = new HashMap<>();
+	/** Room for more people than a place of its kind has, by site. */
+	private final Map<Integer, Integer> extraRoom = new HashMap<>();
+	private final Map<Integer, Trouble> troubles = new HashMap<>();
+	private final Set<Integer> walled = new HashSet<>();
+	private final Map<Integer, Village> villages = new LinkedHashMap<>();
 	private final Map<Integer, Integer> civilizations = new HashMap<>();
 	/** Places that a player founded or reclaimed. Only those who settled there live there. */
 	private final Set<Integer> playersOwn = new HashSet<>();
@@ -103,7 +116,7 @@ public final class Present {
 		switch (event.type()) {
 			case SEASON -> {
 				seasons++;
-				people.replaceAll((id, count) -> count + Math.max(0, (capacity(sites.get(id)) - count + 30) / 40));
+				people.replaceAll((id, count) -> count + Math.max(0, Math.min(roomIn(id) - count, (roomIn(id) - count + 30) / 40 + (villages.containsKey(id) ? NEWCOMERS : 0))));
 			}
 			case FIGURE -> addFigure(event);
 			case ARTIFACT -> {
@@ -124,12 +137,35 @@ public final class Present {
 			case PEACE -> collections.replaceAll((id, war) -> isWar(war, f.getInt("source"), f.getInt("destination"))
 				? new EventCollection(id, war.type(), war.name(), war.startYear(), event.year(), war.aggressorId(), war.defenderId(),
 					war.siteId(), war.parentId(), war.eventIds(), war.childIds(), war.fields()) : war);
-			case ATTACKED, PLUNDERED, BEAST_ATTACKED -> lose(site, f.getInt("lost"));
-			case SEIZED -> own(site, f.getInt("attacker_civ_id"));
+			case ATTACKED, PLUNDERED -> {
+				lose(site, f.getInt("lost"));
+				trouble(site, event.type(), f.getInt("attacker_civ_id"));
+			}
+			case BEAST_ATTACKED -> {
+				lose(site, f.getInt("lost"));
+				trouble(site, event.type(), f.getInt("attacker_hfid"));
+			}
+			case SEIZED -> {
+				own(site, f.getInt("attacker_civ_id"));
+				trouble(site, event.type(), f.getInt("attacker_civ_id"));
+			}
+			case GREW -> {
+				extraRoom.merge(site, f.getInt("room"), Integer::sum);
+				gain(site, f.getInt("came"));
+			}
+			case SHRANK -> {
+				lose(site, f.getInt("gone"));
+				gain(f.getInt("refuge_site_id"), f.getInt("gone"));
+			}
+			case WALLED -> walled.add(site);
 			case DESTROYED, BEAST_DESTROYED, ABANDONED -> {
 				own(site, -1);
+				int refuge = f.getInt("refuge_site_id"), fled = people.getOrDefault(site, 0) / 2;
 				people.remove(site);
-				int refuge = f.getInt("refuge_site_id");
+				extraRoom.remove(site);
+				troubles.remove(site);
+				walled.remove(site);
+				gain(refuge, fled);
 				for (int figure : List.copyOf(livingAt(site))) settle(figure, refuge);
 			}
 			case RECLAIMED -> {
@@ -140,7 +176,12 @@ public final class Present {
 			case FOUNDED -> {
 				found(event);
 				people.put(site, SETTLERS);
-				playersOwn.add(site);
+				if (f.has(PLAYER)) {
+					playersOwn.add(site);
+				} else {
+					villages.put(site, new Village(f.getInt("civ_id"), seasons));
+					lose(f.getInt(ORIGIN), SETTLERS);
+				}
 			}
 			case CLAIMED, RECOVERED -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
 			case STORED -> give(f.getInt("artifact_id"), -1, site);
@@ -189,10 +230,12 @@ public final class Present {
 		Fields f = event.fields();
 		int id = f.getInt("site_id"), civ = f.getInt("civ_id");
 		nextSite = Math.max(nextSite, id + 1);
-		WorldScale scale = new WorldScale(export.width(), export.height(), WorldScale.DEFAULT_BLOCKS_PER_TILE);
+		WorldScale scale = scale();
+		boolean own = f.has(PLAYER);
+		int reach = own ? STRONGHOLD_REACH : VILLAGE_REACH;
 		int x = Math.floorDiv(f.getInt("x") - scale.blockX(0), 16), y = Math.floorDiv(f.getInt("z") - scale.blockZ(0), 16);
-		sites.put(id, new Site(id, STRONGHOLD, f.get("name"), scale.tileAt(f.getInt("x"), f.getInt("z")), new Site.Bounds(x - STRONGHOLD_REACH,
-			y - STRONGHOLD_REACH, x + STRONGHOLD_REACH, y + STRONGHOLD_REACH), civ, civ, List.of(), f));
+		sites.put(id, new Site(id, own ? STRONGHOLD : f.get("kind"), f.get("name"), scale.tileAt(f.getInt("x"), f.getInt("z")), new Site.Bounds(x - reach,
+			y - reach, x + reach, y + reach), civ, civ, List.of(), f));
 	}
 
 	private void addFigure(HistoricalEvent event) {
@@ -343,8 +386,15 @@ public final class Present {
 		if (lost > 0) people.computeIfPresent(siteId, (id, count) -> Math.max(1, count - lost));
 	}
 
+	/** Newcomers find a bed even where it is full, but not in a player's own place and not in a ruin. */
+	private void gain(int siteId, int count) {
+		if (count > 0 && !playersOwn.contains(siteId)) people.computeIfPresent(siteId, (id, now) -> Math.max(now, Math.min(now + count, roomIn(id) * 5 / 4)));
+	}
+
+	private void trouble(int siteId, String cause, int culprit) { troubles.put(siteId, new Trouble(seasons, cause, culprit)); }
+
 	/** Roughly how many people such a place can feed. The export does not say how many live there. */
-	static int capacity(Site site) {
+	public static int capacity(Site site) {
 		return switch (site.type().toLowerCase(Locale.ROOT)) {
 			case "town", "city", "dark fortress" -> 400;
 			case "fortress", "mountain halls", "forest retreat", STRONGHOLD -> 200;
@@ -429,6 +479,28 @@ public final class Present {
 		int count = people.getOrDefault(siteId, 0);
 		return count > 0 && playersOwn.contains(siteId) ? Math.max(1, residents(siteId).size()) : count;
 	}
+
+	/** How many can live in a settlement as it is now. */
+	int roomIn(int siteId) { return capacity(sites.get(siteId)) + extraRoom.getOrDefault(siteId, 0); }
+
+	/** Everywhere people live, and how many of them. */
+	public Map<Integer, Integer> population() {
+		Map<Integer, Integer> all = new HashMap<>();
+		people.keySet().forEach(site -> all.put(site, people(site)));
+		return all;
+	}
+
+	/** The last attack on a town. Empty if there was none since the export, or since it was resettled. */
+	Optional<Trouble> troubleOf(int siteId) { return Optional.ofNullable(troubles.get(siteId)); }
+
+	/** True if a town built a wall since the export, and still stands behind it. */
+	public boolean isWalled(int siteId) { return walled.contains(siteId); }
+	public Set<Integer> walled() { return Collections.unmodifiableSet(walled); }
+
+	/** Villages founded since the export, by site. A ruined one still counts. */
+	Map<Integer, Village> villages() { return Collections.unmodifiableMap(villages); }
+
+	WorldScale scale() { return new WorldScale(export.width(), export.height(), WorldScale.DEFAULT_BLOCKS_PER_TILE); }
 
 	/** True for a place that a player founded or brought back, where nobody turns up by chance. */
 	boolean isPlayersOwn(int siteId) { return playersOwn.contains(siteId); }

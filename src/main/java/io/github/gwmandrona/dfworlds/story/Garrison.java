@@ -70,7 +70,7 @@ final class Garrison {
 
 	/** True if the holder took the town by force since the export, and did not just win back its own. */
 	private static boolean isConquered(StoryLevel story, LivingWorld living, int site, int holder) {
-		return isStanding(story, site) && Goods.civilizationOf(story.built().history(), story.built().world().site(site)) != holder
+		return isStanding(story, site) && story.built().world().site(site) != null && Goods.civilizationOf(story.built().history(), story.built().world().site(site)) != holder
 			&& living.since().stream().filter(e -> (e.isType(Events.SEIZED) || e.isType(Events.RECLAIMED)) && History.id(e, History.SITE) == site)
 				.reduce((before, last) -> last).filter(e -> e.isType(Events.SEIZED)).isPresent();
 	}

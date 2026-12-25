@@ -27,6 +27,8 @@ public final class Fortunes {
 	private final Set<Integer> taken = new HashSet<>();
 	private final Set<Integer> freed = new HashSet<>();
 	private final Map<Integer, HistoricalEvent> blows = new HashMap<>();
+	/** The last thing that a town ran short of, or had enough of again. */
+	private final Map<Integer, HistoricalEvent> wants = new HashMap<>();
 
 	/** Looks at every event once, so keep it for as long as the history is the same. */
 	public Fortunes(History history) {
@@ -51,6 +53,7 @@ public final class Fortunes {
 					weddings.put(event.fields().getInt("hfid_target"), event);
 				}
 				case "artifact created" -> works.computeIfAbsent(History.id(event, "hist_figure_id", "hist_fig_id", "creator_hfid"), k -> new ArrayList<>()).add(event);
+				case "shortage began", "shortage ended" -> wants.put(History.id(event, History.SITE), event);
 				case "plundered site", "site taken over", "reclaim site" -> blows.merge(History.id(event, History.SITE), event,
 					(a, b) -> History.ORDER.compare(a, b) > 0 ? a : b);
 				default -> { }
@@ -92,7 +95,20 @@ public final class Fortunes {
 		}
 		HistoricalEvent blow = blows.get(site);
 		if (blow != null) fate(person, blow).ifPresent(thoughts::add);
+		HistoricalEvent want = wants.get(site);
+		if (want != null) want(want).ifPresent(thoughts::add);
 		return thoughts;
+	}
+
+	private Optional<Thought> want(HistoricalEvent want) {
+		boolean food = History.text(want, "ware").equals("FOOD");
+		if (want.isType("shortage began")) {
+			return Optional.of(food ? lasting("want", "There is not enough to eat. I count every slice of bread.", -15)
+				: lasting("want", "There is no metal to be had, and half my tools are broken.", -5));
+		}
+		String helper = History.text(want, "player");
+		return helper.isEmpty() ? Optional.empty() : Optional.of(food ? lasting("want", "There is bread on the table again, and we have " + helper + " to thank for it.", 12)
+			: lasting("want", "The smithy is loud again, thanks to " + helper + ". I missed the noise.", 6));
 	}
 
 	private Thought death(HistoricalFigure person, Tie tie, HistoricalEvent death) {

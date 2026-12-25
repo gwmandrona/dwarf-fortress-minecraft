@@ -124,6 +124,12 @@ final class Conversation {
 			say(speaker, made);
 			return;
 		}
+		String thanks = personal.isHated(speaker) ? null : scarcity().flatMap(s -> s.claim(player, speaker, home)).orElse(null);
+		if (thanks != null) {
+			personal.meet(speaker);
+			say(speaker, thanks);
+			return;
+		}
 		if (personal.isHated(speaker)) {
 			say(speaker, "I remember what you did. Leave me alone.", personal.amends(speaker, FAREWELL));
 			return;
@@ -189,6 +195,11 @@ final class Conversation {
 			say(speaker, order.words(), order.replies() == null ? usualReplies() : withFarewell(order.replies()));
 			return;
 		}
+		Answer want = id.equals(Scarcity.PLACE) ? null : scarcity().map(s -> s.answer(player, speaker, home, id)).orElse(null);
+		if (want != null) {
+			say(speaker, want.words(), want.replies() == null ? usualReplies() : withFarewell(want.replies()));
+			return;
+		}
 		if (id.startsWith(ACCEPT)) {
 			String key = id.substring(ACCEPT.length());
 			Quest quest = story.questMaker().open(data.deeds()).stream()
@@ -199,7 +210,7 @@ final class Conversation {
 				if (journal.accepted().add(key)) data.setDirty();
 				say(speaker, "Then I will wait for you. " + direction(quest));
 			}
-		} else if (id.equals(STORY)) {
+		} else if (id.equals(STORY) || id.equals(Scarcity.PLACE)) {
 			say(speaker, tellMore(home));
 		} else if (id.equals(NEWS)) {
 			say(speaker, news(home));
@@ -388,6 +399,8 @@ final class Conversation {
 		return all;
 	}
 
+	private Optional<Scarcity> scarcity() { return StoryModule.livingOf(level).map(LivingWorld::scarcity); }
+
 	private Optional<Court> court() { return StoryModule.livingOf(level).map(l -> l.forts().court()); }
 
 	private static List<TalkView.Reply> withFarewell(List<TalkView.Reply> replies) {
@@ -412,6 +425,11 @@ final class Conversation {
 		if (order == null) return replies;
 		String instead = replies.stream().anyMatch(r -> r.id().equals(Plots.ASK)) ? STORY : FAITH;
 		return replies.stream().map(r -> r.id().equals(instead) ? order : r).toList();
+	}
+
+	/** In a town that lacks something, that comes before old stories. */
+	private List<TalkView.Reply> withWant(int home, List<TalkView.Reply> replies) {
+		return scarcity().map(s -> s.with(home, replies, STORY)).orElse(replies);
 	}
 
 	/** A story of this place that the player has not heard, or an old one once they know them all. */
@@ -449,6 +467,8 @@ final class Conversation {
 		if (caravan != null) return caravan;
 		String crime = StoryModule.livingOf(level).flatMap(l -> l.intrigues().hearsay(player, home)).orElse(null);
 		if (crime != null) return crime;
+		String want = scarcity().flatMap(s -> s.hearsay(player, home)).orElse(null);
+		if (want != null) return want;
 		Rumors rumors = new Rumors(story.history(), story.questMaker(), data.deeds());
 		Set<Integer> known = new HashSet<>(journal.visitedSites());
 		// Those have a mark already.
@@ -538,7 +558,8 @@ final class Conversation {
 
 	/** Talk of the town's past, a different memory each day. */
 	private String smallTalk(HistoricalFigure speaker, int home) {
-		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home)).or(() -> l.intrigues().gossip(home))).orElse(null);
+		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home)).or(() -> l.intrigues().gossip(home))
+			.or(() -> l.scarcity().gossip(home, speaker))).orElse(null);
 		if (gossip != null) return gossip;
 		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(List.of());
 		if (memories.isEmpty()) return "Quiet days, stranger. May they last.";
@@ -569,7 +590,7 @@ final class Conversation {
 			String role = heals ? "healer" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, withOrders(speaker, withCivics(speaker, withFaith(withWounds(speaker, withDeaths(speaker, replies))))))));
+				home.isEmpty() ? role : role + " of " + home, words, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(withWounds(speaker, withDeaths(speaker, replies)))))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

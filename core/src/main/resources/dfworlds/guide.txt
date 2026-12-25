@@ -296,6 +296,11 @@ Bring it, and they pay you and think better of you.
 
 If it was for the town and nobody brings it, someone gets the blame. For a few days, you can still speak or pay for them.
 
+== Shortages
+Some towns run short of food or metal, and it costs double there. Look for a sign in the square, and ask anyone what happened.
+
+They pay for food or metal bars, for logs to prop up a mine, and if you kill the leader of the bandits on their road. If nobody helps, people leave or go to war.
+
 == Crime and trial
 Taking from a town's barrels or shelves, striking people and breaking altars are crimes, if anyone sees it.
 

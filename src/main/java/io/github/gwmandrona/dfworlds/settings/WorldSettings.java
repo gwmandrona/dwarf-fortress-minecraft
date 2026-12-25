@@ -134,6 +134,7 @@ public final class WorldSettings {
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
 			case WILD_LANDS -> HistoryRules.WILD_LANDS;
 			case CARAVANS -> HistoryRules.CARAVANS;
+			case SHORTAGES -> HistoryRules.SHORTAGES;
 			case NOBLES -> HistoryRules.NOBLES;
 			case STRANGE_MOODS -> HistoryRules.STRANGE_MOODS;
 			case OVERHEARD -> Routines.OVERHEAR;

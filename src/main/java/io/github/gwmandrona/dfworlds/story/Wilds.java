@@ -285,7 +285,7 @@ final class Wilds {
 		State before = stateOf(tile);
 		if (how.equals("heal")) living.cleanse(tile, player.getGameProfile().name());
 		else living.shift(tile, how.equals("evil"));
-		living.settle();
+		living.catchUp();
 		return !before.equals(stateOf(tile));
 	}
 }

@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.living;
 
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
+import io.github.gwmandrona.dfworlds.market.Cause;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.plot.*;
 import io.github.gwmandrona.dfworlds.settings.Strength;
@@ -281,7 +282,10 @@ final class Schemers {
 			case KIDNAPPING -> writer.happen(crime.event(), "snatcher_hfid", -1, "target_hfid", victim, "site_id", town.id(), Crime.VILLAIN, plot.villain(), Crime.HAND, hand.figure());
 			case MURDER -> writer.happen(crime.event(), "hfid", victim, "slayer_hfid", -1, "slayer_race", "", "cause", "murdered", "site_id", town.id(),
 				Crime.VILLAIN, plot.villain(), Crime.HAND, hand.figure());
-			case ROBBERY, ARSON -> writer.happen(crime.event(), "site_id", town.id(), Crime.VILLAIN, plot.villain(), Crime.HAND, hand.figure());
+			case ROBBERY, ARSON -> {
+				writer.happen(crime.event(), "site_id", town.id(), Crime.VILLAIN, plot.villain(), Crime.HAND, hand.figure());
+				if (crime == Crime.ARSON) writer.markets().empty(town, Cause.FIRE, -1);
+			}
 		}
 		return true;
 	}

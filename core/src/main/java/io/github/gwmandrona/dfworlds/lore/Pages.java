@@ -7,6 +7,8 @@ import java.util.List;
 public final class Pages {
 	private static final int LINES = 14;
 	private static final int WIDTH = 114;
+	/** How many lines of a paragraph have to stay together. */
+	private static final int TOGETHER = 3;
 	/** The game shows no more than this. */
 	public static final int MOST = 100;
 
@@ -20,8 +22,12 @@ public final class Pages {
 	/** The same without the empty line, for the next point of a list. */
 	public Pages point(String text) { return add(text, 0); }
 
-	private Pages add(String text, int gap) {
-		int needed = lines(text);
+	/** Like {@link #paragraph}, but goes on across the page if a few lines of it fit. This takes fewer pages. */
+	public Pages flow(String text) { return add(text, 1, Math.min(TOGETHER, lines(text))); }
+
+	private Pages add(String text, int gap) { return add(text, gap, lines(text)); }
+
+	private Pages add(String text, int gap, int needed) {
 		if (lines > 0 && lines + gap + needed > LINES) turn();
 		if (lines > 0 && gap > 0) {
 			page.append('\n');
@@ -54,11 +60,9 @@ public final class Pages {
 
 	private String lastLine() { return wrapped.toString(); }
 
-	/** True if all of these paragraphs still fit on this page. */
-	public boolean hasRoomFor(String... paragraphs) {
-		int needed = lines;
-		for (String text : paragraphs) needed += 1 + lines(text);
-		return needed <= LINES;
+	/** True if this title and the first lines of what {@link #flow flows} after it still fit on this page. */
+	public boolean hasRoomFor(String title, String first) {
+		return lines + 1 + lines(title) + 1 + Math.min(TOGETHER, lines(first)) <= LINES;
 	}
 
 	/** Goes on to a new page. */

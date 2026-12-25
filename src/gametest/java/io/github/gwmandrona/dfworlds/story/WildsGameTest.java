@@ -104,16 +104,21 @@ public class WildsGameTest {
 		BlockPos middle = WildsScenes.land(level, biome -> biome.contains("forest") || biome.contains("taiga"), tile -> true);
 		Coord tile = Landscape.tileAt(level, middle.getX(), middle.getZ());
 		force(level, middle, CHUNKS + 2, true);
-		// A small house of dirt, with a bed. Nothing about it is made of what the skills keep track of.
 		BlockPos house = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, middle.offset(4, 0, 4));
-		for (int up = 0; up < 3; up++) {
-			for (int side = 0; side < 4; side++) level.setBlockAndUpdate(house.offset(side, up, 0), Blocks.DIRT.defaultBlockState());
-		}
-		Map<BlockPos, BlockState> before = picture(level, middle);
-		Map<BlockPos, BlockState> withered = new HashMap<>(), hunted = new HashMap<>();
+		Map<BlockPos, BlockState> before = new HashMap<>(), withered = new HashMap<>(), hunted = new HashMap<>();
 		BlockPos[] own = {null};
+		// Another test may have left its marks here.
+		Landscape.show(level, Look.AS_EXPORTED);
 		helper.startSequence()
-			.thenExecute(() -> Landscape.show(level, new Look(Map.of(tile, true), Map.of())))
+			.thenWaitUntil(() -> helper.assertTrue(isDone(level, middle), "The land is not as it was"))
+			.thenExecute(() -> {
+				// A small house of dirt. Nothing about it is made of what the skills keep track of.
+				for (int up = 0; up < 3; up++) {
+					for (int side = 0; side < 4; side++) level.setBlockAndUpdate(house.offset(side, up, 0), Blocks.DIRT.defaultBlockState());
+				}
+				before.putAll(picture(level, middle));
+				Landscape.show(level, new Look(Map.of(tile, true), Map.of()));
+			})
 			.thenWaitUntil(() -> helper.assertTrue(isDone(level, middle), "The land does not wither"))
 			.thenExecute(() -> {
 				withered.putAll(picture(level, middle));
@@ -229,7 +234,7 @@ public class WildsGameTest {
 			level.addFreshEntity(zombie);
 			zombie.hurtServer(level, level.damageSources().playerAttack(player), 10_000);
 		}
-		living.settle();
+		living.catchUp();
 		check(!living.story().world().tile(tile.x(), tile.y()).isEvil(), "The land is still evil");
 		var last = living.since().getLast();
 		check(new Teller(living.story().history()).tell(last).orElse("").contains("drove the evil"), "History does not say who did it");

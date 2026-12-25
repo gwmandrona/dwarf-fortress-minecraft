@@ -10,6 +10,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
 - **Towns grow and shrink.** Thriving ones add houses and walls, failing ones empty out, and settlers found new villages. See [Towns that grow and shrink](town-growth.md).
 - **Wild lands shift.** Beasts take land to hunt on, and evil land spreads or is driven back. See [Wild lands that shift](wild-lands.md).
+- **Towns run short.** Bad harvests, bandits on the road and lost mines leave towns without food or metal, and prices, wars and people follow. You can help. See [Shortages and plenty](shortages.md).
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **Armies march.** When two peoples are at war, their armies take the road, and you can meet them there. See [Armies](armies.md).
@@ -37,6 +38,7 @@ You can also change the rules below on the journal's [World settings](settings.m
 |---|---|---|
 | Anyone whose close family was killed | Revenge on the killer | A hunt that one of the two does not survive |
 | Rulers | To punish whoever destroyed a town, or to win the nearest foreign one | War |
+| Rulers of hungry towns | Bread | War with a neighbour, see [Shortages and plenty](shortages.md) |
 | Rulers | A lost town back | Settlers |
 | Rulers | A lost artifact back | A trusted fighter goes to the beast, bandit or ruin that has it, and may not come back. If another people has it, war. |
 | Smiths and other makers | To make something lasting | Nothing directly. A [strange mood](strange-moods.md) can bring it about. |

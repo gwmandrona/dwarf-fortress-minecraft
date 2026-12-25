@@ -105,12 +105,11 @@ public record Guide(List<Chapter> chapters) {
 					if (inList && each.point()) {
 						pages.point(text);
 					} else {
-						pages.paragraph(text);
+						pages.flow(text);
 					}
 					inList = each.point();
 				}
 			}
-			pages.turn();
 		}
 		return pages.done();
 	}

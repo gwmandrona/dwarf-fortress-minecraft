@@ -56,6 +56,8 @@ public final class Landscape {
 	private static final int AT_ONCE = 4;
 	/** Part of the wild animals that is gone when a beast moves in. */
 	private static final float EATEN = 0.7F;
+	/** Stands for a look that no land should have. */
+	private static final int HALFWAY = -1;
 	/** Blocks that somebody has to have built for a place to count as a camp. */
 	private static final int CAMP = 8;
 
@@ -268,6 +270,8 @@ public final class Landscape {
 		int look = lookAt(level, work.look, chunk.getPos());
 		if (toPlayer(level, chunk.getPos()) < IN_SIGHT && !steps.isEmpty()) {
 			Collections.shuffle(steps);
+			// Should this stop halfway, the land is neither what it was nor what it should be.
+			ledger.look = HALFWAY;
 			work.slow.add(new Slow(chunk, look, steps));
 			return;
 		}

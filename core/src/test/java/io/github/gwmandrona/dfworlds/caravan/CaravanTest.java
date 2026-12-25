@@ -144,10 +144,10 @@ class CaravanTest {
 		Chronicler writer = new Chronicler(SAMPLE, List.of(), 1);
 		Commerce.Trip trip = SAMPLE.sites().stream().flatMap(s -> commerce.from(s.id(), new Random(1)).stream()).findFirst().orElseThrow();
 		Site camp = SAMPLE.sites().stream().filter(Outlaws::isCamp).findFirst().orElseThrow();
-		HistoricalEvent lost = writer.loseCaravan(trip.from().id(), trip.to().id(), "bandits", camp.ownerId(), camp.id(), "", Shield.NONE, List.of()).getLast();
-		HistoricalEvent vanished = writer.loseCaravan(trip.from().id(), trip.to().id(), "", -1, -1, "", Shield.NONE, List.of()).getLast();
-		HistoricalEvent robbed = writer.loseCaravan(trip.from().id(), trip.to().id(), "", -1, -1, "gurt", Shield.NONE, List.of()).getLast();
-		HistoricalEvent guarded = writer.guardCaravan(trip.from().id(), trip.to().id(), true, "gurt", Shield.NONE, List.of()).getLast();
+		HistoricalEvent lost = writer.loseCaravan(trip.from().id(), trip.to().id(), "bandits", camp.ownerId(), camp.id(), "", Shield.NONE, List.of()).getFirst();
+		HistoricalEvent vanished = writer.loseCaravan(trip.from().id(), trip.to().id(), "", -1, -1, "", Shield.NONE, List.of()).getFirst();
+		HistoricalEvent robbed = writer.loseCaravan(trip.from().id(), trip.to().id(), "", -1, -1, "gurt", Shield.NONE, List.of()).getFirst();
+		HistoricalEvent guarded = writer.guardCaravan(trip.from().id(), trip.to().id(), true, "gurt", Shield.NONE, List.of()).getFirst();
 		History now = writer.history();
 		Teller teller = new Teller(now);
 		String from = now.siteName(trip.from().id()), to = now.siteName(trip.to().id());

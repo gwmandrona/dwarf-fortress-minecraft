@@ -108,10 +108,10 @@ final class SettingsPage {
 		if (shown != null && shown == id) {
 			graphics.fill(x - 2, y, x + width + 2, y + ROW, Look.HIGHLIGHT);
 		}
-		journal.text(graphics, title, x, y + 3, Look.INK);
+		journal.text(graphics, title, x, y + (ROW - 7) / 2, Look.INK);
 		int at = x + width - VALUE;
 		int color = chosen == like.usual() ? Look.INK : Look.GOLD;
-		journal.text(graphics, value, at + (VALUE - journal.widthOf(value)) / 2, y + 3, color);
+		journal.text(graphics, value, at + (VALUE - journal.widthOf(value)) / 2, y + (ROW - 7) / 2, color);
 		if (!view.mayChange()) {
 			return;
 		}
@@ -119,11 +119,11 @@ final class SettingsPage {
 		// From a mix, the arrows lead to the usual.
 		int less = chosen == Setting.MIXED ? like.usual() : chosen - 1, more = chosen == Setting.MIXED ? like.usual() : chosen + 1;
 		if (less >= 0) {
-			Look.arrow(graphics, at + 2, y + 6, -1, Look.GOLD);
+			Look.arrow(graphics, at + 2, y + ROW / 2, -1, Look.GOLD);
 			journal.clickable(at - 4, y, VALUE / 2 + 4, ROW, () -> pick(id, less));
 		}
 		if (more <= last) {
-			Look.arrow(graphics, at + VALUE - 3, y + 6, 1, Look.GOLD);
+			Look.arrow(graphics, at + VALUE - 3, y + ROW / 2, 1, Look.GOLD);
 			journal.clickable(at + VALUE / 2, y, VALUE / 2 + 2, ROW, () -> pick(id, more));
 		}
 	}

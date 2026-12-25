@@ -86,6 +86,7 @@ public final class AdventurerViews {
 		promises.addAll(CivicModule.promises(player, story));
 		promises.addAll(StoryModule.guardedCaravans(player));
 		promises.addAll(StoryModule.oaths(player));
+		promises.addAll(StoryModule.helpPromised(player));
 		promises.addAll(Smiths.promises(player, story));
 		addPromises(journal.finished(), true, promises);
 		List<AdventurerView.Place> places = places();
@@ -212,6 +213,7 @@ public final class AdventurerViews {
 			if (place == null) continue;
 			// What matters most right now comes first.
 			List<String> lines = new ArrayList<>(StoryModule.describeDeaths(player, id));
+			lines.addAll(StoryModule.describeWant(player, id));
 			if (journal.rumors().containsKey(id)) rumors.about(id).ifPresent(r -> lines.add(r.words()));
 			known.stream().filter(e -> History.id(e, History.SITE) == id).forEach(e -> teller.tell(e).ifPresent(lines::add));
 			data.deeds().stream().filter(d -> d.siteId() == id).forEach(d -> lines.add(d.tell(history)));

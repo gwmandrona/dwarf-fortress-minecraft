@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.archive.Ref;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.faith.Gods;
 import io.github.gwmandrona.dfworlds.lore.Library;
@@ -33,12 +34,15 @@ public final class History {
 	private final Map<Integer, Set<Integer>> offices = new HashMap<>();
 	private final Map<Integer, Integer> lastSettledAt = new HashMap<>();
 	private final Map<Integer, List<HistoricalFigure>> livingAt = new HashMap<>();
+	/** True if names come with a mark that says whose they are. */
+	private final boolean linked;
 	/** Worked out when first asked for. */
 	private Gods gods;
 	private Library library;
 
 	public History(DfWorld world) {
 		this.world = world;
+		linked = false;
 		ownersKnown = world.sites().stream().anyMatch(s -> s.ownerId() >= 0);
 		world.events().stream()
 			.sorted(ORDER)
@@ -48,6 +52,21 @@ public final class History {
 			homeOf(figure).ifPresent(s -> livingAt.computeIfAbsent(s.id(), k -> new ArrayList<>()).add(figure));
 		}
 	}
+
+	private History(History plain) {
+		world = plain.world;
+		linked = true;
+		ownersKnown = plain.ownersKnown;
+		bySite.putAll(plain.bySite);
+		byArtifact.putAll(plain.byArtifact);
+		kills.putAll(plain.kills);
+		offices.putAll(plain.offices);
+		lastSettledAt.putAll(plain.lastSettledAt);
+		livingAt.putAll(plain.livingAt);
+	}
+
+	/** The same history with every name marked, so that whatever is told of it can be turned into links. See {@link Ref#mark}. */
+	public History linked() { return new History(this); }
 
 	private void index(HistoricalEvent event) {
 		int site = id(event, SITE);
@@ -120,14 +139,28 @@ public final class History {
 	}
 
 	public String figureName(int id) {
-		return figure(id).map(f -> Names.within(f.name())).filter(n -> !n.isEmpty()).orElse("someone forgotten");
+		return figure(id).map(f -> name(Ref.Kind.FIGURE, id, f.name())).filter(n -> !n.isEmpty()).orElse("someone forgotten");
 	}
 
 	public String entityName(int id) {
-		return entity(id).map(e -> Names.within(e.name())).filter(n -> !n.isEmpty()).orElse("an unknown people");
+		return entity(id).map(e -> name(Ref.Kind.GROUP, id, e.name())).filter(n -> !n.isEmpty()).orElse("an unknown people");
 	}
 
 	public String siteName(int id) {
-		return site(id).map(s -> Names.within(s.name())).filter(n -> !n.isEmpty()).orElse("a nameless place");
+		return site(id).map(s -> name(Ref.Kind.SITE, id, s.name())).filter(n -> !n.isEmpty()).orElse("a nameless place");
+	}
+
+	/** An empty string if it has no name. */
+	public String artifactName(Artifact artifact) { return name(Ref.Kind.ARTIFACT, artifact.id(), artifact.name()); }
+
+	/** An empty string if it has none. */
+	public String titleOf(WrittenContent work) {
+		String title = Names.title(work.title());
+		return linked ? new Ref(Ref.Kind.WRITING, work.id()).mark(title) : title;
+	}
+
+	private String name(Ref.Kind kind, int id, String raw) {
+		String name = Names.within(raw);
+		return linked ? new Ref(kind, id).mark(name) : name;
 	}
 }

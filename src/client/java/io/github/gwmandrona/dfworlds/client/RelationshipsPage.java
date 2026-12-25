@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.client;
 
+import io.github.gwmandrona.dfworlds.archive.Ref;
+import io.github.gwmandrona.dfworlds.archive.Shelf;
 import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Regard;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
@@ -129,8 +131,9 @@ final class RelationshipsPage {
 		journal.text(graphics, person.rank().title(), x, y, color(person));
 		bar(graphics, person.friendship(), x + width - 60, y + 2, 60);
 		y += 14;
+		bottom -= 18;
+		journal.button(graphics, "Legends", x, bottom + 4, 60, () -> LibraryScreen.open(Shelf.PEOPLE, new Ref(Ref.Kind.FIGURE, person.figureId())));
 		if (!person.family().isEmpty()) {
-			bottom -= 18;
 			journal.button(graphics, "Family", x + width - 60, bottom + 4, 60, () -> family = true);
 		}
 		if (!person.likes().isEmpty()) {

@@ -59,7 +59,9 @@ public enum Setting {
 	FAST_TRAVEL(Group.WORLD, "Fast travel", "Traveling from the world map.",
 		onOff(true, "Click a place on the map to go there.", "You make every journey yourself.")),
 	TRAVEL_UNSEEN(Group.WORLD, "Travel anywhere", "Whether fast travel also takes you where you have never been.",
-		onOff(false, "You can go to any place you have heard of.", "The first time, you have to find your own way."));
+		onOff(false, "You can go to any place you have heard of.", "The first time, you have to find your own way.")),
+	OPEN_LEGENDS(Group.WORLD, "Open legends", "How much of the world's history you can read in the legends.",
+		onOff(true, "All of it, from the start. Only what somebody hides stays hidden.", "Only what you have seen, read or been told. It fills up as you explore."));
 
 	public enum Group { DANGERS, WORLD }
 

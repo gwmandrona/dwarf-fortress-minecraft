@@ -47,6 +47,9 @@ public final class WorldSettings {
 	/** Whether trained animals go wild again without lessons. */
 	public static final GameRule<Boolean> TRAINING_FADES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("training_fades"));
 
+	/** Whether the legends tell players of what they never came across. */
+	public static final GameRule<Boolean> OPEN_LEGENDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.PLAYER).buildAndRegister(id("open_legends"));
+
 	private WorldSettings() {
 	}
 
@@ -145,6 +148,7 @@ public final class WorldSettings {
 			case TRAINING_FADES -> TRAINING_FADES;
 			case FAST_TRAVEL -> TravelRules.FAST_TRAVEL;
 			case TRAVEL_UNSEEN -> TravelRules.TRAVEL_UNSEEN;
+			case OPEN_LEGENDS -> OPEN_LEGENDS;
 			case SEASON -> throw new IllegalArgumentException("A number, not a switch");
 		};
 	}

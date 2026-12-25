@@ -41,13 +41,16 @@ public class FamilyClientTest implements FabricClientGameTest {
 			game.getServer().runOnServer(server -> {
 				ServerPlayer player = player(server);
 				FamilyScenes.befriend(player, FamilyScenes.DAUGHTER);
-				FamilyScenes.slay(player, FamilyScenes.SMITH);
+				FamilyScenes.die(player.level(), FamilyScenes.SMITH);
 				FamilyScenes.slay(player, FamilyScenes.ruler(player.level()));
 				FamilyScenes.befriend(player, FamilyScenes.DAUGHTER);
 				FamilyScenes.pass(player.level(), 8);
 			});
 			waitFor(context, game, player -> FamilyScenes.body(player.level(), FamilyScenes.DAUGHTER) != null && !FamilyScenes.body(player.level(), FamilyScenes.DAUGHTER).isBaby(), "she never grew up");
-			game.getServer().runOnServer(server -> FamilyScenes.lookAt(player(server), FamilyScenes.DAUGHTER));
+			game.getServer().runOnServer(server -> {
+				FamilyScenes.pardon(player(server));
+				FamilyScenes.lookAt(player(server), FamilyScenes.DAUGHTER);
+			});
 			context.waitTicks(40);
 			picture(context, "family-news");
 			context.waitTicks(240);

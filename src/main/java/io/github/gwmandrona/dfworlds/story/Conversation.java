@@ -102,7 +102,7 @@ final class Conversation {
 		FirstSteps.talked(player);
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 		if (Standing.isEnemy(player, civilizationOf(home))) {
-			say(speaker, "I have nothing to say to an enemy of my people.", withFarewell(CivicModule.replies(player, story, speaker, home)));
+			say(speaker, Society.accusation(player, speaker).orElse("I have nothing to say to an enemy of my people."), withFarewell(CivicModule.replies(player, story, speaker, home)));
 			return;
 		}
 		Moods moods = StoryModule.livingOf(level).map(LivingWorld::moods).orElse(null);

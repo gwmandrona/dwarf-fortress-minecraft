@@ -86,7 +86,7 @@ public class FamilyGameTest {
 				check(Lineage.calling(living(level).story().history(), figure(level, DAUGHTER)).startsWith("I help my mother, Adil Ironhand"), "She does not help at the forge");
 				check(new PersonalTalk(level, living(level).story(), player).introduction(figure(level, SON)).endsWith("My mother, Adil Ironhand, told me about you. "), "The son never heard of the player");
 				// Old age, so far as anyone knows.
-				body(level, SMITH).hurtServer(level, level.damageSources().genericKill(), 100_000);
+				die(level, SMITH);
 				pass(level, 8);
 				check(living(level).since().stream().anyMatch(e -> e.isType(Events.GREW_UP) && e.fields().getInt("hfid") == DAUGHTER), "She did not come of age: " + figure(level, DAUGHTER));
 				check(living(level).since().stream().filter(e -> StoryData.of(level).journal(player.getUUID()).knownEvents().contains(e.id()))

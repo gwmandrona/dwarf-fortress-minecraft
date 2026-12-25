@@ -30,7 +30,7 @@ public final class Lineage {
 	 *
 	 * @param generation 2 for grandparents, 1 for parents, 0 for siblings and spouses, -1 for children
 	 * @param relation   such as "mother"
-	 * @param detail     such as "weaver, 43", or "died in 134"
+	 * @param detail     such as "weaver, 43", or "died 134"
 	 */
 	public record Relative(int generation, String name, String relation, String detail, boolean alive) {
 	}
@@ -136,7 +136,7 @@ public final class Lineage {
 
 	/** Such as "weaver, 43". */
 	public static String detail(DfWorld world, HistoricalFigure of) {
-		if (!of.isAlive()) return "died in " + of.deathYear();
+		if (!of.isAlive()) return "died " + of.deathYear();
 		String job = of.associatedType() == null || of.associatedType().isBlank() || of.associatedType().equalsIgnoreCase("standard") || !Ages.isGrown(of, world.currentYear())
 			? "" : Names.race(of.associatedType());
 		// Those who were there before time began do not know how old they are.

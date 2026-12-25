@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Families;
 import io.github.gwmandrona.dfworlds.model.Entity;
@@ -88,6 +90,12 @@ public final class FamilyScenes {
 	public static void slay(ServerPlayer player, int figure) {
 		body(player.level(), figure).hurtServer(player.level(), player.damageSources().playerAttack(player), 100_000);
 	}
+
+	/** Nobody is to blame for this. */
+	public static void die(ServerLevel level, int figure) { body(level, figure).hurtServer(level, level.damageSources().genericKill(), 100_000); }
+
+	/** The people of the town forget what the player did, but its families do not. */
+	public static void pardon(ServerPlayer player) { Standing.change(player, MobRoles.civilizationOf(body(player.level(), DAUGHTER)), 200); }
 
 	public static void pass(ServerLevel level, int seasons) { living(level).passNow(seasons); }
 

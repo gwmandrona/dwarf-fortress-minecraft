@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Regard;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,11 +13,11 @@ import net.minecraft.world.entity.LivingEntity;
 final class RelationshipsPage {
 	private static final int ROW = 27;
 	private static final int PORTRAIT = 40;
-	private static final int CELL = 20;
+	private static final int CELL = 20, COLUMNS = 3;
 
 	private final JournalScreen journal;
 	private int chosen = -1;
-	/** True while the page on the right shows a family tree. */
+	/** True while a family tree is open. */
 	private boolean family;
 
 	RelationshipsPage(JournalScreen journal) {
@@ -25,6 +26,10 @@ final class RelationshipsPage {
 
 	/** @param scroll how many people are scrolled away */
 	void draw(GuiGraphicsExtractor graphics, List<AdventurerView.Person> people, int scroll, int x, int right, int y, int bottom, int width) {
+		if (isSpread(people)) {
+			tree(graphics, shown(people), x, y, bottom, right + width - x);
+			return;
+		}
 		journal.heading(graphics, "Relationships", x, y + 1, width);
 		int row = y + 18;
 		if (people.isEmpty()) {
@@ -32,7 +37,7 @@ final class RelationshipsPage {
 				x, row, width, Look.FAINT);
 			return;
 		}
-		AdventurerView.Person shown = people.stream().filter(p -> p.figureId() == chosen).findFirst().orElse(people.getFirst());
+		AdventurerView.Person shown = shown(people);
 		for (AdventurerView.Person each : people.subList(Math.min(scroll, people.size() - 1), people.size())) {
 			if (row + ROW - 6 > bottom) {
 				journal.text(graphics, "...", x + width - 8, bottom - 8, Look.GOLD);
@@ -52,45 +57,51 @@ final class RelationshipsPage {
 			}
 			row += ROW;
 		}
-		if (family && !shown.family().isEmpty()) tree(graphics, shown, right, y, bottom, width);
-		else details(graphics, shown, right, y, bottom, width);
+		details(graphics, shown, right, y, bottom, width);
 	}
 
-	/** One line of cells for every two people of a generation, the oldest generation on top. */
+	/** True while a family tree takes up both pages. */
+	boolean isSpread(List<AdventurerView.Person> people) {
+		return family && !people.isEmpty() && !shown(people).family().isEmpty();
+	}
+
+	private AdventurerView.Person shown(List<AdventurerView.Person> people) {
+		return people.stream().filter(p -> p.figureId() == chosen).findFirst().orElse(people.getFirst());
+	}
+
+	/** The oldest generation on top, and the person themselves on a lighter field among their brothers and sisters. */
 	private void tree(GuiGraphicsExtractor graphics, AdventurerView.Person person, int x, int y, int bottom, int width) {
-		journal.heading(graphics, "Family", x, y + 1, width);
-		y += 15;
-		int cell = (width - 4) / 2;
+		journal.heading(graphics, "The family of " + person.name(), x, y + 1, width);
+		y += 17;
+		int cell = width / COLUMNS;
+		Lineage.Relative self = new Lineage.Relative(0, person.name(), "", person.age(), person.alive());
 		boolean above = false;
 		for (int generation = 2; generation >= -1; generation--) {
 			int level = generation;
-			List<Lineage.Relative> row = person.family().stream().filter(r -> r.generation() == level).limit(4).toList();
-			if (row.isEmpty() && generation != 0) continue;
+			List<Lineage.Relative> all = Stream.concat(level == 0 ? Stream.of(self) : Stream.empty(), person.family().stream().filter(r -> r.generation() == level)).limit(2 * COLUMNS).toList();
+			if (all.isEmpty()) continue;
 			if (above) {
-				graphics.fill(x + width / 2, y, x + width / 2 + 1, y + 4, Look.GOLD);
-				y += 4;
+				graphics.fill(x + width / 2, y - 1, x + width / 2 + 1, y + 4, Look.GOLD);
+				y += 5;
 			}
 			above = true;
-			int at = 0;
-			if (generation == 0) {
-				graphics.fill(x - 2, y, x + cell, y + CELL - 1, Look.HIGHLIGHT);
-				cell(graphics, person.name(), person.age(), person.alive(), x, y, cell);
-				at = 1;
+			for (int i = 0; i < all.size(); i++) {
+				int row = i / COLUMNS, inRow = Math.min(COLUMNS, all.size() - row * COLUMNS);
+				int cx = x + (width - inRow * cell) / 2 + i % COLUMNS * cell, cy = y + row * CELL;
+				if (all.get(i) == self) graphics.fill(cx, cy - 1, cx + cell - 2, cy + CELL - 2, Look.HIGHLIGHT);
+				cell(graphics, all.get(i), cx + 2, cy, cell - 5);
 			}
-			for (Lineage.Relative relative : row) {
-				int cy = y + at / 2 * CELL;
-				if (cy + CELL > bottom - 16) break;
-				cell(graphics, relative.name(), relative.relation() + (relative.detail().isEmpty() ? "" : ", " + relative.detail()), relative.alive(), x + at % 2 * (cell + 4), cy, cell);
-				at++;
-			}
-			y += (at + 1) / 2 * CELL;
+			y += (all.size() + COLUMNS - 1) / COLUMNS * CELL;
 		}
-		journal.button(graphics, "Back", x + width - 50, bottom - 14, 50, () -> family = false);
+		journal.button(graphics, "Back", x + width - 50, bottom - 16, 50, () -> family = false);
 	}
 
-	private void cell(GuiGraphicsExtractor graphics, String name, String detail, boolean alive, int x, int y, int width) {
-		journal.text(graphics, journal.fit(name, width), x, y + 1, alive ? Look.INK : Look.FAINT);
-		journal.text(graphics, journal.fit(detail, width), x, y + 10, Look.FAINT);
+	private void cell(GuiGraphicsExtractor graphics, Lineage.Relative who, int x, int y, int width) {
+		String between = who.relation().isEmpty() || who.detail().isEmpty() ? "" : ", ", detail = who.relation() + between + who.detail();
+		// Without room for their work, their age has to do.
+		if (!journal.fit(detail, width).equals(detail)) detail = who.relation() + between + who.detail().substring(who.detail().lastIndexOf(' ') + 1);
+		journal.text(graphics, journal.fit(who.name(), width), x, y, who.alive() ? Look.INK : Look.FAINT);
+		journal.text(graphics, journal.fit(detail, width), x, y + 9, Look.FAINT);
 	}
 
 	private void details(GuiGraphicsExtractor graphics, AdventurerView.Person person, int x, int y, int bottom, int width) {

@@ -52,7 +52,7 @@ public class ArmyGameTest {
 		Army army() { return armies.getFirst(); }
 		Host host(Army army) { return all().hostOf(army).orElse(null); }
 		Host host() { return host(army()); }
-		/** An army that got stuck is out of sight for a moment, until it comes on again. */
+		/** An army whose land goes to sleep has no bodies until it wakes up again. */
 		boolean isInBattle(Army army) { return host(army) != null && host(army).inBattle; }
 
 		void stand(int along) { player.teleportTo(level, x + along + 0.5, GROUND + 1, z + 5.5, Set.of(), 0, 0, false); }

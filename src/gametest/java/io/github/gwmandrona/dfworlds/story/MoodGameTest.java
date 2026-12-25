@@ -105,13 +105,16 @@ public class MoodGameTest {
 		ServerPlayer player = CreatureGameTest.survivor(helper, 1, 1);
 		player.getAbilities().invulnerable = true;
 		player.teleportTo(level, town.centerX() + 0.5, GROUND + 1, town.centerZ() + 0.5, Set.of(), 0, 0, false);
+		Scene scene = new Scene(level, town, player, data);
+		// Another test may have left someone here, at any height, whose id belongs to somebody else in this history.
+		scene.people().forEach(Mob::discard);
 		int next = 0;
 		for (HistoricalFigure figure : Inhabitants.peopleOf(living.story(), StoryData.of(level), town.site().id())) {
 			Inhabitants.embody(level, living.story(), town, figure, next++);
 			data.embody(figure.id(), town.site().id());
 		}
 		StoryData.of(level).markPopulated(town.site().id());
-		return new Scene(level, town, player, data);
+		return scene;
 	}
 
 	/** For the client test, which cannot see this from its package. */

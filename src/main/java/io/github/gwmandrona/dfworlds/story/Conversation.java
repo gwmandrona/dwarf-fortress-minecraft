@@ -559,7 +559,7 @@ final class Conversation {
 			int site = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 			boolean heals = isHealer(speaker, site);
 			boolean forges = Smiths.smithOf(level, story, site).filter(speaker::equals).isPresent();
-			String role = heals ? "healer" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker.race()) : job;
+			String role = heals ? "healer" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
 				home.isEmpty() ? role : role + " of " + home, words, withOrders(speaker, withCivics(speaker, withFaith(withWounds(speaker, withDeaths(speaker, replies))))))));

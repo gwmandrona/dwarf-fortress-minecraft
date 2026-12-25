@@ -53,7 +53,8 @@ final class Discovery {
 					: data.has(Deed.Kind.BECAME_VILLAGE, site) ? Settlement.VILLAGE : Settlement.HAMLET;
 				return "A " + size.title() + (d.kind() == Deed.Kind.FOUNDED ? ", founded by " : ", reclaimed by ") + d.player() + " in the year " + d.year() + ".";
 			})
-			.orElseGet(() -> conqueror(story, place).orElseGet(() -> place.plan().fate().describe(story.history())));
+			.orElseGet(() -> conqueror(story, place).orElseGet(() ->
+				SiteFate.isMysterious(place.site()) ? "It was here before history began." : place.plan().fate().describe(story.history())));
 	}
 
 	/** Says who rules here if the town changed hands since the export. */

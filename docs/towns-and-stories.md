@@ -16,7 +16,8 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Ruins can be reclaimed.** Put six beds in one and ring a bell there. Settlers from the people who founded it move in, and the place is no longer called a ruin. From then on you run it like a place of your own.
 - **You can found your own place.** Three beds and a bell in the wild bring the first settlers. You give them work and defend them. See [Your own fortress](fortress.md).
 - **Your standing matters.** Finishing a quest or reclaiming a ruin raises it with the people concerned. Enemies of a people get no quests from them.
-- **Bandit camps fight back.** A camp has tents around a fire, its named leader and a gang. They attack everyone else, and killing one is no crime.
+- **Bandit camps fight back.** A camp has tents around a fire, its named leader and a gang. They attack everyone else, and killing one is no crime. A camp of people who fled a destroyed town looks the same, but they are peaceful.
+- **Mysterious lairs, dungeons and palaces** are older than history. Each has one guardian who never ages, and most hold a treasure of primeval chaos. The guardian of a palace is the strongest.
 - **Shops and taverns are stocked** with what each people makes or drinks. A shopkeeper trades with you. Taking things from the barrels is theft if one of the townspeople sees it. An iron golem guards each living town.
 - **Treasure tells a story.** Lairs, tombs, ruins and camps hold a chest of wealth. The more a beast has killed, the richer it is, and some items belonged to a named victim, with a line on how they died.
 - **Temples and shrines** belong to the gods of your world, who bless those they favor. See [Gods and shrines](shrines.md).
@@ -44,6 +45,16 @@ Code without Minecraft classes is in `core/.../story`, and the game side is in `
    `Outlaws` says who is a bandit, `Goods` chooses what lies in shops and hoards, and `Stores` puts it there.
 6. `Rumors` picks what a town talks about, and `RumorMarks` puts it on the map. Beasts and treasures come from open quests, because those decide what is really placed in the world.
 7. `QuestMaker` finds quests. `Conversation` offers and rewards them. `Reclaiming` resettles ruins. `StoryData` saves deeds and journals by id.
+
+## What the export leaves out
+
+Dwarf Fortress writes down moves, not where people are. `export/Gaps` fills this in when the export is read, so that the rest of the code need not care:
+
+- Whoever never moved gets a "settled" event at the seat of the group they belong to. These events have negative ids.
+- A camp without an owner belongs to the group that made it, as long as any of them is alive. If most of them fled a destroyed town, it becomes a "refugee camp". A monastery belongs to the town that founded it.
+- A beast that roams a cavern is marked with where and how deep.
+
+The reader also marks animals: a figure that cannot speak and belongs to no group counts as a beast, whatever its race. Animal people who joined a town live there like anyone else.
 
 ## What is made up
 

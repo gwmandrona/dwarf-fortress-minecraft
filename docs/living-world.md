@@ -37,7 +37,7 @@ You can also change the rules below on the journal's [World settings](settings.m
 | Rulers | A lost artifact back | A trusted fighter goes to the beast, bandit or ruin that has it, and may not come back. If another people has it, war. |
 | Smiths and other makers | To make something lasting | Nothing directly. A [strange mood](strange-moods.md) can bring it about. |
 | Dragons and other hoarders | Treasure | Raids that carry off artifacts |
-| Other beasts | Prey | Attacks on towns nearby |
+| Other beasts | Prey | Attacks on towns nearby. Animals, such as a giant bear, come a quarter as often. |
 | Everyone else | A quiet life | |
 
 ## Conquered towns

@@ -60,7 +60,7 @@ public final class Peoples {
 
 	/** The civilization a character from this place belongs to. Empty if nobody can come from here. */
 	public Optional<Entity> homeland(Site site) {
-		if (site == null || Outlaws.isCamp(site) || SiteFate.of(history, site).kind() != SiteFate.Kind.STANDING) {
+		if (site == null || Outlaws.isCamp(site) || Outlaws.isRefuge(site) || SiteFate.of(history, site).kind() != SiteFate.Kind.STANDING) {
 			return Optional.empty();
 		}
 		return Optional.ofNullable(lookup.civilizationOf(site)).filter(civ -> !civ.race().isBlank() && !civ.name().isBlank());
@@ -92,7 +92,7 @@ public final class Peoples {
 				ruins++;
 			}
 		}
-		int beasts = (int) world.figures().stream().filter(f -> f.isAlive() && !f.deity() && !f.force() && Beasts.isBeast(f)).count();
+		int beasts = (int) world.figures().stream().filter(f -> f.isAlive() && !f.deity() && !f.force() && Beasts.isBeast(f) && !f.fields().has(Beasts.WILD)).count();
 		return new Setting(Names.title(name), world.currentYear(), towns, ruins, beasts);
 	}
 

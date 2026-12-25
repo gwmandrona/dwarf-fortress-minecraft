@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.List;
+import java.util.Locale;
 
 /** What became of a place, worked out from its events. */
 public record SiteFate(Kind kind, int year, int culpritId) {
@@ -24,10 +25,20 @@ public record SiteFate(Kind kind, int year, int culpritId) {
 
 	/** Years that a plundered town needs to repair everything. */
 	private static final int REPAIRS = 2;
+	/** Lairs, dungeons and palaces older than history. Each belongs to its guardian, but nobody else lives there. */
+	private static final String MYSTERIOUS = "mysterious";
 	private static final List<String> WILD_TYPES = List.of("lair", "cave", "labyrinth", "shrine", "vault", "tomb");
 
+	private static boolean isWild(Site site) {
+		String type = site.type().toLowerCase(Locale.ROOT);
+		return WILD_TYPES.contains(type) || isMysterious(site);
+	}
+
+	/** One of the places that Dwarf Fortress puts into a world before its history begins. */
+	public static boolean isMysterious(Site site) { return site.type().toLowerCase(Locale.ROOT).startsWith(MYSTERIOUS); }
+
 	public static SiteFate of(History history, Site site) {
-		if (WILD_TYPES.contains(site.type().toLowerCase())) return new SiteFate(Kind.WILD, -1, -1);
+		if (isWild(site)) return new SiteFate(Kind.WILD, -1, -1);
 		SiteFate fate = new SiteFate(Kind.STANDING, -1, -1);
 		for (HistoricalEvent event : history.eventsAt(site.id())) {
 			fate = switch (event.type()) {

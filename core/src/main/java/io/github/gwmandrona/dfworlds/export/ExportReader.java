@@ -22,6 +22,7 @@ import io.github.gwmandrona.dfworlds.model.WorldConstruction;
 import io.github.gwmandrona.dfworlds.model.WrittenContent;
 
 import io.github.gwmandrona.dfworlds.plot.Intrigue;
+import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -37,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Turns the three export files into a {@link DfWorld}.
@@ -45,6 +47,7 @@ import java.util.regex.Pattern;
  * depends mostly on the size of legends_plus.xml.
  */
 final class ExportReader implements LegendsXml.Handler {
+	private static final String SPEAKS = "has_any_intelligent_speaks";
 	private static final Pattern DATE = Pattern.compile("-(\\d{5,})-\\d{2}-\\d{2}$");
 
 	interface Source {
@@ -62,6 +65,8 @@ final class ExportReader implements LegendsXml.Handler {
 	private final List<River> rivers = new ArrayList<>();
 	private final List<WorldConstruction> constructions = new ArrayList<>();
 	private final List<Creature> creatures = new ArrayList<>();
+	/** Creature ids of animals. Empty if the export does not say what can speak. */
+	private Set<String> speechless;
 	private final List<Site> sites = new ArrayList<>();
 	private final List<Entity> entities = new ArrayList<>();
 	private final List<HistoricalFigure> figures = new ArrayList<>();
@@ -159,6 +164,7 @@ final class ExportReader implements LegendsXml.Handler {
 		world.eras = eras;
 		world.writtenContents = writtenContents;
 		world.currentYear = currentYear(prefix);
+		Gaps.fill(world);
 		Masquerade.hide(world, identities);
 		return world.build();
 	}
@@ -220,7 +226,7 @@ final class ExportReader implements LegendsXml.Handler {
 				node.get("type"), node.coords("coords")));
 			case "sites" -> site(node, gameType);
 			case "entities" -> entities.add(entity(node));
-			case "historical_figures" -> figures.add(figure(node));
+			case "historical_figures" -> figures.add(figure(node, speechless()));
 			case "artifacts" -> artifacts.add(artifact(node));
 			case "historical_events" -> events.add(event(node, gameType));
 			case "historical_event_collections" -> collections.add(collection(node));
@@ -333,7 +339,15 @@ final class ExportReader implements LegendsXml.Handler {
 		return new Fields(keys, values);
 	}
 
-	private static HistoricalFigure figure(Node node) {
+	private Set<String> speechless() {
+		if (speechless == null) {
+			boolean known = creatures.stream().anyMatch(c -> c.flags().contains(SPEAKS));
+			speechless = known ? creatures.stream().filter(c -> !c.flags().contains(SPEAKS)).map(Creature::id).collect(Collectors.toSet()) : Set.of();
+		}
+		return speechless;
+	}
+
+	private static HistoricalFigure figure(Node node, Set<String> speechless) {
 		List<HistoricalFigure.EntityLink> entityLinks = new ArrayList<>();
 		for (Node link : node.children("entity_link")) {
 			entityLinks.add(new HistoricalFigure.EntityLink(link.get("link_type"), link.getInt("entity_id"), link.getInt("link_strength")));
@@ -359,18 +373,22 @@ final class ExportReader implements LegendsXml.Handler {
 				}
 			}
 		}
+		// Some peoples take in creatures that cannot speak, such as plump helmet men. Those live like anyone else.
+		boolean wild = speechless.contains(node.get("race")) && entityLinks.stream().noneMatch(link -> link.type().equals("member"));
+		Fields fields = wild ? withPlots(node).with(Beasts.WILD, "true") : withPlots(node);
 		// The game's file is merged first, so its race, an id such as DWARF, comes before DFHack's "dwarf".
 		return new HistoricalFigure(node.getInt("id"), node.get("name"), node.get("race"), node.get("caste"), node.getInt("sex"),
 			node.getInt("birth_year"), node.getInt("death_year"), node.get("associated_type"), node.has("deity"), node.has("force"),
 			node.texts("sphere"), List.copyOf(entityLinks), List.copyOf(siteLinks), List.copyOf(figureLinks), List.copyOf(skills),
-			List.copyOf(relationships), node.ints("holds_artifact"), withPlots(node));
+			List.copyOf(relationships), node.ints("holds_artifact"), fields);
 	}
 
 	private static WrittenContent writtenContent(Node node) {
 		List<WrittenContent.Reference> references = node.children("reference").stream()
 			.map(r -> new WrittenContent.Reference(r.get("type").toUpperCase(Locale.ROOT), r.getInt("id"))).toList();
-		// Both files list the styles. The game's may add a strength, as in "melancholy:2".
-		List<String> styles = node.texts("style").stream().map(s -> s.split(":")[0].replace('_', ' ').trim().toLowerCase(Locale.ROOT))
+		// Both files list the styles, in words of their own. The game's come with a strength, as in "melancholy:2".
+		List<String> named = node.texts("style"), graded = named.stream().filter(s -> s.contains(":")).toList();
+		List<String> styles = (graded.isEmpty() ? named : graded).stream().map(s -> s.split(":")[0].replace('_', ' ').trim().toLowerCase(Locale.ROOT))
 			.filter(s -> !s.isEmpty()).distinct().toList();
 		// DFHack writes "ShortStory" where the game writes "short story".
 		String form = firstOf(node.get("form"), node.get("type")).replaceAll("(\\p{Ll})(\\p{Lu})", "$1 $2").toLowerCase(Locale.ROOT);
@@ -380,7 +398,7 @@ final class ExportReader implements LegendsXml.Handler {
 
 	private static Artifact artifact(Node node) {
 		Node item = node.child("item");
-		String name = firstOf(node.get("name"), item == null ? "" : item.get("name_string"));
+		String name = firstOf(node.get("name"), item == null ? "" : described(item.get("name_string"), node.get("mat"), firstOf(node.get("item_subtype"), node.get("item_type"))));
 		Set<Integer> writings = new LinkedHashSet<>(node.ints("writing"));
 		if (item != null) {
 			writings.addAll(item.ints("page_written_content_id"));
@@ -388,6 +406,15 @@ final class ExportReader implements LegendsXml.Handler {
 		}
 		return new Artifact(node.getInt("id"), name, node.get("item_type"), node.get("item_subtype"), node.get("mat"),
 			node.get("item_description"), node.getInt("site_id"), node.getInt("holder_hfid"), List.copyOf(writings), node.fields());
+	}
+
+	/** Without a name, the game only gives "primeval chaos scimitar", or for a mere piece of it "primeval chaos". */
+	private static String described(String text, String material, String thing) {
+		String known = text.replaceAll("[«»]", "").strip();
+		if (material.isEmpty() || !known.startsWith(material)) {
+			return known;
+		}
+		return "the " + (thing.isEmpty() ? "shard" : thing) + " of " + material;
 	}
 
 	private static HistoricalEvent event(Node node, String gameType) {

@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature;
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Names;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -95,13 +96,15 @@ public final class Megabeasts {
 			return;
 		}
 		String race = mob.getAttached(RACE);
+		HistoricalFigure figure = ExportedWorld.of((ServerLevel) mob.level()).world().figure(figureId);
 		if (race == null) {
 			// Spawned by an older version of the mod.
-			HistoricalFigure figure = ExportedWorld.of((ServerLevel) mob.level()).world().figure(figureId);
 			race = figure == null ? "" : figure.race();
 		}
 		BeastKind kind = BeastKind.of(race, figureId);
-		String title = kind.title().isEmpty() ? "" : ", the " + kind.title();
+		// A werebeast is not in the shape it was born in.
+		String known = figure != null && figure.race().equalsIgnoreCase(race) ? Names.race(figure) : kind.title();
+		String title = known.isEmpty() ? "" : ", the " + known;
 		LOADED.put(mob, new Boss(kind, new ServerBossEvent(mob.getUUID(), Component.literal(mob.getName().getString() + title),
 			BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS)));
 		if (kind.has(BeastKind.Power.FIRE_BREATH) || kind.has(BeastKind.Power.POISON_BREATH)) {

@@ -64,11 +64,11 @@ public class DeepGameTest {
 		List<HistoricalFigure> figures = List.of(new HistoricalFigure(id, "ngalak", "FORGOTTEN_BEAST_7", "DEFAULT", -1, 1, -1, "", false,
 			false, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), Fields.EMPTY));
 		int layer = Math.floorMod(id, 3);
-		helper.assertTrue(ForgottenBeasts.next(helper.getLevel(), figures, (layer + 1) % 3).isEmpty(), "The beast is in the wrong cavern");
-		HistoricalFigure figure = ForgottenBeasts.next(helper.getLevel(), figures, layer).orElseThrow();
+		helper.assertTrue(ForgottenBeasts.next(helper.getLevel(), figures, (layer + 1) % 3, null).isEmpty(), "The beast is in the wrong cavern");
+		HistoricalFigure figure = ForgottenBeasts.next(helper.getLevel(), figures, layer, null).orElseThrow();
 		Mob beast = ForgottenBeasts.send(player, figure);
 		helper.assertTrue(beast != null && beast.distanceTo(player) > 15, "The beast did not come, or came too close");
-		helper.assertTrue(ForgottenBeasts.next(helper.getLevel(), figures, layer).isEmpty(), "The beast would come twice");
+		helper.assertTrue(ForgottenBeasts.next(helper.getLevel(), figures, layer, null).isEmpty(), "The beast would come twice");
 		beast.discard();
 		helper.succeed();
 	}

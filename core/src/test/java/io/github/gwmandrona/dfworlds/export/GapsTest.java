@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.gwmandrona.dfworlds.beast.Attack;
+import io.github.gwmandrona.dfworlds.beast.Form;
+import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.creature.BeastKind;
 import io.github.gwmandrona.dfworlds.lore.Book;
 import io.github.gwmandrona.dfworlds.model.Coord;
@@ -130,6 +133,10 @@ class GapsTest {
 		write("-legends.xml", "sites", sites, "historical_figures", figures, "historical_events", events, "artifacts", artifacts);
 		write("-legends_plus.xml", "sites", owners, "historical_figures", races, "entities", groups, "artifacts", items, "creature_raw", creatures);
 		write("-world_map.csv");
+		// What dfhack/dfworlds-beasts.lua made, see tools/make_test_beasts.lua.
+		try (InputStream described = GapsTest.class.getResourceAsStream("/beasts/region1-00200-01-01-beasts.tsv")) {
+			Files.copy(described, folder.resolve("region1-00200-01-01-beasts.tsv"));
+		}
 		world = new ExportLibrary(folder).load("region1-00200-01-01");
 		history = new History(world);
 	}
@@ -184,8 +191,8 @@ class GapsTest {
 		assertFalse(Beasts.isBeast(world.figure(FUNGUS)));
 		assertFalse(Beasts.isBeast(world.figure(BAKER)));
 		assertEquals("moor hag", Names.race(world.figure(HAG)));
-		assertEquals(BeastKind.Body.BEAR, BeastKind.of("GIANT_BEAR_POLAR", 1).body());
-		assertEquals(BeastKind.Body.WOLF, BeastKind.of("GIANT_DINGO", 1).body());
+		assertEquals(BeastKind.Body.BEAR, BeastKind.of("GIANT_BEAR_POLAR").body());
+		assertEquals(BeastKind.Body.WOLF, BeastKind.of("GIANT_DINGO").body());
 	}
 
 	@Test
@@ -197,6 +204,18 @@ class GapsTest {
 		assertFalse(Caverns.isUnder(world, beast, new Coord(-5, -5)));
 		Quest hunt = new QuestMaker(history, new Residents(history)).open(List.of()).stream().filter(q -> q.targetId() == DEEP).findFirst().orElseThrow();
 		assertTrue(hunt.plea().contains("It was last seen in the second cavern"), hunt.plea());
+	}
+
+	@Test
+	void forgottenBeastsLookLikeTheGameSaysTheyDo() {
+		assertEquals("A great one-eyed tick. It has two long, spiral horns and it moves deliberately. Its rose taupe exoskeleton is leathery. Beware its fire!",
+			world.creature("FORGOTTEN_BEAST_9").description());
+		Form form = Forms.of(world, world.figure(DEEP)).orElseThrow();
+		assertEquals("tick", form.animal());
+		assertEquals(Attack.FIRE, form.attack());
+		assertTrue(Forms.of(world, world.figure(LIZARD)).isEmpty());
+		Quest hunt = new QuestMaker(history, new Residents(history)).open(List.of()).stream().filter(q -> q.targetId() == DEEP).findFirst().orElseThrow();
+		assertTrue(hunt.plea().contains("Those who saw it speak of a one-eyed tick with two long, spiral horns."), hunt.plea());
 	}
 
 	@Test

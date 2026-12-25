@@ -13,7 +13,7 @@ public record BeastKind(String title, Body body, double scale, double health, do
 	public enum Body { BRUTE, GIANT, SPIDER, STATUE, WOLF, BEAR }
 
 	public enum Power {
-		FIRE_BREATH, POISON_BREATH,
+		FIRE_BREATH,
 		/** Fire and lava do nothing to it. */
 		FIREPROOF,
 		/** Arrows glance off. */
@@ -23,10 +23,11 @@ public record BeastKind(String title, Body body, double scale, double health, do
 	}
 
 	/**
-	 * @param race     creature id from the export, such as DRAGON. Procedural ones carry a number, such as FORGOTTEN_BEAST_12.
-	 * @param figureId decides the powers of forgotten beasts and titans, which differ from one to the next
+	 * Of forgotten beasts, titans and demons this only knows the title. No two of them are alike, see {@code beast.Forms}.
+	 *
+	 * @param race creature id from the export, such as DRAGON. Procedural ones carry a number, such as FORGOTTEN_BEAST_12.
 	 */
-	public static BeastKind of(String race, int figureId) {
+	public static BeastKind of(String race) {
 		String id = race.toUpperCase(Locale.ROOT);
 		if (id.equals("DRAGON")) {
 			return new BeastKind("dragon", Body.BRUTE, 1.6, 250, 14, Set.of(Power.FIRE_BREATH, Power.FIREPROOF));
@@ -39,17 +40,6 @@ public record BeastKind(String title, Body body, double scale, double health, do
 		}
 		if (id.equals("GIANT") || id.equals("CYCLOPS") || id.equals("ETTIN")) {
 			return new BeastKind(id.toLowerCase(Locale.ROOT), Body.GIANT, 2.2, 160, 12, Set.of());
-		}
-		if (id.startsWith("DEMON")) {
-			return new BeastKind("demon", Body.BRUTE, 1.4, 220, 14, Set.of(Power.FIRE_BREATH, Power.FIREPROOF));
-		}
-		if (id.startsWith("FORGOTTEN_BEAST") || id.startsWith("TITAN")) {
-			return new BeastKind(id.startsWith("TITAN") ? "titan" : "forgotten beast", Body.BRUTE, 1.6, 250, 14,
-				switch (Math.floorMod(figureId, 3)) {
-					case 0 -> Set.of(Power.FIRE_BREATH, Power.FIREPROOF);
-					case 1 -> Set.of(Power.POISON_BREATH);
-					default -> Set.of(Power.ARROWPROOF);
-				});
 		}
 		String title = id.replaceAll("_\\d+$", "").replace('_', ' ').toLowerCase(Locale.ROOT);
 		if (id.startsWith("WERE")) {

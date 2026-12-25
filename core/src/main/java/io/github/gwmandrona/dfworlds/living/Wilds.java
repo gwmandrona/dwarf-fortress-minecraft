@@ -75,10 +75,10 @@ final class Wilds {
 		return stage.stream().anyMatch(s -> Ambitions.distance(s, place) <= NEAR) ? IN_SIGHT : 1;
 	}
 
-	/** Demons have a world of their own, and those of the caverns do not come up. */
+	/** Demons have a world of their own. */
 	private boolean mayClaim(HistoricalFigure beast) {
 		String race = beast.race().toUpperCase(Locale.ROOT);
-		return !present.isLord(beast.id()) && !race.startsWith("FORGOTTEN_BEAST") && !race.startsWith("DEMON");
+		return !present.isLord(beast.id()) && !race.startsWith("DEMON");
 	}
 
 	/** Tiles where people live or a player sleeps. They keep the wild at bay. */

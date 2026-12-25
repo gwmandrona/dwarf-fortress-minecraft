@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.beast.Forms;
+import io.github.gwmandrona.dfworlds.beast.Telling;
 import io.github.gwmandrona.dfworlds.lore.Scribe;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
@@ -83,6 +85,7 @@ public final class Rumors {
 			int kills = history.killsBy(figure.id()).size();
 			return new Rumor(site.id(), Kind.BEAST, label(race, site), Names.sentences(Names.withArticle(race) + (name.isEmpty() ? "" : " called " + name)
 					+ " lives in " + place + ". It has killed " + (kills == 1 ? "one person" : kills + " people") + " that we know of, so do not go there unprepared."
+					+ Forms.of(history.world(), figure).map(form -> " " + Telling.rumor(form)).orElse("")
 					+ (treasure == null ? "" : " They say it sits on " + treasure(treasure).replaceAll(",$", "") + ".")));
 		}
 		if (Outlaws.isCamp(site) && fate.kind() == SiteFate.Kind.STANDING) {

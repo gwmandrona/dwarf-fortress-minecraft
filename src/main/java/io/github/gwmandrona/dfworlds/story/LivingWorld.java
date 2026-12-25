@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.creature.ForgottenBeasts;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.living.Ambition;
@@ -261,10 +262,12 @@ final class LivingWorld {
 		List<Campaign.Report> reports = armies.reports();
 		Set<Integer> stage = armies.stage();
 		Set<Coord> beds = wilds.beds();
+		Strength beasts = level.getGameRules().get(WorldSettings.FORGOTTEN_BEASTS) ? level.getGameRules().get(WorldSettings.FORGOTTEN_BEAST_STRENGTH) : null;
 		boolean still = !level.getGameRules().get(HistoryRules.WILD_LANDS);
 		start(true, (writer, shield, deeds) -> {
 			List<HistoricalEvent> events = new ArrayList<>(writer.report(reports));
 			writer.drawTo(stage);
+			writer.stir(beasts);
 			writer.settleOn(land);
 			writer.spare(beds, still);
 			events.addAll(writer.pass(shield, deeds, danger, schemes));
@@ -651,6 +654,9 @@ final class LivingWorld {
 			sites.add(now.mood().siteId());
 			figures.add(now.mood().figureId());
 		});
+		// They are down there, wherever a player left them.
+		story.world().figures().stream().map(HistoricalFigure::id).filter(ForgottenBeasts.met(level)::contains)
+			.filter(id -> story.history().homeOf(story.world().figure(id)).isEmpty()).forEach(figures::add);
 		// Their fate is the player's to share.
 		story.world().figures().stream().map(HistoricalFigure::id).filter(id -> Companions.isCompanion(level, id)).forEach(figures::add);
 		for (Deed deed : told.deeds()) {

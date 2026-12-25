@@ -86,8 +86,7 @@ public final class Rumors {
 					+ (treasure == null ? "" : " They say it sits on " + treasure(treasure).replaceAll(",$", "") + ".")));
 		}
 		if (Outlaws.isCamp(site) && fate.kind() == SiteFate.Kind.STANDING) {
-			String chief = history.livingAt(site.id()).stream().filter(f -> !Beasts.isBeast(f)).map(f -> Names.within(f.name())).filter(n -> !n.isEmpty())
-					.findFirst().map(n -> " They follow " + n + ".").orElse("");
+			String chief = Outlaws.chiefOf(history, site).map(f -> " They follow " + Names.within(f.name()) + ".").orElse("");
 			return new Rumor(site.id(), Kind.BANDITS, label("bandits", site), Names.sentences("bandits camp at " + place + "." + chief + robbed(site)
 					+ (treasure == null ? " What they have robbed is there for the taking." : " They say " + treasure(treasure) + " is among their loot.")));
 		}

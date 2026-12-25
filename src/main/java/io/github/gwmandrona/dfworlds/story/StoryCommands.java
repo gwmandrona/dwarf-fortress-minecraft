@@ -4,6 +4,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.curse.Moon;
+import io.github.gwmandrona.dfworlds.market.Want;
+import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.travel.Journeys;
 import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
@@ -21,7 +23,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, learn, found, rod, order, news, accept, give, pass, raid, caravan, mood, vampire, plot, moon and underworld. */
+/** /df story, quests, journal, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, mood, vampire, plot, moon and underworld. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -57,6 +59,10 @@ final class StoryCommands {
 				.executes(c -> run(c, (story, player) -> army(player, false))))
 			.then(Commands.literal("battle").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, (story, player) -> army(player, true))))
+			.then(Commands.literal("shortage").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, (story, player) -> shortage(story, player, Ware.FOOD)))
+				.then(Commands.literal("food").executes(c -> run(c, (story, player) -> shortage(story, player, Ware.FOOD))))
+				.then(Commands.literal("metal").executes(c -> run(c, (story, player) -> shortage(story, player, Ware.METAL)))))
 			.then(Commands.literal("mood").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::mood)))
 			.then(Commands.literal("vampire").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
@@ -111,6 +117,15 @@ final class StoryCommands {
 		boolean coming = StoryModule.livingOf(player.level()).orElseThrow().armies().summon(player, battle);
 		player.sendSystemMessage(Component.literal(!coming ? "No army can come here. It takes the towns of two peoples nearby, a way over land, and raids turned on in the settings."
 			: battle ? "Two armies are on their way here." : "An army is on its way here."));
+	}
+
+	private static void shortage(StoryLevel story, ServerPlayer player, Ware ware) {
+		LivingWorld living = StoryModule.livingOf(player.level()).orElseThrow();
+		StoryLevel.PlacedSite place = story.placeAt(player.getBlockX(), player.getBlockZ()).orElse(null);
+		boolean lacks = place != null && living.runShort(place.site().id(), ware);
+		if (lacks) living.scarcity().learn(player, place.site().id());
+		player.sendSystemMessage(Component.literal(lacks ? Want.inShort(living.shortageAt(place.site().id()).orElseThrow()) + ". Ask anyone here about it."
+			: "Nothing can run short here. Stand in a town that is not yours and not held by goblins, and turn shortages on in the settings."));
 	}
 
 	private static void mood(StoryLevel story, ServerPlayer player) {

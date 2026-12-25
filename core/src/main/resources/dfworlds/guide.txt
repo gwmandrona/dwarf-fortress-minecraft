@@ -146,6 +146,11 @@ From a crowded town, settlers set out to found a village. It begins with tents a
 
 When you come back to a town, you are told what changed there and why. Nobody builds where you dug or built, and nobody touches a house you changed.
 
+== Shortages
+Some towns run short of food or metal, and it costs double there. Look for a sign in the square, and ask anyone what happened.
+
+They pay for food or metal bars, for logs to prop up a mine, and if you kill the leader of the bandits on their road. If nobody helps, people leave or go to war.
+
 == Ruins and lairs
 Every ruin was somebody's home, and you can see how it ended. There is often a chest of what is left.
 

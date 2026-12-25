@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Feat;
 import io.github.gwmandrona.dfworlds.legend.Legend;
+import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.story.Beasts;
@@ -37,6 +38,8 @@ public final class Chronicler {
 	/** What part of a people goes to war, and what part of it goes out to meet an enemy. */
 	private static final double LEVY = 0.35, FIELD_LEVY = 0.2;
 	private static final int SMALLEST_ARMY = 12;
+	/** So many caravans bring a town all that it lacks. */
+	private static final int CARAVANS = 4;
 	/** Years without an attack on any town. */
 	private static final int LONG_PEACE = 20;
 	/** Larger towns keep a longer list of names in the export, but only this many are replaced as they die. */
@@ -64,6 +67,7 @@ public final class Chronicler {
 	private final Schemers schemers;
 	private final Settlers settlers;
 	private final Families families;
+	private final Markets markets;
 	private Land land;
 
 	private History history;
@@ -92,6 +96,7 @@ public final class Chronicler {
 		schemers = new Schemers(this, present);
 		settlers = new Settlers(this, present);
 		families = new Families(this, present, export);
+		markets = new Markets(this, present);
 		land = Land.of(export);
 		remember();
 	}
@@ -107,6 +112,7 @@ public final class Chronicler {
 	public Present present() { return present; }
 	Shield shield() { return shield; }
 	Random random() { return random; }
+	Markets markets() { return markets; }
 
 	/**
 	 * Lets one season go by.
@@ -133,6 +139,7 @@ public final class Chronicler {
 		beasts();
 		demons();
 		avengers();
+		markets.season();
 		towns();
 		makers();
 		oldAge();
@@ -154,6 +161,9 @@ public final class Chronicler {
 
 	/** Where new villages may stand from now on. {@link Land#NONE} if there should be none. */
 	public void settleOn(Land land) { this.land = land; }
+
+	/** Whether towns run short of things from now on. If not, the next season ends what is short now. */
+	public void trade(boolean on) { markets.turn(on); }
 
 	/** Has wars be fought rather among these settlements than elsewhere, because players are near them. Not saved. */
 	public void drawTo(Set<Integer> sites) { stage = Set.copyOf(sites); }
@@ -218,6 +228,7 @@ public final class Chronicler {
 				seize(raid.attackerId(), raid.defenderId(), present.site(town), realms().getOrDefault(raid.attackerId(), List.of()));
 			} else if (!held) {
 				happen(PLUNDERED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "site_id", town, "lost", 0);
+				sack(present.site(town), raid.attackerId());
 			}
 		}
 		successions();
@@ -297,7 +308,9 @@ public final class Chronicler {
 		for (int civ : List.copyOf(realms.keySet())) {
 			Entity realm = present.entity(civ);
 			HistoricalFigure ruler = ambitions.rulerOf(realm).map(r -> present.figure(r.id())).filter(HistoricalFigure::isAlive).orElse(null);
-			if (ruler != null) rule(realms, realm, ruler, ambitions.of(ruler), restless);
+			if (ruler == null) continue;
+			hunger(realms, realm);
+			rule(realms, realm, ruler, ambitions.of(ruler), restless);
 		}
 	}
 
@@ -335,16 +348,32 @@ public final class Chronicler {
 		};
 		// Rulers with other worries look at their neighbours too once peace has lasted long enough. Else a world can fall asleep.
 		int enemy = wanted < 0 && restless ? ambitions.neighbour(realm).map(present::holderOf).orElse(-1) : wanted;
+		declare(realms, realm, enemy, restless ? 4 : 1, wanted < 0 ? "" : ambition.kind().name(), wanted < 0 ? -1 : ambition.targetId());
+	}
+
+	/** A people that goes without bread looks at the barns of its neighbours. */
+	private void hunger(Map<Integer, List<Site>> realms, Entity realm) {
+		List<Site> ours = realms.get(realm.id());
+		ours.stream().filter(s -> present.shortages().containsKey(s.id()) && present.shortages().get(s.id()).ware() == Ware.FOOD
+			&& present.seasons() > present.shortages().get(s.id()).since()).findFirst()
+			.ifPresent(hungry -> realms.entrySet().stream().filter(e -> e.getKey() != realm.id()).flatMap(e -> e.getValue().stream())
+				.filter(s -> !present.isPlayersOwn(s.id()) && !present.shortages().containsKey(s.id()) && Ambitions.distance(s, hungry) <= MARCH)
+				.min(Comparator.comparingInt((Site s) -> Ambitions.distance(s, hungry)).thenComparingInt(Site::id))
+				.ifPresent(full -> declare(realms, realm, present.holderOf(full), 2, "HUNGER", hungry.id())));
+	}
+
+	/** War, if chance and good sense allow it. {@code reason} and {@code target} are what it is about. */
+	private void declare(Map<Integer, List<Site>> realms, Entity realm, int enemy, double eager, String reason, int target) {
 		if (enemy < 0 || enemy == realm.id() || !realms.containsKey(enemy)) return;
 		List<EventCollection> wars = present.wars();
 		boolean already = wars.stream().anyMatch(w -> involves(w, realm.id()) && involves(w, enemy));
 		if (already || wars.stream().filter(w -> involves(w, realm.id())).count() >= MOST_WARS) return;
 		if (wars.stream().filter(w -> involves(w, enemy)).count() >= MOST_WARS + 1) return;
 		if (target(realms.get(realm.id()), realms.get(enemy)).isEmpty() || strength(realms.get(realm.id())) * 3 < strength(realms.get(enemy))) return;
-		if (!chance(0.008 * Ambitions.aggression(realm) * (restless ? 4 : 1))) return;
+		if (!chance(0.008 * Ambitions.aggression(realm) * eager)) return;
 		String name = names.thing(random).map(n -> "the war of " + n).orElse("");
 		happen(WAR, "name", name, "aggressor_ent_id", realm.id(), "defender_ent_id", enemy, "site_id", realms.get(enemy).getFirst().id(),
-			"reason", wanted < 0 ? "" : ambition.kind().name(), "target", wanted < 0 ? -1 : ambition.targetId());
+			"reason", reason, "target", target);
 	}
 
 	/** The settlement that keeps an artifact, or null if a person has it. */
@@ -510,6 +539,7 @@ public final class Chronicler {
 		// Nobody loses their last home.
 		if (!hasHomesLeft(theirs) || fate < 0.45) {
 			happen(PLUNDERED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "lost", lost / 4);
+			sack(target, attacker);
 			(target.equals(keep) ? Optional.of(present.artifact(ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElseThrow().targetId())) : loot(target))
 				.ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", campaign.originId()));
 		} else if (fate < 0.75) {
@@ -517,6 +547,13 @@ public final class Chronicler {
 		} else {
 			happen(DESTROYED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "refuge_site_id", refuge(theirs, target));
 		}
+	}
+
+	/** What was in the barns goes home with the army. */
+	private void sack(Site town, int attacker) {
+		if (!chance(0.5)) return;
+		markets.empty(town, Cause.WAR, attacker);
+		markets.bringHome(attacker, town);
 	}
 
 	/** Notes down how armies fare that players have met, so that chance starts from there. No time passes. */
@@ -1099,6 +1136,7 @@ public final class Chronicler {
 		open(shield, deeds);
 		Object[] fields = {"site_id", goal, ORIGIN, origin, CAUSE, cause, "attacker_civ_id", attacker, CAMP, camp};
 		happen(CARAVAN_LOST, player.isEmpty() ? fields : and(fields, PLAYER, player));
+		if (present.site(goal) != null) markets.miss(present.site(goal), camp);
 		remember();
 		return List.copyOf(events);
 	}
@@ -1107,6 +1145,54 @@ public final class Chronicler {
 	public List<HistoricalEvent> guardCaravan(int origin, int goal, boolean fought, String player, Shield shield, List<Deed> deeds) {
 		open(shield, deeds);
 		happen(CARAVAN_GUARDED, "site_id", goal, ORIGIN, origin, "fought", fought, PLAYER, player);
+		unload(goal, player);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** A caravan that nobody watched over got to where it was going. No time passes. */
+	public List<HistoricalEvent> arrive(int goal, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		unload(goal, "");
+		remember();
+		return List.copyOf(events);
+	}
+
+	private void unload(int goal, String player) {
+		Shortage shortage = present.shortages().get(goal);
+		if (shortage != null) markets.supply(shortage, (shortage.need() + CARAVANS - 1) / CARAVANS, "caravan", player);
+	}
+
+	/** A player brings a town what it lacks, counted as in {@link Shortage}. No time passes. */
+	public List<HistoricalEvent> bring(int town, int amount, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		Shortage shortage = present.shortages().get(town);
+		if (shortage != null) markets.supply(shortage, amount, "goods", player);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** A player brings the timber that opens a mine again. No time passes. */
+	public List<HistoricalEvent> prop(int town, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		Shortage shortage = present.shortages().get(town);
+		if (shortage != null && shortage.isOwnMine()) markets.relieve(shortage, "mine", player);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** Whoever led the bandits on a road is gone, and traders pass again. No time passes. {@code player} is who did it, or an empty string. */
+	public List<HistoricalEvent> clearRoad(int chief, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		present.shortages().values().stream().filter(s -> s.hasCamp() && s.chief() == chief).toList().forEach(s -> markets.relieve(s, "road", player));
+		remember();
+		return List.copyOf(events);
+	}
+
+	/** Has a town run short of something, for trying it out. No time passes, and nothing happens if it already lacks something. */
+	public List<HistoricalEvent> runShort(int town, Ware ware, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		if (present.site(town) != null) markets.test(present.site(town), ware);
 		remember();
 		return List.copyOf(events);
 	}

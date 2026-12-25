@@ -293,6 +293,7 @@ public final class Legends {
 		living.forts().forget(player);
 		living.intrigues().forget(player);
 		OrderData.of(level).forget(player.getUUID());
+		ScarcityData.of(level).forget(player.getUUID());
 		UnderworldData.forget(level, player.getUUID());
 		CivicData.forget(level, player);
 		Society.forget(level, player);

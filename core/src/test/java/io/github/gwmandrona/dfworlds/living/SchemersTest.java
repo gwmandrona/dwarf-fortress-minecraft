@@ -61,7 +61,10 @@ class SchemersTest {
 					if (crime.isEmpty()) continue;
 					String told = teller.tell(event).orElseThrow();
 					assertTrue(News.isBig(chronicler.history(), event), told);
-					assertFalse(told.contains(chronicler.history().figureName(event.fields().getInt(Crime.HAND))), "It says who did it: " + told);
+					String hand = chronicler.history().figureName(event.fields().getInt(Crime.HAND));
+					// Some people share a name.
+					boolean namesake = hand.equals(chronicler.history().figureName(History.id(event, "hfid", "target_hfid")));
+					assertFalse(!namesake && told.contains(hand), "It says who did it: " + told);
 					assertFalse(told.contains(chronicler.history().figureName(event.fields().getInt(Crime.VILLAIN))), "It says who ordered it: " + told);
 				}
 			}

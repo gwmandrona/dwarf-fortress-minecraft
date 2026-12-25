@@ -42,6 +42,7 @@ If you kill the trader, the animals and what they carry are left behind. If no g
 
 - What happens to caravans becomes history. People tell of it as news, and it is in the story of the town that waited for it.
 - When bandits rob a caravan, the goods are in the chest of their camp until someone fetches them. Rumors about the camp mention the robbery.
+- A caravan that arrives brings a part of what the town is [short of](shortages.md). A town that waits in vain can run short.
 - Traders can die on the road, and then their town has lost someone.
 
 ## Your own fortress
@@ -60,7 +61,6 @@ Traders also come to [a place you founded](fortress.md) or brought back, about e
 - Caravans go only where there is a way over land, and never by ship.
 - When something blocks them for 15 seconds, they are moved a few steps on.
 - While you are out of the game, time stands still for them.
-- What you buy from a caravan does not make a town richer or poorer.
 - Every number here is a first guess, and has not been tried in long play.
 
 ## How it works

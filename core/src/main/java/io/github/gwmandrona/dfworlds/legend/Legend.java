@@ -74,6 +74,8 @@ public record Legend(String name, List<Feat> feats) {
 				case "artifact stored" -> good(history, e, Feat.Kind.TREASURE, 4, site);
 				case Events.CARAVAN_LOST -> new Feat(e, Feat.Kind.ROBBERY, 3, true, townNear(history, site));
 				case Events.CARAVAN_GUARDED -> good(history, e, Feat.Kind.ROAD, History.text(e, "fought").equals("true") ? 3 : 2, site);
+				// Whoever freed a road is known for the fight already.
+				case Events.RELIEVED -> good(history, e, Feat.Kind.HELP, History.text(e, "how").equals("road") ? 2 : 3, site);
 				default -> null;
 			});
 		}

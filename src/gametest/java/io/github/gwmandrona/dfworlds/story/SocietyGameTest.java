@@ -5,7 +5,6 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Fellowship;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
-import io.github.gwmandrona.dfworlds.society.Mood;
 import io.github.gwmandrona.dfworlds.society.Need;
 import io.github.gwmandrona.dfworlds.society.Regard;
 import io.github.gwmandrona.dfworlds.society.Society;
@@ -121,9 +120,9 @@ public class SocietyGameTest {
 		ServerLevel level = guest.level();
 		Tie spouse = Society.tiesOf(level, guest.host().id()).stream().filter(t -> t.kind() == Tie.Kind.SPOUSE).findFirst().orElseThrow();
 		Mob body = NamedCreatures.spawn(level, new BlockPos(6, 300, 0), guest.host());
-		Mood before = Society.moodOf(level, spouse.other());
 		body.hurtServer(level, guest.player().damageSources().playerAttack(guest.player()), 100_000);
-		helper.assertTrue(Society.moodOf(level, spouse.other()).compareTo(before) < 0, "Nobody mourns");
+		// Their mood says less: whoever was miserable before, because of what other tests let happen, cannot feel worse.
+		helper.assertTrue(Society.thoughtsOf(level, spouse.other()).stream().anyMatch(t -> t.key().equals("death:" + guest.host().id()) && t.strength() <= -20), "Nobody mourns");
 		helper.assertValueEqual(Regard.Rank.HATED, Society.regardOf(guest.player(), spouse.other()).rank(), "what the family thinks");
 		// The other tests need them alive.
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());

@@ -4,6 +4,8 @@ import io.github.gwmandrona.dfworlds.civic.Purse;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.fortress.Deal;
 import io.github.gwmandrona.dfworlds.fortress.Rank;
+import io.github.gwmandrona.dfworlds.fortress.Work;
+import io.github.gwmandrona.dfworlds.market.Ware;
 import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.ChatFormatting;
@@ -42,7 +44,15 @@ final class Bargains {
 	/** What these traders would agree to, and have not yet. */
 	List<Deal> offers(FortData.Fort fort, CaravanData.Caravan caravan) {
 		return Deal.offers(living.caravans().peopleOf(caravan.home), caravan.seed).stream()
-			.filter(offer -> fort.deals.stream().noneMatch(d -> d.civ() == caravan.civ && d.deal().equals(offer))).toList();
+			.filter(offer -> fort.deals.stream().noneMatch(d -> d.civ() == caravan.civ && d.deal().given().equals(offer.given()) && d.deal().gotten().equals(offer.gotten())))
+			.map(offer -> eager(offer, caravan)).toList();
+	}
+
+	/** Those who go without at home give more for it. */
+	private Deal eager(Deal offer, CaravanData.Caravan caravan) {
+		if (offer.given().equals(Work.ALE)) return offer;
+		Ware ware = Stalls.wareOf(new ItemStack(Purse.item(offer.given())));
+		return ware == null || !living.scarcity().isShort(caravan.home, ware) ? offer : new Deal(offer.given(), Math.max(1, offer.givenCount() * 2 / 3), offer.gotten(), offer.gottenCount());
 	}
 
 	/** False if there are as many deals as anyone would trust this place with. */

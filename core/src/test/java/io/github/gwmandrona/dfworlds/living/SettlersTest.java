@@ -33,7 +33,7 @@ class SettlersTest {
 					String told = new Teller(chronicler.history()).tell(e).orElseThrow();
 					assertFalse(told.contains("unknown") || told.contains("  ") || told.contains("null"), told);
 					if (all.get(e.type()) <= 2) System.out.println(told);
-					if (e.isType(Events.SHRANK)) assertTrue(told.contains(" for fear of ") || told.contains(" plundered it") || told.contains(" live under "), told);
+					if (e.isType(Events.SHRANK)) assertTrue(told.contains(" for fear of ") || told.contains(" plundered it") || told.contains(" live under ") || told.contains(" enough to eat"), told);
 				}
 			}
 			Present present = chronicler.present();

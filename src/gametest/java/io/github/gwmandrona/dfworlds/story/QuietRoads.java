@@ -4,7 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.world.level.gamerules.GameRules;
 
-/** Keeps traders, armies and villains away from tests that have nothing to do with them, and monsters that come out at night away from all tests. The weather stays fair. */
+/** Keeps traders, armies, villains and shortages away from tests that have nothing to do with them, and monsters that come out at night away from all tests. The weather stays fair. */
 public class QuietRoads implements ModInitializer {
 	@Override
 	public void onInitialize() {
@@ -12,6 +12,7 @@ public class QuietRoads implements ModInitializer {
 			level.getGameRules().set(HistoryRules.CARAVANS, false, server);
 			level.getGameRules().set(HistoryRules.ARMIES, false, server);
 			level.getGameRules().set(HistoryRules.VILLAINS, false, server);
+			level.getGameRules().set(HistoryRules.SHORTAGES, false, server);
 			level.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
 			// Snow on a building site is a change that nobody made.
 			level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);

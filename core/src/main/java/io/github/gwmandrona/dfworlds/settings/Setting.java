@@ -40,6 +40,8 @@ public enum Setting {
 		onOff(true, "They add houses and walls, and fall into ruin. What you built or changed is never touched.", "Towns you have seen stay as they are, and nobody founds new villages.")),
 	CARAVANS(Group.WORLD, "Caravans", "Traders who bring goods from town to town, and to your own fortress.",
 		onOff(true, "You can trade with them, guard them or rob them.", "Nobody is on the road.")),
+	SHORTAGES(Group.WORLD, "Shortages", "Bad harvests, blocked roads and lost mines leave towns short of food or metal.",
+		onOff(true, "Prices change, hungry people move away, and rulers go to war for bread. You can help, or not.", "Every town always has enough. What is short now is there again.")),
 	NOBLES(Group.WORLD, "Nobles", "Barons and counts who move into your own fortress once it has grown.",
 		onOff(true, "They bring more trade, and want things. People suffer when they do not get them.", "None move in. One who lives there asks for nothing.")),
 	STRANGE_MOODS(Group.WORLD, "Strange moods", "Someone in town must make an artifact, and loses their mind if nobody brings what they ask for.",

@@ -50,6 +50,10 @@ final class StoryCommands {
 				.executes(c -> run(c, StoryCommands::raid)))
 			.then(Commands.literal("caravan").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::caravan)))
+			.then(Commands.literal("army").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, (story, player) -> army(player, false))))
+			.then(Commands.literal("battle").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(c -> run(c, (story, player) -> army(player, true))))
 			.then(Commands.literal("mood").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::mood)))
 			.then(Commands.literal("vampire").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
@@ -100,6 +104,12 @@ final class StoryCommands {
 		player.sendSystemMessage(Component.literal(coming ? "A caravan is on its way here." : "No caravan can come here. It takes two towns nearby that trade, and a way over land."));
 	}
 
+	private static void army(ServerPlayer player, boolean battle) {
+		boolean coming = StoryModule.livingOf(player.level()).orElseThrow().armies().summon(player, battle);
+		player.sendSystemMessage(Component.literal(!coming ? "No army can come here. It takes the towns of two peoples nearby, a way over land, and raids turned on in the settings."
+			: battle ? "Two armies are on their way here." : "An army is on its way here."));
+	}
+
 	private static void mood(StoryLevel story, ServerPlayer player) {
 		boolean struck = story.placeAt(player.getBlockX(), player.getBlockZ())
 			.map(place -> StoryModule.livingOf(player.level()).orElseThrow().moods().strike(place)).orElse(false);
@@ -128,6 +138,7 @@ final class StoryCommands {
 	/** For players whose game lacks the conversation screen. */
 	private static void give(StoryLevel story, ServerPlayer player, String reply) {
 		for (Entity near : player.level().getEntities(player, player.getBoundingBox().inflate(Listening.TALKING_DISTANCE))) {
+			if (reply.startsWith("army.") && StoryModule.livingOf(player.level()).orElseThrow().armies().replied(player, near, reply)) return;
 			HistoricalFigure figure = story.world().figure(Inhabitants.figureId(near));
 			Moods moods = StoryModule.livingOf(player.level()).orElseThrow().moods();
 			if (figure != null && reply.startsWith(Moods.GIVE) && moods.talk(player, figure).isPresent()) {

@@ -132,7 +132,7 @@ class StoryTest {
 		assertTold("In the year 50, Snodub Cruelhand stole river spirits from Oakhall.", "item stolen", "histfig", "103", "item_type", "drink", "mat", "river spirits", "site", "1");
 		assertTold("In the year 50, Atis Goldvault was taken by a fey mood in Oakhall.", "change hf state", "hfid", "102", "mood", "fey", "site_id", "1");
 		assertTold("In the year 50, Atis Goldvault was possessed by unknown forces in Oakhall.", "change hf state", "hfid", "102", "mood", "possessed", "site_id", "1");
-		assertTold("In the year 50, the Spiteful Claws met the Union of Oaks in open battle.", "field battle", "attacker_civ_id", "11", "defender_civ_id", "10");
+		assertTold("In the year 50, the Spiteful Claws fought the Union of Oaks in the open field.", "field battle", "attacker_civ_id", "11", "defender_civ_id", "10");
 		assertTold("In the year 50, the Spiteful Claws impaled the bodies of the fallen in Oakhall.", "body abused", "civ", "11", "abuse_type", "impaled", "site_id", "1");
 		assertTold("In the year 50, the Union of Oaks built a road from Oakhall to Ashford.", "created world construction", "civ_id", "10", "site_id1", "1", "site_id2", "2");
 		assertTold("In the year 50, Snodub Cruelhand turned Atis Goldvault into a moor hag.", "changed creature type", "changer_hfid", "103", "changee_hfid", "102", "new_race", "NIGHT_CREATURE_4", "new_race", "moor hag");

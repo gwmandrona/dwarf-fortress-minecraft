@@ -4,12 +4,13 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.world.level.gamerules.GameRules;
 
-/** Keeps traders and villains away from tests that have nothing to do with them, and monsters that come out at night away from all tests. */
+/** Keeps traders, armies and villains away from tests that have nothing to do with them, and monsters that come out at night away from all tests. */
 public class QuietRoads implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> server.getAllLevels().forEach(level -> {
 			level.getGameRules().set(HistoryRules.CARAVANS, false, server);
+			level.getGameRules().set(HistoryRules.ARMIES, false, server);
 			level.getGameRules().set(HistoryRules.VILLAINS, false, server);
 			level.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
 		}));

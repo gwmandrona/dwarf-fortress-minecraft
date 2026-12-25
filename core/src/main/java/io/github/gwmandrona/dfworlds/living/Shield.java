@@ -6,13 +6,18 @@ import java.util.Set;
  * What the simulation must leave alone, because a player is there, built it or has promised something about it.
  * Shielded figures do not die, not even of old age.
  *
- * @param watched towns where a player is now. Nothing is decided there by chance either, but a {@link Raid} may come.
+ * @param watched   towns where a player is now. Nothing is decided there by chance either, but a {@link Raid} may come.
+ * @param campaigns armies that players see or march with. The game tells how it goes with them, however long it takes.
  */
-public record Shield(Set<Integer> sites, Set<Integer> figures, Set<Integer> artifacts, Set<Integer> watched) {
+public record Shield(Set<Integer> sites, Set<Integer> figures, Set<Integer> artifacts, Set<Integer> watched, Set<Integer> campaigns) {
 	public static final Shield NONE = new Shield(Set.of(), Set.of(), Set.of());
 
 	public Shield(Set<Integer> sites, Set<Integer> figures, Set<Integer> artifacts) {
 		this(sites, figures, artifacts, Set.of());
+	}
+
+	public Shield(Set<Integer> sites, Set<Integer> figures, Set<Integer> artifacts, Set<Integer> watched) {
+		this(sites, figures, artifacts, watched, Set.of());
 	}
 
 	public Shield {
@@ -20,5 +25,6 @@ public record Shield(Set<Integer> sites, Set<Integer> figures, Set<Integer> arti
 		figures = Set.copyOf(figures);
 		artifacts = Set.copyOf(artifacts);
 		watched = Set.copyOf(watched);
+		campaigns = Set.copyOf(campaigns);
 	}
 }

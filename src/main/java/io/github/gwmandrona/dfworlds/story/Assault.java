@@ -20,7 +20,8 @@ record Assault(Raid raid, int delay, int fought, int fallen, List<String> helper
 		Codec.INT.fieldOf("attacker").forGetter(Raid::attackerId),
 		Codec.INT.fieldOf("defender").forGetter(Raid::defenderId),
 		Codec.INT.fieldOf("leader").forGetter(Raid::leaderId),
-		Codec.INT.fieldOf("size").forGetter(Raid::size)
+		Codec.INT.fieldOf("size").forGetter(Raid::size),
+		Codec.INT.optionalFieldOf("campaign", -1).forGetter(Raid::campaign)
 	).apply(i, Raid::new));
 	static final Codec<Assault> CODEC = RecordCodecBuilder.create(i -> i.group(
 		RAID.fieldOf("raid").forGetter(Assault::raid),

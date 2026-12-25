@@ -57,6 +57,8 @@ final class Conversation {
 	private static final String WISH = "wish";
 	private static final String RUMOR = "rumor";
 	private static final TalkView.Reply FAREWELL = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
+	/** About an army that marches on their town. */
+	private static final String WARN = "army.warn";
 	/** For companions, and those who might become one. */
 	private static final String JOIN = "join";
 	private static final String WAIT = "wait";
@@ -201,6 +203,8 @@ final class Conversation {
 			say(speaker, tellMore(home));
 		} else if (id.equals(NEWS)) {
 			say(speaker, news(home));
+		} else if (id.equals(WARN)) {
+			say(speaker, StoryModule.livingOf(level).map(l -> l.armies().warn(player, home)).orElse("We know, and we are ready."));
 		} else if (id.equals(RUMOR)) {
 			say(speaker, rumor(home));
 		} else if (id.equals(ABOUT)) {
@@ -250,12 +254,13 @@ final class Conversation {
 		say(speaker, answer.words(), replies);
 	}
 
-	/** While a vampire is about, or after a crime, nobody has ears for other news. */
+	/** While an army is coming or a vampire is about, or after a crime, nobody has ears for other news. */
 	private List<TalkView.Reply> withDeaths(HistoricalFigure speaker, List<TalkView.Reply> replies) {
 		int home = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 		LivingWorld living = StoryModule.livingOf(level).orElse(null);
 		if (living == null) return replies;
-		TalkView.Reply instead = living.vampires().isTheTalkOf(home) ? new TalkView.Reply(Vampires.DEATHS, "What do you know about the deaths?")
+		TalkView.Reply instead = living.armies().canWarn(player, home) ? new TalkView.Reply(WARN, "An army is coming for this town!")
+			: living.vampires().isTheTalkOf(home) ? new TalkView.Reply(Vampires.DEATHS, "What do you know about the deaths?")
 			: living.intrigues().isTheTalkOf(home) ? new TalkView.Reply(Plots.ASK, living.intrigues().question(home)) : null;
 		return instead == null ? replies : replies.stream().map(r -> r.id().equals(NEWS) ? instead : r).toList();
 	}
@@ -438,6 +443,8 @@ final class Conversation {
 
 	/** Somewhere to go: a beast, bandits, a ruin or a lost treasure nearby. It goes on the player's map. */
 	private String rumor(int home) {
+		String army = StoryModule.livingOf(level).flatMap(l -> l.armies().hearsay(player, home)).orElse(null);
+		if (army != null) return army;
 		String caravan = StoryModule.livingOf(level).flatMap(l -> l.caravans().hearsay(player, home)).orElse(null);
 		if (caravan != null) return caravan;
 		String crime = StoryModule.livingOf(level).flatMap(l -> l.intrigues().hearsay(player, home)).orElse(null);

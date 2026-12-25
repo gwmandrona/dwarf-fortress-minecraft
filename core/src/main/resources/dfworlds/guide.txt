@@ -153,6 +153,15 @@ Traders walk from town to town. Ask for rumors, and people may tell you of one. 
 
 - You can also rob them. Word gets around.
 
+== Armies
+Peoples at war send armies along the roads. Rumors tell you where they march, and mark them on your map.
+
+- Use the captain to hear whose war it is, and offer to fight. You are paid after each battle that your side wins.
+
+- Look at the enemy for your captain, and the attack goes better. Warn the town, and it goes worse.
+
+- Beat enough of an army, and the rest goes home. However it ends, people will tell of it.
+
 == The deep
 A stair leads from some dwarven halls down to the caverns. The deeper you go, the older and stronger what lives there.
 

@@ -10,7 +10,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 
 | Setting | Off | Low | Usual | High |
 |---|---|---|---|---|
-| **Raids and sieges** | Only far away, in history | Half as often, two thirds as many attackers | See [raids](living-world.md#raids) and [sieges](fortress.md#sieges) | Twice as often, half again as many attackers |
+| **Raids and armies** | Only out of sight, in history | Half as often, two thirds as many attackers | See [raids](living-world.md#raids), [armies](armies.md) and [sieges](fortress.md#sieges) | Twice as often, half again as many attackers |
 | **Ambushes** | Nothing stops you during [fast travel](travel.md) | Half as likely, two thirds as many enemies | | Twice as likely, half again as many |
 | **Night hunters** | No bogeymen or kobolds at night | Half as often | | Twice as often |
 | **Vampires** | None hunt, and one who hunts now stops | Half as often, a death every third night | A death every second night | Twice as often, a death every night |
@@ -21,6 +21,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 
 - **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
 - A lone beast that raids a town stays a lone beast. On High it only comes more often.
+- How often armies march is up to history. The strength only decides how many soldiers you see.
 - Ambushes on [caravans](caravans.md) do not follow the ambush setting, because guarding one is your choice.
 - What the demon below does to towns far away is part of history, and goes on.
 - On Peaceful difficulty, raids, ambushes and demons stay away whatever you pick.
@@ -46,7 +47,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 
 | Setting | Rules |
 |---|---|
-| Raids and sieges | `dfworlds:raids`, `dfworlds:raid_strength` |
+| Raids and armies | `dfworlds:raids`, `dfworlds:raid_strength`. `dfworlds:armies` turns off only the armies on the roads. |
 | Ambushes | `dfworlds:ambushes`, `dfworlds:ambush_strength` |
 | Night hunters | `dfworlds:night_hunters`, `dfworlds:night_hunter_strength` |
 | Vampires | `dfworlds:vampires`, `dfworlds:vampire_strength` |

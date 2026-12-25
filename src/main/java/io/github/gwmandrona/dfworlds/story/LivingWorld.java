@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.living.Ambition;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
+import io.github.gwmandrona.dfworlds.living.Campaign;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Madness;
@@ -29,6 +30,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -47,7 +49,7 @@ final class LivingWorld {
 
 	/** What the background work gives back. {@code timePassed} is false for the end of a raid. */
 	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
-		Map<Integer, Madness> mad, List<Plot> plots, Optional<Raid> raid, boolean timePassed) {}
+		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -58,6 +60,7 @@ final class LivingWorld {
 	private final Werebeasts werebeasts;
 	private final Forts forts;
 	private final Caravans caravans;
+	private final Armies armies;
 	private final Plots intrigues;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
@@ -72,6 +75,7 @@ final class LivingWorld {
 	private int seasons;
 	private Map<Integer, Madness> mad = Map.of();
 	private List<Plot> plots = List.of();
+	private List<Campaign> campaigns = List.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
 		this.level = level;
@@ -83,6 +87,7 @@ final class LivingWorld {
 		werebeasts = new Werebeasts(this, level, data, CurseData.of(level));
 		forts = new Forts(this, level, FortData.of(level));
 		caravans = new Caravans(this, level, CaravanData.of(level));
+		armies = new Armies(this, level, ArmyData.of(level));
 		intrigues = new Plots(this, level, PlotData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
@@ -103,6 +108,9 @@ final class LivingWorld {
 	Werebeasts werebeasts() { return werebeasts; }
 	Forts forts() { return forts; }
 	Caravans caravans() { return caravans; }
+	Armies armies() { return armies; }
+	/** Armies that are on their way anywhere in the world. */
+	List<Campaign> campaigns() { return campaigns; }
 	/** What players can do about {@link #plots}. */
 	Plots intrigues() { return intrigues; }
 	/** Schemes that nobody has found out yet. Players should only ever learn of them by asking around. */
@@ -140,12 +148,15 @@ final class LivingWorld {
 	void tick(int ticks) {
 		werebeasts.tick();
 		// Travellers do not stand still while a season is worked out.
+		if (!level.players().isEmpty()) StoryData.of(level).away.clear();
 		caravans.tick(ticks);
+		armies.tick(ticks);
 		if (next != null) {
 			if (next.isDone()) finish();
 			return;
 		}
 		if (chronicler != null) caravans.write();
+		if (next == null && chronicler != null) armies.write();
 		if (next != null) return;
 		raids.tick(ticks);
 		if (next == null && chronicler != null && !level.players().isEmpty()) forts.tick(ticks);
@@ -162,6 +173,7 @@ final class LivingWorld {
 	void skip(int ticks) {
 		if (chronicler != null && seasonTicks() > 0) data.addTicks(ticks);
 		caravans.skip(ticks);
+		armies.skip(ticks);
 	}
 
 	/** For the command, and for tests. Waits until it is done. */
@@ -190,12 +202,42 @@ final class LivingWorld {
 	private void begin() {
 		Strength danger = level.getGameRules().get(WorldSettings.RAID_STRENGTH);
 		Strength schemes = intrigues.activity();
-		start(true, (writer, shield, deeds) -> writer.pass(shield, deeds, danger, schemes));
+		List<Campaign.Report> reports = armies.reports();
+		Set<Integer> stage = armies.stage();
+		start(true, (writer, shield, deeds) -> {
+			List<HistoricalEvent> events = new ArrayList<>(writer.report(reports));
+			writer.drawTo(stage);
+			events.addAll(writer.pass(shield, deeds, danger, schemes));
+			return events;
+		});
 	}
 
-	/** Writes the end of a raid into history. */
-	void conclude(Raid raid, boolean held, String helper) {
-		start(false, (writer, shield, deeds) -> writer.conclude(raid, held, helper, shield, deeds));
+	/** Writes the end of a raid into history. {@code foe} fought for the raiders. */
+	void conclude(Raid raid, boolean held, String helper, String foe) {
+		start(false, (writer, shield, deeds) -> writer.conclude(raid, held, helper, foe, shield, deeds));
+	}
+
+	/** Two armies met where nobody saw it. */
+	void meet(Campaign.Report report) { start(false, (writer, shield, deeds) -> writer.meet(report, shield, deeds)); }
+
+	/** Two armies met before the eyes of a player. See {@link Chronicler#fought}. */
+	void fought(Campaign.Report report, boolean won, String withAttackers, String withDefenders) {
+		start(false, (writer, shield, deeds) -> writer.fought(report, won, withAttackers, withDefenders, shield, deeds));
+	}
+
+	/** An army reached a town that no player is in. */
+	void storm(Campaign.Report report) { start(false, (writer, shield, deeds) -> writer.storm(report, shield, deeds)); }
+
+	/** An army goes home. {@code helper} is a player who scattered it, or an empty string. */
+	void turnBack(int campaign, String helper) { start(false, (writer, shield, deeds) -> writer.turnBack(campaign, helper, shield, deeds)); }
+
+	/** For the command, and for tests. Has an army set out near these settlements, and waits until that is written down. */
+	Optional<Campaign> muster(Set<Integer> near, boolean met) {
+		if (next != null) finish();
+		Set<Integer> before = campaigns.stream().map(Campaign::id).collect(Collectors.toSet());
+		start(false, (writer, shield, deeds) -> writer.muster(near, met, shield, deeds));
+		if (next != null) finish();
+		return campaigns.stream().filter(c -> !before.contains(c.id())).findFirst();
 	}
 
 	/** Writes the end of a strange mood into history. See {@link Chronicler#conclude(StrangeMood, List, String, Madness, Shield, List)}. */
@@ -305,7 +347,7 @@ final class LivingWorld {
 
 	private static Turn turn(Chronicler writer, StoryLevel before, List<HistoricalEvent> events, Map<String, Quest> promised, boolean timePassed) {
 		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons(),
-			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), writer.raid(), timePassed);
+			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), List.copyOf(writer.present().campaigns()), writer.raid(), timePassed);
 	}
 
 	private void finish() {
@@ -353,7 +395,9 @@ final class LivingWorld {
 		seasons = turn.seasons();
 		mad = turn.mad();
 		plots = turn.plots();
+		campaigns = turn.campaigns();
 		CreatureModule.worldChanged(level, story.world());
+		armies.sync(campaigns);
 	}
 
 	/** Tells the date, and the biggest news from places the player has been to. */
@@ -392,7 +436,7 @@ final class LivingWorld {
 	}
 
 	private Shield shield(StoryData told) {
-		Set<Integer> sites = new HashSet<>(), figures = new HashSet<>(), artifacts = new HashSet<>(data.treasures()), watched = new HashSet<>();
+		Set<Integer> sites = new HashSet<>(), figures = new HashSet<>(), artifacts = new HashSet<>(data.treasures()), watched = new HashSet<>(), marches = new HashSet<>();
 		for (StoryLevel.PlacedSite place : story.places()) {
 			int site = place.site().id();
 			if (level.players().stream().noneMatch(p -> isIn(p, place))) continue;
@@ -401,6 +445,7 @@ final class LivingWorld {
 		}
 		artifacts.addAll(data.gifts().keySet());
 		caravans.shield(sites, figures);
+		armies.shield(figures, marches);
 		intrigues.shield(sites, figures);
 		Smiths.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.
@@ -444,6 +489,6 @@ final class LivingWorld {
 			story.history().livingAt(site).forEach(f -> figures.add(f.id()));
 			story.world().artifacts().stream().filter(a -> a.siteId() == site).forEach(a -> artifacts.add(a.id()));
 		}
-		return new Shield(sites, figures, artifacts, watched);
+		return new Shield(sites, figures, artifacts, watched, marches);
 	}
 }

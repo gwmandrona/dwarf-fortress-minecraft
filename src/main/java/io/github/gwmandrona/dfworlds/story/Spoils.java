@@ -95,7 +95,7 @@ final class Spoils {
 	}
 
 	/** The first block above the ground or, in the rock, above the floor of the halls. */
-	private static BlockPos ground(StoryLevel story, StoryLevel.PlacedSite place, int dx, int dz) {
+	static BlockPos ground(StoryLevel story, StoryLevel.PlacedSite place, int dx, int dz) {
 		int x = place.centerX() + dx, z = place.centerZ() + dz;
 		return new BlockPos(x, 1 + (place.plan().underground() ? place.hallY() : story.dry().at(x, z)), z);
 	}

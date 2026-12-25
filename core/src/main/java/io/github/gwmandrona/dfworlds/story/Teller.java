@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.living.Madness;
+import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.plot.Crime;
 import io.github.gwmandrona.dfworlds.plot.Plan;
@@ -41,6 +42,9 @@ public final class Teller {
 				+ history.site(e.fields().getInt("origin_site_id")).map(s -> ", because " + history.siteName(s.id()) + " had become too crowded").orElse("");
 			case "site grew" -> site + " grew, and new houses were built for those who came";
 			case "site shrank" -> History.text(e, "gone") + " people left " + site + " for " + history.siteName(e.fields().getInt("refuge_site_id")) + fear(e);
+			case "shortage began" -> shortage(e, site);
+			case "shortage ended" -> relief(e, site);
+			case "plenty began" -> ware(e) == Ware.FOOD ? site + " brought in more food than its barns could hold" : "the miners of " + site + " struck a rich vein";
 			case "site walled" -> "the people of " + site + " raised a wall around their homes" + (History.text(e, "attacked").equals("true") ? ", so that no attack would find them open again" : "");
 			case "reclaim site" -> entity(e, "civ_id", "site_civ_id") + " reclaimed the ruins of " + site;
 			case "destroyed site" -> entity(e, "attacker_civ_id") + " destroyed " + site;
@@ -139,9 +143,41 @@ public final class Teller {
 			case "underworld closed" -> player + " sealed the underworld near " + site;
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
 			case "caravan lost" -> player + " robbed " + caravan(e) + " on its way to " + site;
+			case "shortage ended" -> switch (History.text(e, "how")) {
+				case "road" -> player + " drove the bandits off the road to " + site + ", and traders came again";
+				case "mine" -> player + " brought the timber that opened a mine again, and " + site + " had " + ware(e).word();
+				case "caravan" -> player + " saw the caravan through that brought " + site + " enough " + ware(e).word() + " again";
+				default -> player + " brought " + ware(e).word() + " to " + site + " when it had run short";
+			};
 			case "caravan guarded" -> player + " brought " + caravan(e) + " safely to " + site
 					+ (History.text(e, "fought").equals("true") ? ", and fought off those who wanted to rob it" : "");
 			default -> "";
+		};
+	}
+
+	private static Ware ware(HistoricalEvent e) { return Ware.valueOf(History.text(e, "ware")); }
+
+	private String shortage(HistoricalEvent e, String site) {
+		int culprit = e.fields().getInt("culprit");
+		String ware = ware(e).word(), lack = site + " ran short of " + ware;
+		return switch (Cause.valueOf(History.text(e, "cause"))) {
+			case HARVEST -> "the harvest of " + site + " failed, and " + ware + " ran short";
+			case ROAD -> culprit >= 0 ? lack + ", because the bandits of " + history.siteName(culprit) + " let no trader through" : lack + ", because no caravan came through";
+			case MINE -> culprit == e.fields().getInt("site_id") ? "the mine of " + site + " fell in, and " + ware + " ran short"
+				: lack + ", because the mine of " + history.siteName(culprit) + " had fallen in";
+			case FIRE -> lack + " after its stores had burned";
+			case WAR -> lack + " after " + history.entityName(culprit) + " had plundered it";
+		};
+	}
+
+	private String relief(HistoricalEvent e, String site) {
+		String ware = ware(e).word();
+		return switch (History.text(e, "how")) {
+			case "harvest" -> "a better harvest filled the barns of " + site + " again";
+			case "road" -> "the road to " + site + " was free again, and traders brought " + ware;
+			case "mine" -> "the way to the mine was clear again, and " + site + " had " + ware;
+			case "spoils" -> "soldiers brought home to " + site + " the food they had taken from others";
+			default -> "traders brought " + site + " the " + ware + " it lacked";
 		};
 	}
 
@@ -181,6 +217,7 @@ public final class Teller {
 			case "plundered site" -> ", after " + history.entityName(culprit) + " had plundered it";
 			case "site taken over" -> ", because they would not live under " + history.entityName(culprit);
 			case "attacked site" -> ", for fear of " + history.entityName(culprit);
+			case "shortage began" -> ", because there was not enough to eat";
 			default -> "";
 		};
 	}
@@ -271,7 +308,7 @@ public final class Teller {
 
 	private String battle(HistoricalEvent e, String site) {
 		// The export does not say who won.
-		if (!e.fields().has("won")) return entity(e, "attacker_civ_id") + " fought " + entity(e, "defender_civ_id") + " in the open field";
+		if (!e.fields().has("won")) return groups(e, "attacker_civ_id", " fought ", "defender_civ_id", " in the open field");
 		boolean won = History.text(e, "won").equals("true");
 		String winner = entity(e, won ? "attacker_civ_id" : "defender_civ_id"), loser = entity(e, won ? "defender_civ_id" : "attacker_civ_id");
 		String beside = History.text(e, won ? "with_attackers" : "with_defenders"), against = History.text(e, won ? "with_defenders" : "with_attackers");
@@ -296,6 +333,7 @@ public final class Teller {
 			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";
 			case "PUNISH" -> " to avenge a town they had lost";
 			case "RECOVER" -> " over " + history.artifact(target).map(a -> Names.within(a.name())).orElse("a stolen treasure");
+			case "HUNGER" -> ", because there was no bread left in " + history.siteName(target);
 			case "CONQUER" -> ", wanting " + history.siteName(target) + " for themselves";
 			default -> "";
 		};
@@ -415,6 +453,8 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site", "underworld opened", "underworld closed" -> 10;
 			case "field battle" -> 7;
+			case "shortage began" -> 6;
+			case "shortage ended" -> e.fields().has("player") ? 7 : 4;
 			case "army turned back" -> History.text(e, "with_defenders").isEmpty() ? 2 : 7;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
 			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret",

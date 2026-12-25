@@ -17,6 +17,9 @@ import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.living.Shield;
 import io.github.gwmandrona.dfworlds.living.StrangeMood;
+import io.github.gwmandrona.dfworlds.market.Plenty;
+import io.github.gwmandrona.dfworlds.market.Shortage;
+import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -34,6 +37,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -55,7 +59,7 @@ final class LivingWorld {
 	/** What the background work gives back. {@code timePassed} is false for the end of a raid. */
 	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
 		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed,
-		Map<Integer, Integer> population, Set<Integer> walled) {}
+		Map<Integer, Integer> population, Set<Integer> walled, Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -70,6 +74,7 @@ final class LivingWorld {
 	private final Plots intrigues;
 	private final Monuments monuments;
 	private final Growing growing;
+	private final Scarcity scarcity;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -86,6 +91,8 @@ final class LivingWorld {
 	private Map<Integer, Integer> population = Map.of();
 	private Set<Integer> walled = Set.of();
 	private List<Campaign> campaigns = List.of();
+	private Map<Integer, Shortage> shortages = Map.of();
+	private Map<Integer, Plenty> plenties = Map.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
 		this.level = level;
@@ -101,6 +108,7 @@ final class LivingWorld {
 		intrigues = new Plots(this, level, PlotData.of(level));
 		monuments = new Monuments(this, level);
 		growing = new Growing(this, level, GrowthData.of(level));
+		scarcity = new Scarcity(this, level, ScarcityData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -123,6 +131,13 @@ final class LivingWorld {
 	Forts forts() { return forts; }
 	Caravans caravans() { return caravans; }
 	Growing growing() { return growing; }
+	Scarcity scarcity() { return scarcity; }
+	private boolean hasMarkets() { return level.getGameRules().get(HistoryRules.SHORTAGES); }
+	/** What towns run short of now, by site. */
+	Map<Integer, Shortage> shortages() { return hasMarkets() ? shortages : Map.of(); }
+	Optional<Shortage> shortageAt(int site) { return Optional.ofNullable(shortages().get(site)); }
+	/** What a town has too much of. */
+	Optional<Plenty> plentyAt(int site) { return hasMarkets() ? Optional.ofNullable(plenties.get(site)) : Optional.empty(); }
 	/** How many people live in each settlement. */
 	Map<Integer, Integer> population() { return population; }
 	/** Towns whose people built a wall since the export. */
@@ -187,6 +202,7 @@ final class LivingWorld {
 		if (next == null) moods.tick(ticks);
 		if (next == null) vampires.tick(ticks);
 		if (next == null) intrigues.tick(ticks);
+		if (next == null) scarcity.tick();
 		if (next == null && data.addTicks(ticks) >= seasonTicks() && !raids.isUnderWay()) begin();
 	}
 
@@ -338,7 +354,7 @@ final class LivingWorld {
 		return Legend.heroNamed(story.history(), of.name()).map(HistoricalFigure::id).orElse(-1);
 	}
 
-	/** Writes down what players did a moment ago, for someone who asks what is said about them. */
+	/** Writes down what players did a moment ago, for someone who asks what is said about them, or makes a deal. */
 	void catchUp() {
 		if (next != null) finish();
 		if (chronicler == null || StoryData.of(level).deeds().size() <= data.deeds()) return;
@@ -366,6 +382,34 @@ final class LivingWorld {
 	/** A player brought a caravan to its goal. */
 	void guardCaravan(int from, int to, boolean fought, String guard) {
 		start(false, (writer, shield, deeds) -> writer.guardCaravan(from, to, fought, guard, shield, deeds));
+	}
+
+	/** A caravan that nobody guarded reached a town. */
+	void unload(int goal) {
+		if (shortageAt(goal).isPresent()) start(false, (writer, shield, deeds) -> writer.arrive(goal, shield, deeds));
+	}
+
+	/** A player brought what a town lacks. See {@link Chronicler#bring}. */
+	void bring(int town, int amount, String player) {
+		catchUp();
+		start(false, (writer, shield, deeds) -> writer.bring(town, amount, player, shield, deeds));
+	}
+
+	/** A player brought the timber for a mine. */
+	void prop(int town, String player) {
+		catchUp();
+		start(false, (writer, shield, deeds) -> writer.prop(town, player, shield, deeds));
+	}
+
+	/** The bandits on a road have lost their leader. {@code player} is who did it, or an empty string. */
+	void clearRoad(int chief, String player) { start(false, (writer, shield, deeds) -> writer.clearRoad(chief, player, shield, deeds)); }
+
+	/** For the command, and for tests. Has a town run short of something, and tells if it is short of anything then. */
+	boolean runShort(int town, Ware ware) {
+		catchUp();
+		start(false, (writer, shield, deeds) -> writer.runShort(town, ware, shield, deeds));
+		catchUp();
+		return shortageAt(town).isPresent();
 	}
 
 	/** A player opened the underworld. {@code then} gets the demon below and the nearest site as soon as history knows them. */
@@ -408,13 +452,18 @@ final class LivingWorld {
 		Map<String, Quest> promised = Map.copyOf(data.quests());
 		Chronicler writer = chronicler;
 		StoryLevel before = story;
-		next = CompletableFuture.supplyAsync(() -> turn(writer, before, chapter.write(writer, shield, deeds), promised, timePasses));
+		boolean markets = hasMarkets();
+		next = CompletableFuture.supplyAsync(() -> {
+			writer.trade(markets);
+			return turn(writer, before, chapter.write(writer, shield, deeds), promised, timePasses);
+		});
 	}
 
 	private static Turn turn(Chronicler writer, StoryLevel before, List<HistoricalEvent> events, Map<String, Quest> promised, boolean timePassed) {
 		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons(),
 			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), List.copyOf(writer.present().campaigns()), writer.raid(), timePassed,
-			Map.copyOf(writer.present().population()), Set.copyOf(writer.present().walled()));
+			Map.copyOf(writer.present().population()), Set.copyOf(writer.present().walled()),
+			Map.copyOf(writer.present().shortages()), Map.copyOf(writer.present().plenties()));
 	}
 
 	private void finish() {
@@ -435,6 +484,7 @@ final class LivingWorld {
 			data.record(turn.events(), countedDeeds);
 		}
 		show(turn);
+		scarcity.concluded(turn.events());
 		if (!turn.timePassed()) {
 			level.players().forEach(player -> report(player, turn.events()));
 			intrigues.concluded(turn.events());
@@ -466,6 +516,8 @@ final class LivingWorld {
 		walled = turn.walled();
 		townsChanged();
 		campaigns = turn.campaigns();
+		shortages = turn.shortages();
+		plenties = turn.plenties();
 		CreatureModule.worldChanged(level, story.world());
 		armies.sync(campaigns);
 	}
@@ -476,7 +528,8 @@ final class LivingWorld {
 		StoryData told = StoryData.of(level);
 		StoryData.Journal journal = told.journal(player.getUUID());
 		Teller teller = new Teller(story.history());
-		events.stream().filter(e -> !e.fields().has(Events.PLAYER) && News.isBig(story.history(), e))
+		// A town in need is no big news in the world, but a player who knows it may want to help.
+		Stream.concat(events.stream().filter(e -> !e.fields().has(Events.PLAYER) && News.isBig(story.history(), e)), events.stream().filter(e -> e.isType(Events.SHORTAGE)))
 			.filter(e -> isHeard(journal, e) && teller.tell(e).isPresent()).limit(HEADLINES).forEach(e -> {
 				player.sendSystemMessage(Component.literal("Word reaches you. " + teller.tell(e).orElseThrow()).withStyle(ChatFormatting.GOLD));
 				journal.knownEvents().add(e.id());
@@ -521,6 +574,7 @@ final class LivingWorld {
 		artifacts.addAll(data.gifts().keySet());
 		caravans.shield(sites, figures);
 		armies.shield(figures, marches);
+		scarcity.shield(sites, figures);
 		intrigues.shield(sites, figures);
 		Smiths.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.

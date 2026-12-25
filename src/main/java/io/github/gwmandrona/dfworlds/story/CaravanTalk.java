@@ -181,6 +181,8 @@ final class CaravanTalk {
 		Listening.end(player);
 		trader.getOffers().forEach(MerchantOffer::resetSpecialPriceDiff);
 		EverydaySkills.discount(player, trader.getOffers());
+		int here = caravan.isResting() && !caravan.homeward ? caravan.market : caravan.home;
+		StoryModule.livingOf(level).ifPresent(living -> living.scarcity().price(trader.getOffers(), here, caravan.home));
 		trader.setTradingPlayer(player);
 		trader.openTradingScreen(player, trader.getDisplayName(), 1);
 	}

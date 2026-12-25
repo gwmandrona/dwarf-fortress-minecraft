@@ -46,6 +46,10 @@ public final class HistoryRules {
 	public static final GameRule<Boolean> ARMIES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("armies"));
 
+	/** Whether towns run short of food or metal, or have plenty of it. */
+	public static final GameRule<Boolean> SHORTAGES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("shortages"));
+
 	/** Whether nobles move into a player's fortress and make demands there. */
 	public static final GameRule<Boolean> NOBLES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("nobles"));

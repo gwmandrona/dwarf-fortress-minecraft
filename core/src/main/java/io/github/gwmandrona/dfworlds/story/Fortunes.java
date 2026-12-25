@@ -17,7 +17,7 @@ public final class Fortunes {
 	public static Optional<String> of(History history, Site site) {
 		int now = history.world().currentYear();
 		List<HistoricalEvent> events = history.eventsAt(site.id()).reversed();
-		HistoricalEvent last = events.stream().filter(e -> now - e.year() <= LATELY && (e.isType("site grew") || e.isType("site shrank") || e.isType("site walled"))).findFirst().orElse(null);
+		HistoricalEvent last = events.stream().filter(e -> now - e.year() <= LATELY && (List.of("site grew", "site shrank", "site walled").contains(e.type()))).findFirst().orElse(null);
 		if (last == null) return origin(history, site);
 		return Optional.of(switch (last.type()) {
 			case "site grew" -> "Its people thrive, and more come to stay.";

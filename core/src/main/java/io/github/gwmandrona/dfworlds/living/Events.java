@@ -61,6 +61,22 @@ public final class Events {
 	public static final String GREW = "site grew";
 	/** People left for "refuge_site_id", as many as "gone". Holds what drove them away as {@link #CAUSE}, an event type, and the "culprit". */
 	public static final String SHRANK = "site shrank";
+	/**
+	 * A town runs short of a {@link io.github.gwmandrona.dfworlds.market.Ware} for a {@link io.github.gwmandrona.dfworlds.market.Cause}.
+	 * The other fields are those of a {@link io.github.gwmandrona.dfworlds.market.Shortage}.
+	 */
+	public static final String SHORTAGE = "shortage began";
+	/**
+	 * It has enough again. Holds "how": harvest, road, mine, traders, caravan, spoils, or goods if somebody brought them. Has {@link #PLAYER} if
+	 * that was a player's doing.
+	 */
+	public static final String RELIEVED = "shortage ended";
+	/** A town has more of a ware than it can use, for as many "seasons". */
+	public static final String PLENTY = "plenty began";
+	/** An "amount" of what a town lacks arrived there. */
+	static final String SUPPLIED = HIDDEN + "supplied";
+	/** Nothing is short or plentiful any more, because players do not want it to be. */
+	static final String MARKETS_OFF = HIDDEN + "markets off";
 	/** A town builds a wall. "attacked" is true if an attack made them do it. */
 	public static final String WALLED = "site walled";
 	/** Has {@link #MOOD} if a strange mood brought it about, and "helper" if a player brought what it took. */

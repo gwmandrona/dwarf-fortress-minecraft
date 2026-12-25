@@ -252,9 +252,13 @@ final class Caravans {
 		caravan.rest = caravan.homeward ? AT_HOME : MARKET_DAYS;
 		Road.Point at = caravan.position();
 		String goal = nameOf(caravan.goal());
-		caravan.hired.forEach((id, contract) -> {
-			if (level.getPlayerByUUID(id) instanceof ServerPlayer player) settleUp(caravan, player, contract);
-		});
+		boolean guarded = false;
+		for (Map.Entry<UUID, CaravanData.Contract> hired : caravan.hired.entrySet()) {
+			if (level.getPlayerByUUID(hired.getKey()) instanceof ServerPlayer player) guarded |= settleUp(caravan, player, hired.getValue());
+		}
+		// History learns of a guarded one, and what it brought, in settleUp.
+		int market = caravan.goal();
+		if (!guarded) untold.add(() -> living.unload(market));
 		for (ServerPlayer player : level.players()) {
 			if (!caravan.hired.containsKey(player.getUUID()) && at.distance(player.getX(), player.getZ()) < NEAR) {
 				boolean own = living.forts().at(caravan.goal()).isPresent();
@@ -266,14 +270,14 @@ final class Caravans {
 		if (caravan.homeward && !trains.containsKey(caravan.id)) dissolve(caravan);
 	}
 
-	/** Pays a guard who came all the way, or most of it. */
-	private void settleUp(CaravanData.Caravan caravan, ServerPlayer player, CaravanData.Contract contract) {
+	/** Pays a guard who came all the way, or most of it. False if they did not. */
+	private boolean settleUp(CaravanData.Caravan caravan, ServerPlayer player, CaravanData.Contract contract) {
 		Road.Point at = caravan.position();
 		String goal = nameOf(caravan.goal());
 		double share = contract.walked() / Math.max(1, caravan.way.length() - contract.from());
 		if (share < LEAST_WALKED || at.distance(player.getX(), player.getZ()) > NEAR) {
 			tell(player, "The caravan has reached " + goal + " without you. They pay only those who walk along.", ChatFormatting.GRAY);
-			return;
+			return false;
 		}
 		int pay = Math.max(1, (int) Math.round(contract.pay() * Math.min(1, share * 1.1)));
 		give(player, new ItemStack(Items.EMERALD, Math.min(64, pay)));
@@ -285,6 +289,7 @@ final class Caravans {
 		String name = Legends.nameOf(player);
 		int from = caravan.from(), to = caravan.goal();
 		untold.add(() -> living.guardCaravan(from, to, contract.fought(), name));
+		return true;
 	}
 
 	/** Leaves the place where it rested, or breaks up if it is home again. */
@@ -568,6 +573,9 @@ final class Caravans {
 	private void setOut(List<Site> towns, Commerce trade) {
 		for (int attempt = 0; attempt < 6; attempt++) {
 			Commerce.Trip trip = trade.from(towns.get(dice.nextInt(towns.size())).id(), dice).orElse(null);
+			// Where something is dear, traders make the best deals.
+			List<Site> needy = dice.nextBoolean() ? List.of() : towns.stream().filter(t -> living.shortageAt(t.id()).isPresent()).toList();
+			if (!needy.isEmpty()) trip = trade.to(needy.get(dice.nextInt(needy.size())).id(), dice).orElse(trip);
 			if (trip == null) continue;
 			if (!maySend(trip.from().id()) || isNearPlayer(trip.from().id()) && !seeded) trip = new Commerce.Trip(trip.to(), trip.from());
 			int home = trip.from().id(), market = trip.to().id();

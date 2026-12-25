@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Guards;
+import io.github.gwmandrona.dfworlds.story.Scarcity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
@@ -38,5 +39,6 @@ abstract class VillagerMixin {
 		target = "Lnet/minecraft/world/entity/npc/villager/Villager;getTradingPlayer()Lnet/minecraft/world/entity/player/Player;"))
 	private void dfworlds$haggle(Player player, CallbackInfo info) {
 		EverydaySkills.discount(player, ((Villager) (Object) this).getOffers());
+		Scarcity.price((Villager) (Object) this, ((Villager) (Object) this).getOffers());
 	}
 }

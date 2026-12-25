@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.living;
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.story.TownPlan;
@@ -15,7 +16,9 @@ import java.util.*;
 final class Settlers {
 	/** Seasons after which a town feels safe again, and until which people still leave it. */
 	private static final int CALM = 6, AFRAID = 6;
-	private static final double GROWS = 0.08, LEAVE = 0.12, FOUNDS = 0.05, WALLS = 0.06;
+	private static final double GROWS = 0.08, LEAVE = 0.12, STARVE = 0.15, FOUNDS = 0.05, WALLS = 0.06;
+	/** Seasons that people wait for food before they go. */
+	private static final int HOLD_OUT = 2;
 	/** A town can make room for half as many people again, in this many steps. */
 	private static final int STEPS = 4;
 	/** Seasons between two villages of one people. */
@@ -43,6 +46,7 @@ final class Settlers {
 				// Somebody may have left for here, or from here, a moment ago.
 				if (present.people(town.id()) == 0) continue;
 				if (isAfraid(town)) leave(town, towns);
+				else if (present.shortages().containsKey(town.id())) starve(town, towns);
 				else grow(town);
 				wall(town, civ);
 			}
@@ -67,8 +71,21 @@ final class Settlers {
 	private void grow(Site town) {
 		int step = Present.capacity(town) / (2 * STEPS);
 		if (seasonsSinceTrouble(town) < CALM || !isCrowded(town, 0.7) || present.roomIn(town.id()) + step > Present.capacity(town) * 3 / 2
-			|| !writer.chance(GROWS)) return;
+			|| !writer.chance(hasFood(town) ? 2 * GROWS : GROWS)) return;
 		happen(GREW, "site_id", town.id(), "room", step, "came", step * 3 / 4);
+	}
+
+	private boolean hasFood(Site town) {
+		Plenty plenty = present.plenties().get(town.id());
+		return plenty != null && plenty.ware() == Ware.FOOD;
+	}
+
+	/** Nobody moves away for want of iron, but they do for want of bread. */
+	private void starve(Site town, List<Site> towns) {
+		Shortage shortage = present.shortages().get(town.id());
+		if (shortage.ware() != Ware.FOOD || present.seasons() - shortage.since() < HOLD_OUT || writer.isSafe(town)
+			|| present.people(town.id()) < Present.capacity(town) / 4 || !writer.chance(STARVE)) return;
+		goTo(town, towns, SHORTAGE, -1);
 	}
 
 	private void leave(Site town, List<Site> towns) {
@@ -78,11 +95,16 @@ final class Settlers {
 		// Those who flee from new rulers go to their own people.
 		List<Site> safe = !trouble.cause().equals(SEIZED) ? towns
 			: present.sites().stream().filter(s -> isTown(s) && present.holderOf(s) == town.civId() && town.civId() >= 0).toList();
-		Site refuge = safe.stream().filter(s -> s.id() != town.id() && present.people(s.id()) > 0 && !isAfraid(s))
+		goTo(town, safe, trouble.cause(), trouble.culpritId());
+	}
+
+	/** Some of its people go to the nearest of these places where life is better. */
+	private void goTo(Site town, List<Site> safe, String cause, int culprit) {
+		Site refuge = safe.stream().filter(s -> s.id() != town.id() && present.people(s.id()) > 0 && !isAfraid(s) && !present.shortages().containsKey(s.id()))
 			.min(Comparator.comparingInt((Site s) -> Ambitions.distance(s, town)).thenComparingInt(Site::id)).orElse(null);
 		if (refuge == null) return;
-		int gone = Math.max(4, (int) (people * (0.1 + 0.15 * writer.random().nextDouble())));
-		happen(SHRANK, "site_id", town.id(), "refuge_site_id", refuge.id(), "gone", gone, "cause", trouble.cause(), "culprit", trouble.culpritId());
+		int gone = Math.max(4, (int) (present.people(town.id()) * (0.1 + 0.15 * writer.random().nextDouble())));
+		happen(SHRANK, "site_id", town.id(), "refuge_site_id", refuge.id(), "gone", gone, "cause", cause, "culprit", culprit);
 		move(town, refuge.id(), 1);
 	}
 

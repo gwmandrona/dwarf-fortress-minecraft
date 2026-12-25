@@ -4,7 +4,7 @@ The world remembers what you do in it. People tell of you, sing of you and put u
 
 ## Your deeds
 
-Everything you do that changes history counts: beasts and enemies slain, towns defended, battles fought, villains and vampires found out, caravans brought home, artifacts returned, places founded, the underworld sealed. Murder, robbery and opening the underworld count against you.
+Everything you do that changes history counts: beasts and enemies slain, towns defended, battles fought, villains and vampires found out, caravans brought home, towns helped through a [shortage](shortages.md), artifacts returned, places founded, the underworld sealed. Murder, robbery and opening the underworld count against you.
 
 - **Your legend** in the journal lists your deeds, your statues and the characters you had before. It opens from the page You.
 - **A byname** comes with fame, such as "the Dragonslayer". It follows from what you did most, and one dragon outweighs many caravans. Those who mostly do harm get one too.

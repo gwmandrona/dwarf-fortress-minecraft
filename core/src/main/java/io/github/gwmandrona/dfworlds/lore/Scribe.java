@@ -41,9 +41,9 @@ public final class Scribe {
 		}
 	}
 
-	/** True for a slab or book that holds the secrets of life and death. Gods only ever hand those out on slabs. */
+	/** True for a slab or book that holds the secrets of life and death. Gods only ever hand those out on slabs, but other slabs bind a demon. */
 	public boolean teaches(Artifact artifact) {
-		return artifact.itemType().equalsIgnoreCase("slab") || teachers.contains(artifact.id())
+		return isSlab(artifact) && (artifact.description().isBlank() || artifact.description().toLowerCase(Locale.ROOT).contains("secret")) || teachers.contains(artifact.id())
 			|| artifact.writingIds().stream().map(history.world()::writtenContent).anyMatch(w -> w != null && w.teachesSecret());
 	}
 
@@ -214,7 +214,7 @@ public final class Scribe {
 			if (person.deity()) {
 				about.append(" is a god").append(person.spheres().isEmpty() ? "" : " of " + Company.list(person.spheres()));
 			} else {
-				about.append(person.isAlive() ? " is " : " was ").append(Names.withArticle(Names.race(person.race())));
+				about.append(person.isAlive() ? " is " : " was ").append(Names.withArticle(Names.race(person)));
 				if (person.birthYear() > 0) about.append(", born in the year ").append(person.birthYear());
 				else about.append(", born before the years were counted");
 			}
@@ -324,7 +324,7 @@ public final class Scribe {
 				HistoricalFigure beast = found.getValue();
 				List<HistoricalEvent> kills = history.killsBy(beast.id());
 				draft.head(Forms.STUDY, beast.name());
-				draft.say(Names.sentences(Names.withArticle(Names.race(beast.race())) + ". It lives in " + history.siteName(lair.id())
+				draft.say(Names.sentences(Names.withArticle(Names.race(beast)) + ". It lives in " + history.siteName(lair.id())
 					+ (distance(lair, site) == 0 ? ", close by" : ", to the " + Compass.toward(lair.coord().x() - site.coord().x(), lair.coord().y() - site.coord().y()))
 					+ ". " + (kills.isEmpty() ? "Nobody is known to have died by it." : kills.size() == 1 ? "It has killed one person." : "It has killed " + kills.size() + " people.")));
 				tell(draft, Forms.CHRONICLE, kills, Integer.MAX_VALUE, 2);
@@ -408,11 +408,20 @@ public final class Scribe {
 			return Optional.of(secrets(Names.title(artifact.name()), work == null ? -1 : work.authorId()));
 		}
 		List<Book> texts = artifact.writingIds().stream().map(history.world()::writtenContent).filter(Objects::nonNull).limit(3).map(this::write).toList();
-		if (texts.isEmpty()) return Optional.empty();
+		if (texts.isEmpty()) return isSlab(artifact) ? Optional.of(carved(artifact)) : Optional.empty();
 		List<String> pages = texts.stream().flatMap(t -> t.pages().stream()).limit(Pages.MOST).toList();
 		Set<Integer> events = new LinkedHashSet<>();
 		texts.forEach(t -> events.addAll(t.eventIds()));
 		return Optional.of(new Book(texts.getFirst().title(), texts.getFirst().author(), pages, events, false));
+	}
+
+	private static boolean isSlab(Artifact artifact) { return artifact.itemType().equalsIgnoreCase("slab"); }
+
+	/** What the export says is carved into a slab. */
+	private Book carved(Artifact slab) {
+		Draft draft = new Draft(Names.title(slab.name()), "");
+		draft.say(Names.sentences(slab.description()).replace(" i ", " I "));
+		return draft.done(false);
 	}
 
 	/** A book about an artifact, for one whose own words are lost. */

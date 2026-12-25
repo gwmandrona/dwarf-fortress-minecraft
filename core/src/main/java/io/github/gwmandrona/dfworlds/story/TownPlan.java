@@ -32,7 +32,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		if (fate.kind() == SiteFate.Kind.WILD) {
 			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, 11, 11, 1, -1)), false, 6);
 		}
-		if (Outlaws.isCamp(site)) return camp(history, residents, site, fate);
+		if (Outlaws.isCamp(site) || Outlaws.isRefuge(site)) return camp(history, residents, site, fate);
 		boolean underground = isUnderground(site);
 		List<Plot> plots = new ArrayList<>();
 		if (underground) plots.add(new Plot(Use.GATE, "The Gate of " + Names.title(site.name()), 0, 0, 11, 11, 1, -1));
@@ -43,6 +43,11 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 			int god = use == Use.TEMPLE ? history.gods().of(site, s).map(HistoricalFigure::id).orElse(-1) : -1;
 			plots.add(new Plot(use, Names.title(s.name()), cell[0], cell[1], 13, 13, use == Use.TOWER ? 4 : 2, god));
 			if (plots.size() > 12 || !cells.hasNext()) break;
+		}
+		// The game does not list the tower itself, which is where necromancers keep their secrets.
+		if (site.type().equalsIgnoreCase("tower") && plots.stream().noneMatch(p -> p.use() == Use.TOWER) && cells.hasNext()) {
+			int[] cell = cells.next();
+			plots.add(new Plot(Use.TOWER, "The Tower of " + Names.title(site.name()), cell[0], cell[1], 13, 13, 4, -1));
 		}
 		List<HistoricalFigure> people = residents.of(site.id());
 		int homes = homes(site.type()) + Math.min(people.size() / 3, 12);
@@ -125,7 +130,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		return switch (type.toLowerCase(Locale.ROOT)) {
 			case "town", "city", "dark fortress" -> 28;
 			case "fortress", "mountain halls", "forest retreat" -> 16;
-			case "hamlet", "hillocks" -> 8;
+			case "hamlet", "hillocks", "dark pits", "castle" -> 8;
 			default -> 4;
 		};
 	}

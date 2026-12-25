@@ -112,7 +112,7 @@ public final class Gods {
 
 	/** Such as "goddess of mountains and metals". */
 	public static String title(HistoricalFigure god) {
-		String kind = god.force() ? "force" : !god.deity() ? Names.race(god.race()) : isFemale(god) ? "goddess" : "god";
+		String kind = god.force() ? "force" : !god.deity() ? Names.race(god) : isFemale(god) ? "goddess" : "god";
 		List<String> spheres = god.spheres().stream().limit(SPHERES).map(s -> s.toLowerCase(Locale.ROOT).replace('_', ' ')).toList();
 		if (spheres.isEmpty()) {
 			return kind;

@@ -37,6 +37,24 @@ public class BeastGameTest {
 		return mob;
 	}
 
+	/** Neither attacks at first sight in this short time, so they need no environment of their own. */
+	@GameTest
+	public void guardiansFightAndAnimalPeopleDoNot(GameTestHelper helper) {
+		prepare(helper);
+		BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 4));
+		HistoricalFigure guardian = new HistoricalFigure(9031, "mub the watcher", "HUMAN", "MALE", HistoricalFigure.MALE, 1, -1, "", false, false, List.of(), List.of(),
+			List.of(), List.of(), List.of(), List.of(), List.of(), new Fields(List.of("active_interaction"), List.of("MYTHICAL_1_3")));
+		Mob fighter = NamedCreatures.spawnGuardian(helper.getLevel(), pos, guardian);
+		helper.assertTrue(fighter.getMaxHealth() == 160 && !(fighter instanceof Villager), "The guardian is weak: " + fighter);
+		fighter.discard();
+		HistoricalFigure jaguar = new HistoricalFigure(9032, "asno the spotted", "JAGUAR_MAN", "MALE", HistoricalFigure.MALE, 1, -1, "", false, false, List.of(),
+			List.of(new HistoricalFigure.EntityLink("member", 1, 100)), List.of(), List.of(), List.of(), List.of(), List.of(), Fields.EMPTY);
+		Mob neighbor = NamedCreatures.spawn(helper.getLevel(), pos, jaguar);
+		helper.assertTrue(neighbor instanceof Villager, "A jaguar man of the town became " + neighbor);
+		neighbor.discard();
+		helper.succeed();
+	}
+
 	/** Keeps it where it is, so only its breath can reach far. A ravager sets its base speed every tick, so changing that does nothing. */
 	private static void root(Mob mob) {
 		mob.getAttribute(Attributes.MOVEMENT_SPEED).addPermanentModifier(new AttributeModifier(

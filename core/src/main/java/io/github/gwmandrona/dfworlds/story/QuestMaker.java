@@ -38,6 +38,7 @@ public final class QuestMaker {
 	}
 
 	private Optional<Quest> hunt(HistoricalFigure beast) {
+		if (siteId(beast) < 0 && !Caverns.isBelow(beast)) return Optional.empty();
 		List<HistoricalEvent> kills = history.killsBy(beast.id());
 		// Whoever lost family asks first, then anyone from a town it struck, then the nearest town.
 		Optional<Giver> giver = kills.stream().flatMap(e -> mourners(History.id(e, History.VICTIM), beast.id())).findFirst()
@@ -45,17 +46,20 @@ public final class QuestMaker {
 				.or(() -> history.homeOf(beast).flatMap(this::nearestTown));
 		return giver.map(g -> {
 			String name = history.figureName(beast.id());
-			String race = Names.race(beast.race());
+			String race = Names.race(beast);
 			String loss = g.victimId() >= 0
 					? name + " killed " + g.relation() + ", " + history.figureName(g.victimId()) + "."
 					: name + " has killed " + count(kills.size()) + " that we know of.";
+			String where = siteId(beast) < 0 ? "It was last seen in " + Caverns.describe(history, beast, g.siteId()) + "." : where(siteId(beast));
 			return new Quest(Quest.Kind.SLAY_BEAST, beast.id(), siteId(beast), g.figure().id(), g.siteId(),
 					50 + 5 * Math.min(kills.size(), 20), "Slay the " + race + " " + name,
-					Names.sentences(loss + " " + where(siteId(beast)) + " Will you end this?"));
+					Names.sentences(loss + " " + where + " Will you end this?"));
 		});
 	}
 
 	private Optional<Quest> feud(HistoricalFigure killer, Set<Integer> slain) {
+		// Nobody can be sent after someone who may be anywhere.
+		if (siteId(killer) < 0) return Optional.empty();
 		for (HistoricalEvent kill : history.killsBy(killer.id())) {
 			// Deaths in battle are war, not murder.
 			if (!History.text(kill, "cause").startsWith("murder") && !History.text(kill, "death_cause").startsWith("murder")) continue;
@@ -82,9 +86,10 @@ public final class QuestMaker {
 				.map(e -> leaderOf(History.id(e, History.SITE))).flatMap(Optional::stream).findFirst()
 				.or(() -> ruin.or(() -> thief.flatMap(history::homeOf)).flatMap(this::nearestTown));
 		int place = thief.map(this::siteId).orElseGet(() -> ruin.map(Site::id).orElse(-1));
-		String fate = thief.map(f -> history.figureName(f.id()) + " took it.")
+		String fate = thief.map(f -> history.figureName(f.id()) + (Beasts.isGuardian(f) ? " has guarded it since before history began." : " took it."))
 				.orElseGet(() -> SiteFate.of(history, ruin.orElseThrow()).kind().ruined()
-					? "It was left behind when " + history.siteName(place) + " fell." : "It was carried off long ago.");
+					? "It was left behind when " + history.siteName(place) + " fell."
+					: SiteFate.isMysterious(ruin.get()) ? "It has lain there since before history began." : "It was carried off long ago.");
 		String thing = !artifact.itemSubtype().isBlank() ? artifact.itemSubtype()
 			: !artifact.itemType().isBlank() ? artifact.itemType() : "treasure";
 		return giver.map(g -> new Quest(Quest.Kind.RECOVER_ARTIFACT, artifact.id(), place, g.figure().id(), g.siteId(),

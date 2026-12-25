@@ -32,7 +32,7 @@ The last page of a slab, or of a book that teaches the same, has the words **[Sa
 
 - The export names each book, its author, form and style, and what it is about, but not what it says. `core/.../lore/Scribe` writes the text from the history of whatever the book is about, up to the year it was written. A biography tells a life, a chronicle goes year by year, a poem names a few moments. If the export does not say what a book is about, it tells of the place where it was written.
 - `Library` chooses which books stand where, always the same ones for the same history. `Pages` breaks text into pages with the widths of Minecraft's font.
-- A text teaches if the export links it to an `INTERACTION`, if someone learned a secret from it, or if it is a slab.
+- A text teaches if the export links it to an `INTERACTION`, if someone learned a secret from it, or if it is a slab. Slabs whose description speaks of something else, such as a demon bound to a vault, only tell what is carved into them.
 - On the server, `Shelves` puts books in place, `ReadingMenu` opens a town's book, `Books` makes the items, and `Necromancers` holds everything about players who raise the dead.
 - To hear when people see a player with the dead, use `Necromancers.SEEN`.
 

@@ -4,7 +4,7 @@
 #   == Topic                                   (at most 9 in a chapter)
 #   Paragraphs, with an empty line between them. A line that starts with "- " is a paragraph of its own.
 #
-# {journal}, {map} and {compass} become the keys the player has set. Lines like these are left out.
+# {journal}, {map}, {compass} and {hud} become the keys the player has set. Lines like these are left out.
 # Say how things work, not what happens in the story: surprises get a hint at most.
 
 = Getting started | lantern
@@ -39,6 +39,17 @@ Press {journal}. It keeps what you learn by itself.
 - First steps: what to try next, if you are new.
 
 This book tells how things work. The journal tells how things stand.
+
+== Your screen
+The bars at the bottom are your health, food, armor and air. The thin green one is experience.
+
+- Left: what is wrong. Wounds, curses, charges against you, gear about to break. It is empty when all is well. Your companions are there too.
+
+- Right: where you are and what people there think of you. Below it are your promises, and how far they are.
+
+- Bottom right: how a skill grows when you use it.
+
+Press {hud} to hide any part, or to get Minecraft's hearts back.
 
 == Compass and maps
 The strip at the top is your compass. Gold diamonds are promises, other diamonds are places you pinned, and red triangles are enemies you know of.
@@ -504,5 +515,7 @@ A night's sleep helps. Ask people in town for a healer.
 - Zoom or hide the small map: {map}
 
 - Show or hide the compass: {compass}
+
+- Choose what the screen shows: {hud}
 
 Change them under Options, Controls.

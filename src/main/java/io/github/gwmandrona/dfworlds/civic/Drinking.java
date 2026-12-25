@@ -40,7 +40,7 @@ public final class Drinking {
 		return pour(Drink.of(race).getFirst());
 	}
 
-	static Tipsiness.Stage stage(ServerPlayer player) {
+	public static Tipsiness.Stage stage(ServerPlayer player) {
 		return player.getAttachedOrElse(TIPSINESS, Tipsiness.SOBER).stage(player.level().getGameTime());
 	}
 

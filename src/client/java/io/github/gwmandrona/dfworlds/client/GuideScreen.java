@@ -141,6 +141,7 @@ final class GuideScreen extends StoneScreen {
 			case "journal" -> DfWorldsClient.journalKey();
 			case "map" -> AdventurerHud.mapKey();
 			case "compass" -> AdventurerHud.compassKey();
+			case "hud" -> AdventurerHud.hudKey();
 			default -> throw new IllegalArgumentException("No key is called " + name);
 		};
 		return key.getTranslatedKeyMessage().getString();

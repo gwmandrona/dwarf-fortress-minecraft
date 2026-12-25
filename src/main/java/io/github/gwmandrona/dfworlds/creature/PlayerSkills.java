@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.creature;
 import io.github.gwmandrona.dfworlds.creature.mixin.AbstractArrowAccessor;
 import java.util.Map;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Holder;
@@ -39,6 +41,20 @@ public final class PlayerSkills {
 	private static final Identifier FIGHTER_BONUS = CreatureData.id("fighter_skill");
 	private static final Identifier ARMOR_BONUS = CreatureData.id("armor_skill");
 
+	/** Shows a player what they learned. */
+	public interface Practiced {
+		/** @return false if this player's game cannot show it */
+		boolean show(ServerPlayer player, Skill skill, int before, int after);
+	}
+
+	public static final Event<Practiced> PRACTICED = EventFactory.createArrayBacked(Practiced.class, listeners -> (player, skill, before, after) -> {
+		boolean shown = false;
+		for (Practiced listener : listeners) {
+			shown |= listener.show(player, skill, before, after);
+		}
+		return shown;
+	});
+
 	private PlayerSkills() {
 	}
 
@@ -60,7 +76,7 @@ public final class PlayerSkills {
 		SkillSheet before = of(player);
 		SkillSheet after = before.practice(skill, amount);
 		player.setAttached(CreatureData.SKILLS, after);
-		if (after.level(skill) > before.level(skill)) {
+		if (!PRACTICED.invoker().show(player, skill, before.experience(skill), after.experience(skill)) && after.level(skill) > before.level(skill)) {
 			player.sendOverlayMessage(Component.literal(skill.title() + ": " + SkillLevels.nameOf(after.level(skill))));
 		}
 	}

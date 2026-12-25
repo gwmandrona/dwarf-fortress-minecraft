@@ -44,6 +44,7 @@ public final class InterfaceModule {
 		});
 		PromiseMarks.init();
 		Lookout.init();
+		HudWatch.init();
 	}
 
 	/** Does nothing for someone else's companion, or one who is too far away to hear. */

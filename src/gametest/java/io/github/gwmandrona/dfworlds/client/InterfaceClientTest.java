@@ -337,7 +337,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 		for (AdventurerHud.Zoom zoom : List.of(AdventurerHud.Zoom.FAR, AdventurerHud.Zoom.OFF, AdventurerHud.Zoom.NEAR)) {
 			context.getInput().pressKey(InputConstants.KEY_M);
 			context.waitTicks(15);
-			check(context.computeOnClient(client -> AdventurerHud.zoom()) == zoom, "the key does not lead to " + zoom);
+			check(context.computeOnClient(client -> HudOptions.zoom()) == zoom, "the key does not lead to " + zoom);
 			picture(context, "map-" + zoom.name().toLowerCase(Locale.ROOT));
 		}
 		context.getInput().pressKey(InputConstants.KEY_M);

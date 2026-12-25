@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.LivingGameTest;
+import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -15,6 +16,8 @@ import io.github.gwmandrona.dfworlds.story.Stores;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
+import io.github.gwmandrona.dfworlds.ui.HudView;
+import io.github.gwmandrona.dfworlds.ui.HudWatch;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -113,6 +116,23 @@ public class CivicGameTest {
 			helper.assertTrue(BuiltInRegistries.MOB_EFFECT.containsKey(Identifier.withDefaultNamespace(drink.effect())), "Minecraft has no " + drink.effect());
 		}
 		helper.succeed();
+	}
+
+	@GameTest(environment = CIVIC, maxTicks = 1200)
+	public void theScreenTellsWhereAndHowThePlayerStands(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		HudView calm = HudWatch.look(player);
+		helper.assertValueEqual(Names.title(visit.town().place().site().name()), calm.place().name(), "place");
+		helper.assertValueEqual("A stranger here", calm.place().standing(), "standing");
+		helper.assertTrue(calm.conditions().isEmpty(), "Something is wrong with a newcomer: " + calm.conditions());
+		helper.assertTrue(calm.goals().isEmpty() && calm.party().isEmpty() && calm.followers().isEmpty(), "A newcomer has company or promises");
+		accuse(visit, Reputation.Deed.THEFT, Reputation.Deed.THEFT);
+		HudView wanted = HudWatch.look(player);
+		helper.assertValueEqual(HudView.Mood.BAD, wanted.place().mood(), "mood of the town");
+		helper.assertTrue(wanted.conditions().stream().anyMatch(c -> c.title().equals("Wanted here") && c.detail().equals("For theft (2)")),
+			"The screen does not say what they are wanted for: " + wanted.conditions());
+		visit.leave(helper);
 	}
 
 	@GameTest(environment = CIVIC, maxTicks = 1200)

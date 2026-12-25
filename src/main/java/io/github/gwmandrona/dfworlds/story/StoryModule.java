@@ -255,6 +255,21 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.scarcity().describe(player, site)).orElse(List.of());
 	}
 
+	/** Such as "Autumn 252", or an empty string. */
+	public static String season(ServerLevel level) {
+		return livingOf(level).map(LivingWorld::shortDate).orElse("");
+	}
+
+	/** True while enemies are in this place. */
+	public static boolean isAttacked(ServerLevel level, int site) {
+		return livingOf(level).filter(living -> living.raids().isAttacked(site)).isPresent();
+	}
+
+	/** What is wrong with the land where the player stands, or an empty string. */
+	public static String troubleAt(ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.wilds().troubleAt(player)).orElse("");
+	}
+
 	/** True if the full moon means anything in this level. */
 	public static boolean hasWerebeasts(ServerLevel level) {
 		return level.getGameRules().get(HistoryRules.WEREBEASTS);

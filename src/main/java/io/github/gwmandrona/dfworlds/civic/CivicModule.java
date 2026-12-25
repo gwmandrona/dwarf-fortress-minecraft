@@ -117,6 +117,11 @@ public final class CivicModule {
 		return lines;
 	}
 
+	/** What these people would arrest the player for, such as "theft (2)", or an empty string. */
+	public static String wantedFor(ServerPlayer player, int civ) {
+		return Justice.docket(player, civ).describe();
+	}
+
 	/** For the journal: demands the player has promised to meet. */
 	public static List<AdventurerView.Promise> promises(ServerPlayer player, StoryLevel story) {
 		List<AdventurerView.Promise> promises = new ArrayList<>();

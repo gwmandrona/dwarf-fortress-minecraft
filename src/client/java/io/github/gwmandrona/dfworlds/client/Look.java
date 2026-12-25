@@ -52,15 +52,6 @@ final class Look {
 		blit(graphics, x + w, y + h, WIDTH - w, HEIGHT - h, w, h);
 	}
 
-	/** Stone too low for the engraved border, with a plain line of gold instead. */
-	static void strip(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-		graphics.fill(x + 1, y, x + width - 1, y + height, 0xff141418);
-		graphics.fill(x, y + 1, x + width, y + height - 1, 0xff141418);
-		graphics.outline(x + 1, y + 1, width - 2, height - 2, 0xffc9a040);
-		// The inside of the slab, left of its spine.
-		blit(graphics, x + 2, y + 2, 8, 8, width - 4, height - 4);
-	}
-
 	static void diamond(GuiGraphicsExtractor graphics, int x, int y, int color) {
 		for (int row = -4; row <= 4; row++) {
 			int half = 4 - Math.abs(row);
@@ -79,6 +70,13 @@ final class Look {
 				int half = Math.min(3, 3 - row) + grown;
 				graphics.fill(x - half, y - 2 + row, x + half + 1, y - 1 + row, grown == 1 ? BAR_BACK : color);
 			}
+		}
+	}
+
+	/** A small triangle that points up, 5 pixels wide. */
+	static void rise(GuiGraphicsExtractor graphics, int x, int y, int color) {
+		for (int row = 0; row < 3; row++) {
+			graphics.fill(x + 2 - row, y + row, x + 3 + row, y + row + 1, color);
 		}
 	}
 

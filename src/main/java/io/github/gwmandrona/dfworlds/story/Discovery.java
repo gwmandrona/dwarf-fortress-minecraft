@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
+import io.github.gwmandrona.dfworlds.ui.HudWatch;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -35,8 +36,10 @@ final class Discovery {
 		int id = place == null ? -1 : place.site().id();
 		Integer before = lastSite.put(player.getUUID(), id);
 		if (place == null || before != null && before == id) return;
-		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(standing(level, story, place))));
-		player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(Names.title(place.site().name())).withStyle(ChatFormatting.GOLD)));
+		if (!HudWatch.announce(player, Names.title(place.site().name()), standing(level, story, place))) {
+			player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(standing(level, story, place))));
+			player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(Names.title(place.site().name())).withStyle(ChatFormatting.GOLD)));
+		}
 		StoryData data = StoryData.of(level);
 		StoryData.Journal journal = data.journal(player.getUUID());
 		if (journal.visitedSites().add(id)) data.setDirty();

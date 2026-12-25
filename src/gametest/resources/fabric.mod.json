@@ -75,6 +75,7 @@
 			"io.github.gwmandrona.dfworlds.client.TownLifeClientTest",
 			"io.github.gwmandrona.dfworlds.client.GuideClientTest",
 			"io.github.gwmandrona.dfworlds.client.EmbarkClientTest",
+			"io.github.gwmandrona.dfworlds.client.HudClientTest",
 			"io.github.gwmandrona.dfworlds.client.InterfaceClientTest"
 		]
 	},

@@ -182,8 +182,20 @@ public class LegendGameTest {
 				check(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1 && !Legends.keepsThingsFor(player, figure), "The sword was not handed over");
 				Legends.handOver(player, figure);
 				check(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "The sword was handed over twice");
+				takeDown(level, living(player).story(), monuments(level, LegendData.Kind.STATUE, hero).getFirst().pos());
+				StoryGameTest.checkStreets(level, living(player).story(), living(player).story().place(town).orElseThrow());
 				leave(player);
 			}).thenSucceed();
+	}
+
+	/** All tests share this town, and others look for a free square in it. */
+	private static void takeDown(ServerLevel level, StoryLevel story, BlockPos block) {
+		level.getEntitiesOfClass(ArmorStand.class, new AABB(block.above()), stand -> true).forEach(Entity::discard);
+		for (int x = block.getX() - 1; x <= block.getX() + 1; x++) {
+			for (int z = block.getZ() - 1; z <= block.getZ() + 1; z++) {
+				for (int y = block.getY(); y > story.dry().at(x, z); y--) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+			}
+		}
 	}
 
 	private static Mob body(ServerLevel level, ServerPlayer player, String hero) {

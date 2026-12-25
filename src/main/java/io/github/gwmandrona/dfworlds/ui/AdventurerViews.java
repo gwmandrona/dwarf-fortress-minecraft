@@ -15,6 +15,7 @@ import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.society.Tastes;
 import io.github.gwmandrona.dfworlds.society.Ties;
@@ -162,7 +163,7 @@ public final class AdventurerViews {
 				Names.race(figure) + (home == null ? "" : " of " + Names.title(history.siteName(home.id()))),
 				!alive || home == null ? "" : direction(home.id()), alive, body == null ? "" : Society.moodOf(player.level(), id).title(), regard.score(), met,
 				regard.toldTaste() ? Tastes.of(figure).name() : "", regard.toldTies() ? Ties.describe(history, Society.tiesOf(player.level(), id)) : List.of(),
-				regard.memories()));
+				regard.memories(), Lineage.detail(story.world(), figure), regard.toldTies() ? Lineage.tree(history, figure) : List.of()));
 		});
 		people.sort(Comparator.comparing((AdventurerView.Person p) -> !p.alive()).thenComparing(p -> -p.friendship()));
 		return people.subList(0, Math.min(MAX_PEOPLE, people.size()));

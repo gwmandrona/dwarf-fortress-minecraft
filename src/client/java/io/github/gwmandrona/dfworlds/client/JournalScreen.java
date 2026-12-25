@@ -220,7 +220,7 @@ public final class JournalScreen extends StoneScreen {
 	@Override
 	protected void draw(GuiGraphicsExtractor graphics) {
 		tabs(graphics, false);
-		Look.panel(graphics, left, top, tab != Tab.MAP && tab != Tab.SETTINGS);
+		Look.panel(graphics, left, top, tab != Tab.MAP && tab != Tab.SETTINGS && !(tab == Tab.RELATIONSHIPS && relationships.isSpread(view.people())));
 		tabs(graphics, true);
 		switch (tab) {
 			case CHARACTER -> character(graphics);

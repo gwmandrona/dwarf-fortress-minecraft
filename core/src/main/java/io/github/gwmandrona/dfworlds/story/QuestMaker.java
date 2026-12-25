@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.living.Ages;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
 import java.util.stream.Stream;
@@ -26,7 +27,7 @@ public final class QuestMaker {
 		}
 		List<Quest> quests = new ArrayList<>();
 		for (HistoricalFigure figure : history.world().figures()) {
-			if (!figure.isAlive() || figure.deity() || figure.force() || slain.contains(figure.id())) continue;
+			if (!figure.isAlive() || figure.deity() || figure.force() || slain.contains(figure.id()) || !Beasts.isBeast(figure) && figure.birthYear() >= 0 && !Ages.isGrown(figure, history.world().currentYear())) continue;
 			if (history.killsBy(figure.id()).isEmpty()) continue;
 			(Beasts.isBeast(figure) ? hunt(figure) : feud(figure, slain)).ifPresent(quests::add);
 		}

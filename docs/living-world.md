@@ -7,7 +7,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Time passes.** One Dwarf Fortress season goes by for each hour of play. A message tells the new season, and big news from places you have been to. [Fast travel](travel.md) takes time too.
 - **News travels.** Ask anyone with a name "What news is there?". They know what happened near them in the last few years. What you hear goes into your journal, and `/df news` lists the latest.
 - **People want things.** Ask "What do you want most?". The answer comes from what really happened to them.
-- **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
+- **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there. Children take over trades, offices and quarrels. See [Family lines](family-lines.md).
 - **Towns grow and shrink.** Thriving ones add houses and walls, failing ones empty out, and settlers found new villages. See [Towns that grow and shrink](town-growth.md).
 - **Towns run short.** Bad harvests, bandits on the road and lost mines leave towns without food or metal, and prices, wars and people follow. You can help. See [Shortages and plenty](shortages.md).
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.

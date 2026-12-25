@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.society;
 
+import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -26,6 +27,8 @@ public final class Fortunes {
 	/** Those who were carried off, until they come home. */
 	private final Set<Integer> taken = new HashSet<>();
 	private final Set<Integer> freed = new HashSet<>();
+	/** What changed in someone's own life: grown up, a trade or an office passed on, a quarrel taken up. */
+	private final Map<Integer, List<HistoricalEvent>> turns = new HashMap<>();
 	private final Map<Integer, HistoricalEvent> blows = new HashMap<>();
 	/** The last thing that a town ran short of, or had enough of again. */
 	private final Map<Integer, HistoricalEvent> wants = new HashMap<>();
@@ -46,6 +49,10 @@ public final class Fortunes {
 					taken.remove(event.fields().getInt("hfid"));
 					freed.add(event.fields().getInt("hfid"));
 				}
+				case Events.GREW_UP, Events.HANDED_ON, Events.FEUD, "add hf entity link" -> {
+					turn(event, "hfid");
+					if (event.isType(Events.HANDED_ON)) turn(event, Events.TEACHER);
+				}
 				case "went mad" -> mad.add(event.fields().getInt("hfid"));
 				case "add hf hf link" -> {
 					if (!History.text(event, "link_type").equals("spouse")) continue;
@@ -59,6 +66,11 @@ public final class Fortunes {
 				default -> { }
 			}
 		}
+	}
+
+	private void turn(HistoricalEvent event, String whose) {
+		int figure = event.fields().getInt(whose);
+		if (figure >= 0) turns.computeIfAbsent(figure, k -> new ArrayList<>()).add(event);
 	}
 
 	/** @param site where they live, or -1 */
@@ -86,6 +98,7 @@ public final class Fortunes {
 			history.artifact(artifact).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty())
 				.ifPresent(n -> thoughts.add(lasting("work:" + artifact, "I made " + n + ". I will never make anything finer.", 35)));
 		}
+		for (HistoricalEvent turn : turns.getOrDefault(person.id(), List.of())) legacy(person, turn).ifPresent(thoughts::add);
 		if (freed.contains(person.id())) thoughts.add(lasting("freed", "They kept me in a cellar without a window. I sit outside a lot now.", -10));
 		HistoricalEvent wedding = weddings.get(person.id());
 		if (wedding != null) {
@@ -109,6 +122,27 @@ public final class Fortunes {
 		String helper = History.text(want, "player");
 		return helper.isEmpty() ? Optional.empty() : Optional.of(food ? lasting("want", "There is bread on the table again, and we have " + helper + " to thank for it.", 12)
 			: lasting("want", "The smithy is loud again, thanks to " + helper + ". I missed the noise.", 6));
+	}
+
+	/** What they got from their family, or left to it. */
+	private Optional<Thought> legacy(HistoricalFigure person, HistoricalEvent event) {
+		HistoricalFigure other = history.world().figure(event.fields().getInt(event.isType("add hf entity link") ? Events.HEIR_OF : event.fields().getInt(Events.TEACHER) == person.id()
+			? "hfid" : Events.TEACHER));
+		String word = other == null ? "" : Kin.relation(history.world(), person, other), who = word.isEmpty() ? "" : "my " + word + ", " + name(other.id());
+		if (event.isType(Events.GREW_UP)) {
+			return Optional.of(lasting("grown", "I am of age now." + (who.isEmpty() ? " It feels no different, except that everyone expects me to work."
+				: " I do the same work as " + who + ", and I mean to do it better."), 15));
+		}
+		if (who.isEmpty()) return Optional.empty();
+		return Optional.ofNullable(switch (event.type()) {
+			case Events.HANDED_ON -> other.id() == event.fields().getInt("hfid") ? lasting("handed", who + ", does my work now. I only watch, and say nothing. Well, not much.", 15)
+				: other.isAlive() ? lasting("handed", who + ", has left the work to me. I know every tool by its dents.", 16)
+				: lasting("handed", "I do the work of " + who + ", now. I still look up when the door opens.", -12);
+			case "add hf entity link" -> event.fields().getInt(Events.REGENT_FOR) >= 0 ? null : lasting("office", "I hold the office of " + who + ". Everyone compares us.", 12);
+			// Those who lost someone to it have grief enough.
+			case Events.FEUD -> lasting("feud", name(event.fields().getInt("target_hfid")) + " will answer for what was done to " + who + ".", -15);
+			default -> null;
+		});
 	}
 
 	private Thought death(HistoricalFigure person, Tie tie, HistoricalEvent death) {

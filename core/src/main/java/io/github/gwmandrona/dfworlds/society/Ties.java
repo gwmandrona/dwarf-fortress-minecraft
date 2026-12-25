@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.society;
 
+import io.github.gwmandrona.dfworlds.living.Families;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -21,6 +22,8 @@ public final class Ties {
 	/** Of each 100 pairs of neighbours who are nothing to each other in the export. */
 	private static final int FRIENDS = 11;
 	private static final int RIVALS = 4;
+	/** A quarrel that a parent began. */
+	private static final String FEUD = "family foe";
 
 	/** Those named in one answer. */
 	private static final int MOST_FAMILY = 4;
@@ -33,9 +36,11 @@ public final class Ties {
 		return named(history, ties).stream().map(t -> {
 			String name = history.figureName(t.other());
 			return t.kind().isFamily() ? "My " + t.word() + " is " + name + (isAlive(history, t) ? "." : ", who is dead.")
-				: t.kind() == Tie.Kind.FRIEND ? Names.sentences(name + " is a good friend.") : "Do not get me started on " + name + ".";
+				: t.kind() == Tie.Kind.FRIEND ? Names.sentences(name + " is a good friend.") : t.word().equals(FEUD) ? inherited(name) : "Do not get me started on " + name + ".";
 		}).toList();
 	}
+
+	private static String inherited(String name) { return Names.sentences(name + " and my family have a quarrel that is older than I am."); }
 
 	/** Those whom {@link #describe} names. */
 	public static List<Tie> named(History history, List<Tie> ties) {
@@ -121,7 +126,7 @@ public final class Ties {
 			case CHILD -> female ? "daughter" : male ? "son" : "child";
 			case SIBLING -> female ? "sister" : male ? "brother" : "sibling";
 			case FRIEND -> type.contains("childhood") ? "childhood friend" : type.contains("war") ? "friend from the war" : "friend";
-			case GRUDGE -> "rival";
+			case GRUDGE -> type.equals(Families.FEUD_TIE) ? FEUD : "rival";
 		};
 	}
 

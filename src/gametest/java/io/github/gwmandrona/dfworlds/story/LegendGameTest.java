@@ -184,6 +184,8 @@ public class LegendGameTest {
 				check(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "The sword was handed over twice");
 				takeDown(level, living(player).story(), monuments(level, LegendData.Kind.STATUE, hero).getFirst().pos());
 				StoryGameTest.checkStreets(level, living(player).story(), living(player).story().place(town).orElseThrow());
+				// Their id is given to somebody else in the history of the next test.
+				body.discard();
 				leave(player);
 			}).thenSucceed();
 	}

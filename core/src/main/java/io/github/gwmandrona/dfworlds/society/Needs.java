@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.society;
 
+import io.github.gwmandrona.dfworlds.living.Ages;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Goods;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -7,7 +8,7 @@ import java.util.Locale;
 
 /** Which needs a person has. */
 public final class Needs {
-	public static final int GROWN_UP = 12;
+	public static final int GROWN_UP = Ages.ADULT;
 
 	private Needs() {}
 
@@ -24,7 +25,6 @@ public final class Needs {
 		};
 	}
 
-	/** As old as Dwarf Fortress's dwarves are when they start to work. */
 	public static boolean isChild(HistoricalFigure person, int year) {
 		return person.birthYear() >= 0 && year - person.birthYear() < GROWN_UP;
 	}

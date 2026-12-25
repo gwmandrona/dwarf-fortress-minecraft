@@ -278,14 +278,22 @@ final class Forts {
 			if (living.embodiedAt(figure.id()) == fort.site || Companions.isCompanion(level, figure.id())) continue;
 			BlockPos edge = Raids.edgeOf(level, place);
 			BlockPos pos = edge == null ? besideBell(fort) : edge;
+			Mob parent = Inhabitants.parentAmong(story, figure, bodies.values());
+			if (parent != null) pos = parent.blockPosition();
 			if (Inhabitants.embody(level, story, place, figure, pos) instanceof Villager settler) {
 				bodies.put(figure.id(), settler);
+				if (parent != null) {
+					living.embodied(figure.id(), fort.site);
+					continue;
+				}
 				settler.addTag(Routines.BUSY_TAG);
 				arriving.put(figure.id(), level.getGameTime() + LONGEST_WALK);
 			}
 			living.embodied(figure.id(), fort.site);
 		}
 		bodies.forEach((id, body) -> {
+			// Their job is up to whoever is in charge here, but children grow up everywhere.
+			if (body.isBaby() && !Needs.isChild(story.world().figure(id), story.year())) body.setAge(0);
 			FortData.Settler settler = fort.settlers.get(id);
 			if (settler == null || Companions.isTravelling(body)) return;
 			if (settler.job == Job.GUARD) Guards.enlist(body, story.world().figure(id));

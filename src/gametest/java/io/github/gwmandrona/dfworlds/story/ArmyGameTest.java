@@ -52,6 +52,8 @@ public class ArmyGameTest {
 		Army army() { return armies.getFirst(); }
 		Host host(Army army) { return all().hostOf(army).orElse(null); }
 		Host host() { return host(army()); }
+		/** An army whose land goes to sleep has no bodies until it wakes up again. */
+		boolean isInBattle(Army army) { return host(army) != null && host(army).inBattle; }
 
 		void stand(int along) { player.teleportTo(level, x + along + 0.5, GROUND + 1, z + 5.5, Set.of(), 0, 0, false); }
 
@@ -239,7 +241,7 @@ public class ArmyGameTest {
 				scene.all().swear(attackers, scene.player());
 				before[0] = Standing.of(scene.player(), attackers.orders.civ());
 			})
-			.thenWaitUntil(() -> helper.assertTrue(scene.host(attackers).inBattle && scene.host(defenders).inBattle, "They do not fight: " + attackers.travelled + ", " + defenders.travelled + " " + defenders.stage))
+			.thenWaitUntil(() -> helper.assertTrue(scene.isInBattle(attackers) && scene.isInBattle(defenders), "They do not fight: " + attackers.travelled + ", " + defenders.travelled + " " + defenders.stage))
 			.thenIdle(60)
 			.thenExecute(() -> {
 				check(scene.host(attackers).standing().stream().anyMatch(m -> scene.host(defenders).has(m.getTarget())), "The attackers do nothing");

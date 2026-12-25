@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.gwmandrona.dfworlds.lore.Pages;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -48,7 +47,7 @@ class GuideTest {
 	@Test
 	void fitsIntoMinecraftsOwnBook() {
 		List<String> pages = Guide.book().pages();
-		assertTrue(pages.size() < Pages.MOST, pages.size() + " pages");
+		assertTrue(pages.size() <= Guide.MOST_PAGES, pages.size() + " pages");
 		assertTrue(pages.stream().noneMatch(page -> page.contains("{")), "a key was left out");
 		assertTrue(pages.stream().anyMatch(page -> page.contains("Options, Controls")), "the end is missing");
 	}

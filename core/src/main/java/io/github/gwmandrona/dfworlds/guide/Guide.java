@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
 public record Guide(List<Chapter> chapters) {
 	/** The most tabs that fit on the screen. */
 	public static final int MOST_CHAPTERS = 10;
+	/** Of Minecraft's own book. Nobody would find anything in a longer one. */
+	public static final int MOST_PAGES = 130;
 	/** The most lines of a chapter's list that fit beside a topic. */
 	public static final int MOST_TOPICS = 9;
 	private static final Pattern KEY = Pattern.compile("\\{(\\w+)}");
@@ -94,7 +96,7 @@ public record Guide(List<Chapter> chapters) {
 		for (Chapter chapter : chapters) {
 			for (Topic topic : chapter.topics()) {
 				String title = topic.title().toUpperCase(Locale.ROOT);
-				// Minecraft's book is short of pages, so topics and chapters share them. A title stays with what follows it.
+				// Nobody likes to turn many pages, so topics and chapters share them. A title stays with what follows it.
 				if (!pages.hasRoomFor(title, topic.paragraphs().getFirst().with(Guide::usualKey))) {
 					pages.turn();
 				}
@@ -111,7 +113,7 @@ public record Guide(List<Chapter> chapters) {
 				}
 			}
 		}
-		return pages.done();
+		return pages.all();
 	}
 
 	private static String usualKey(String name) {

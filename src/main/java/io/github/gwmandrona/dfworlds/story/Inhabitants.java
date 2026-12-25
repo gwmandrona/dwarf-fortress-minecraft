@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.society.Needs;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,8 @@ public final class Inhabitants {
 	static final String HOME_TAG = "dfworlds.home.";
 	/** Larger towns keep their most important people. */
 	public static final int MAX_PEOPLE = 24;
+	/** Beasts of one lair. */
+	private static final int MAX_WILD = 4;
 
 	private Inhabitants() {}
 
@@ -77,6 +80,9 @@ public final class Inhabitants {
 			}
 		}
 		if (fortress) return List.copyOf(all);
+		if (story.place(site).filter(p -> p.plan().fate().kind() == SiteFate.Kind.WILD).isPresent()) {
+			story.history().livingAt(site).stream().filter(f -> Beasts.isBeast(f) || Beasts.isGuardian(f)).limit(MAX_WILD).forEach(all::add);
+		}
 		// Without their body, nobody could find them out, or meet who they once were.
 		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || Legend.isHero(f) || f.id() == data.wanted).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).filter(f -> !data.away.contains(f.id())).toList().forEach(all::add);
@@ -95,17 +101,26 @@ public final class Inhabitants {
 		// Nobody moves into an empty house or a campfire if there is anything else.
 		List<StoryLevel.PlacedPlot> kept = all.stream().filter(p -> p.plot().use() != TownPlan.Use.FIRE && !story.isDeserted(p)).toList(), plots = kept.isEmpty() ? all : kept;
 		StoryLevel.PlacedPlot home = plots.stream().filter(p -> p.plot().ownerId() == figure.id()).findFirst()
+			// A monster in a town lives under it, not among its people.
+			.or(() -> Beasts.isBeast(figure) ? tombFor(plots, next) : Optional.empty())
 			.orElse(plots.get(next % plots.size()));
 		// Beasts are too big for a house, so they wait outside the door.
-		BlockPos pos = Beasts.isBeast(figure) && home.plot().use() != TownPlan.Use.DEN
+		BlockPos pos = Beasts.isBeast(figure) && home.plot().use() != TownPlan.Use.DEN && home.plot().use() != TownPlan.Use.TOMB
 			? surface(story, home.at(0, 0, home.plot().depth() / 2 + 3)) : home.at(0, 1, 0);
 		embody(level, story, place, figure, pos);
+	}
+
+	private static Optional<StoryLevel.PlacedPlot> tombFor(List<StoryLevel.PlacedPlot> plots, int next) {
+		List<StoryLevel.PlacedPlot> tombs = plots.stream().filter(p -> p.plot().use() == TownPlan.Use.TOMB).toList();
+		return tombs.isEmpty() ? Optional.empty() : Optional.of(tombs.get(next % tombs.size()));
 	}
 
 	/** Gives a figure a body right here. Null if Minecraft refuses. */
 	static Mob embody(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, HistoricalFigure figure, BlockPos pos) {
 		Mob body;
-		if (Outlaws.isBandit(story.history(), figure)) {
+		if (Beasts.isGuardian(figure)) {
+			body = NamedCreatures.spawnGuardian(level, pos, figure);
+		} else if (Outlaws.isBandit(story.history(), figure)) {
 			body = NamedCreatures.spawnBandit(level, pos, figure, place.site().ownerId(), figure.race());
 		} else {
 			body = NamedCreatures.spawn(level, pos, figure);

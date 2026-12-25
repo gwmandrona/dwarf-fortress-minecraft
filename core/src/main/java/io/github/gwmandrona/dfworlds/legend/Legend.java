@@ -92,7 +92,7 @@ public record Legend(String name, List<Feat> feats) {
 	private static Feat kill(History history, HistoricalEvent e, int site) {
 		HistoricalFigure victim = history.world().figure(History.id(e, "hfid", "victim_hf"));
 		if (victim == null || History.text(e, "cause").equals("drained")) return null;
-		if (Beasts.isBeast(victim)) {
+		if (Beasts.isBeast(victim) || Beasts.isGuardian(victim)) {
 			String race = Names.race(victim.race());
 			return race.equals("dragon") ? good(history, e, Feat.Kind.DRAGON, 9, site) : race.contains("demon") ? good(history, e, Feat.Kind.DEMON, 9, site)
 				: good(history, e, Feat.Kind.BEAST, 7, site);

@@ -117,7 +117,7 @@ public final class AdventurerViews {
 		List<AdventurerView.Companion> party = new ArrayList<>();
 		for (Companions.Member member : Companions.partyOf(player)) {
 			String name = Names.title(history.figureName(member.figureId()));
-			String people = history.figure(member.figureId()).map(figure -> Names.race(figure.race())
+			String people = history.figure(member.figureId()).map(figure -> Names.race(figure)
 				+ history.homeOf(figure).map(site -> " of " + Names.title(history.siteName(site.id()))).orElse("")).orElse("");
 			BlockPos at = member.lastSeen();
 			String direction = at == null ? "" : Compass.describe(at.getX() - player.getBlockX(), at.getZ() - player.getBlockZ());
@@ -158,7 +158,7 @@ public final class AdventurerViews {
 			long days = today - regard.talkedOn();
 			String met = regard.talkedOn() < 0 ? "Never talked" : days <= 0 ? "Talked today" : days == 1 ? "Talked yesterday" : "Talked " + days + " days ago";
 			people.add(new AdventurerView.Person(id, body == null ? -1 : body.getId(), Names.title(history.figureName(id)),
-				Names.race(figure.race()) + (home == null ? "" : " of " + Names.title(history.siteName(home.id()))),
+				Names.race(figure) + (home == null ? "" : " of " + Names.title(history.siteName(home.id()))),
 				!alive || home == null ? "" : direction(home.id()), alive, body == null ? "" : Society.moodOf(player.level(), id).title(), regard.score(), met,
 				regard.toldTaste() ? Tastes.of(figure).name() : "", regard.toldTies() ? Ties.describe(history, Society.tiesOf(player.level(), id)) : List.of(),
 				regard.memories()));

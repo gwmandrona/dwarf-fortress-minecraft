@@ -17,7 +17,15 @@ public final class Teller {
 			Map.entry("hunger", "starved"), Map.entry("bled", "bled to death"), Map.entry("murdered", "was murdered"),
 			Map.entry("executed", "was put to death"), Map.entry("drained", "was found drained of blood"), Map.entry("drained of blood", "was drained of blood"),
 			Map.entry("melancholy", "died of melancholy"), Map.entry("raving", "died raving"), Map.entry("berserk", "was struck down in a rage"),
-			Map.entry("suffocated", "suffocated"), Map.entry("fell", "fell to their death"), Map.entry("slain", "was slain"), Map.entry("infection", "died of an infection"));
+			Map.entry("suffocated", "suffocated"), Map.entry("fell", "fell to their death"), Map.entry("slain", "was slain"), Map.entry("infection", "died of an infection"),
+			Map.entry("exec hacked to pieces", "was hacked to pieces"), Map.entry("exec drowned", "was drowned as a punishment"),
+			Map.entry("exec burned alive", "was burned alive"), Map.entry("exec crucified", "was crucified"),
+			Map.entry("exec buried alive", "was buried alive"), Map.entry("exec beheaded", "was beheaded"),
+			Map.entry("exec fed to beasts", "was fed to beasts"), Map.entry("exec generic", "was put to death"),
+			Map.entry("suicide leaping", "leapt to their death"), Map.entry("suicide drowned", "drowned themself"));
+
+	/** Kinds of goods that go by what they are made of. */
+	private static final Set<String> EDIBLE = Set.of("drink", "plant", "plant growth", "meat", "seeds", "cheese", "powder misc", "liquid misc");
 
 	private final History history;
 
@@ -36,8 +44,8 @@ public final class Teller {
 			case "site walled" -> "the people of " + site + " raised a wall around their homes" + (History.text(e, "attacked").equals("true") ? ", so that no attack would find them open again" : "");
 			case "reclaim site" -> entity(e, "civ_id", "site_civ_id") + " reclaimed the ruins of " + site;
 			case "destroyed site" -> entity(e, "attacker_civ_id") + " destroyed " + site;
-			case "hf destroyed site" -> figure(e, "attacker_hfid") + " laid waste to " + site;
-			case "hf attacked site" -> figure(e, "attacker_hfid") + " attacked " + site + outcome(e);
+			case "hf destroyed site" -> attacker(e) + " laid waste to " + site;
+			case "hf attacked site" -> attacker(e) + " attacked " + site + outcome(e);
 			case "site died", "site abandoned" -> site + " was abandoned";
 			case "attacked site" -> entity(e, "attacker_civ_id") + " attacked " + site + outcome(e);
 			case "army marched" -> entity(e, "attacker_civ_id") + " sent an army" + history.figure(e.fields().getInt("attacker_general_hfid"))
@@ -62,14 +70,35 @@ public final class Teller {
 			case "artifact lost" -> artifact(e) + " was lost in " + site;
 			case "changed creature type" -> figure(e, "changer_hfid", "changer") + " turned "
 					+ figure(e, "changee_hfid", "changee") + " into "
-					+ Names.withArticle(Names.race(History.text(e, "new_race")));
+					+ Names.withArticle(Names.race(e.fields().all("new_race").isEmpty() ? "" : e.fields().all("new_race").getLast()));
 			case "created structure" -> structure(e, site, "raised");
 			case "razed structure" -> structure(e, site, "tore down");
 			case "hf profaned structure" -> profaned(e, site);
 			case "hf wounded" -> between(e, "wounder_hfid", " wounded ", "woundee_hfid", place(e));
 			case "hf reunion" -> between(e, "group_1_hfid", " was reunited with ", "group_2_hfid", place(e));
 			case "hf revived" -> alone(e, "hfid", " was raised from the dead" + place(e));
-			case "hf convicted" -> alone(e, "convicted_hfid", " was convicted of " + orElse(History.text(e, "crime"), "a crime") + place(e));
+			case "hf convicted" -> alone(e, "convicted_hfid", " was convicted of " + orElse(History.text(e, "crime"), "a crime") + place(e)
+				+ history.entity(e.fields().getInt("convicter_enid")).map(g -> " by " + history.entityName(g.id())).orElse(""));
+			case "creature devoured" -> devoured(e);
+			case "item stolen" -> History.text(e, "item_type").isEmpty() ? "" : alone(e, "histfig", " stole " + loot(e) + (History.id(e, History.SITE) < 0 ? "" : " from " + site));
+			case "body abused" -> history.entity(History.id(e, "civ")).isEmpty() ? "" : entity(e, "civ") + switch (History.text(e, "abuse_type")) {
+				case "impaled" -> " impaled the bodies of the fallen";
+				case "piled" -> " heaped the bodies of the fallen into a mound";
+				case "flayed" -> " flayed the bodies of the fallen";
+				case "hung" -> " hung up the bodies of the fallen";
+				default -> " defiled the bodies of the fallen";
+			} + place(e);
+			case "hf preach" -> alone(e, "speaker_hfid", " preached to the crowd" + (History.id(e, "site_hfid") >= 0 ? " in " + history.siteName(History.id(e, "site_hfid")) : place(e)));
+			case "entity persecuted" -> alone(e, "persecutor_hfid", " drove " + entity(e, "target_enid") + " out of " + site);
+			case "entity created" -> history.entity(History.id(e, "entity_id")).isEmpty() ? "" : entity(e, "entity_id") + " came together" + place(e);
+			case "entity dissolved" -> history.entity(History.id(e, "entity_id")).isEmpty() ? "" : entity(e, "entity_id") + " broke apart"
+				+ (History.text(e, "reason").contains("battle") ? " after heavy losses in battle" : "");
+			case "entity alliance formed" -> groups(e, "initiating_enid", " made an alliance with ", "joining_enid", "");
+			case "hf performed horrible experiments" -> alone(e, "group_hfid", " did horrible things to the living and the dead" + place(e));
+			case "artifact given" -> given(e);
+			case "created world construction" -> History.id(e, "site_id1") < 0 || History.id(e, "site_id2") < 0 ? "" : entity(e, "civ_id")
+				+ " built a road from " + history.siteName(History.id(e, "site_id1")) + " to " + history.siteName(History.id(e, "site_id2"));
+			case "hf confronted" -> alone(e, "hfid", " was confronted" + place(e) + (History.text(e, "reason").equals("ageless") ? ", for never growing old" : ""));
 			case "caravan lost" -> caravanLost(e, site);
 			case "competition" -> alone(e, "winner_hfid", " won a contest" + place(e));
 			case "new site leader" -> alone(e, "new_leader_hfid", " was made ruler of " + site);
@@ -86,7 +115,7 @@ public final class Teller {
 			case "peace accepted" -> peace(e);
 			case "add hf entity link" -> office(e);
 			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
-			case "change hf state" -> History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
+			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
 			case "hero retired" -> alone(e, "hfid", " laid down their arms and settled" + place(e));
 			case "statue raised" -> "the people of " + site + " put up a statue of " + History.text(e, "hero") + deed(e.fields().getInt("feat"), History.text(e, "hero"));
 			default -> "";
@@ -173,7 +202,7 @@ public final class Teller {
 	}
 
 	private static String mood(HistoricalEvent e) {
-		return switch (History.text(e, "mood")) {
+		return switch (History.text(e, "mood").toUpperCase(Locale.ROOT)) {
 			case "FEY" -> ", taken by a fey mood,";
 			case "SECRETIVE" -> ", in a secretive mood,";
 			case "POSSESSED" -> ", possessed by unknown forces,";
@@ -181,6 +210,49 @@ public final class Teller {
 			case "FELL" -> ", in a fell mood,";
 			default -> "";
 		};
+	}
+
+	/** When a mood takes hold of someone. The game tells of it apart from what they make. */
+	private String struck(HistoricalEvent e) {
+		String kind = mood(e).replace(",", "");
+		return alone(e, "hfid", switch (History.text(e, "mood").toLowerCase(Locale.ROOT)) {
+			case "melancholy" -> " lost all joy in life";
+			case "berserk" -> " went berserk";
+			case "insane", "raving" -> " went mad";
+			case "possessed" -> " was possessed by unknown forces";
+			default -> kind.isEmpty() ? " was taken by a strange mood" : " was taken by " + kind.replaceFirst("^ (taken by|in) ", "");
+		} + place(e));
+	}
+
+	private String devoured(HistoricalEvent e) {
+		String prey = history.figure(History.id(e, "victim")).map(f -> history.figureName(f.id()))
+			.orElse(History.text(e, "race").isEmpty() ? "" : Names.withArticle(Names.race(History.text(e, "race"))));
+		return history.figure(History.id(e, "eater")).filter(f -> !prey.isEmpty())
+			.map(f -> named(f) + " devoured " + prey + place(e)).orElse("");
+	}
+
+	private String attacker(HistoricalEvent e) {
+		return history.figure(History.id(e, "attacker_hfid")).map(this::named).orElseGet(() -> figure(e, "attacker_hfid"));
+	}
+
+	/** Such as "the dragon Smolder", as the name of a beast alone says little. People go without. */
+	private String named(HistoricalFigure figure) {
+		return (Beasts.isBeast(figure) ? "the " + Names.race(figure) + " " : "") + history.figureName(figure.id());
+	}
+
+	private static String loot(HistoricalEvent e) {
+		String material = History.text(e, "mat"), kind = History.text(e, "item_type").toLowerCase(Locale.ROOT).replace('_', ' ');
+		// "River spirits drink" and "apple plant growth" say too much.
+		return EDIBLE.contains(kind) && !material.isEmpty() ? material : (material + " " + kind).trim();
+	}
+
+	/** Neither file names both sides of every gift. */
+	private String given(HistoricalEvent e) {
+		return between(e, "giver_hist_figure_id", " gave " + artifact(e) + " to ", "receiver_hist_figure_id", place(e));
+	}
+
+	private String groups(HistoricalEvent e, String who, String did, String whom, String rest) {
+		return history.entity(History.id(e, who)).isEmpty() || history.entity(History.id(e, whom)).isEmpty() ? "" : entity(e, who) + did + entity(e, whom) + rest;
 	}
 
 	private static String helped(HistoricalEvent e) {
@@ -199,7 +271,7 @@ public final class Teller {
 
 	private String battle(HistoricalEvent e, String site) {
 		// The export does not say who won.
-		if (!e.fields().has("won")) return entity(e, "attacker_civ_id") + " fought " + entity(e, "defender_civ_id") + " in the open field";
+		if (!e.fields().has("won")) return groups(e, "attacker_civ_id", " met ", "defender_civ_id", " in open battle");
 		boolean won = History.text(e, "won").equals("true");
 		String winner = entity(e, won ? "attacker_civ_id" : "defender_civ_id"), loser = entity(e, won ? "defender_civ_id" : "attacker_civ_id");
 		String beside = History.text(e, won ? "with_attackers" : "with_defenders"), against = History.text(e, won ? "with_defenders" : "with_attackers");
@@ -243,7 +315,7 @@ public final class Teller {
 			.filter(title -> !title.isBlank()).map(title -> history.figureName(holder.id()) + " became " + title + " of " + history.entityName(group.id())).orElse("");
 	}
 
-	private String race(HistoricalEvent e) { return history.figure(History.id(e, "hfid")).map(f -> Names.race(f.race())).orElse("creature"); }
+	private String race(HistoricalEvent e) { return history.figure(History.id(e, "hfid")).map(Names::race).orElse("creature"); }
 
 	/** Something one person did or went through. Not worth telling if the export does not say who. */
 	private String alone(HistoricalEvent e, String who, String what) {
@@ -257,6 +329,7 @@ public final class Teller {
 	/** Interactions have made-up ids, but the game names those of its night creatures after them. */
 	private String curse(HistoricalEvent e) {
 		String kind = History.text(e, "interaction").toUpperCase(Locale.ROOT);
+		if (History.text(e, "interaction_action").contains("ghoulish")) return alone(e, "target_hfid", " was turned into a ghoul" + place(e));
 		String form = kind.contains("VAMPIRE") ? "vampire" : kind.contains("WEREBEAST") ? "werebeast" : "";
 		return form.isEmpty() ? "" : between(e, "doer_hfid", " cursed ", "target_hfid", " to live as a " + form + place(e));
 	}
@@ -292,8 +365,15 @@ public final class Teller {
 		int slayer = History.id(e, History.SLAYER);
 		String cause = CAUSES.getOrDefault(History.text(e, "cause").toLowerCase(Locale.ROOT), "died");
 		String place = place(e);
-		if (slayer < 0) return victim + " " + cause + place;
-		String race = history.figure(slayer).map(f -> "the " + Names.race(f.race()) + " ").orElse("");
+		if (History.text(e, "cause").startsWith("exec ")) {
+			return victim + " " + cause + place + history.figure(slayer).map(f -> " by " + history.figureName(f.id())).orElse("");
+		}
+		if (slayer < 0) {
+			String killer = Names.race(History.text(e, "slayer_race"));
+			return killer.equals("creature") || killer.startsWith("-") ? victim + " " + cause + place
+				: victim + " was killed by " + Names.withArticle(killer) + place;
+		}
+		String race = history.figure(slayer).map(f -> "the " + Names.race(f) + " ").orElse("");
 		return race + history.figureName(slayer) + " killed " + victim + place;
 	}
 
@@ -346,7 +426,11 @@ public final class Teller {
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "site grew", "caravan lost", "caravan guarded" -> 4;
 			// People talk about armies while they are on their way. Afterwards, only what came of it counts.
-			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link" -> 2;
+			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link", "hf preach", "hf confronted" -> 2;
+			case "hf performed horrible experiments", "entity persecuted" -> 6;
+			case "body abused", "entity alliance formed" -> 5;
+			case "creature devoured" -> History.id(e, "victim") >= 0 ? 5 : 1;
+			case "item stolen" -> 1;
 			default -> 3;
 		};
 	}

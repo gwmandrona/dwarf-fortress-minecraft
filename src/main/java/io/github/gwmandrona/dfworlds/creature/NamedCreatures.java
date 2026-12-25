@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.curse.WereKind;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.underworld.Fiend;
 import java.util.List;
 import java.util.Locale;
@@ -46,6 +47,8 @@ public final class NamedCreatures {
 	private record Body(EntityType<? extends Mob> type, Role role, double scale, double health, double damage) {
 	}
 
+	private static final Body CITIZEN = new Body(EntityTypes.VILLAGER, Role.CITIZEN, 1, 0, 0);
+
 	private NamedCreatures() {
 	}
 
@@ -53,7 +56,9 @@ public final class NamedCreatures {
 	public static Mob spawn(ServerLevel level, BlockPos pos, HistoricalFigure figure) {
 		String race = figure.race().toUpperCase(Locale.ROOT);
 		return spawn(level, pos, figure, race, isNecromancer(figure) && isInTower(level, pos)
-			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0) : bodyFor(race, figure.id()));
+			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0)
+			// Towns take in all kinds, such as jaguar men. Those live there like anyone else.
+			: Beasts.isBeast(figure) || race.equals("GOBLIN") ? bodyFor(race, figure.id()) : CITIZEN);
 	}
 
 	/**
@@ -153,6 +158,19 @@ public final class NamedCreatures {
 		return spawnFighter(level, pos, figure, Role.BANDIT, gangId, race, "Bandit", figure == null ? Items.STONE_AXE : Items.IRON_AXE);
 	}
 
+	/** Spawns the immortal who guards a mysterious place, in the arms of an age long gone. */
+	public static Mob spawnGuardian(ServerLevel level, BlockPos pos, HistoricalFigure figure) {
+		int rank = Beasts.guardianRank(figure);
+		Mob mob = spawnFighter(level, pos, figure, Role.BANDIT, civilizationOf(figure), figure.race(), "Guardian", Items.NETHERITE_AXE);
+		if (mob != null) {
+			setBase(mob, Attributes.MAX_HEALTH, 40 + 40 * rank);
+			setBase(mob, Attributes.ARMOR, 4 + 4 * rank);
+			setBase(mob, Attributes.KNOCKBACK_RESISTANCE, 0.5);
+			mob.setHealth(mob.getMaxHealth());
+		}
+		return mob;
+	}
+
 	private static Mob spawnFighter(ServerLevel level, BlockPos pos, HistoricalFigure figure, Role role, int civId, String race,
 			String title, Item axe) {
 		// Leaders fight up close, and about a third of the others shoot.
@@ -239,7 +257,7 @@ public final class NamedCreatures {
 
 	private static Body bodyFor(String race, int figureId) {
 		if (CITIZENS.contains(race)) {
-			return new Body(EntityTypes.VILLAGER, Role.CITIZEN, 1, 0, 0);
+			return CITIZEN;
 		}
 		if (race.equals("GOBLIN")) {
 			return new Body(EntityTypes.VINDICATOR, Role.GOBLIN, 1, 0, 0);

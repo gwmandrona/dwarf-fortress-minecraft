@@ -111,9 +111,32 @@ class StoryTest {
 		List<String> story = new Teller(history).storyOf(burned, 3);
 		assertEquals(3, story.size());
 		assertEquals("In the year 5, the Union of Oaks founded Ashford.", story.getFirst());
-		assertTrue(story.contains("In the year 80, Tekkud the Fiery laid waste to Ashford."));
+		assertTrue(story.contains("In the year 80, the dragon Tekkud the Fiery laid waste to Ashford."));
 		assertTrue(new Teller(history).storyOf(burned, 99).contains(
 			"In the year 80, the dragon Tekkud the Fiery killed Urist the Old in Ashford."));
+	}
+
+	@Test
+	void everyTowerHasATower() {
+		Site tower = site(77, "tower", "the grim spire", 2, CIV);
+		TownPlan plan = TownPlan.of(history, new Residents(history), tower);
+		assertEquals(1, plan.plots().stream().filter(p -> p.use() == TownPlan.Use.TOWER).count());
+	}
+
+	@Test
+	void tellsWhatRealExportsRecord() {
+		assertTold("In the year 50, Urist the Old was killed by a cave dragon in Oakhall.", "hf died", "hfid", "101", "slayer_hfid", "-1", "slayer_race", "CAVE_DRAGON", "site_id", "1", "cause", "struck");
+		assertTold("In the year 50, Urist the Old was struck down in Oakhall.", "hf died", "hfid", "101", "slayer_hfid", "-1", "slayer_race", "-1", "site_id", "1", "cause", "struck");
+		assertTold("In the year 50, Urist the Old was crucified in Oakhall by Snodub Cruelhand.", "hf died", "hfid", "101", "slayer_hfid", "103", "site_id", "1", "cause", "exec crucified");
+		assertTold("In the year 50, the dragon Tekkud the Fiery devoured a goat in Oakhall.", "creature devoured", "victim", "-1", "race", "goat", "eater", "100", "site_id", "1");
+		assertTold("In the year 50, Snodub Cruelhand stole river spirits from Oakhall.", "item stolen", "histfig", "103", "item_type", "drink", "mat", "river spirits", "site", "1");
+		assertTold("In the year 50, Atis Goldvault was taken by a fey mood in Oakhall.", "change hf state", "hfid", "102", "mood", "fey", "site_id", "1");
+		assertTold("In the year 50, Atis Goldvault was possessed by unknown forces in Oakhall.", "change hf state", "hfid", "102", "mood", "possessed", "site_id", "1");
+		assertTold("In the year 50, the Spiteful Claws met the Union of Oaks in open battle.", "field battle", "attacker_civ_id", "11", "defender_civ_id", "10");
+		assertTold("In the year 50, the Spiteful Claws impaled the bodies of the fallen in Oakhall.", "body abused", "civ", "11", "abuse_type", "impaled", "site_id", "1");
+		assertTold("In the year 50, the Union of Oaks built a road from Oakhall to Ashford.", "created world construction", "civ_id", "10", "site_id1", "1", "site_id2", "2");
+		assertTold("In the year 50, Snodub Cruelhand turned Atis Goldvault into a moor hag.", "changed creature type", "changer_hfid", "103", "changee_hfid", "102", "new_race", "NIGHT_CREATURE_4", "new_race", "moor hag");
+		assertTold("In the year 50, Atis Goldvault gave the Lost Sun to Fikod the Heir.", "artifact given", "artifact_id", "200", "giver_hist_figure_id", "102", "receiver_hist_figure_id", "105");
 	}
 
 	private void assertTold(String expected, String type, String... pairs) {

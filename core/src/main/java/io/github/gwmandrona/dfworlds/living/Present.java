@@ -4,6 +4,7 @@ import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.plot.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
@@ -55,6 +56,9 @@ public final class Present {
 	private final Map<Integer, Integer> extraRoom = new HashMap<>();
 	private final Map<Integer, Trouble> troubles = new HashMap<>();
 	private final Set<Integer> walled = new HashSet<>();
+	/** What towns lack, and what they have too much of, by site. */
+	private final Map<Integer, Shortage> shortages = new TreeMap<>();
+	private final Map<Integer, Plenty> plenties = new TreeMap<>();
 	private final Map<Integer, Village> villages = new LinkedHashMap<>();
 	private final Map<Integer, Integer> civilizations = new HashMap<>();
 	/** Places that a player founded or reclaimed. Only those who settled there live there. */
@@ -118,6 +122,7 @@ public final class Present {
 		switch (event.type()) {
 			case SEASON -> {
 				seasons++;
+				plenties.values().removeIf(p -> p.until() <= seasons);
 				people.replaceAll((id, count) -> count + Math.max(0, Math.min(roomIn(id) - count, (roomIn(id) - count + 30) / 40 + (villages.containsKey(id) ? NEWCOMERS : 0))));
 			}
 			case FIGURE -> addFigure(event);
@@ -163,6 +168,18 @@ public final class Present {
 				lose(site, f.getInt("gone"));
 				gain(f.getInt("refuge_site_id"), f.getInt("gone"));
 			}
+			case SHORTAGE -> {
+				Ware ware = Ware.valueOf(f.get("ware"));
+				if (plenties.containsKey(site) && plenties.get(site).ware() == ware) plenties.remove(site);
+				shortages.put(site, new Shortage(site, ware, Cause.valueOf(f.get(CAUSE)), f.getInt("culprit"), f.getInt("chief_hfid"), seasons, f.getInt("need"), f.getInt("need")));
+			}
+			case SUPPLIED -> shortages.computeIfPresent(site, (id, s) -> s.after(f.getInt("amount")));
+			case RELIEVED -> shortages.remove(site);
+			case PLENTY -> plenties.put(site, new Plenty(site, Ware.valueOf(f.get("ware")), seasons + f.getInt("seasons")));
+			case MARKETS_OFF -> {
+				shortages.clear();
+				plenties.clear();
+			}
 			case WALLED -> walled.add(site);
 			case MARCHED -> campaigns.put(event.id(), new Campaign(event.id(), f.getInt("attacker_civ_id"), f.getInt("defender_civ_id"), f.getInt(ORIGIN), site,
 				f.getInt("attacker_general_hfid"), f.getInt("size"), f.getInt("size"), f.getInt("field_size"), f.getInt("defender_general_hfid"), Campaign.USUAL_EDGE));
@@ -181,6 +198,8 @@ public final class Present {
 				extraRoom.remove(site);
 				troubles.remove(site);
 				walled.remove(site);
+				shortages.remove(site);
+				plenties.remove(site);
 				gain(refuge, fled);
 				for (int figure : List.copyOf(livingAt(site))) settle(figure, refuge);
 			}
@@ -516,6 +535,11 @@ public final class Present {
 	/** True if a town built a wall since the export, and still stands behind it. */
 	public boolean isWalled(int siteId) { return walled.contains(siteId); }
 	public Set<Integer> walled() { return Collections.unmodifiableSet(walled); }
+
+	/** What towns run short of now, by site. */
+	public Map<Integer, Shortage> shortages() { return Collections.unmodifiableMap(shortages); }
+	/** Towns that have more of something than they can use. */
+	public Map<Integer, Plenty> plenties() { return Collections.unmodifiableMap(plenties); }
 
 	/** Villages founded since the export, by site. A ruined one still counts. */
 	Map<Integer, Village> villages() { return Collections.unmodifiableMap(villages); }

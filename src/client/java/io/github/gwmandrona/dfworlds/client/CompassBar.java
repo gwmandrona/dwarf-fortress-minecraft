@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.ui.CompassMark;
 import io.github.gwmandrona.dfworlds.ui.CompassStrip;
+import io.github.gwmandrona.dfworlds.ui.HudText;
 import io.github.gwmandrona.dfworlds.ui.Sighting;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -12,11 +13,13 @@ import net.minecraft.world.phys.Vec3;
 
 /** A strip along the top of the screen with the directions, the player's promises and pinned places, and the enemies they know of. */
 final class CompassBar {
-	private static final int HALF = 100;
-	private static final int TOP = 3;
-	private static final int HEIGHT = 15;
+	static final int HALF = 100;
+	private static final int TOP = 2;
+	private static final int HEIGHT = 14;
+	/** The pane fades out over this many pixels at both ends. */
+	private static final int FADE = 40, STEP = 2;
 	/** How far down boss bars move to make room for the strip and the words below it. */
-	static final int ROOM = 28;
+	static final int ROOM = 26;
 
 	private static final String[] NAMES = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
 	/** Something this close to the middle gets its name shown, in degrees. */
@@ -42,7 +45,10 @@ final class CompassBar {
 		Minecraft client = Minecraft.getInstance();
 		Font font = client.font;
 		int middle = graphics.guiWidth() / 2;
-		Look.strip(graphics, middle - HALF, TOP, 2 * HALF, HEIGHT);
+		for (int from = -HALF; from < HALF; from += STEP) {
+			graphics.fill(middle + from, TOP, middle + from + STEP, TOP + HEIGHT, Glass.faded(Glass.PANE, clear(from + STEP / 2)));
+		}
+		Glass.fadingLine(graphics, middle, TOP + HEIGHT - 1, HALF, Look.GOLD);
 		double yaw = client.player.getViewYRot(graphics.partialTicks());
 		for (int degrees = 0; degrees < 360; degrees += 15) {
 			double turn = CompassStrip.wrap(degrees - yaw);
@@ -52,11 +58,14 @@ final class CompassBar {
 			int x = middle + CompassStrip.offset(turn, TRACK);
 			if (degrees % 45 == 0) {
 				String name = NAMES[degrees / 45];
-				graphics.text(font, name, x - font.width(name) / 2, TOP + 4, degrees % 90 == 0 ? Look.INK : Look.FAINT, true);
+				graphics.text(font, name, x - font.width(name) / 2, TOP + 3, Glass.faded(degrees % 90 == 0 ? Look.INK : Look.FAINT, clear(x - middle)), true);
 			} else {
-				graphics.fill(x, TOP + 6, x + 1, TOP + 9, Look.FAINT);
+				graphics.fill(x, TOP + 5, x + 1, TOP + 8, Glass.faded(Look.FAINT, clear(x - middle)));
 			}
 		}
+
+		// The middle, which is where the player looks.
+		graphics.fill(middle, TOP + HEIGHT - 3, middle + 1, TOP + HEIGHT, Look.INK);
 
 		Vec3 here = client.player.getPosition(graphics.partialTicks());
 		Faced faced = new Faced();
@@ -71,8 +80,13 @@ final class CompassBar {
 			}
 		}
 		if (!faced.name.isEmpty()) {
-			graphics.centeredText(font, faced.name, middle, TOP + HEIGHT + 2, faced.color);
+			Glass.small(graphics, faced.name, middle - Glass.widthOf(faced.name) / 2, TOP + HEIGHT + 2, faced.color);
 		}
+	}
+
+	/** How much of the strip shows at this distance from the middle, from 0 to 1. */
+	private static float clear(int x) {
+		return Math.clamp((HALF - Math.abs(x)) / (float) FADE, 0, 1);
 	}
 
 	private static void mark(GuiGraphicsExtractor graphics, int middle, double yaw, Vec3 way, String name, int color, boolean enemy, Faced faced) {
@@ -100,6 +114,6 @@ final class CompassBar {
 		String shown = font.width(name) <= LONGEST_NAME ? name : font.plainSubstrByWidth(name, LONGEST_NAME - 6) + "...";
 		double distance = Math.hypot(way.x, way.z);
 		String height = distance > BENEATH || Math.abs(way.y) < FLOOR ? "" : way.y > 0 ? ", above you" : ", below you";
-		return shown + ", " + Math.round(distance) + (Math.round(distance) == 1 ? " block" : " blocks") + height;
+		return shown + ", " + HudText.distance(distance) + height;
 	}
 }

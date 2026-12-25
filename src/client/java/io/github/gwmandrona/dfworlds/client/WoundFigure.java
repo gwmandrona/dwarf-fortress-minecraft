@@ -28,7 +28,7 @@ final class WoundFigure {
 	static void init() {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("dfworlds", "wounds"), graphics -> {
 			Minecraft client = Minecraft.getInstance();
-			if (client.player == null || client.player.isSpectator()) {
+			if (client.player == null || client.player.isSpectator() || AdventurerHud.showsState()) {
 				return;
 			}
 			Wounds wounds = Injuries.of(client.player);

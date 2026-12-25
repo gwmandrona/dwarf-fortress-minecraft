@@ -14,11 +14,12 @@ import net.minecraft.world.phys.Vec3;
 
 /** The explored land around the player, in the corner of the screen. North is up, as on the world map. */
 final class MiniMap {
-	/** The engraved border repeats every 8 pixels, and this size makes its halves meet. */
-	private static final int FRAME = 92;
-	private static final int BORDER = 7;
+	static final int FRAME = 92;
+	private static final int BORDER = 1;
 	private static final int INNER = FRAME - 2 * BORDER;
-	private static final int GAP = 3;
+	static final int GAP = 3;
+	/** The gold corners are this long. */
+	private static final int CORNER = 7;
 	/** How much of the right side of the screen it takes. */
 	static final int ROOM = FRAME + GAP;
 
@@ -36,7 +37,7 @@ final class MiniMap {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		int left = graphics.guiWidth() - ROOM, top = GAP;
-		Look.frame(graphics, left, top, FRAME, FRAME);
+		graphics.fill(left, top, left + FRAME, top + FRAME, EDGE);
 		int x0 = left + BORDER, y0 = top + BORDER;
 		graphics.fill(x0, y0, x0 + INNER, y0 + INNER, UNKNOWN);
 		graphics.enableScissor(x0, y0, x0 + INNER, y0 + INNER);
@@ -78,7 +79,17 @@ final class MiniMap {
 		graphics.pose().popMatrix();
 		graphics.pose().popMatrix();
 		graphics.disableScissor();
-		graphics.centeredText(client.font, "N", left + FRAME / 2, y0 + 1, Look.INK);
+		graphics.centeredText(client.font, "N", left + FRAME / 2, y0 + 2, Look.INK);
+		for (int side = 0; side < 4; side++) {
+			boolean right = side % 2 == 1, low = side > 1;
+			int x = right ? left + FRAME : left, y = low ? top + FRAME : top, wayX = right ? -1 : 1, wayY = low ? -1 : 1;
+			fill(graphics, x, y, x + wayX * CORNER, y + wayY);
+			fill(graphics, x, y, x + wayX, y + wayY * CORNER);
+		}
+	}
+
+	private static void fill(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
+		graphics.fill(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1), Look.GOLD);
 	}
 
 	private static int color(Sighting.Kind kind) {

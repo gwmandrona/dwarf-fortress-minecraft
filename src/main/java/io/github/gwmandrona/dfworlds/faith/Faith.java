@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -92,6 +93,19 @@ public final class Faith {
 		trouble(player, domainOf(god), CURSE_TICKS);
 		player.level().playSound(null, player.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.7F, 1);
 		return Names.title(god.name()) + " has cursed you. " + domainOf(god).curseWords() + " An offering at one of its altars may make amends.";
+	}
+
+	/** The gods whose curse is on the player, and for how many more days. */
+	public static Map<HistoricalFigure, Long> curses(ServerPlayer player, StoryLevel story) {
+		long day = day(player.level());
+		Map<HistoricalFigure, Long> curses = new LinkedHashMap<>();
+		player.getAttachedOrElse(FAITH, Map.of()).forEach((id, devotion) -> {
+			HistoricalFigure god = story.world().figure(id);
+			if (god != null && devotion.isCursed(day)) {
+				curses.put(god, devotion.cursedUntil() - day);
+			}
+		});
+		return curses;
 	}
 
 	static void lift(ServerPlayer player, Domain domain) {

@@ -190,6 +190,9 @@ final class LivingWorld {
 		return chronicler == null ? Optional.empty() : chronicler.inspire(figure, dice);
 	}
 
+	/** Such as "Autumn 252". */
+	String shortDate() { return SEASONS[seasons % 4] + " " + story.year(); }
+
 	String date() {
 		return SEASONS[seasons % 4] + " of the year " + story.year();
 	}

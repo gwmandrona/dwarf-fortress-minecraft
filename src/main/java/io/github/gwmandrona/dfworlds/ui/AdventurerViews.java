@@ -83,13 +83,7 @@ public final class AdventurerViews {
 
 	private AdventurerView build() {
 		String here = story.placeAt(player.getBlockX(), player.getBlockZ()).map(p -> Names.title(p.site().name())).orElse("");
-		List<AdventurerView.Promise> promises = new ArrayList<>();
-		addPromises(journal.accepted(), false, promises);
-		promises.addAll(CivicModule.promises(player, story));
-		promises.addAll(StoryModule.guardedCaravans(player));
-		promises.addAll(StoryModule.oaths(player));
-		promises.addAll(StoryModule.helpPromised(player));
-		promises.addAll(Smiths.promises(player, story));
+		List<AdventurerView.Promise> promises = openPromises();
 		addPromises(journal.finished(), true, promises);
 		List<AdventurerView.Place> places = places();
 		String origin = Origins.of(player)
@@ -103,6 +97,22 @@ public final class AdventurerViews {
 			PlayerSkills.of(player), civilizations(), promises, places, party(),
 			MapMarkers.of(player.level()).of(player.getUUID()),
 			StoryModule.wildsOn(story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())), player), people(), StoryModule.inquiry(player));
+	}
+
+	/** Everything the player still has to do for someone. */
+	static List<AdventurerView.Promise> openPromises(ServerPlayer player, StoryLevel story) {
+		return new AdventurerViews(player, story).openPromises();
+	}
+
+	private List<AdventurerView.Promise> openPromises() {
+		List<AdventurerView.Promise> promises = new ArrayList<>();
+		addPromises(journal.accepted(), false, promises);
+		promises.addAll(CivicModule.promises(player, story));
+		promises.addAll(StoryModule.guardedCaravans(player));
+		promises.addAll(StoryModule.oaths(player));
+		promises.addAll(StoryModule.helpPromised(player));
+		promises.addAll(Smiths.promises(player, story));
+		return promises;
 	}
 
 	/** The name of someone from the world's history, as the journal writes it. */

@@ -30,7 +30,7 @@ public record Guide(List<Chapter> chapters) {
 
 	/** @param point true for an entry of a list */
 	public record Paragraph(String words, boolean point) {
-		/** @param keys gives the name of the key for "journal", "map" or "compass" */
+		/** @param keys gives the name of the key for "journal", "map", "compass" or "hud" */
 		public String with(UnaryOperator<String> keys) {
 			return KEY.matcher(words).replaceAll(found -> Matcher.quoteReplacement(keys.apply(found.group(1))));
 		}

@@ -207,6 +207,12 @@ final class Wilds {
 		}
 	}
 
+	/** What is wrong with the land where the player stands, or an empty string. */
+	String troubleAt(ServerPlayer player) {
+		State state = stateOf(Landscape.tileAt(level, player.getBlockX(), player.getBlockZ()));
+		return state.beast() >= 0 ? "Hunting ground of " + nameOf(state.beast()) : state.evil() ? "Evil land" : "";
+	}
+
 	private void tell(ServerPlayer player, String first, HistoricalEvent cause) {
 		String why = new Teller(living.story().history()).tell(cause).map(line -> " " + line).orElse("");
 		say(player, first + why + (cause.isType(Events.LAND_BLIGHTED) ? " " + remedy(cause, player) : ""));

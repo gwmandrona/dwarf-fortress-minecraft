@@ -433,7 +433,8 @@ public class LivingGameTest {
 				mobs(level, town).stream().filter(m -> m instanceof Villager).forEach(lived::add);
 				people[0] = (int) mobs(level, town).stream().filter(m -> m instanceof Villager).count();
 				check(people[0] > 0, "The townspeople are gone");
-				check(level.getBlockState(banner).is(Blocks.WALL_BANNER.black()) && level.getBlockState(pole).is(Blocks.BANNER.black()), "No goblin banners");
+				check(level.getBlockState(banner).is(Blocks.WALL_BANNER.black()) && level.getBlockState(pole).is(Blocks.BANNER.black()), "No goblin banners, but " + level.getBlockState(banner) + " on "
+					+ level.getBlockState(banner.north()) + " and " + level.getBlockState(pole) + " on " + level.getBlockState(pole.below()) + " on " + level.getBlockState(pole.below(3)));
 				check(level.getBlockState(pole.below()).is(Blocks.DARK_OAK_LOG), "The banner floats");
 				check(LivingData.of(level).seen(site).orElseThrow().shown() == SiteFate.Kind.PLUNDERED, "The town looks unharmed");
 				check(scorched(level, exported, site) > 10, "Only " + scorched(level, exported, site) + " scorched blocks");

@@ -60,6 +60,11 @@ public final class Faith {
 		return player.getAttachedOrElse(FAITH, Map.of()).getOrDefault(god, Devotion.NONE);
 	}
 
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerPlayer player) {
+		player.removeAttached(FAITH);
+	}
+
 	public static void set(ServerPlayer player, int god, Devotion devotion) {
 		Map<Integer, Devotion> all = new HashMap<>(player.getAttachedOrElse(FAITH, Map.of()));
 		all.put(god, devotion);

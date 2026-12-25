@@ -20,7 +20,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /** Every way to the underworld that was opened, and who knows of the spires. Saved with the land above. */
-final class UnderworldData extends SavedData {
+public final class UnderworldData extends SavedData {
 	/** Call {@link #setDirty()} after changing one. */
 	static final class Gate {
 		private static final Codec<Gate> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -138,5 +138,13 @@ final class UnderworldData extends SavedData {
 		if (told.add(player)) {
 			setDirty();
 		}
+	}
+
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerLevel land, UUID player) {
+		UnderworldData data = of(land);
+		data.felt.remove(player);
+		data.told.remove(player);
+		data.setDirty();
 	}
 }

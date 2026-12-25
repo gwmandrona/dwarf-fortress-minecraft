@@ -154,7 +154,7 @@ final class Wilds {
 			slayer.sendOverlayMessage(Component.literal("The hold of evil on this land weakens: " + fallen + " of " + CLEANSED + "."));
 			return;
 		}
-		living.cleanse(tile, slayer.getGameProfile().name());
+		living.cleanse(tile, Legends.nameOf(slayer));
 		say(slayer, "You have driven the evil out of this land. It begins to heal." + sourceOf(tile).map(cause -> " It may creep back, though. " + remedy(cause, slayer)).orElse(""));
 	}
 
@@ -283,7 +283,7 @@ final class Wilds {
 	boolean shiftHere(ServerPlayer player, String how) {
 		Coord tile = Landscape.tileAt(level, player.getBlockX(), player.getBlockZ());
 		State before = stateOf(tile);
-		if (how.equals("heal")) living.cleanse(tile, player.getGameProfile().name());
+		if (how.equals("heal")) living.cleanse(tile, Legends.nameOf(player));
 		else living.shift(tile, how.equals("evil"));
 		living.catchUp();
 		return !before.equals(stateOf(tile));

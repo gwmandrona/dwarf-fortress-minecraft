@@ -108,10 +108,11 @@ final class SettingsPage {
 		if (shown != null && shown == id) {
 			graphics.fill(x - 2, y, x + width + 2, y + ROW, Look.HIGHLIGHT);
 		}
-		journal.text(graphics, title, x, y + (ROW - 7) / 2, Look.INK);
+		int words = y + (ROW - 7) / 2;
+		journal.text(graphics, title, x, words, Look.INK);
 		int at = x + width - VALUE;
 		int color = chosen == like.usual() ? Look.INK : Look.GOLD;
-		journal.text(graphics, value, at + (VALUE - journal.widthOf(value)) / 2, y + (ROW - 7) / 2, color);
+		journal.text(graphics, value, at + (VALUE - journal.widthOf(value)) / 2, words, color);
 		if (!view.mayChange()) {
 			return;
 		}

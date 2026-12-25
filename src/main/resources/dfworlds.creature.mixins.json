@@ -3,7 +3,7 @@
 	"package": "io.github.gwmandrona.dfworlds.creature.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": ["AbstractArrowAccessor", "AbstractIllagerMixin", "AbstractVillagerMixin", "AnimalMixin", "AnvilMenuMixin", "BlockItemMixin", "DrinkMixin", "EvokerSummonMixin", "FishingHookMixin", "FoodPropertiesMixin", "FurnaceResultSlotMixin", "LivingEntityMixin",
-		"MobAccessor", "MobMixin", "MountMixin", "PiglinMixin", "ResultSlotMixin", "VillagerMixin"],
+		"MobAccessor", "MobMixin", "MountMixin", "PiglinMixin", "ResultSlotMixin", "ServerPlayerMixin", "VillagerMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

@@ -38,7 +38,7 @@ final class Reclaiming {
 			return true;
 		}
 		Deed deed = new Deed(Deed.Kind.RECLAIMED, place.site().id(), place.site().id(), story.year(),
-			player.getGameProfile().name());
+			Legends.nameOf(player));
 		data.add(deed);
 		data.markGrown(place.site().id(), level.getGameTime() / 24_000);
 		Standing.earn(player, place.site().civId(), RECLAIM_STANDING);

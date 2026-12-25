@@ -46,7 +46,7 @@ public class EmbarkClientTest implements FabricClientGameTest {
 	/** The same, but the guide that everyone gets stays in the player's hand. */
 	static void skipWithGuide(ClientGameTestContext context) {
 		context.waitForScreen(EmbarkScreen.class);
-		context.runOnClient(client -> ClientPlayNetworking.send(new EmbarkPayloads.SetOut(-1, Loadout.EMPTY)));
+		context.runOnClient(client -> ClientPlayNetworking.send(new EmbarkPayloads.SetOut(-1, Loadout.EMPTY, "")));
 		context.waitForScreen(JournalScreen.class);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitFor(client -> client.gui.screen() == null);

@@ -33,6 +33,8 @@ public enum Setting {
 		dangers("Beasts stay in their lairs, and predators only pick on the weak.", "Half as often.", "On a hunting ground, about once in ten minutes outside. You hear it coming.", "Twice as often.")),
 	INJURIES(Group.DANGERS, "Lasting injuries", "Hard hits can cut you or break a bone.",
 		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
+	FINAL_DEATH(Group.DANGERS, "Death is final", "What happens when your character dies.",
+		onOff(false, "They are buried with everything they had, and you go on as someone new in the same world.", "You come back at your bed, as in any Minecraft world.")),
 
 	SEASON(Group.WORLD, "Season length", "How long you play until a season of history has passed. Seasons bring news, wars and births.",
 		new Choices(3, List.of(new Choice("Endless", "History stands still. So do raids, vampires, moods and new quests."), season(240), season(120), season(60), season(30), season(15)))),

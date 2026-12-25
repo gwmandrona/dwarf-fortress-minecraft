@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.legend.Feat;
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WrittenContent;
@@ -7,6 +9,7 @@ import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Teller;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
@@ -18,6 +21,8 @@ import java.util.Random;
 public record Ballad(String opening, List<Verse> verses) {
 	private static final int VERSES = 3;
 	private static final int REPERTOIRE = 12;
+	/** Every so many pieces are about an adventurer. */
+	private static final long HERO_SONG = 4;
 
 	/** @param eventId the event it tells of */
 	public record Verse(int eventId, String words) {
@@ -38,6 +43,26 @@ public record Ballad(String opening, List<Verse> verses) {
 		while (memories.size() > VERSES) memories.remove(random.nextInt(memories.size()));
 		List<Verse> verses = memories.stream().map(e -> new Verse(e.id(), teller.tell(e).orElseThrow())).toList();
 		return new Ballad(opening(history, subject, verses.isEmpty(), random), verses);
+	}
+
+	/**
+	 * Now and then, a song about an adventurer whose name got around, wherever it is sung. Otherwise the same as {@link #of(History, Site, long)}.
+	 *
+	 * @param since what happened since the export
+	 */
+	public static Ballad of(History history, List<HistoricalEvent> since, Site home, long number) {
+		if (Math.floorMod(number, HERO_SONG) == HERO_SONG - 1) {
+			List<Legend> famous = Legend.namesIn(since).stream().sorted().map(name -> Legend.of(history, since, name)).filter(l -> !l.byname().isEmpty()).toList();
+			if (!famous.isEmpty()) return about(history, famous.get((int) Math.floorMod(number / HERO_SONG, (long) famous.size())));
+		}
+		return of(history, home, number);
+	}
+
+	private static Ballad about(History history, Legend hero) {
+		Teller teller = new Teller(history);
+		List<Verse> verses = hero.feats().stream().filter(f -> teller.tell(f.event()).isPresent()).sorted(Comparator.comparingInt(Feat::worth).reversed()).limit(VERSES)
+			.map(Feat::event).sorted(History.ORDER).map(e -> new Verse(e.id(), teller.tell(e).orElseThrow())).toList();
+		return new Ballad((hero.greatest().filter(Feat::dark).isPresent() ? "sings a grim song about " : "sings the song of ") + hero.fullName() + ".", verses);
 	}
 
 	private static String opening(History history, Site subject, boolean wordless, Random random) {

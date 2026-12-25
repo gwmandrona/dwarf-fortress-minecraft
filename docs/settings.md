@@ -20,6 +20,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Cavern beasts** | Minecraft's own monsters live in the [caverns](caverns.md), and no tribe attacks first | Up to 5 fierce beasts around you, the worst half as often | Up to 8 | Up to 12, the worst twice as often |
 | **Hunting beasts** | Beasts stay in their lairs, and predators never turn on groups | Half as often | See [Wild lands](wild-lands.md) | Twice as often |
 
+- **Death is final** is off unless you turn it on. Then your character stays dead, and you go on as someone new. See [Your own legend](legend.md#when-death-is-final).
 - **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
 - A lone beast that raids a town stays a lone beast. On High it only comes more often.
 - How often armies march is up to history. The strength only decides how many soldiers you see.
@@ -59,6 +60,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Villains | `dfworlds:villains`, `dfworlds:villain_strength` |
 | Hunting beasts | `dfworlds:prowlers`, `dfworlds:prowler_strength` |
 | Lasting injuries | `dfworlds:injuries` |
+| Death is final | `dfworlds:final_death` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
 | Towns change | `dfworlds:change_seen_towns` |
 | Wild lands change | `dfworlds:wild_lands` |

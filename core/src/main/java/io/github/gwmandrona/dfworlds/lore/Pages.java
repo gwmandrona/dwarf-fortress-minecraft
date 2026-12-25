@@ -8,7 +8,7 @@ public final class Pages {
 	private static final int LINES = 14;
 	private static final int WIDTH = 114;
 	/** How many lines of a paragraph have to stay together. */
-	private static final int TOGETHER = 3;
+	private static final int TOGETHER = 2;
 	/** The game shows no more than this. */
 	public static final int MOST = 100;
 
@@ -22,11 +22,12 @@ public final class Pages {
 	/** The same without the empty line, for the next point of a list. */
 	public Pages point(String text) { return add(text, 0); }
 
-	/** Like {@link #paragraph}, but goes on across the page if a few lines of it fit. This takes fewer pages. */
+	/** Like {@link #paragraph}, but it may go on overleaf, which wastes less paper. A few lines of it stay together. */
 	public Pages flow(String text) { return add(text, 1, Math.min(TOGETHER, lines(text))); }
 
 	private Pages add(String text, int gap) { return add(text, gap, lines(text)); }
 
+	/** @param needed how many lines have to fit on this page for it to begin here */
 	private Pages add(String text, int gap, int needed) {
 		if (lines > 0 && lines + gap + needed > LINES) turn();
 		if (lines > 0 && gap > 0) {

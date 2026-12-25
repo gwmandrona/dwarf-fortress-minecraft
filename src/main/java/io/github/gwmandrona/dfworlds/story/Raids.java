@@ -140,7 +140,7 @@ final class Raids {
 		if (!entity.entityTags().contains(RAIDER_TAG)) return;
 		data.assault().filter(Assault::hasArrived).ifPresent(now -> {
 			Assault after = now.losing(1);
-			data.setAssault(killer == null ? after : after.helpedBy(killer.getGameProfile().name()));
+			data.setAssault(killer == null ? after : after.helpedBy(Legends.nameOf(killer)));
 		});
 	}
 
@@ -257,7 +257,7 @@ final class Raids {
 	/** True once nobody defends the town any more, if players attack it. Those who defend one get their time. */
 	private boolean isOverrun(Assault now, StoryLevel.PlacedSite place) {
 		return now.fought() >= MINUTE && !living.armies().comrades(now.raid()).isEmpty()
-			&& level.players().stream().noneMatch(p -> now.helpers().contains(p.getGameProfile().name())) && fighters(place, DEFENDER_TAG).isEmpty();
+			&& level.players().stream().noneMatch(p -> now.helpers().contains(Legends.nameOf(p))) && fighters(place, DEFENDER_TAG).isEmpty();
 	}
 
 	/** Raiders hack their way through wooden doors. Iron and stone keep them out. */
@@ -306,7 +306,7 @@ final class Raids {
 		if (now.hasArrived()) {
 			for (Mob raider : fighters(place, RAIDER_TAG)) {
 				// Hurting a beast until it leaves is help too.
-				if (raider.getLastHurtByPlayer() instanceof ServerPlayer player) now = now.helpedBy(player.getGameProfile().name());
+				if (raider.getLastHurtByPlayer() instanceof ServerPlayer player) now = now.helpedBy(Legends.nameOf(player));
 				BlockPos away = edgeOf(level, place);
 				if (away != null) March.sendTo(raider, away);
 			}
@@ -314,11 +314,11 @@ final class Raids {
 		release(raid);
 		List<String> helpers = now.helpers();
 		if (held) {
-			level.players().stream().filter(p -> helpers.contains(p.getGameProfile().name())).forEach(p -> Standing.change(p, raid.defenderId(), THANKS));
+			level.players().stream().filter(p -> helpers.contains(Legends.nameOf(p))).forEach(p -> Standing.change(p, raid.defenderId(), THANKS));
 		}
 		doors.clear();
 		if (!held) living.forts().plundered(raid);
-		String foes = living.armies().comrades(raid).stream().map(p -> p.getGameProfile().name()).filter(name -> !helpers.contains(name)).collect(Collectors.joining(" and "));
+		String foes = living.armies().comrades(raid).stream().map(p -> Legends.nameOf(p)).filter(name -> !helpers.contains(name)).collect(Collectors.joining(" and "));
 		living.armies().concluded(raid, held);
 		living.conclude(raid, held, String.join(" and ", helpers), foes);
 	}

@@ -70,6 +70,8 @@ final class Conversation {
 	private static final String HEAL = "heal";
 	private static final String WHO_HEALS = "who_heals";
 	private static final String FAITH = "faith";
+	/** To someone the player was before. */
+	private static final String OLD_THINGS = "old_things";
 
 	private final ServerLevel level;
 	private final StoryLevel story;
@@ -234,6 +236,8 @@ final class Conversation {
 			say(speaker, heal(speaker, home));
 		} else if (id.equals(WHO_HEALS)) {
 			say(speaker, whoHeals(home));
+		} else if (id.equals(OLD_THINGS)) {
+			say(speaker, Legends.handOver(player, speaker.id()));
 		} else if (id.equals(FAITH)) {
 			say(speaker, Temples.tell(player, story, speaker, home));
 		} else if (id.equals(JOIN) && body instanceof Villager villager && !Companions.isTravelling(villager)) {
@@ -421,6 +425,9 @@ final class Conversation {
 	/** The smith talks about work and not about gods, so that everything still fits. With a trail in town, their god may matter more than old stories. */
 	private List<TalkView.Reply> withOrders(HistoricalFigure speaker, List<TalkView.Reply> replies) {
 		if (replies.stream().noneMatch(r -> r.id().equals(FAITH))) return replies;
+		if (Legends.keepsThingsFor(player, speaker.id())) {
+			return replies.stream().map(r -> r.id().equals(FAITH) ? new TalkView.Reply(OLD_THINGS, "Do you still have your old things?") : r).toList();
+		}
 		TalkView.Reply order = Smiths.reply(player, story, speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1)).orElse(null);
 		if (order == null) return replies;
 		String instead = replies.stream().anyMatch(r -> r.id().equals(Plots.ASK)) ? STORY : FAITH;
@@ -504,12 +511,12 @@ final class Conversation {
 	private boolean tryFinish(Quest quest, HistoricalFigure speaker) {
 		Deed.Kind needed = quest.kind() == Quest.Kind.RECOVER_ARTIFACT ? Deed.Kind.RETURNED : Deed.Kind.SLEW;
 		boolean done = data.deeds().stream().anyMatch(d -> d.kind() == needed && d.subjectId() == quest.targetId()
-			&& d.player().equals(player.getGameProfile().name()));
+			&& d.player().equals(Legends.nameOf(player)));
 		if (!done && quest.kind() == Quest.Kind.RECOVER_ARTIFACT) {
 			ItemStack relic = heldRelic(quest.targetId());
 			if (relic.isEmpty()) return false;
 			relic.shrink(1);
-			data.add(quest.deed(story.year(), player.getGameProfile().name()));
+			data.add(quest.deed(story.year(), Legends.nameOf(player)));
 			done = true;
 		}
 		if (!done) return false;
@@ -522,7 +529,7 @@ final class Conversation {
 		player.giveExperiencePoints(quest.renown() * 4);
 		ItemStack reward = new ItemStack(Items.EMERALD, Math.min(64, quest.renown() / 4));
 		if (!player.addItem(reward)) player.spawnAtLocation(level, reward);
-		say(speaker, "It is done, then. They will carve your name beside the old ones, " + player.getGameProfile().name() + ".");
+		say(speaker, "It is done, then. They will carve your name beside the old ones, " + Legends.nameOf(player) + ".");
 		return true;
 	}
 
@@ -543,7 +550,7 @@ final class Conversation {
 	boolean isFulfilled(Quest quest) {
 		return quest.kind() == Quest.Kind.RECOVER_ARTIFACT ? !heldRelic(quest.targetId()).isEmpty()
 			: data.deeds().stream().anyMatch(d -> d.kind() == Deed.Kind.SLEW && d.subjectId() == quest.targetId()
-				&& d.player().equals(player.getGameProfile().name()));
+				&& d.player().equals(Legends.nameOf(player)));
 	}
 
 	void accept(String key) {
@@ -561,6 +568,8 @@ final class Conversation {
 		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home)).or(() -> l.intrigues().gossip(home))
 			.or(() -> l.scarcity().gossip(home, speaker))).orElse(null);
 		if (gossip != null) return gossip;
+		String legend = StoryModule.livingOf(level).flatMap(l -> Legends.gossip(player, l, speaker, home)).orElse(null);
+		if (legend != null) return legend;
 		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(List.of());
 		if (memories.isEmpty()) return "Quiet days, stranger. May they last.";
 		var event = memories.get((int) Math.floorMod(level.getGameTime() / 24_000 + speaker.id(), (long) memories.size()));

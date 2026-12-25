@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.living;
 
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import java.util.ArrayList;
@@ -148,6 +149,13 @@ public final class Events {
 	public static final String CAMP = "camp_site_id";
 	/** Holds the name of the player who did it. */
 	public static final String PLAYER = "player";
+
+	/** An adventurer gave up that life for good. "hfid" is who they are in history from then on. */
+	public static final String RETIRED = "hero retired";
+	/** A town put up a statue of an adventurer, held by {@link Legend#HERO}. "feat" is the id of the event it is for. */
+	public static final String STATUE = "statue raised";
+	/** On {@link #FIGURE}, for past adventurers: ids of those who liked them, and of those who did not, with commas between them. */
+	static final String FRIENDS = "friends", FOES = "foes";
 
 	private Events() {
 	}

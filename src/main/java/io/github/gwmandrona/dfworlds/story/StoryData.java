@@ -174,4 +174,9 @@ public final class StoryData extends SavedData {
 	public Journal journal(UUID player) {
 		return journals.computeIfAbsent(player, k -> new Journal(Set.of(), Set.of(), Set.of(), Set.of(), Map.of()));
 	}
+
+	/** A new character of the same player has been nowhere and promised nothing. */
+	void forget(UUID player) {
+		if (journals.remove(player) != null) setDirty();
+	}
 }

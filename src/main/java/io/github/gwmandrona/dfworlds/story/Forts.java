@@ -243,7 +243,7 @@ final class Forts {
 	private void adopt() {
 		for (Deed deed : StoryData.of(level).deeds()) {
 			if (deed.kind() != Deed.Kind.RECLAIMED || data.at(deed.subjectId()).isPresent()) continue;
-			ServerPlayer player = level.players().stream().filter(p -> p.getGameProfile().name().equals(deed.player())).findFirst().orElse(null);
+			ServerPlayer player = level.players().stream().filter(p -> Legends.nameOf(p).equals(deed.player())).findFirst().orElse(null);
 			StoryLevel.PlacedSite place = living.story().place(deed.subjectId()).orElse(null);
 			// The bell is only known once somebody is there.
 			if (player == null || place == null || !canReclaim(living, place) || !place.contains(player.getBlockX(), player.getBlockZ())) continue;
@@ -597,6 +597,25 @@ final class Forts {
 	// --- What the player sees and decides ----------------------------------------------------------------------------
 
 	private boolean commands(ServerPlayer player, FortData.Fort fort) { return player.getUUID().equals(fort.overseer); }
+
+	/** The places this player runs. */
+	List<Integer> ownedBy(ServerPlayer player) { return data.all().stream().filter(f -> commands(player, f)).map(f -> f.site).toList(); }
+
+	/** Everything there goes on as it was, but nobody gives orders until {@link #takeOver}. */
+	void forget(ServerPlayer player) {
+		data.all().stream().filter(f -> commands(player, f)).forEach(f -> f.overseer = null);
+		data.setDirty();
+	}
+
+	/** Makes a player the overseer of a place that has none. False if there is no such place here. */
+	boolean takeOver(ServerPlayer player, int site) {
+		FortData.Fort fort = data.at(site).filter(f -> f.overseer == null).orElse(null);
+		if (fort == null) return false;
+		fort.overseer = player.getUUID();
+		data.setDirty();
+		tell(fort, title(fort) + " has a new overseer: " + Legends.nameOf(player) + ".", ChatFormatting.GOLD);
+		return true;
+	}
 
 	/** Gives a settler another job. Only the overseer can, and only while they are there. */
 	void assign(ServerPlayer player, int figure, Job job) {

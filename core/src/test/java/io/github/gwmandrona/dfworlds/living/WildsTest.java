@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.living;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.*;
 import java.nio.file.Path;
@@ -114,6 +115,7 @@ class WildsTest {
 		List<HistoricalEvent> events = chronicler.cleanse(tile, "Steve", Shield.NONE, List.of());
 		assertEquals(1, events.size());
 		assertTrue(new Teller(chronicler.history()).tell(events.getFirst()).orElseThrow().contains("Steve drove the evil from the land near "));
+		assertEquals("Steve the Cleanser", Legend.of(chronicler.history(), events, "Steve").fullName());
 		assertFalse(isEvil(chronicler, tile));
 		assertEquals(Map.of(tile, events.getFirst()), Wilderness.causes(events));
 		assertTrue(chronicler.cleanse(tile, "Steve", Shield.NONE, List.of()).isEmpty(), "There is none left");

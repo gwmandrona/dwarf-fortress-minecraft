@@ -51,7 +51,9 @@ public final class JournalScreen extends StoneScreen {
 		SETTINGS("World settings", new ItemStack(Items.COMPARATOR)),
 		FIRST_STEPS("First steps", new ItemStack(Items.LANTERN)),
 		/** Only in worlds with lasting wounds. */
-		WOUNDS("Wounds", new ItemStack(Items.WOOL.white()));
+		WOUNDS("Wounds", new ItemStack(Items.WOOL.white())),
+		/** Opened from the first page, and has no tab of its own. */
+		LEGEND("Your legend", new ItemStack(Items.PLAYER_HEAD));
 
 		private final String title;
 		private final ItemStack icon;
@@ -77,6 +79,7 @@ public final class JournalScreen extends StoneScreen {
 	private final RelationshipsPage relationships = new RelationshipsPage(this);
 	private final FortressPage fortress = new FortressPage(this);
 	private final SettingsPage settings = new SettingsPage(this);
+	private final LegendPage legend = new LegendPage(this);
 	private WorldSketch sketch;
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
@@ -163,6 +166,10 @@ public final class JournalScreen extends StoneScreen {
 		return settings;
 	}
 
+	LegendPage legend() {
+		return legend;
+	}
+
 	FirstStepsPage firstSteps() {
 		return firstSteps;
 	}
@@ -179,6 +186,8 @@ public final class JournalScreen extends StoneScreen {
 			fortress.refresh();
 		} else if (tab == Tab.SETTINGS) {
 			settings.refresh();
+		} else if (tab == Tab.LEGEND) {
+			legend.refresh();
 		}
 		if (draft != null) {
 			// The window changed its size.
@@ -216,6 +225,7 @@ public final class JournalScreen extends StoneScreen {
 		switch (tab) {
 			case CHARACTER -> character(graphics);
 			case SKILLS -> skills.draw(graphics, view.skills(), left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
+			case LEGEND -> legend.draw(graphics, listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PARTY -> party(graphics);
 			case RELATIONSHIPS -> relationships.draw(graphics, view.people(), listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PROMISES -> promises(graphics);
@@ -240,6 +250,8 @@ public final class JournalScreen extends StoneScreen {
 			fortress.refresh();
 		} else if (next == Tab.SETTINGS) {
 			settings.refresh();
+		} else if (next == Tab.LEGEND) {
+			legend.refresh();
 		}
 		listScroll = 0;
 		textScroll = 0;
@@ -266,7 +278,7 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (x < left + Look.WIDTH / 2) {
 			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
-				: tab == Tab.RELATIONSHIPS ? view.people().size() : 1;
+				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : 1;
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
@@ -306,6 +318,7 @@ public final class JournalScreen extends StoneScreen {
 	/** From left to right. What does not matter now is left out. */
 	List<Tab> shownTabs() {
 		List<Tab> shown = new ArrayList<>(List.of(Tab.values()));
+		shown.remove(Tab.LEGEND);
 		if (!hasWoundsTab()) {
 			shown.remove(Tab.WOUNDS);
 		}
@@ -319,7 +332,7 @@ public final class JournalScreen extends StoneScreen {
 		List<Tab> shown = shownTabs();
 		for (int i = 0; i < shown.size(); i++) {
 			Tab each = shown.get(i);
-			if ((each == tab) == selected) {
+			if ((each == (tab == Tab.LEGEND ? Tab.CHARACTER : tab)) == selected) {
 				tab(graphics, i, shown.size(), each.title, each.icon, selected, () -> open(each));
 			}
 		}
@@ -378,7 +391,9 @@ public final class JournalScreen extends StoneScreen {
 			SkillsPage.line(this, graphics, skill, view.skills(), x, y, PAGE);
 			y += 18;
 		}
-		button(graphics, "See all skills", x, top + Look.HEIGHT - MARGIN - 16, PAGE, () -> open(Tab.SKILLS));
+		int half = PAGE / 2 - 2;
+		button(graphics, "All skills", x, top + Look.HEIGHT - MARGIN - 16, half, () -> open(Tab.SKILLS));
+		button(graphics, "Your legend", x + PAGE - half, top + Look.HEIGHT - MARGIN - 16, half, () -> open(Tab.LEGEND));
 	}
 
 	void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {

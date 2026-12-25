@@ -188,6 +188,11 @@ public final class StoryModule {
 		return livingOf(level).map(LivingWorld::story);
 	}
 
+	/** Deeds that are not in the history of {@link #storyOf} yet. */
+	public static List<Deed> unwrittenDeeds(ServerLevel level) {
+		return livingOf(level).map(LivingWorld::unwritten).orElse(List.of());
+	}
+
 	/** True while an army or a beast is on its way to a town here, or in it. */
 	public static boolean isRaided(ServerLevel level) {
 		return livingOf(level).filter(l -> l.raids().isUnderWay()).isPresent();

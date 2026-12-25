@@ -4,7 +4,7 @@
 #   == Topic                                   (at most 9 in a chapter)
 #   Paragraphs, with an empty line between them. A line that starts with "- " is a paragraph of its own.
 #
-# {journal}, {map}, {compass} and {hud} become the keys the player has set. Lines like these are left out.
+# {journal}, {legends}, {map}, {compass} and {hud} become the keys the player has set. Lines like these are left out.
 # Say how things work, not what happens in the story: surprises get a hint at most.
 
 = Getting started | lantern
@@ -57,6 +57,15 @@ The strip at the top is your compass. Gold diamonds are promises, other diamonds
 Press {map} to zoom or hide the small map.
 
 The whole world is in the journal, under World map. Right-click there to put down a marker of your own.
+
+== The legends
+Press {legends} to look up the history of the world: people, beasts, gods, places, wars and treasures, and all that happened since you came.
+
+Search for part of a name, or for words such as "dwarf queen". Names in gold lead to their own page.
+
+What somebody hides is not in there. That is for you to find out.
+
+Rather find out everything by yourself? Turn off Open legends under World settings.
 
 == If you die
 You wake up in your hometown, or in the last bed you slept in. An outsider wakes up where the world begins.
@@ -511,6 +520,8 @@ A night's sleep helps. Ask people in town for a healer.
 
 == Keys
 - Open the journal: {journal}
+
+- Look into the legends: {legends}
 
 - Zoom or hide the small map: {map}
 

@@ -51,16 +51,16 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case UNMASKED -> player + " saw through " + history.figureName(subjectId) + " in " + site + ", who was " + vampire(history);
 			case FLED -> history.figureName(subjectId) + " vanished from " + site + ", and was " + vampire(history);
 			case EXPOSED -> player + " ended the plot of " + history.figureName(subjectId) + " in " + site;
-			case RETURNED -> player + " brought " + history.artifact(subjectId).map(a -> Names.within(a.name()))
+			case RETURNED -> player + " brought " + history.artifact(subjectId).map(history::artifactName)
 					.filter(n -> !n.isEmpty()).orElse("a lost treasure") + " home to " + site;
-			case GIFTED -> player + " was given " + history.artifact(subjectId).map(a -> Names.within(a.name()))
+			case GIFTED -> player + " was given " + history.artifact(subjectId).map(history::artifactName)
 					.filter(n -> !n.isEmpty()).orElse("a treasure") + " in " + site;
 			case RECLAIMED -> player + " reclaimed the ruins of " + history.siteName(subjectId);
 			case FOUNDED -> player + " founded " + history.siteName(subjectId);
 			case BECAME_VILLAGE -> history.siteName(subjectId) + " grew into a village under " + player;
 			case BECAME_TOWN -> history.siteName(subjectId) + " grew into a town under " + player;
 			case LEARNED_SECRETS -> player + " learned the secrets of life and death"
-					+ history.artifact(subjectId).map(a -> Names.within(a.name())).filter(n -> !n.isEmpty()).map(n -> " from " + n).orElse("");
+					+ history.artifact(subjectId).map(history::artifactName).filter(n -> !n.isEmpty()).map(n -> " from " + n).orElse("");
 			case BREACHED -> player + " dug too deep near " + site + ", and opened the underworld";
 			case SEALED -> player + " sealed the underworld near " + site;
 			case UNSEALED -> player + " broke the seal on the underworld near " + site;

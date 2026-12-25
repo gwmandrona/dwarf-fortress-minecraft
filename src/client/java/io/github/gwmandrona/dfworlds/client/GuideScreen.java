@@ -139,6 +139,7 @@ final class GuideScreen extends StoneScreen {
 	private static String key(String name) {
 		KeyMapping key = switch (name) {
 			case "journal" -> DfWorldsClient.journalKey();
+			case "legends" -> DfWorldsClient.legendsKey();
 			case "map" -> AdventurerHud.mapKey();
 			case "compass" -> AdventurerHud.compassKey();
 			case "hud" -> AdventurerHud.hudKey();

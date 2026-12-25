@@ -21,6 +21,9 @@ public class DfWorldsClient implements ClientModInitializer {
 	private static boolean opening;
 	/** Where the journal opens. */
 	private static JournalScreen.Tab openingAt;
+	/** The place that is chosen on its map, or -1. */
+	private static int openingPlace = -1;
+	private static KeyMapping legendsKey;
 
 	/** Who waits for the player to say something, or -1. */
 	private static int listener = -1;
@@ -34,12 +37,19 @@ public class DfWorldsClient implements ClientModInitializer {
 		return journalKey;
 	}
 
+	static KeyMapping legendsKey() {
+		return legendsKey;
+	}
+
 	@Override
 	public void onInitializeClient() {
 		EmbarkClient.init();
 		TravelClient.init();
 		journalKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.dfworlds.journal", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY));
+		legendsKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.dfworlds.legends", InputConstants.KEY_B, KeyMapping.Category.GAMEPLAY));
+		LibraryScreen.register();
 		WoundFigure.init();
 		GuideScreen.register();
 		ShrineScreen.register();
@@ -57,6 +67,11 @@ public class DfWorldsClient implements ClientModInitializer {
 					openJournal(JournalScreen.Tab.CHARACTER);
 				}
 			}
+			while (legendsKey.consumeClick()) {
+				if (client.player != null) {
+					LibraryScreen.open();
+				}
+			}
 			if (listener != -1 && !(client.gui.screen() instanceof TalkScreen)) {
 				// However the talk ended, whoever it was can go on with their day.
 				if (client.player != null) {
@@ -72,7 +87,9 @@ public class DfWorldsClient implements ClientModInitializer {
 				open.setView(contents.view());
 			} else if (asked && context.client().gui.screen() == null) {
 				// The player may have opened something else while waiting.
-				context.client().gui.setScreen(new JournalScreen(contents.view(), sketch, openingAt));
+				JournalScreen journal = new JournalScreen(contents.view(), sketch, openingAt);
+				journal.choose(openingPlace);
+				context.client().gui.setScreen(journal);
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Sketch.TYPE, (map, context) -> {
@@ -88,7 +105,10 @@ public class DfWorldsClient implements ClientModInitializer {
 				client.gui.setScreen(new TalkScreen(talk.view(), reply -> answer(client, talk.view(), reply)));
 			}
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> sketch = null));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			sketch = null;
+			LibraryScreen.forget();
+		}));
 	}
 
 	/** Asks the server for the journal, which opens once it arrives. */
@@ -96,8 +116,16 @@ public class DfWorldsClient implements ClientModInitializer {
 		if (ClientPlayNetworking.canSend(Payloads.Open.TYPE)) {
 			opening = true;
 			openingAt = tab;
+			openingPlace = -1;
 			ClientPlayNetworking.send(new Payloads.Open(sketch == null));
 		}
+	}
+
+	/** Leaves the open screen for the world map, with this place chosen. */
+	static void openMap(int place) {
+		Minecraft.getInstance().gui.setScreen(null);
+		openJournal(JournalScreen.Tab.MAP);
+		openingPlace = place;
 	}
 
 	/** The next words, or a trading screen, replace this one when the server answers. */

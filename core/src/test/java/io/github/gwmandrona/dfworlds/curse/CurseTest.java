@@ -2,6 +2,10 @@ package io.github.gwmandrona.dfworlds.curse;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.gwmandrona.dfworlds.archive.Archive;
+import io.github.gwmandrona.dfworlds.archive.Reader;
+import io.github.gwmandrona.dfworlds.archive.Ref;
+import io.github.gwmandrona.dfworlds.archive.Shelf;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
 import io.github.gwmandrona.dfworlds.living.Shield;
@@ -78,6 +82,15 @@ class CurseTest {
 		assertEquals(new Residents(new History(plain)).of(home).size(), new Residents(history).of(home).size());
 		// Nobody is sent after a townsperson who is not really there.
 		assertTrue(new QuestMaker(history, new Residents(history)).open(List.of()).stream().noneMatch(q -> q.targetId() == mask.id()));
+
+		// The legends know both, but not that they are one.
+		Archive archive = new Archive(history);
+		Reader reader = new Reader(true, Set.of(), Set.of(), List.of());
+		Ref who = new Ref(Ref.Kind.FIGURE, vampire.id()), alias = new Ref(Ref.Kind.FIGURE, mask.id()), town = new Ref(Ref.Kind.SITE, home);
+		assertEquals(1, archive.list(Shelf.PEOPLE, "quiet baker", 0, reader).total());
+		assertFalse(archive.read(alias, 0, true, reader).toString().contains(who.mark(history.figureName(vampire.id()))));
+		assertTrue(archive.read(who, 0, true, reader).facts().stream().noneMatch(f -> f.text().contains(town.mark(history.siteName(home))) || f.label().equals("Belongs to")));
+		assertTrue(archive.read(town, 0, true, reader).facts().stream().noneMatch(f -> f.text().contains(who.code() + '\u0002')));
 
 		Chronicler chronicler = new Chronicler(world, List.of(), 5);
 		List<HistoricalEvent> log = new ArrayList<>();

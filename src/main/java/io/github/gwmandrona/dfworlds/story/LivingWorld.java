@@ -172,6 +172,11 @@ final class LivingWorld {
 	int embodiedAt(int figure) { return data.bodyOf(figure); }
 	void embodied(int figure, int site) { data.embody(figure, site); }
 	void disembodied(int figure) { data.disembody(figure); }
+	/** What players did, or saw happen, that history has not taken in yet. */
+	List<Deed> unwritten() {
+		List<Deed> all = StoryData.of(level).deeds();
+		return List.copyOf(all.subList(Math.min(data.deeds(), all.size()), all.size()));
+	}
 	/** Everything worth telling that happened since the export, oldest first. */
 	List<HistoricalEvent> since() { return since; }
 	int seasons() { return seasons; }

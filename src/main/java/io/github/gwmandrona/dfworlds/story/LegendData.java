@@ -62,7 +62,7 @@ final class LegendData extends SavedData {
 		Codec.unboundedMap(Codec.STRING, ResolvableProfile.CODEC).optionalFieldOf("faces", Map.of()).forGetter(d -> d.faces)
 	).apply(i, LegendData::new));
 
-	private static final SavedDataType<LegendData> TYPE = new SavedDataType<>(
+	static final SavedDataType<LegendData> TYPE = new SavedDataType<>(
 		Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "legends"), LegendData::new, CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
 	/** Only for characters who are not called after their player's account. */

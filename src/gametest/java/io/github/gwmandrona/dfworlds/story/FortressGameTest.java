@@ -390,6 +390,11 @@ public class FortressGameTest {
 			.thenExecute(() -> {
 				check(there.fort().site == site && there.place().plan().fate().kind() == SiteFate.Kind.STANDING, "Still a ruin");
 				check(there.living().forts().view(there.player()).commands(), "Not run by who reclaimed it");
+				// The next character of a player can take over by ringing the bell again.
+				there.living().forts().forget(there.player());
+				check(there.living().forts().ownedBy(there.player()).isEmpty(), "Still run by someone who is gone");
+				check(Legends.takeOver(there.player(), there.bell()) && !Legends.takeOver(there.player(), there.bell()), "Nobody can take over, or twice");
+				check(there.living().forts().view(there.player()).commands(), "Not run by who took over");
 				// As in a world saved by an older version.
 				there.level().getDataStorage().set(FortData.TYPE, new FortData());
 				there.level().getDataStorage().set(LivingData.TYPE, new LivingData());

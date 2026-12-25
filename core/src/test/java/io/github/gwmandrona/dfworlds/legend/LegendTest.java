@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.legend;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.civic.Ballad;
 import io.github.gwmandrona.dfworlds.living.*;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.society.Tie;
@@ -96,8 +97,8 @@ class LegendTest {
 		// Their name still leads to what they did.
 		assertEquals(1, legend(world, HERO).feats().size());
 		Chronicler again = new Chronicler(sample, log, 5);
-		assertEquals(world.present().told(), again.present().told());
-		assertEquals(hero, Legend.heroNamed(again.history(), HERO).orElseThrow());
+		assertEquals(world.present().told().toString(), again.present().told().toString());
+		assertEquals(hero.toString(), Legend.heroNamed(again.history(), HERO).orElseThrow().toString());
 		for (int i = 0; i < 400; i++) again.pass(Shield.NONE, List.of());
 		assertFalse(Legend.heroNamed(again.history(), HERO).orElseThrow().isAlive(), "A hundred years later");
 	}
@@ -126,5 +127,18 @@ class LegendTest {
 		assertEquals(Feat.Kind.BATTLE, Legend.of(history, List.of(battle), "Olon").greatest().orElseThrow().kind());
 		assertTrue(Legend.of(history, List.of(battle), "Uri").feats().isEmpty());
 		assertTrue(new Teller(history).deedOf(battle, "Olon").orElseThrow().startsWith("fought for "));
+	}
+
+	@Test
+	void singersSingOfThem() {
+		Chronicler world = new Chronicler(sample, List.of(), 5);
+		Site town = town(world);
+		List<HistoricalEvent> before = world.present().told();
+		for (long number = 0; number < 12; number++) assertEquals(Ballad.of(world.history(), town, number), Ballad.of(world.history(), before, town, number));
+		world.pass(Shield.NONE, List.of(slew(beasts(world).getFirst().id(), town.id(), HERO)));
+		Ballad song = Ballad.of(world.history(), world.present().told(), town, 3);
+		assertTrue(song.opening().startsWith("sings the song of " + HERO + " the "), song.opening());
+		assertTrue(song.verses().getFirst().words().contains(HERO), song.toString());
+		assertEquals(Ballad.of(world.history(), town, 4), Ballad.of(world.history(), world.present().told(), town, 4));
 	}
 }

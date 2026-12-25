@@ -177,7 +177,7 @@ final class Taverns {
 
 	/** What a performer would sing if they began now. */
 	static Ballad pieceNow(Town town) {
-		return Ballad.of(town.story().history(), town.place().site(), town.level().getGameTime() / BREAK_TICKS);
+		return Legends.ballad(town.level(), town.story(), town.place().site(), town.level().getGameTime() / BREAK_TICKS);
 	}
 
 	private static void begin(Town town, Villager performer) {

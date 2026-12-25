@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.cavern.Tribes;
 import io.github.gwmandrona.dfworlds.civic.CivicData;
+import io.github.gwmandrona.dfworlds.civic.Ballad;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
@@ -138,10 +139,15 @@ public final class Legends {
 		LegendData data = LegendData.of(player.level());
 		String name = tidy(wanted);
 		if (name.isEmpty()) name = suggestions(player, story, civ < 0 ? List.of() : List.of(civ)).getOrDefault(civ, nameOf(player));
+		// Everyone's first character may have the name of their account.
+		if (name.equals(nameOf(player)) && data.pastOf(player.getUUID()).isEmpty()) {
+			remember(player);
+			return Optional.empty();
+		}
 		// Battles name everyone who fought, with this word between them.
 		if (name.contains(" and ")) return Optional.of("A name cannot have \"and\" in it.");
 		if (isTaken(data, player, name)) return Optional.of("There is someone called " + name + " already.");
-		if (!name.equals(nameOf(player)) || !data.pastOf(player.getUUID()).isEmpty()) data.name(player.getUUID(), name);
+		data.name(player.getUUID(), name);
 		remember(player);
 		return Optional.empty();
 	}
@@ -332,6 +338,11 @@ public final class Legends {
 	/** "the Dragonslayer", or an empty string. */
 	public static String bynameOf(ServerPlayer player) {
 		return StoryModule.livingOf(player.level()).map(living -> Legend.of(living.story().history(), living.since(), nameOf(player)).byname()).orElse("");
+	}
+
+	/** What a performer in this town sings next. The same number gives the same song until history goes on. */
+	public static Ballad ballad(ServerLevel level, StoryLevel story, Site town, long number) {
+		return Ballad.of(story.history(), StoryModule.livingOf(level).map(LivingWorld::since).orElse(List.of()), town, number);
 	}
 
 	private static void show(ServerPlayer player) { view(player).ifPresent(view -> ServerPlayNetworking.send(player, new LegendPayloads.Show(view))); }

@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -88,6 +89,8 @@ final class Monuments {
 
 	private List<BlockPos> spots(StoryLevel.PlacedSite place) {
 		int x = place.centerX(), y = place.gateY(), z = place.centerZ();
+		// The houses of a village stand closer together on the northern side.
+		if (living.story().isVillage(place.site())) return List.of(new BlockPos(x + CORNER, y, z + CORNER), new BlockPos(x - CORNER, y, z + CORNER));
 		return place.plan().underground() ? List.of(new BlockPos(x - GATE_X, y, z + GATE_Z), new BlockPos(x + GATE_X, y, z + GATE_Z))
 			: List.of(new BlockPos(x + CORNER, y, z + CORNER), new BlockPos(x - CORNER, y, z + CORNER), new BlockPos(x + CORNER, y, z - CORNER), new BlockPos(x - CORNER, y, z - CORNER));
 	}
@@ -118,9 +121,10 @@ final class Monuments {
 		return all;
 	}
 
+	/** Nobody minds a few flowers. */
 	private boolean isFree(BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		return state.canBeReplaced() && state.getFluidState().isEmpty();
+		return (state.canBeReplaced() || state.is(BlockTags.FLOWERS)) && state.getFluidState().isEmpty();
 	}
 
 	/** Gives the block that the sign hangs on. */

@@ -1,13 +1,13 @@
 package io.github.gwmandrona.dfworlds.ui;
 
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
-import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.faith.Temples;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
@@ -21,12 +21,13 @@ import io.github.gwmandrona.dfworlds.society.Ties;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.story.Deed;
 import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.Legends;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.Rumors;
+import io.github.gwmandrona.dfworlds.story.Smiths;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
-import io.github.gwmandrona.dfworlds.story.Smiths;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.story.Teller;
 import java.util.ArrayList;
@@ -96,7 +97,7 @@ public final class AdventurerViews {
 		if (!curse.isEmpty()) {
 			origin = origin.isEmpty() ? curse : origin + ", " + curse;
 		}
-		return new AdventurerView(player.getGameProfile().name(), origin, story.year(), here,
+		return new AdventurerView(Legends.nameOf(player), origin, story.year(), here,
 			PlayerSkills.of(player), civilizations(), promises, places, party(),
 			MapMarkers.of(player.level()).of(player.getUUID()),
 			story.territory().knownBy(places.stream().map(AdventurerView.Place::id).collect(Collectors.toSet())), people(), StoryModule.inquiry(player));

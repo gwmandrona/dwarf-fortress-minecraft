@@ -288,7 +288,7 @@ final class Moods {
 		Offer offer = offers(player, now).stream().filter(o -> reply.equals(GIVE + o.want() + ":" + o.item())).findFirst().orElse(null);
 		if (offer == null) return;
 		player.getInventory().clearOrCountMatchingItems(s -> isPlain(s, offer.item()), false, offer.count(), player.inventoryMenu.getCraftSlots());
-		Struggle after = now.receiving(offer.want(), offer.item(), offer.count(), player.getGameProfile().name()).waiting(PATIENCE);
+		Struggle after = now.receiving(offer.want(), offer.item(), offer.count(), Legends.nameOf(player)).waiting(PATIENCE);
 		if (after.missing(offer.want()) == 0) {
 			Standing.earn(player, civilization(now.mood().siteId()), THANKS_FOR_PART);
 			Society.befriend(player, speaker.id(), FRIENDSHIP_FOR_PART, "");
@@ -307,11 +307,11 @@ final class Moods {
 	Optional<String> claim(ServerPlayer player, HistoricalFigure speaker, int home) {
 		for (Map.Entry<Integer, String> gift : data.gifts().entrySet()) {
 			Artifact artifact = living.story().world().artifact(gift.getKey());
-			if (!gift.getValue().equals(player.getGameProfile().name()) || artifact == null || artifact.siteId() != home) continue;
+			if (!gift.getValue().equals(Legends.nameOf(player)) || artifact == null || artifact.siteId() != home) continue;
 			ItemStack relic = Relics.create(level, artifact, living.story().history());
 			if (!player.addItem(relic)) player.spawnAtLocation(level, relic);
 			data.giveAway(artifact.id());
-			StoryData.of(level).add(new Deed(Deed.Kind.GIFTED, artifact.id(), home, living.story().year(), player.getGameProfile().name()));
+			StoryData.of(level).add(new Deed(Deed.Kind.GIFTED, artifact.id(), home, living.story().year(), Legends.nameOf(player)));
 			boolean made = living.story().history().eventsAbout(artifact).stream().anyMatch(e -> e.isType("artifact created") && History.id(e, "hist_figure_id") == speaker.id());
 			String name = Names.within(artifact.name());
 			return Optional.of(made ? "It is done. I do not know where it came from, and I will never make its equal. Take " + name + ". Without you I would have lost my mind."

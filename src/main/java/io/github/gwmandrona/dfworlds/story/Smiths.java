@@ -154,7 +154,7 @@ public final class Smiths {
 		// Someone else only has it if the smith is gone.
 		if (!self && smithOf(level, story, home).filter(s -> s.id() == order.smith()).isPresent()) return Optional.empty();
 		OrderData.of(level).remove(order);
-		Purse.give(player, make(level, story, order, player.getGameProfile().name()));
+		Purse.give(player, make(level, story, order, Legends.nameOf(player)));
 		String name = Names.title(order.name());
 		String praise = order.quality() == Quality.MASTERWORK ? " It is the best thing I ever made." : "";
 		return Optional.of(self ? "Here it is. I named it " + name + "." + praise + " Carry it well."

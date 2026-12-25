@@ -5,6 +5,9 @@ import static io.github.gwmandrona.dfworlds.living.Events.*;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.legend.Farewell;
+import io.github.gwmandrona.dfworlds.legend.Feat;
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.story.Beasts;
@@ -42,6 +45,8 @@ public final class Chronicler {
 	private static final double WEDDINGS = 0.05;
 	private static final int MARRY_BEFORE = 60;
 	private static final int FEWEST_NAMED = 4;
+	/** One for each corner of the square. */
+	public static final int MOST_STATUES = 4;
 	/** What someone with nothing special about them does, for newcomers. */
 	private static final List<String> JOBS = List.of("standard", "farmer", "trader", "axeman", "swordsman", "bowman", "blacksmith", "mason", "weaver");
 	/** What those do who set out for a player's fortress. */
@@ -129,6 +134,7 @@ public final class Chronicler {
 		successions();
 		raid = raids(danger);
 		weddings();
+		statues();
 		schemers.season(schemes);
 		// Last, because the year turns with it.
 		happen(SEASON);
@@ -1016,6 +1022,61 @@ public final class Chronicler {
 		if (town >= 0) happen(MOVED, "hfid", figure, "state", "settled", "reason", "none", "site_id", town);
 		remember();
 		return List.copyOf(events);
+	}
+
+	/** Writes down what players did, for someone who wants to hear of it before the season ends. No time passes. */
+	public List<HistoricalEvent> note(Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		remember();
+		return List.copyOf(events);
+	}
+
+	/**
+	 * An adventurer is played no longer, and becomes a person in history like any other. No time passes.
+	 * The {@link Events#FIGURE} among the events holds the id that they got.
+	 */
+	public List<HistoricalEvent> farewell(Farewell of, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		int id = present.nextFigure(), first = present.told().stream().filter(e -> Legend.namesIn(List.of(e)).contains(of.name())).mapToInt(HistoricalEvent::year).min().orElse(present.year());
+		Site home = present.site(of.home());
+		int civ = home == null ? -1 : home.ownerId() >= 0 ? home.ownerId() : home.civId();
+		happen(FIGURE, "hfid", id, "name", of.name(), "race", of.race(), "sex", -1, "birth_year", first - Ages.ADULT - 4 - random.nextInt(8), "job", Farewell.JOB,
+			"site_id", of.home(), "civ_id", civ, "parent_hfid", -1, "rival_hfid", -1, Legend.HERO, of.name(), FRIENDS, ids(of.friends()), FOES, ids(of.foes()));
+		if (of.died()) {
+			happen(DIED, "hfid", id, "slayer_hfid", present.figure(of.slayer()) == null ? -1 : of.slayer(), "cause", of.cause(), "site_id", of.site(), Legend.HERO, of.name());
+		} else {
+			happen(RETIRED, "hfid", id, "site_id", of.home(), Legend.HERO, of.name());
+		}
+		remember();
+		return List.copyOf(events);
+	}
+
+	private String ids(Collection<Integer> figures) {
+		return figures.stream().filter(f -> present.figure(f) != null).map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+	}
+
+	/** Towns honor those they owe much to, whether they are still around or not. */
+	private void statues() {
+		Set<String> heroes = Legend.namesIn(present.told());
+		if (heroes.isEmpty()) return;
+		Map<Integer, Integer> standing = new HashMap<>();
+		Set<String> honored = new HashSet<>();
+		for (HistoricalEvent event : present.told()) {
+			if (!event.isType(STATUE)) continue;
+			standing.merge(event.fields().getInt("site_id"), 1, Integer::sum);
+			honored.add(event.fields().get(Legend.HERO) + "@" + event.fields().getInt("site_id"));
+		}
+		for (String hero : heroes) {
+			Legend legend = Legend.of(history, present.told(), hero);
+			legend.credit().entrySet().stream().filter(owed -> owed.getValue() >= Legend.STATUE)
+				.filter(owed -> present.holderOf(present.site(owed.getKey())) >= 0 && !present.isPlayersOwn(owed.getKey()))
+				.filter(owed -> standing.getOrDefault(owed.getKey(), 0) < MOST_STATUES && !honored.contains(hero + "@" + owed.getKey()))
+				.max(Map.Entry.<Integer, Integer>comparingByValue().thenComparing(owed -> -owed.getKey())).ifPresent(owed -> {
+					Feat feat = legend.greatestFor(owed.getKey()).orElseThrow();
+					happen(STATUE, "site_id", owed.getKey(), Legend.HERO, hero, "feat", feat.event().id());
+					standing.merge(owed.getKey(), 1, Integer::sum);
+				});
+		}
 	}
 
 	/** Writes down what became of a caravan, as {@link Events#CARAVAN_LOST} describes it. No time passes. */

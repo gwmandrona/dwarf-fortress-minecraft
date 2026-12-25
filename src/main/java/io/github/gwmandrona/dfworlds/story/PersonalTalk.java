@@ -58,7 +58,7 @@ final class PersonalTalk {
 
 	/** An empty string unless they have reason to be warm or cold. */
 	String greeting(HistoricalFigure speaker) {
-		String name = player.getGameProfile().name();
+		String name = Legends.nameOf(player);
 		return switch (Society.regardOf(player, speaker.id()).rank()) {
 			case CLOSE_FRIEND -> name + ", my friend! ";
 			case FRIEND -> "Good to see you, " + name + ". ";
@@ -178,14 +178,14 @@ final class PersonalTalk {
 		regard = regard.change(worth, "You gave me a gift.").gifted(today);
 		boolean favorite = worth == Tastes.FAVORITE;
 		Society.setRegard(player, speaker.id(), favorite ? regard.withTaste() : regard);
-		Society.feel(level, speaker.id(), "gift", player.getGameProfile().name() + " gave me a gift. That was kind.", favorite ? 14 : 6, 2);
+		Society.feel(level, speaker.id(), "gift", Legends.nameOf(player) + " gave me a gift. That was kind.", favorite ? 14 : 6, 2);
 		return favorite ? "For me? How did you know that I love " + Tastes.of(speaker).name() + "?" : "Thank you. That is kind of you: " + what + ".";
 	}
 
 	/** The one who asked is grateful, and so is whoever passes on the thanks. */
 	void keptPromise(Quest quest, HistoricalFigure speaker) {
 		Society.befriend(player, quest.giverId(), PROMISE, "You kept your promise to me.");
-		Society.feel(level, quest.giverId(), "promise", player.getGameProfile().name() + " did what I asked. I can sleep again.", 30, 8);
+		Society.feel(level, quest.giverId(), "promise", Legends.nameOf(player) + " did what I asked. I can sleep again.", 30, 8);
 		if (speaker.id() != quest.giverId()) Society.befriend(player, speaker.id(), PASSED_ON_THANKS, "You helped my town.");
 	}
 }

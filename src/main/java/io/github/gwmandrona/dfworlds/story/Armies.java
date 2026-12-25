@@ -555,7 +555,7 @@ final class Armies {
 	/** Notes down which players hurt someone here. */
 	private static void note(Host host, Set<String> names) {
 		for (Mob soldier : host.soldiers()) {
-			if (soldier.getLastHurtByPlayer() instanceof ServerPlayer player) names.add(player.getGameProfile().name());
+			if (soldier.getLastHurtByPlayer() instanceof ServerPlayer player) names.add(Legends.nameOf(player));
 		}
 	}
 
@@ -569,7 +569,7 @@ final class Armies {
 		around(where, WITH_IT).forEach(p -> Caravans.tell(p, peopleName(winner.orders.civ()) + " have won the battle on the way to " + nameOf(winner.orders.target()) + ".", ChatFormatting.GOLD));
 		for (ServerPlayer player : around(where, WITH_IT)) {
 			if (winner.sworn.containsKey(player.getUUID())) pay(winner, player);
-			else if (withWinner.contains(player.getGameProfile().name())) Standing.earn(player, winner.orders.civ(), THANKS);
+			else if (withWinner.contains(Legends.nameOf(player))) Standing.earn(player, winner.orders.civ(), THANKS);
 		}
 		hosts.get(winner.id).inBattle = false;
 		hosts.get(loser.id).rout(where);
@@ -585,7 +585,7 @@ final class Armies {
 		BlockPos where = hosts.get(army.id).leader().blockPosition();
 		for (ServerPlayer player : around(where, WITH_IT)) {
 			Caravans.tell(player, "The army of " + peopleName(army.orders.civ()) + " scatters.", ChatFormatting.GOLD);
-			if (army.enemies.contains(player.getGameProfile().name())) Standing.earn(player, army.orders.foe(), THANKS);
+			if (army.enemies.contains(Legends.nameOf(player))) Standing.earn(player, army.orders.foe(), THANKS);
 		}
 		hosts.get(army.id).rout(where);
 		if (army.is(Kind.RAIDERS)) {
@@ -720,6 +720,17 @@ final class Armies {
 		data.setDirty();
 	}
 
+	/** Whoever fought is gone, and nobody marks an army on their map any more. */
+	void forget(ServerPlayer player) {
+		for (Army army : data.armies) {
+			army.sworn.remove(player.getUUID());
+			Integer marker = army.known.remove(player.getUUID());
+			if (marker != null) MapMarkers.of(level).remove(player.getUUID(), marker);
+		}
+		watch();
+		data.setDirty();
+	}
+
 	/** The captain knows more about the enemy now. */
 	void scouted(Army army, ServerPlayer player) {
 		army.sworn.computeIfPresent(player.getUUID(), (id, oath) -> new Oath(oath.kills(), true, true));
@@ -846,7 +857,7 @@ final class Armies {
 		if (!(source.getEntity() instanceof ServerPlayer killer)) return;
 		Host host = hosts.values().stream().filter(h -> h.has(entity)).findFirst().orElse(null);
 		if (host != null) {
-			host.army.enemies.add(killer.getGameProfile().name());
+			host.army.enemies.add(Legends.nameOf(killer));
 			if (host.army.sworn.containsKey(killer.getUUID())) {
 				release(host.army, killer);
 				Caravans.tell(killer, "You killed one of your own. The army wants nothing more to do with you.", ChatFormatting.RED);

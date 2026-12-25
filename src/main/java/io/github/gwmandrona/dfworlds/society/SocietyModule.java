@@ -1,11 +1,12 @@
 package io.github.gwmandrona.dfworlds.society;
 
-import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.History;
+import io.github.gwmandrona.dfworlds.story.Legends;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -72,7 +73,7 @@ public final class SocietyModule {
 			if (theirs == null || !mourner.isAlive() || theirs.kind() == Tie.Kind.GRUDGE) {
 				continue;
 			}
-			String how = killer == null ? " is dead." : " was killed by " + killer.getGameProfile().name() + ".";
+			String how = killer == null ? " is dead." : " was killed by " + Legends.nameOf(killer) + ".";
 			Society.feel(level, mourner.id(), "death:" + dead.id(), "My " + theirs.word() + ", " + name + "," + how, -Math.max(20, theirs.bond() / 2), MOURNING_DAYS);
 			// Nobody blames whoever had to do it.
 			if (killer != null && !isMonster(entity)) {
@@ -90,7 +91,7 @@ public final class SocietyModule {
 					continue;
 				}
 				Society.befriend(killer, left.id(), AVENGED, "You killed " + name + ", who took " + Names.within(story.world().figure(victim).name()) + " from me.");
-				Society.feel(level, left.id(), "avenged:" + dead.id(), Names.sentences(name + " is dead at last. " + killer.getGameProfile().name() + " saw to it."), 30, MOURNING_DAYS);
+				Society.feel(level, left.id(), "avenged:" + dead.id(), Names.sentences(name + " is dead at last. " + Legends.nameOf(killer) + " saw to it."), 30, MOURNING_DAYS);
 			}
 		}
 	}

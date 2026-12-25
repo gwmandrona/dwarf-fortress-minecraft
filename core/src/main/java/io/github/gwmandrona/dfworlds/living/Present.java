@@ -4,6 +4,7 @@ import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.plot.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
@@ -224,18 +225,33 @@ public final class Present {
 			family.add(new HistoricalFigure.FigureLink(parent.sex() == HistoricalFigure.FEMALE ? "mother" : "father", parent.id(), 100));
 			link(parent, "child", id);
 		}
-		int rival = f.getInt("rival_hfid");
+		List<HistoricalFigure.Relationship> feelings = new ArrayList<>();
+		if (f.getInt("rival_hfid") >= 0) feelings.add(new HistoricalFigure.Relationship("jealous_relationship_grudge", f.getInt("rival_hfid")));
+		ids(f, FRIENDS).forEach(other -> feelings.add(new HistoricalFigure.Relationship("friend", other)));
+		ids(f, FOES).forEach(other -> feelings.add(new HistoricalFigure.Relationship("grudge", other)));
 		int civ = f.getInt("civ_id");
 		figures.put(id, new HistoricalFigure(id, f.get("name"), f.get("race"), sex == HistoricalFigure.FEMALE ? "FEMALE" : sex == HistoricalFigure.MALE ? "MALE" : "DEFAULT",
 			sex, f.getInt("birth_year"), -1, f.get("job"), false, false, List.of(),
 			civ < 0 ? List.of() : List.of(new HistoricalFigure.EntityLink("member", civ, 100)), List.of(), family, List.of(),
-			rival < 0 ? List.of() : List.of(new HistoricalFigure.Relationship("jealous_relationship_grudge", rival)), List.of(), secrets(f)));
+			List.copyOf(feelings), List.of(), secrets(f)));
 		settle(id, f.getInt("site_id"));
+		if (f.has(Legend.HERO)) claimKills(f.get(Legend.HERO), id);
+	}
+
+	private static List<Integer> ids(Fields f, String key) {
+		String text = f.has(key) ? f.get(key) : "";
+		return text.isEmpty() ? List.of() : Arrays.stream(text.split(",")).map(Integer::valueOf).toList();
+	}
+
+	/** While someone is played, history knows only their name. Now it has a person to hold to account for those they slew. */
+	private void claimKills(String hero, int id) {
+		told.replaceAll(e -> e.type().equals(DIED) && hero.equals(e.fields().get(PLAYER)) && e.fields().getInt("slayer_hfid") < 0 && !"drained".equals(e.fields().get("cause"))
+			? new HistoricalEvent(e.id(), e.type(), e.plusType(), e.year(), e.seconds72(), e.fields().without("slayer_hfid").with("slayer_hfid", String.valueOf(id))) : e);
 	}
 
 	/** What only the game knows about a newcomer. */
 	private static Fields secrets(Fields of) {
-		List<String> keys = Stream.of(Curses.MASK_OF, Curses.INTERACTION, Curses.HIDDEN).filter(of::has).toList();
+		List<String> keys = Stream.of(Curses.MASK_OF, Curses.INTERACTION, Curses.HIDDEN, Legend.HERO).filter(of::has).toList();
 		return keys.isEmpty() ? Fields.EMPTY : new Fields(keys, keys.stream().map(of::get).toList());
 	}
 

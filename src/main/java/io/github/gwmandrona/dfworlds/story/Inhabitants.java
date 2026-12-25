@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Mummies;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Needs;
@@ -76,8 +77,8 @@ public final class Inhabitants {
 			}
 		}
 		if (fortress) return List.copyOf(all);
-		// Without their body, nobody could find them out.
-		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || f.id() == data.wanted).forEach(all::add);
+		// Without their body, nobody could find them out, or meet who they once were.
+		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || Legend.isHero(f) || f.id() == data.wanted).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).filter(f -> !data.away.contains(f.id())).toList().forEach(all::add);
 		return List.copyOf(all);
 	}

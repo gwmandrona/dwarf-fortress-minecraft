@@ -123,7 +123,7 @@ final class Discovery {
 		List<Filterable<Component>> kept = pages.size() > 100 ? pages.subList(pages.size() - 100, pages.size()) : pages;
 		ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
 		book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Travels and Histories"),
-			player.getGameProfile().name(), 0, List.copyOf(kept), true));
+			Legends.nameOf(player), 0, List.copyOf(kept), true));
 		return book;
 	}
 }

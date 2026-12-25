@@ -3,29 +3,28 @@ package io.github.gwmandrona.dfworlds.creature;
 import java.util.EnumSet;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 /** Keeps near the leader, and catches up like a tamed wolf when left behind. */
-final class FollowLeaderGoal extends Goal {
+public class FollowLeaderGoal extends Goal {
 	private static final double START = 6;
 	private static final double STOP = 3;
 	private static final double HURRY = 10;
 	private static final double CATCH_UP = 20;
 
 	private final PathfinderMob mob;
-	private final Supplier<ServerPlayer> whom;
+	private final Supplier<? extends LivingEntity> whom;
 	private final double walk;
 	private final double run;
-	private ServerPlayer leader;
+	private LivingEntity leader;
 	private int nextPath;
 
 	/** @param whom the leader, or null while there is nobody to follow */
-	FollowLeaderGoal(PathfinderMob mob, Supplier<ServerPlayer> whom, double walk, double run) {
+	public FollowLeaderGoal(PathfinderMob mob, Supplier<? extends LivingEntity> whom, double walk, double run) {
 		this.mob = mob;
 		this.whom = whom;
 		this.walk = walk;
@@ -45,9 +44,9 @@ final class FollowLeaderGoal extends Goal {
 		return leader != null && mob.distanceTo(leader) > STOP;
 	}
 
-	private ServerPlayer follows() {
-		ServerPlayer player = whom.get();
-		return player == null || player.isSpectator() ? null : player;
+	private LivingEntity follows() {
+		LivingEntity ahead = whom.get();
+		return ahead == null || ahead.isSpectator() ? null : ahead;
 	}
 
 	@Override
@@ -74,7 +73,7 @@ final class FollowLeaderGoal extends Goal {
 		mob.getNavigation().moveTo(leader, distance > HURRY ? run : walk);
 	}
 
-	private boolean catchUp(Player leader) {
+	private boolean catchUp(LivingEntity leader) {
 		for (int attempt = 0; attempt < 10; attempt++) {
 			int x = mob.getRandom().nextInt(7) - 3;
 			int z = mob.getRandom().nextInt(7) - 3;
@@ -93,7 +92,7 @@ final class FollowLeaderGoal extends Goal {
 		return false;
 	}
 
-	private boolean canStand(BlockPos spot) {
+	protected boolean canStand(BlockPos spot) {
 		return WalkNodeEvaluator.getPathTypeStatic(mob, spot) == PathType.WALKABLE
 			&& mob.level().noCollision(mob, mob.getBoundingBox().move(spot.subtract(mob.blockPosition())));
 	}

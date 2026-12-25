@@ -10,6 +10,8 @@ public enum Role {
 	/** Fights for a human, dwarven or elven civilization away from home, and leaves neutral players alone. */
 	SOLDIER(Kind.CIVILIZED, true),
 	TROLL(Kind.CIVILIZED, false),
+	/** Trained for war by a people. It fights whoever their soldiers fight, as long as its master does. */
+	WAR_ANIMAL(Kind.CIVILIZED, false),
 	UNDEAD(Kind.UNDEAD, false),
 	/** A megabeast or other named monster, hostile to every people. */
 	BEAST(Kind.BEAST, false),

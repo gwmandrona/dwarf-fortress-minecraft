@@ -35,6 +35,8 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Nobles** | On | Whether a noble moves into [your own fortress](fortress.md#nobles) and makes demands |
 | **Strange moods** | On | Whether people near you can be struck |
 | **Overheard talk** | On | Whether you read in the chat what people near you say |
+| **War animals** | On | Whether [raiders and patrols](animals.md#the-peoples) bring mounts and war dogs |
+| **Animals forget** | On | Whether [trained animals](animals.md#lessons) go wild again without lessons |
 | **Fast travel** | On | Whether you can travel from the map |
 | **Travel anywhere** | Off | Whether fast travel takes you where you have never been |
 
@@ -55,6 +57,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
 | War damage | `dfworlds:change_seen_towns` |
 | Caravans, Nobles, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:nobles`, `dfworlds:strange_moods`, `dfworlds:overhear` |
+| War animals, Animals forget | `dfworlds:war_animals`, `dfworlds:training_fades` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |
 
 The strengths are `low`, `usual` and `high`.
@@ -66,4 +69,4 @@ The strengths are `low`, `usual` and `high`.
 3. Name the rule in `WorldSettings.switchOf`. For a danger, register a `strength(...)` rule there too, and name it in `strengthOf`.
 4. Use it. A danger first asks its switch, then `level.getGameRules().get(WorldSettings.RAID_STRENGTH)`: `odds(chance)` for how likely something is, `crowd(count)` for how many come. `USUAL` changes neither, so worlds that exist stay as they are.
 
-The page, sending it, **All dangers** and the tests take it from there. Each column has room for ten rows, **All dangers** included, and has eight at most now.
+The page, sending it, **All dangers** and the tests take it from there. Each column has room for ten rows, **All dangers** included, and has ten at most now.

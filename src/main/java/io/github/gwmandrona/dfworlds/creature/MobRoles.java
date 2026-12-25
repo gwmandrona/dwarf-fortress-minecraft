@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
+import io.github.gwmandrona.dfworlds.husbandry.Animals;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.Locale;
@@ -46,8 +47,31 @@ public final class MobRoles {
 		if (entity instanceof TamableAnimal animal && animal.isTame()) {
 			return null;
 		}
+		if (Animals.isTrained(entity)) {
+			return null;
+		}
+		return wildRoleOf(entity);
+	}
+
+	/** The role it has, or would have if nobody had trained it. */
+	static Role wildRoleOf(LivingEntity entity) {
 		Role assigned = entity.getAttached(CreatureData.ROLE);
 		return assigned != null ? assigned : ROLES.get(entity.getType());
+	}
+
+	/** True if it plays another part than others with the same body. */
+	public static boolean isAssigned(LivingEntity entity) {
+		return entity.hasAttached(CreatureData.ROLE);
+	}
+
+	/** Makes a mob one of the animals that goblins bring. Call it before the mob enters the world. */
+	public static void serveGoblins(Mob mob) {
+		mob.setAttached(CreatureData.ROLE, Role.TROLL);
+	}
+
+	/** Makes a mob a people's war animal. Call it before the mob enters the world. */
+	public static void trainForWar(Mob mob) {
+		mob.setAttached(CreatureData.ROLE, Role.WAR_ANIMAL);
 	}
 
 	/**

@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.travel;
 
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
+import io.github.gwmandrona.dfworlds.husbandry.Cavalry;
 import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.story.Goods;
@@ -58,6 +59,9 @@ public final class Foes {
 					story.history().entity(peril.who()).map(Entity::race).orElse("HUMAN"));
 			};
 			if (foe != null) {
+				if (peril.kind() == Peril.Kind.PATROL) {
+					Cavalry.equip(level, foe, peril.who(), story.history().entity(peril.who()).map(Entity::race).orElse("HUMAN"), true);
+				}
 				foe.setTarget(victim);
 				foes.add(foe);
 			}

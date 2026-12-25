@@ -10,6 +10,7 @@ import io.github.gwmandrona.dfworlds.creature.Soldiers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.TribeLaw;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
+import io.github.gwmandrona.dfworlds.husbandry.Obedience;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -28,7 +29,7 @@ abstract class LivingEntityMixin {
 	@Inject(method = "canAttack", at = @At("RETURN"), cancellable = true)
 	private void dfworlds$keepPeace(LivingEntity target, CallbackInfoReturnable<Boolean> result) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (Surrender.hasSurrendered(self) || Surrender.hasSurrendered(target)
+		if (Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
 				// A stray blow does not turn the dead against whoever called them.
 				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player)) {
 			result.setReturnValue(false);

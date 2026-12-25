@@ -133,17 +133,28 @@ public final class CavernBodies {
 
 	/** Spawns a creature of the caverns, or returns null if Minecraft refuses the spawn. The caller removes it when nobody is near. */
 	public static Mob spawnBeast(ServerLevel level, BlockPos pos, CavernBeast beast) {
-		Body body = bodyOf(beast);
-		Mob mob = body.type.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
-		if (mob == null) {
-			return null;
+		Mob mob = createBeast(level, pos, beast);
+		return mob != null && level.addFreshEntity(mob) ? mob : null;
+	}
+
+	/** Makes one without putting it in the world, or returns null if Minecraft refuses. */
+	public static Mob createBeast(ServerLevel level, BlockPos pos, CavernBeast beast) {
+		Mob mob = bodyOf(beast).type.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
+		if (mob != null) {
+			mob.setBaby(false);
+			shape(mob, beast);
 		}
+		return mob;
+	}
+
+	/** Makes one of these of a mob that has the body for it. */
+	public static void shape(Mob mob, CavernBeast beast) {
+		Body body = bodyOf(beast);
 		mob.setAttached(KIND, beast.name());
 		mob.addTag(BEAST_TAG);
 		if (!beast.isCalm() && beast != CavernBeast.CAVE_BEAR && beast != CavernBeast.CREEPER) {
 			mob.setAttached(CreatureData.ROLE, Role.BEAST);
 		}
-		mob.setBaby(false);
 		if (body.scale != 1) {
 			set(mob, Attributes.SCALE, body.scale);
 			// Otherwise it has its old size until its first tick.
@@ -165,7 +176,6 @@ public final class CavernBodies {
 		if (!beast.title().isEmpty()) {
 			mob.setCustomName(Component.literal(beast.title()));
 		}
-		return level.addFreshEntity(mob) ? mob : null;
 	}
 
 	/**

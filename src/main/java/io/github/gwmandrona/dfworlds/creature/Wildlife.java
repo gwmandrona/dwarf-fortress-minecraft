@@ -99,6 +99,11 @@ public final class Wildlife {
 		return isWild(animal) && !person.isCrouching() && !animal.isFood(person.getMainHandItem()) && !animal.isLeashed();
 	}
 
+	/** Someone trained it, or it forgot what it learned. */
+	public static void setWild(Animal animal, boolean wild) {
+		animal.setAttached(WILD, wild);
+	}
+
 	public static boolean isWild(Animal animal) {
 		if (animal.isInLove()) {
 			animal.setAttached(WILD, false);

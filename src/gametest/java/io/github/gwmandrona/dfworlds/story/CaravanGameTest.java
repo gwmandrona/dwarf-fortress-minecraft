@@ -125,8 +125,8 @@ public class CaravanGameTest {
 	public void aCaravanWalksTradesAndPaysItsGuards(GameTestHelper helper) {
 		for (String race : List.of("DWARF", "ELF", "HUMAN")) {
 			for (long seed = 0; seed < 60; seed++) {
-				for (Wares.Lot lot : Wares.sold(race, seed)) check(isItem(lot), "No such item: " + lot);
-				for (Wares.Lot lot : Wares.wanted(race, seed)) check(isItem(lot), "No such item: " + lot);
+				for (Wares.Lot lot : Wares.sold(race, seed)) check(isItem(helper.getLevel(), lot), "No such item: " + lot);
+				for (Wares.Lot lot : Wares.wanted(race, seed)) check(isItem(helper.getLevel(), lot), "No such item: " + lot);
 			}
 		}
 		Scene scene = prepare(helper);
@@ -219,8 +219,8 @@ public class CaravanGameTest {
 			}).thenSucceed();
 	}
 
-	private static boolean isItem(Wares.Lot lot) {
-		return BuiltInRegistries.ITEM.containsKey(Identifier.parse(lot.item())) && lot.count() <= Train.stack(lot).getMaxStackSize()
+	private static boolean isItem(ServerLevel level, Wares.Lot lot) {
+		return BuiltInRegistries.ITEM.containsKey(Identifier.parse(lot.item())) && lot.count() <= Train.stack(level, lot).getMaxStackSize()
 			|| lot.count() <= 16 && BuiltInRegistries.ITEM.containsKey(Identifier.parse(lot.item()));
 	}
 

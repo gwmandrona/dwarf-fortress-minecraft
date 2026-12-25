@@ -44,6 +44,7 @@ Everyone works in daylight, about five times a day. The page says what each made
 - **Cooks and brewers** turn crops and raw meat into meals and ale.
 - **Smiths** make what your guards lack, smelt metal, and make [bronze and steel](metals-and-smithing.md).
 - **Masons and carpenters** make stone bricks and planks for you to build with.
+- **Animal trainers** teach [your animals](animals.md), also wild ones in cages, with food from the stores.
 - **Guards** take the best weapon and armor from the stores. They give them back when they get other work.
 
 ## Have them dig and build

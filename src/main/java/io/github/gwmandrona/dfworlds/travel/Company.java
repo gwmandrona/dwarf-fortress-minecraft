@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.travel;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
+import io.github.gwmandrona.dfworlds.husbandry.Animals;
 import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +43,7 @@ record Company(LivingEntity mount, List<Villager> companions, List<Mob> animals,
 		LivingEntity mount = player.getRootVehicle() instanceof LivingEntity ridden && ridden != player ? ridden : null;
 		List<Mob> animals = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(PETS_WITHIN),
 			mob -> mob.isAlive() && mob != mount && !mob.isPassenger() && (mob.getLeashHolder() == player
-				|| mob instanceof TamableAnimal pet && pet.isOwnedBy(player) && !pet.isOrderedToSit() && !pet.isLeashed()));
+				|| Animals.follows(mob, player) || mob instanceof TamableAnimal pet && pet.isOwnedBy(player) && !pet.isOrderedToSit() && !pet.isLeashed()));
 		List<Mob> dead = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(PETS_WITHIN),
 			mob -> mob.isAlive() && Necromancers.follows(mob, player));
 		return new Company(mount, companions, animals, dead, behind);
@@ -52,7 +53,7 @@ record Company(LivingEntity mount, List<Villager> companions, List<Mob> animals,
 	String describe() {
 		List<String> names = new ArrayList<>(companions.stream().map(c -> c.getName().getString()).toList());
 		if (mount != null) {
-			names.add("your " + mount.getType().getDescription().getString().toLowerCase(Locale.ROOT));
+			names.add("your " + (mount instanceof Mob mob ? Animals.nameOf(mob) : mount.getName().getString()).toLowerCase(Locale.ROOT));
 		}
 		if (!animals.isEmpty()) {
 			names.add(animals.size() == 1 ? animals.getFirst().getName().getString() : animals.size() + " animals");

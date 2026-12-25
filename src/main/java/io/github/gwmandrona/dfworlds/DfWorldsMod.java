@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
+import io.github.gwmandrona.dfworlds.husbandry.HusbandryModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
@@ -53,6 +54,7 @@ public class DfWorldsMod implements ModInitializer {
 		LOGGER.info("Dwarf Fortress exports found: {}", library().names());
 
 		CavernModule.initBlocks();
+		HusbandryModule.initBlocks();
 		SmithingModule.init();
 		TerrainModule.init();
 		CreatureModule.init();
@@ -68,6 +70,7 @@ public class DfWorldsMod implements ModInitializer {
 		TravelModule.init();
 		UnderworldModule.init();
 		CavernModule.init();
+		HusbandryModule.init();
 		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

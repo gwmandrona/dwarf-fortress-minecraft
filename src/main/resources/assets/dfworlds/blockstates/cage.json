@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"closed=false": {
+			"model": "dfworlds:block/cage_open"
+		},
+		"closed=true": {
+			"model": "dfworlds:block/cage_closed"
+		}
+	}
+}

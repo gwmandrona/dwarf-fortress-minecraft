@@ -25,6 +25,7 @@ public enum Skill {
 	PERSUADER(Group.EVERYDAY, "Persuader", 0.50, "Good deeds earn you %d%% more goodwill.",
 		"Keep promises, rebuild ruined towns, and ask people for stories and news you have not heard."),
 	SWIMMER(Group.EVERYDAY, "Swimmer", 1 / 3.0, "Water slows you %d%% less.", "Swim with your head down, as you do when you sprint in water."),
+	ANIMAL_TRAINER(Group.EVERYDAY, "Animal trainer", 0.50, "%d%% added to the chance of a good lesson.", "Teach wild animals with the food they like. Good lessons teach you the most."),
 	/** Only of use in worlds with lasting wounds. */
 	WOUND_DRESSER(Group.EVERYDAY, "Wound dresser", 1, "Treated wounds heal %d%% faster.", "Treat wounds, your own or a companion's.");
 
@@ -83,6 +84,7 @@ public enum Skill {
 			case "APPRAISAL" -> APPRAISER;
 			case "PERSUASION", "NEGOTIATION", "CONVERSATION" -> PERSUADER;
 			case "SWIMMING" -> SWIMMER;
+			case "ANIMALTRAIN", "ANIMALCARE" -> ANIMAL_TRAINER;
 			case "DRESS_WOUNDS" -> WOUND_DRESSER;
 			default -> null;
 		};

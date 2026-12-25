@@ -92,7 +92,7 @@ public final class CavernLife {
 			return List.of();
 		}
 		Strength strength = level.getGameRules().get(WorldSettings.CAVERN_CREATURE_STRENGTH);
-		List<Mob> around = LOADED.stream().filter(mob -> mob.level() == level && mob.isAlive() && mob.distanceTo(player) < AROUND).toList();
+		List<Mob> around = LOADED.stream().filter(mob -> mob.level() == level && mob.isAlive() && !mob.isPersistenceRequired() && mob.distanceTo(player) < AROUND).toList();
 		int calm = (int) around.stream().filter(mob -> CavernBodies.beastOf(mob).isCalm()).count();
 		RandomSource random = level.getRandom();
 		boolean wantsCalm = calm < CALM_MOST;

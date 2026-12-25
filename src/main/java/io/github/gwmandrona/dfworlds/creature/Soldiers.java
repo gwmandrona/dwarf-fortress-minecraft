@@ -29,7 +29,8 @@ public final class Soldiers {
 
 	/** True if a soldier has no reason to attack this target. */
 	public static boolean spares(LivingEntity soldier, LivingEntity target) {
-		if (MobRoles.of(soldier) != Role.SOLDIER) {
+		Role own = MobRoles.of(soldier);
+		if (own != Role.SOLDIER && own != Role.WAR_ANIMAL) {
 			return false;
 		}
 		int civ = MobRoles.civilizationOf(soldier);
@@ -41,7 +42,7 @@ public final class Soldiers {
 	}
 
 	private static boolean isFighter(Role role) {
-		return role != null && (role == Role.SOLDIER || role == Role.GUARD || role.isGoblinSide());
+		return role != null && (role == Role.SOLDIER || role == Role.WAR_ANIMAL || role == Role.GUARD || role.isGoblinSide());
 	}
 
 	/** True if the player hit one of this civilization's fighters lately. */

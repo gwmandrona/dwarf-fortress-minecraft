@@ -16,6 +16,7 @@ public enum Job {
 	SMITH("Smith", RoomUse.SMITHY, Skill.METALSMITH, "Smelts raw metal, makes bronze and steel, and arms your guards."),
 	MASON("Mason", RoomUse.MASONRY, Skill.MINER, "Cuts cobblestone into stone bricks."),
 	CARPENTER("Carpenter", RoomUse.CARPENTRY, Skill.WOOD_CUTTER, "Saws logs into planks."),
+	TRAINER("Animal trainer", null, Skill.ANIMAL_TRAINER, "Gives your animals their lessons, with food from your stores."),
 	GUARD("Guard", null, null, "Fights whoever attacks, with weapons and armor from your stores.");
 
 	private final String title;
@@ -61,6 +62,7 @@ public enum Job {
 	/** What someone who did this for a living would do in a fortress. NONE if there is no use for it there. */
 	public static Job of(String profession) {
 		String job = profession == null ? "" : profession.toLowerCase();
+		if (job.contains("animal")) return TRAINER;
 		if (job.contains("brew") || job.contains("tavern")) return BREWER;
 		if (job.contains("carpenter")) return CARPENTER;
 		if (job.contains("miner")) return MINER;

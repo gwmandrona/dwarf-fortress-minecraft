@@ -7,6 +7,9 @@ import java.util.Random;
 
 /** What a people sends out into the world, and what it wants in return. The same seed always gives the same goods. */
 public final class Wares {
+	/** Its name begins with the title of the animal in it. */
+	public static final String CAGE = "dfworlds:cage";
+
 	private static final int SOLD = 6;
 	private static final int WANTED = 3;
 
@@ -69,7 +72,8 @@ public final class Wares {
 	private static List<Lot> fine(String race) {
 		return switch (race) {
 			case "DWARF" -> List.of(Lot.of("diamond", 1, 9, 2), Lot.of("diamond_pickaxe", 1, 24, 1), Lot.of("anvil", 1, 14, 1));
-			case "ELF" -> List.of(Lot.of("experience_bottle", 4, 7, 3), Lot.of("spectral_arrow", 16, 6, 2), Lot.of("bee_nest", 1, 12, 1));
+			case "ELF" -> List.of(Lot.of("experience_bottle", 4, 7, 3), Lot.of("spectral_arrow", 16, 6, 2), Lot.of("bee_nest", 1, 12, 1),
+				new Lot(CAGE, 1, 24, 1, "Elk Bird in a Cage"), new Lot(CAGE, 1, 30, 1, "Bear in a Cage"), new Lot(CAGE, 1, 20, 1, "Panda in a Cage"));
 			default -> List.of(Lot.of("name_tag", 1, 10, 1), Lot.of("golden_apple", 1, 12, 2), Lot.of("spyglass", 1, 8, 1));
 		};
 	}

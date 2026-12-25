@@ -15,6 +15,8 @@ import io.github.gwmandrona.dfworlds.fortress.PlanKind;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.fortress.Spot;
 import io.github.gwmandrona.dfworlds.fortress.Work;
+import io.github.gwmandrona.dfworlds.husbandry.AnimalScenes;
+import io.github.gwmandrona.dfworlds.husbandry.Species;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -327,8 +329,12 @@ public class FortressGameTest {
 				check(at.get(3).note.equals("The workshop is taken"), "Two masons at one stonecutter: " + at.get(3).note);
 				check(at.get(4).stuck && at.get(4).note.startsWith("Needs "), "A smith without a smithy: " + at.get(4).note);
 
-				// The rest of the day.
+				// The rest of the day. The smith takes up another trade.
+				scene.living().forts().assign(scene.player(), people.get(4), Job.TRAINER);
+				scene.container(5, 0, -9).setItem(1, new ItemStack(Items.BAMBOO, 20));
+				AnimalScenes.cage(scene.level(), scene.bell().offset(0, 0, 6), Species.PANDA, null);
 				scene.shifts(9);
+				check(scene.stored(Items.BAMBOO) < 20 && !at.get(4).stuck, "Nobody trains the panda: " + at.get(4).note);
 				check(scene.fort().clock >= 24_000 && scene.stored(Items.BREAD) <= 40 + 3 - 10, "Nobody ate: " + scene.stored(Items.BREAD));
 				check(scene.stored(Items.HONEY_BOTTLE) < 16, "Nobody drank");
 				check(people.stream().allMatch(id -> Society.thoughtsOf(scene.level(), id).stream().anyMatch(t -> t.key().equals("fort.bed"))), "Nobody minds where they sleep");
@@ -756,7 +762,8 @@ public class FortressGameTest {
 				((DoorBlock) state.getBlock()).setOpen(null, scene.level(), state, door, false);
 				raiders.forEach(r -> r.teleportTo(scene.bell().getX() + 8.5, GROUND + 1, scene.bell().getZ() - 1.5));
 			})
-			.thenWaitUntil(() -> helper.assertTrue(scene.level().getBlockState(scene.bell().offset(8, 0, -3)).isAir(), "The door holds"))
+			.thenWaitUntil(() -> helper.assertTrue(scene.level().getBlockState(scene.bell().offset(8, 0, -3)).isAir(), "The door holds: " + scene.living().raids().raiders().stream()
+				.map(m -> m.getName().getString() + " at " + m.blockPosition().subtract(scene.bell()) + " after " + m.getTarget()).toList()))
 			.thenExecute(() -> {
 				scene.living().raids().raiders().forEach(r -> r.teleportTo(scene.bell().getX() + 3.5, GROUND + 1, scene.bell().getZ() + 0.5));
 				data[0].setAssault(data[0].assault().orElseThrow().fighting(5 * 60 * 20));

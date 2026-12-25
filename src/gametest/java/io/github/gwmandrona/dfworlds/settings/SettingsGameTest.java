@@ -79,10 +79,15 @@ public class SettingsGameTest {
 			helper.assertValueEqual("45 min", view.label(Setting.SEASON), "season after the command");
 			helper.assertValueEqual(45, rules.get(HistoryRules.SEASON_MINUTES), "season rule");
 		} finally {
-			before.forEach((setting, choice) -> WorldSettings.set(rules, setting, choice, server));
+			before.forEach((setting, choice) -> {
+				// Turning a danger off keeps its strength, which would then be wrong for later tests.
+				if (setting.hasStrength()) WorldSettings.set(rules, setting, setting.usual(), server);
+				WorldSettings.set(rules, setting, choice, server);
+			});
 			server.getPlayerList().deop(player.nameAndId());
 			server.getPlayerList().remove(player);
 		}
+		helper.assertValueEqual(Strength.USUAL, rules.get(WorldSettings.VILLAIN_STRENGTH), "villains after this test");
 		helper.succeed();
 	}
 }

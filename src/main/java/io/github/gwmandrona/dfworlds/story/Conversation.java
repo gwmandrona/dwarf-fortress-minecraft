@@ -168,7 +168,7 @@ final class Conversation {
 			}
 			if (personal.isHated(speaker) && !id.equals(PersonalTalk.GIFT)) return;
 		}
-		Answer civic = CivicModule.answer(player, story, speaker, home, id);
+		Answer civic = court().map(c -> c.answer(player, speaker, id)).orElseGet(() -> CivicModule.answer(player, story, speaker, home, id));
 		if (civic != null) {
 			say(speaker, civic.words(), civic.replies() == null ? usualReplies() : withFarewell(civic.replies()));
 			return;
@@ -383,6 +383,8 @@ final class Conversation {
 		return all;
 	}
 
+	private Optional<Court> court() { return StoryModule.livingOf(level).map(l -> l.forts().court()); }
+
 	private static List<TalkView.Reply> withFarewell(List<TalkView.Reply> replies) {
 		List<TalkView.Reply> all = new ArrayList<>(replies);
 		all.add(FAREWELL);
@@ -393,6 +395,7 @@ final class Conversation {
 	private List<TalkView.Reply> withCivics(HistoricalFigure speaker, List<TalkView.Reply> replies) {
 		if (replies.stream().noneMatch(r -> r.id().equals(FAITH))) return replies;
 		List<TalkView.Reply> all = new ArrayList<>(replies);
+		all.addAll(all.size() - 1, court().map(c -> c.replies(player, speaker)).orElse(List.of()));
 		all.addAll(all.size() - 1, CivicModule.replies(player, story, speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1)));
 		return all;
 	}

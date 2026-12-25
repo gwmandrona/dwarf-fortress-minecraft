@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.fortress.Work;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -13,13 +14,13 @@ import net.minecraft.world.item.Items;
 
 /** Takes things from a player, and gives them. */
 public final class Purse {
-	private static final List<String> NO_PLURAL = List.of("s", "bread", "leather", "coal", "wool", "meal");
+	private static final List<String> NO_PLURAL = List.of("s", "bread", "leather", "coal", "wool", "meal", "wheat", "string", "paper", "dust", "lazuli", "andesite", "terracotta", "glass");
 
 	private Purse() {
 	}
 
-	static Item item(String id) {
-		return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id));
+	public static Item item(String id) {
+		return BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
 	}
 
 	/** Things with a name of their own are keepsakes, too easily given away by mistake. */
@@ -53,11 +54,20 @@ public final class Purse {
 	}
 
 	/** Such as "4 lanterns". */
-	static String describe(Demand demand) {
-		String name = new ItemStack(item(demand.item())).getHoverName().getString().toLowerCase(Locale.ROOT);
-		if (demand.count() == 1 || NO_PLURAL.stream().anyMatch(name::endsWith)) {
-			return demand.count() + " " + name;
+	public static String describe(Demand demand) {
+		return describe(demand.item(), demand.count());
+	}
+
+	public static String describe(String item, int count) {
+		String name = item.equals(Work.ALE) ? item : new ItemStack(item(item)).getHoverName().getString().toLowerCase(Locale.ROOT);
+		if (count == 1 || item.equals(Work.ALE) || NO_PLURAL.stream().anyMatch(name::endsWith)) {
+			return count + " " + name;
 		}
-		return demand.count() + " " + (name.endsWith("shelf") ? name.substring(0, name.length() - 1) + "ves" : name.endsWith("ch") ? name + "es" : name + "s");
+		// Such as blocks of iron, and bottles o' enchanting.
+		int of = name.indexOf(" o");
+		if (of > 0 && (name.startsWith(" of ", of) || name.startsWith(" o' ", of))) {
+			return count + " " + name.substring(0, of) + "s" + name.substring(of);
+		}
+		return count + " " + (name.endsWith("shelf") ? name.substring(0, name.length() - 1) + "ves" : name.endsWith("ch") ? name + "es" : name + "s");
 	}
 }

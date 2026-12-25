@@ -22,6 +22,7 @@ public final class FortressPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Show.TYPE, Show.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Assign.TYPE, Assign.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(EndDeal.TYPE, EndDeal.CODEC);
 	}
 
 	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
@@ -100,6 +101,17 @@ public final class FortressPayloads {
 		}
 	}
 
+	/** The player wants no more of a deal with traders. */
+	public record EndDeal(int deal) implements CustomPacketPayload {
+		public static final Type<EndDeal> TYPE = FortressPayloads.type("fortress_end_deal");
+		static final StreamCodec<FriendlyByteBuf, EndDeal> CODEC = StreamCodec.of((buffer, end) -> buffer.writeVarInt(end.deal), buffer -> new EndDeal(buffer.readVarInt()));
+
+		@Override
+		public Type<EndDeal> type() {
+			return TYPE;
+		}
+	}
+
 	private static void write(FriendlyByteBuf buffer, FortressView view) {
 		buffer.writeUtf(view.name());
 		buffer.writeUtf(view.standing());
@@ -116,23 +128,31 @@ public final class FortressPayloads {
 			b.writeVarInt(settler.figureId());
 			b.writeUtf(settler.name());
 			b.writeVarInt(settler.job());
+			b.writeUtf(settler.office());
 			b.writeUtf(settler.skill());
 			b.writeUtf(settler.mood());
 			b.writeUtf(settler.note());
 			b.writeBoolean(settler.stuck());
 		});
-		Payloads.writeList(buffer, view.orders(), (b, order) -> {
-			b.writeVarInt(order.id());
-			b.writeUtf(order.title());
-			b.writeUtf(order.note());
-			b.writeBoolean(order.stuck());
-		});
+		for (List<FortressView.Order> orders : List.of(view.orders(), view.deals())) {
+			Payloads.writeList(buffer, orders, (b, order) -> {
+				b.writeVarInt(order.id());
+				b.writeUtf(order.title());
+				b.writeUtf(order.note());
+				b.writeBoolean(order.stuck());
+			});
+		}
+		buffer.writeVarInt(view.mostDeals());
+	}
+
+	private static List<FortressView.Order> readOrders(FriendlyByteBuf buffer) {
+		return Payloads.readList(buffer, b -> new FortressView.Order(b.readVarInt(), b.readUtf(), b.readUtf(), b.readBoolean()));
 	}
 
 	private static FortressView read(FriendlyByteBuf buffer) {
 		return new FortressView(buffer.readUtf(), buffer.readUtf(), buffer.readBoolean(), buffer.readBoolean(), buffer.readVarInt(), buffer.readVarInt(),
 			buffer.readVarInt(), buffer.readVarInt(), Payloads.readList(buffer, FriendlyByteBuf::readUtf), Payloads.readList(buffer, FriendlyByteBuf::readUtf), buffer.readUtf(),
-			Payloads.readList(buffer, b -> new FortressView.Settler(b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean())),
-			Payloads.readList(buffer, b -> new FortressView.Order(b.readVarInt(), b.readUtf(), b.readUtf(), b.readBoolean())));
+			Payloads.readList(buffer, b -> new FortressView.Settler(b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean())),
+			readOrders(buffer), readOrders(buffer), buffer.readVarInt());
 	}
 }

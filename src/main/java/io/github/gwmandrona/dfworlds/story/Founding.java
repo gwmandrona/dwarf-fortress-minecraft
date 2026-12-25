@@ -35,6 +35,10 @@ final class Founding {
 		FortressPayloads.register();
 		ServerPlayNetworking.registerGlobalReceiver(FortressPayloads.Found.TYPE, (found, context) -> found(context.player(), found.bell(), found.name()));
 		ServerPlayNetworking.registerGlobalReceiver(FortressPayloads.Ask.TYPE, (ask, context) -> show(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(FortressPayloads.EndDeal.TYPE, (end, context) -> {
+			StoryModule.livingOf(context.player().level()).ifPresent(living -> living.forts().commandedAt(context.player()).ifPresent(fort -> living.forts().bargains().end(fort, end.deal())));
+			show(context.player());
+		});
 		ServerPlayNetworking.registerGlobalReceiver(FortressPayloads.Assign.TYPE, (assign, context) -> {
 			if (assign.job() < 0 || assign.job() >= Job.values().length) return;
 			StoryModule.livingOf(context.player().level()).ifPresent(living -> living.forts().assign(context.player(), assign.figureId(), Job.values()[assign.job()]));

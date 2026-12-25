@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.ui.FortressPayloads;
 import io.github.gwmandrona.dfworlds.ui.FortressView;
 import io.github.gwmandrona.dfworlds.ui.MarkingPayloads;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -20,8 +21,10 @@ final class FortressPage {
 	/** Null until the server has answered. */
 	private FortressView view;
 	private int age;
-	/** True while the right page shows what there is to dig and build, and not who does what. */
-	private boolean showsOrders;
+	/** What the right page can show: who does what, what there is to dig and build, and what is agreed with traders. */
+	private enum Side { SETTLERS, ORDERS, TRADE }
+
+	private Side side = Side.SETTLERS;
 
 	FortressPage(JournalScreen journal) {
 		this.journal = journal;
@@ -49,7 +52,11 @@ final class FortressPage {
 	}
 
 	int rows() {
-		return view == null ? 1 : showsOrders ? view.orders().size() : view.settlers().size();
+		return view == null ? 1 : switch (side) {
+			case SETTLERS -> view.settlers().size();
+			case ORDERS -> view.orders().size();
+			case TRADE -> view.deals().size();
+		};
 	}
 
 	/** @param scroll how many settlers are scrolled away */
@@ -63,21 +70,57 @@ final class FortressPage {
 			return;
 		}
 		place(graphics, x, y, bottom, width);
-		if (!view.near()) showsOrders = false;
-		if (showsOrders) orders(graphics, scroll, right, y, bottom, width);
-		else settlers(graphics, scroll, right, y, bottom, width);
-		if (view.near()) {
-			String other = showsOrders ? "Settlers" : view.orders().isEmpty() ? "Orders" : "Orders: " + view.orders().size();
-			int x2 = right + width - journal.widthOf(other);
-			journal.text(graphics, other, x2, y + 1, StoneScreen.hovered(graphics, x2, y, journal.widthOf(other), 10) ? Look.INK : Look.GOLD);
-			journal.clickable(x2, y, journal.widthOf(other), 10, this::turnOver);
+		if (!view.near()) side = Side.SETTLERS;
+		switch (side) {
+			case SETTLERS -> settlers(graphics, scroll, right, y, bottom, width);
+			case ORDERS -> orders(graphics, scroll, right, y, bottom, width);
+			case TRADE -> deals(graphics, scroll, right, y, bottom, width);
+		}
+		if (!view.near()) return;
+		// The other two, beside the heading.
+		int end = right + width;
+		for (Side other : List.of(Side.TRADE, Side.ORDERS, Side.SETTLERS)) {
+			if (other == side) continue;
+			String word = JournalScreen.capital(other.name().toLowerCase(Locale.ROOT));
+			end -= journal.widthOf(word);
+			word(graphics, word, end, y + 1, () -> turnTo(other));
+			end -= 8;
 		}
 	}
 
-	/** Shows the orders instead of the settlers, or the other way round. */
-	void turnOver() {
-		showsOrders = !showsOrders;
+	private void turnTo(Side which) {
+		side = which;
 		journal.scrollToTop();
+	}
+
+	void showOrders() { turnTo(Side.ORDERS); }
+	void showTrade() { turnTo(Side.TRADE); }
+
+	private void deals(GuiGraphicsExtractor graphics, int scroll, int x, int y, int bottom, int width) {
+		journal.heading(graphics, "Trade", x, y + 1, width);
+		int row = y + 17;
+		if (view.deals().isEmpty()) {
+			row = journal.lines(graphics, "You can agree with traders on what to exchange each time they come.", x, row, width, Look.INK) + 5;
+			row = journal.lines(graphics, "Talk to the leader of a caravan while it rests by your bell.", x, row, width, Look.INK) + 5;
+			journal.lines(graphics, "Your settlers hand over the goods from the stores. If they are missing two times in a row, the deal is off.", x, row, width, Look.FAINT);
+			return;
+		}
+		for (FortressView.Order each : view.deals().subList(Math.min(scroll, view.deals().size() - 1), view.deals().size())) {
+			int height = journal.height(each.title(), width) + 14;
+			if (row + height > bottom - 14) {
+				journal.text(graphics, "...", x + width - 8, bottom - 21, Look.GOLD);
+				break;
+			}
+			row = journal.lines(graphics, each.title(), x, row, width, Look.INK);
+			int buttons = view.commands() ? 24 : 0;
+			journal.text(graphics, journal.fit(each.note(), width - buttons), x, row, each.stuck() ? Look.BAD : Look.FAINT);
+			if (!journal.fit(each.note(), width - buttons).equals(each.note()) && StoneScreen.hovered(graphics, x, row - 1, width - buttons, 10)) {
+				graphics.setTooltipForNextFrame(Component.literal(each.note()), graphics.mouseX(), graphics.mouseY());
+			}
+			if (view.commands()) word(graphics, "End", x + width - journal.widthOf("End"), row, () -> ClientPlayNetworking.send(new FortressPayloads.EndDeal(each.id())));
+			row += 15;
+		}
+		journal.text(graphics, view.deals().size() + " of at most " + view.mostDeals() + " deals", x, bottom - 9, Look.FAINT);
 	}
 
 	private void orders(GuiGraphicsExtractor graphics, int scroll, int x, int y, int bottom, int width) {
@@ -94,7 +137,7 @@ final class FortressPage {
 				break;
 			}
 			journal.text(graphics, journal.fit(each.title(), width), x, row, Look.INK);
-			int buttons = view.commands() ? 66 : 0;
+			int buttons = !view.commands() ? 0 : each == view.orders().getFirst() ? 36 : 66;
 			journal.text(graphics, journal.fit(each.note(), width - buttons), x, row + 11, each.stuck() ? Look.BAD : Look.FAINT);
 			if (each.stuck() && StoneScreen.hovered(graphics, x, row + 10, width - buttons, 10)) {
 				graphics.setTooltipForNextFrame(Component.literal(each.note()), graphics.mouseX(), graphics.mouseY());
@@ -197,7 +240,9 @@ final class FortressPage {
 			return;
 		}
 		Job job = Job.values()[settler.job()];
-		if (view.commands()) {
+		if (!settler.office().isEmpty()) {
+			journal.text(graphics, settler.office(), x, y + 2, Look.GOLD);
+		} else if (view.commands()) {
 			boolean over = StoneScreen.hovered(graphics, x, y, JOB, 12);
 			graphics.fill(x, y, x + JOB, y + 12, over ? Look.FAINT : Look.HIGHLIGHT);
 			Look.arrow(graphics, x + 5, y + 6, -1, Look.GOLD);

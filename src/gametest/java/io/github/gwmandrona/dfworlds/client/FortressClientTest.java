@@ -73,7 +73,7 @@ public class FortressClientTest implements FabricClientGameTest {
 			context.waitForScreen(JournalScreen.class);
 			InterfaceClientTest.openTab(context, JournalScreen.Tab.FORTRESS);
 			context.waitTicks(10);
-			context.runOnClient(client -> ((JournalScreen) client.gui.screen()).fortress().turnOver());
+			context.runOnClient(client -> ((JournalScreen) client.gui.screen()).fortress().showOrders());
 			context.waitTicks(3);
 			picture(context, "fortress-orders");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -81,6 +81,30 @@ public class FortressClientTest implements FabricClientGameTest {
 			waitFor(context, game, 6000, level -> FortressGameTest.orders(level) == 0, "the settlers do not finish");
 			stand(context, game, 1, 7, -2, 20, 40);
 			picture(context, "fortress-built");
+
+			game.getServer().runOnServer(server -> FortressGameTest.prepareCourt(player(server)));
+			journal(context, "fortress-noble");
+			stand(context, game, 1, 1, 6, 180, 10);
+			game.getServer().runOnServer(server -> FortressGameTest.bringTraders(player(server)));
+			waitFor(context, game, 1200, FortressGameTest::tradersRest, "the traders do not arrive");
+			game.getServer().runOnServer(server -> FortressGameTest.deal(player(server), false));
+			context.waitForScreen(TalkScreen.class);
+			context.waitTicks(3);
+			picture(context, "fortress-deal");
+			game.getServer().runOnServer(server -> FortressGameTest.deal(player(server), true));
+			context.waitTicks(10);
+			picture(context, "fortress-agreed");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(client -> client.gui.screen() == null);
+			context.getInput().pressKey(InputConstants.KEY_J);
+			context.waitForScreen(JournalScreen.class);
+			InterfaceClientTest.openTab(context, JournalScreen.Tab.FORTRESS);
+			context.waitTicks(10);
+			context.runOnClient(client -> ((JournalScreen) client.gui.screen()).fortress().showTrade());
+			context.waitTicks(3);
+			picture(context, "fortress-trade");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(client -> client.gui.screen() == null);
 
 			game.getServer().runOnServer(server -> FortressGameTest.besiege(player(server).level()));
 			waitFor(context, game, 1200, level -> !FortressGameTest.raiders(level).isEmpty(), "no enemies came");

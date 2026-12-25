@@ -105,7 +105,7 @@ final class Labors {
 		fort.settlers.forEach((id, settler) -> {
 			Villager body = bodies.get(id);
 			Labor labor = labors.get(id);
-			if (!light || body == null || !isAble(body, labor != null)) {
+			if (!light || body == null || fort.clock < settler.restsUntil || !isAble(body, labor != null)) {
 				if (labor != null) end(id, body);
 				return;
 			}

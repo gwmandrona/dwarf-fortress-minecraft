@@ -35,6 +35,11 @@ public final class Teller {
 			case "hf attacked site" -> figure(e, "attacker_hfid") + " attacked " + site + outcome(e);
 			case "site died", "site abandoned" -> site + " was abandoned";
 			case "attacked site" -> entity(e, "attacker_civ_id") + " attacked " + site + outcome(e);
+			case "army marched" -> entity(e, "attacker_civ_id") + " sent an army" + history.figure(e.fields().getInt("attacker_general_hfid"))
+				.map(f -> " under " + history.figureName(f.id())).orElse("") + " against " + site;
+			case "field battle" -> battle(e, site);
+			case "army turned back" -> History.text(e, "with_defenders").isEmpty() ? "the army of " + entity(e, "attacker_civ_id") + " turned back before it reached " + site
+				: History.text(e, "with_defenders") + " scattered the army of " + entity(e, "attacker_civ_id") + " before it reached " + site;
 			case "plundered site" -> entity(e, "attacker_civ_id") + " plundered " + site;
 			case "site taken over" -> entity(e, "attacker_civ_id") + " seized " + site
 				+ history.figure(e.fields().getInt("traitor_hfid")).map(f -> ", because " + history.figureName(f.id()) + " opened the gates by night").orElse("");
@@ -138,13 +143,25 @@ public final class Teller {
 
 	/** Only attacks that a player saw say how they went. */
 	private static String outcome(HistoricalEvent e) {
+		String foe = History.text(e, "with_attackers");
+		if (History.text(e, "held").equals("false") && !foe.isEmpty()) return ", with " + foe + " in their ranks, and broke its defence";
 		if (!History.text(e, "held").equals("true")) return "";
 		String helper = History.text(e, "helper");
 		return helper.isEmpty() ? " and was driven off" : ", and " + helper + " helped to drive them off";
 	}
 
+	private String battle(HistoricalEvent e, String site) {
+		// The export does not say who won.
+		if (!e.fields().has("won")) return entity(e, "attacker_civ_id") + " fought " + entity(e, "defender_civ_id") + " in the open field";
+		boolean won = History.text(e, "won").equals("true");
+		String winner = entity(e, won ? "attacker_civ_id" : "defender_civ_id"), loser = entity(e, won ? "defender_civ_id" : "attacker_civ_id");
+		String beside = History.text(e, won ? "with_attackers" : "with_defenders"), against = History.text(e, won ? "with_defenders" : "with_attackers");
+		return winner + " beat the army of " + loser + " in a battle on the way to " + site
+			+ (!beside.isEmpty() ? ", and " + beside + " fought beside them" : !against.isEmpty() ? ", though " + against + " fought for the losers" : "");
+	}
+
 	/** Why a war began, if the reason names something. */
-	private String grievance(HistoricalEvent e) {
+	String grievance(HistoricalEvent e) {
 		int target = e.fields().getInt("target");
 		return switch (History.text(e, "reason")) {
 			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";
@@ -260,6 +277,8 @@ public final class Teller {
 	public static int weight(HistoricalEvent e) {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site", "underworld opened", "underworld closed" -> 10;
+			case "field battle" -> 7;
+			case "army turned back" -> History.text(e, "with_defenders").isEmpty() ? 2 : 7;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
 			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret" -> 7;
 			case "site taken over", "attacked site", "change hf state", "hf freed", "hf revived", "hf does interaction" -> 6;
@@ -268,7 +287,8 @@ public final class Teller {
 			case "hf died" -> e.fields().has(Crime.VILLAIN) ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "caravan lost", "caravan guarded" -> 4;
-			case "competition", "artifact stored", "hf wounded", "add hf hf link" -> 2;
+			// People talk about armies while they are on their way. Afterwards, only what came of it counts.
+			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link" -> 2;
 			default -> 3;
 		};
 	}

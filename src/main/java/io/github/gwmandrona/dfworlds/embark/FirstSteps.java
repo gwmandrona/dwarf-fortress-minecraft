@@ -45,6 +45,12 @@ public final class FirstSteps {
 		player.setAttached(HAS_TALKED, true);
 	}
 
+	/** A new character of the same player begins without any of this. */
+	static void forget(ServerPlayer player) {
+		player.removeAttached(HAS_TALKED);
+		player.removeAttached(WAS_INTRODUCED);
+	}
+
 	/** For characters from before there was an introduction, and those who never saw it. */
 	static void remind(ServerPlayer player) {
 		if (!player.hasAttached(WAS_INTRODUCED) && CreatureModule.isDfLevel(player.level())

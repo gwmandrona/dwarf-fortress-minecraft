@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.story.Builder;
 import io.github.gwmandrona.dfworlds.story.Deed;
+import io.github.gwmandrona.dfworlds.story.Legends;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Stores;
 import io.github.gwmandrona.dfworlds.story.StoryData;
@@ -176,7 +177,7 @@ final class Taverns {
 
 	/** What a performer would sing if they began now. */
 	static Ballad pieceNow(Town town) {
-		return Ballad.of(town.story().history(), town.place().site(), town.level().getGameTime() / BREAK_TICKS);
+		return Legends.ballad(town.level(), town.story(), town.place().site(), town.level().getGameTime() / BREAK_TICKS);
 	}
 
 	private static void begin(Town town, Villager performer) {
@@ -322,7 +323,7 @@ final class Taverns {
 		}
 		affairs.tales().put(town.id(), day);
 		CivicData.of(town.level()).setDirty();
-		List<Deed> deeds = StoryData.of(town.level()).deeds().stream().filter(d -> d.player().equals(player.getGameProfile().name())).toList();
+		List<Deed> deeds = StoryData.of(town.level()).deeds().stream().filter(d -> d.player().equals(Legends.nameOf(player))).toList();
 		Crowd crowd = Crowd.judge(die, PlayerSkills.of(player).level(Skill.PERSUADER), deeds.size(), Drinking.stage(player));
 		EverydaySkills.toldTale(player);
 		if (crowd.standing() > 0) {

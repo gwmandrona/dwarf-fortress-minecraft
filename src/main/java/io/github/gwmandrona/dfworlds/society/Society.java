@@ -179,6 +179,11 @@ public final class Society {
 		SocietyData.of(player.level()).setRegard(player.getUUID(), figure, regard);
 	}
 
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerLevel land, ServerPlayer player) {
+		SocietyData.of(land).forget(player.getUUID());
+	}
+
 	/** Everyone a player has dealt with, by figure, in the order they met. */
 	public static Map<Integer, Regard> acquaintances(ServerPlayer player) {
 		return Collections.unmodifiableMap(SocietyData.of(player.level()).regards(player.getUUID()));

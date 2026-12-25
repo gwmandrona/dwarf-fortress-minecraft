@@ -480,4 +480,9 @@ public final class Tribes {
 		}
 		return true;
 	}
+
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerLevel land, ServerPlayer player) {
+		TribeData.of(land).forget(player.getUUID());
+	}
 }

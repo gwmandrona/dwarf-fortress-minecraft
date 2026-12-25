@@ -140,4 +140,10 @@ final class SocietyData extends SavedData {
 		regards.computeIfAbsent(player, k -> new LinkedHashMap<>()).put(figure, regard);
 		setDirty();
 	}
+
+	void forget(UUID player) {
+		if (regards.remove(player) != null) {
+			setDirty();
+		}
+	}
 }

@@ -29,6 +29,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -46,8 +47,10 @@ public class LivingGameTest {
 		if (!condition) throw new IllegalStateException(message);
 	}
 
-	public static ServerLevel export(GameTestHelper helper) {
-		return helper.getLevel().getServer().getLevel(
+	public static ServerLevel export(GameTestHelper helper) { return exportOf(helper.getLevel().getServer()); }
+
+	static ServerLevel exportOf(MinecraftServer server) {
+		return server.getLevel(
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
 	}
 

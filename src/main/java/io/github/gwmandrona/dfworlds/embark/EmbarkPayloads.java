@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.ui.Payloads;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -36,8 +37,9 @@ public final class EmbarkPayloads {
 	 *
 	 * @param setting the world they are about to enter
 	 * @param problem why the last choice did not work, or an empty string
+	 * @param names   a name to suggest, by the civilization of the character, and at -1 for everyone else
 	 */
-	public record Offer(Setting setting, List<People> peoples, String problem) implements CustomPacketPayload {
+	public record Offer(Setting setting, List<People> peoples, String problem, Map<Integer, String> names) implements CustomPacketPayload {
 		public static final Type<Offer> TYPE = EmbarkPayloads.type("embark_offer");
 		public static final StreamCodec<FriendlyByteBuf, Offer> CODEC = StreamCodec.of((buffer, offer) -> {
 			Setting setting = offer.setting;
@@ -63,10 +65,15 @@ public final class EmbarkPayloads {
 				});
 			});
 			buffer.writeUtf(offer.problem);
+			Payloads.writeList(buffer, List.copyOf(offer.names.entrySet()), (b, name) -> {
+				b.writeInt(name.getKey());
+				b.writeUtf(name.getValue());
+			});
 		}, buffer -> new Offer(new Setting(buffer.readUtf(), buffer.readVarInt(), buffer.readVarInt(),
 			buffer.readVarInt(), buffer.readVarInt()), Payloads.readList(buffer, b -> new People(b.readVarInt(), b.readUtf(), b.readUtf(),
 			Payloads.readList(b, FriendlyByteBuf::readUtf), Payloads.readList(b, h -> new People.Home(h.readVarInt(), h.readUtf(), h.readUtf(),
-				h.readVarInt(), h.readInt(), h.readInt(), h.readUtf(), h.readUtf())))), buffer.readUtf()));
+				h.readVarInt(), h.readInt(), h.readInt(), h.readUtf(), h.readUtf())))), buffer.readUtf(),
+			Payloads.readList(buffer, b -> Map.entry(b.readInt(), b.readUtf())).stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
 
 		@Override
 		public Type<Offer> type() {
@@ -115,14 +122,18 @@ public final class EmbarkPayloads {
 		}
 	}
 
-	/** @param siteId the hometown, or -1 for an outsider */
-	public record SetOut(int siteId, Loadout loadout) implements CustomPacketPayload {
+	/**
+	 * @param siteId the hometown, or -1 for an outsider
+	 * @param name   what the character is called, or an empty string for the suggested name
+	 */
+	public record SetOut(int siteId, Loadout loadout, String name) implements CustomPacketPayload {
 		public static final Type<SetOut> TYPE = EmbarkPayloads.type("embark_set_out");
 		public static final StreamCodec<FriendlyByteBuf, SetOut> CODEC = StreamCodec.of((buffer, choice) -> {
 			buffer.writeInt(choice.siteId);
 			write(buffer, choice.loadout.skills());
 			write(buffer, choice.loadout.goods());
-		}, buffer -> new SetOut(buffer.readInt(), new Loadout(read(buffer, Skill.class), read(buffer, Good.class))));
+			buffer.writeUtf(choice.name);
+		}, buffer -> new SetOut(buffer.readInt(), new Loadout(read(buffer, Skill.class), read(buffer, Good.class)), buffer.readUtf()));
 
 		@Override
 		public Type<SetOut> type() {

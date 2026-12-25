@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.embark.Good;
 import io.github.gwmandrona.dfworlds.embark.Loadout;
 import io.github.gwmandrona.dfworlds.embark.People;
 import io.github.gwmandrona.dfworlds.embark.Setting;
+import io.github.gwmandrona.dfworlds.story.Legends;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.ui.WorldSketch;
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -48,6 +50,8 @@ final class EmbarkScreen extends StoneScreen {
 	private static final int CELL = 22;
 	private static final int COLUMNS = 6;
 	private static final int MAP = 76;
+	/** The width of the word before the field for the name. */
+	private static final int NAME = 30;
 	/** The peoples of Dwarf Fortress's adventure mode. A player looks for these, so say so when one is missing. */
 	private static final List<String> EXPECTED = List.of("DWARF", "HUMAN", "ELF", "GOBLIN");
 
@@ -65,6 +69,9 @@ final class EmbarkScreen extends StoneScreen {
 	/** True once the player changed skills or goods. Until then, each people brings its own usual things. */
 	private boolean ownChoice;
 	private boolean waiting;
+	/** What the player typed, or null while the suggested name stands. */
+	private String ownName;
+	private EditBox name;
 	private int scroll;
 	private SketchTexture texture;
 
@@ -87,11 +94,34 @@ final class EmbarkScreen extends StoneScreen {
 			home = people.homes().stream().filter(h -> h.siteId() == before.home.siteId()).findFirst().orElse(home);
 		}
 		ownChoice = before != null && before.ownChoice;
+		ownName = before == null ? null : before.ownName;
 		loadout = ownChoice ? before.loadout.soldTo(race()) : Loadout.usual(race());
 	}
 
 	private String race() {
 		return people == null ? "" : people.race();
+	}
+
+	/** The name that suits where they come from, unless the player has a better one. */
+	private String name() {
+		String usual = offer.names().getOrDefault(-1, "");
+		return ownName != null ? ownName : people == null ? usual : offer.names().getOrDefault(people.civId(), usual);
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		name = new EditBox(font, 0, 0, PAGE - NAME, 16, Component.literal("Name"));
+		name.setMaxLength(Legends.LONGEST_NAME);
+		name.setHint(Component.literal("Your name"));
+		name.setValue(name());
+		name.setResponder(typed -> {
+			if (!typed.equals(name())) {
+				ownName = typed;
+			}
+		});
+		// Not a renderable widget, because those are drawn before the stone.
+		addWidget(name);
 	}
 
 	/** Leaving is not an answer, but a player can always reach the menu, and with it the way out of the world. */
@@ -129,12 +159,14 @@ final class EmbarkScreen extends StoneScreen {
 	}
 
 	private void open(Tab next) {
+		setFocused(null);
 		tab = next;
 		scroll = 0;
 	}
 
 	@Override
 	protected void draw(GuiGraphicsExtractor graphics) {
+		name.setVisible(welcomed && tab == Tab.PEOPLE);
 		if (!welcomed) {
 			welcome(graphics);
 			return;
@@ -152,7 +184,12 @@ final class EmbarkScreen extends StoneScreen {
 			case GOODS -> goods(graphics, x, y, right);
 		}
 		int bottom = top + Look.HEIGHT - MARGIN - 16;
-		if (offer.problem().isEmpty()) {
+		if (tab == Tab.PEOPLE) {
+			text(graphics, "Name", x, bottom + 4, Look.GOLD);
+			name.setPosition(x + NAME, bottom);
+			name.extractRenderState(graphics);
+			lines(graphics, offer.problem(), x, bottom - 19, PAGE, Look.BAD);
+		} else if (offer.problem().isEmpty()) {
 			text(graphics, loadout.pointsLeft() + " of " + Loadout.POINTS + " points left", x, bottom + 4,
 				loadout.pointsLeft() > 0 ? Look.GOLD : Look.FAINT);
 		} else {
@@ -168,12 +205,16 @@ final class EmbarkScreen extends StoneScreen {
 		int x = left + MARGIN;
 		int y = top + MARGIN;
 		int width = Look.WIDTH - 2 * MARGIN;
-		heading(graphics, setting.world().isEmpty() ? "Welcome" : "Welcome to " + within(setting.world()), x, y + 1, width);
-		y = lines(graphics, "This world was made in Dwarf Fortress. For " + setting.year()
-			+ " years its peoples built, fought and told tales, and all of it left traces that you can find.", x, y + 18, width, Look.INK) + 4;
+		// Only the first character goes by the name of the account.
+		boolean first = offer.names().size() <= 1;
+		heading(graphics, !first ? "Someone new" : setting.world().isEmpty() ? "Welcome" : "Welcome to " + within(setting.world()), x, y + 1, width);
+		y = lines(graphics, first ? "This world was made in Dwarf Fortress. For " + setting.year()
+			+ " years its peoples built, fought and told tales, and all of it left traces that you can find."
+			: "It is the year " + setting.year() + ", and the world goes on. Whoever you were is part of its story now. Their friends, their enemies and what they left behind are still out there.",
+			x, y + 18, width, Look.INK) + 4;
 		y = lines(graphics, count(setting.towns(), "living town", "living towns") + ", " + count(setting.ruins(), "ruin", "ruins") + ", "
 			+ count(setting.beasts(), "beast of legend", "beasts of legend") + ".", x, y, width, Look.GOLD) + 7;
-		y = lines(graphics, "First, make a character:", x, y, width, Look.INK) + 5;
+		y = lines(graphics, first ? "First, make a character:" : "Now make another character:", x, y, width, Look.INK) + 5;
 		y = choice(graphics, Tab.PEOPLE, "Who raised you, and who your enemies are.", x, y);
 		y = choice(graphics, Tab.HOME, "The town where you start and are known.", x, y);
 		y = choice(graphics, Tab.SKILLS, "What you are good at. All of them grow with use.", x, y);
@@ -202,7 +243,7 @@ final class EmbarkScreen extends StoneScreen {
 	private void setOut() {
 		if (!waiting) {
 			waiting = true;
-			ClientPlayNetworking.send(new EmbarkPayloads.SetOut(home == null ? -1 : home.siteId(), loadout));
+			ClientPlayNetworking.send(new EmbarkPayloads.SetOut(home == null ? -1 : home.siteId(), loadout, name()));
 		}
 	}
 
@@ -234,6 +275,7 @@ final class EmbarkScreen extends StoneScreen {
 		people = next;
 		home = next == null ? null : next.homes().getFirst();
 		loadout = ownChoice ? loadout.soldTo(race()) : Loadout.usual(race());
+		name.setValue(name());
 	}
 
 	private void people(GuiGraphicsExtractor graphics, int x, int y, int right) {
@@ -359,6 +401,18 @@ final class EmbarkScreen extends StoneScreen {
 			clickable(px - 4, py - 4, 9, 9, () -> home = each);
 			if (hovered(graphics, px - 4, py - 4, 9, 9)) {
 				graphics.setTooltipForNextFrame(Component.literal(each.name()), graphics.mouseX(), graphics.mouseY());
+			}
+		}
+	}
+
+	/** For tests: chooses this town and the people who live there. */
+	void startIn(int siteId) {
+		for (People each : offer.peoples()) {
+			for (People.Home town : each.homes()) {
+				if (town.siteId() == siteId) {
+					choose(each);
+					home = town;
+				}
 			}
 		}
 	}

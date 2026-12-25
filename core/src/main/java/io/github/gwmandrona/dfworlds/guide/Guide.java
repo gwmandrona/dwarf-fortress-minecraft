@@ -94,7 +94,7 @@ public record Guide(List<Chapter> chapters) {
 		for (Chapter chapter : chapters) {
 			for (Topic topic : chapter.topics()) {
 				String title = topic.title().toUpperCase(Locale.ROOT);
-				// Minecraft's book is short of pages, so topics share them. A title stays with what follows it.
+				// Minecraft's book is short of pages, so topics and chapters share them. A title stays with what follows it.
 				if (!pages.hasRoomFor(title, topic.paragraphs().getFirst().with(Guide::usualKey))) {
 					pages.turn();
 				}
@@ -105,12 +105,11 @@ public record Guide(List<Chapter> chapters) {
 					if (inList && each.point()) {
 						pages.point(text);
 					} else {
-						pages.paragraph(text);
+						pages.flow(text);
 					}
 					inList = each.point();
 				}
 			}
-			pages.turn();
 		}
 		return pages.done();
 	}

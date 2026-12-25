@@ -495,7 +495,7 @@ final class Plots {
 
 	private Moods.Answer judge(PlotCase now, ServerPlayer player, HistoricalFigure speaker, boolean guards) {
 		data.set(now.settled());
-		living.turnAgent(now.villain(), speaker.id(), guards, player.getGameProfile().name());
+		living.turnAgent(now.villain(), speaker.id(), guards, Legends.nameOf(player));
 		if (!guards) {
 			Society.befriend(player, speaker.id(), GRATEFUL, "You let me go when you could have ruined me.");
 			return new Moods.Answer("I will not forget this. Watch your back, for they will send someone once they hear that I talked.", List.of());
@@ -622,7 +622,7 @@ final class Plots {
 		int site = now.scene().stage() == PlotCase.Stage.VILLAIN ? now.scene().site() : homeOf(now.villain());
 		drop();
 		StoryData told = StoryData.of(level);
-		told.add(new Deed(Deed.Kind.EXPOSED, now.villain(), site, story.year(), victor.getGameProfile().name()));
+		told.add(new Deed(Deed.Kind.EXPOSED, now.villain(), site, story.year(), Legends.nameOf(victor)));
 		level.getEntities(EntityTypeTest.forClass(Mob.class), m -> m.entityTags().contains(CUTTHROAT_TAG)).forEach(m -> {
 			m.setTarget(null);
 			level.sendParticles(ParticleTypes.POOF, m.getX(), m.getY() + 1, m.getZ(), 10, 0.3, 0.6, 0.3, 0.02);
@@ -646,8 +646,11 @@ final class Plots {
 		tell(now, "The plot is over. " + villain + " had wanted " + (plot == null ? "too much" : plot.plan().goal(story.history(), plot.target())) + "."
 			+ (captives == 0 ? "" : captives == 1 ? " The one they held captive is on the way home." : " Those they held captive are on their way home.")
 			+ " You are given " + REWARD + " emeralds.", ChatFormatting.GREEN);
-		living.exposeVillain(now.villain(), site, alive, victor.getGameProfile().name());
+		living.exposeVillain(now.villain(), site, alive, Legends.nameOf(victor));
 	}
+
+	/** Someone else may follow the trail to its end. */
+	void forget(ServerPlayer player) { data.now().filter(c -> c.isFollowedBy(player.getUUID())).ifPresent(c -> data.set(c.leftBy(player.getUUID()))); }
 
 	// --- For the journal ---------------------------------------------------------------------------------------------
 

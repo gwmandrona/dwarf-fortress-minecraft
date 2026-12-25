@@ -147,6 +147,17 @@ final class TribeData extends SavedData {
 		setDirty();
 	}
 
+	/** No tribe knows this player any more, and none waits for them to hunt a beast. */
+	void forget(UUID player) {
+		for (Fate fate : fates.values()) {
+			fate.ties.remove(player);
+			if (fate.hunt != null && fate.hunt.hunter.equals(player)) {
+				fate.hunt = null;
+			}
+		}
+		setDirty();
+	}
+
 	void forget(String key) {
 		fates.remove(key);
 		setDirty();

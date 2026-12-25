@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.smithing;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
+import io.github.gwmandrona.dfworlds.story.Legends;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -49,7 +50,7 @@ public final class Forge {
 		}
 		int bars = (int) grid.stream().filter(part -> part.is(ConventionalItemTags.INGOTS)).count();
 		Quality quality = Quality.roll(PlayerSkills.of(smith).level(Skill.METALSMITH), ThreadLocalRandom.current());
-		Workmanship.mark(made, quality, smith.getGameProfile().name());
+		Workmanship.mark(made, quality, Legends.nameOf(smith));
 		if (quality == Quality.MASTERWORK) {
 			smith.sendSystemMessage(Component.literal("You have created a masterpiece! ").withStyle(ChatFormatting.GOLD).append(made.getDisplayName()));
 			smith.level().playSound(null, smith.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 1, 0.7F);

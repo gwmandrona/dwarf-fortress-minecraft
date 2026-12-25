@@ -41,6 +41,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 /**
  * Players who have learned the secrets of life and death. They call the dead with bones, do not starve, and the dead
@@ -156,6 +157,14 @@ public final class Necromancers {
 		player.sendSystemMessage(Component.literal("Use a bone on the ground near someone who fell not long ago, and they will rise and follow you. Without a body, "
 			+ "it takes " + BONES + " bones. Hunger will not kill you, and the dead let you pass. If people see it, they will not forgive you."));
 		return true;
+	}
+
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerPlayer player) {
+		player.removeAttached(LEARNED);
+		player.removeAttached(LAST_SEEN);
+		// Nobody is left to tell them what to do.
+		player.level().getEntities(EntityTypeTest.forClass(Mob.class), mob -> isServantOf(mob, player)).forEach(servant -> servant.kill(player.level()));
 	}
 
 	static ServerPlayer masterOf(LivingEntity servant) {

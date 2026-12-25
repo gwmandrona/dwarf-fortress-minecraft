@@ -64,6 +64,7 @@ public final class StoryModule {
 
 	public static void init() {
 		Smiths.init();
+		Legends.init();
 		StoryCommands.init();
 		HistoryRules.init();
 		Books.init();
@@ -137,11 +138,11 @@ public final class StoryModule {
 		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (!(player instanceof ServerPlayer reader) || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()) return InteractionResult.PASS;
-			boolean read = storyOf(reader.level()).map(s -> discovery.read(reader.level(), s, reader, hit.getBlockPos())).orElse(false);
+			boolean read = livingOf(reader.level()).filter(living -> living.monuments().read(reader, hit.getBlockPos()) || discovery.read(reader.level(), living.story(), reader, hit.getBlockPos())).isPresent();
 			if (!read && level.getBlockState(hit.getBlockPos()).is(Blocks.BELL)) {
 				// The bell still rings as usual.
 				storyOf(reader.level()).ifPresent(s -> {
-					if (!Reclaiming.ring(reader.level(), s, reader, hit.getBlockPos())) Founding.ring(reader, hit.getBlockPos());
+					if (!Legends.takeOver(reader, hit.getBlockPos()) && !Reclaiming.ring(reader.level(), s, reader, hit.getBlockPos())) Founding.ring(reader, hit.getBlockPos());
 				});
 			}
 			return read ? InteractionResult.SUCCESS : InteractionResult.PASS;
@@ -281,7 +282,7 @@ public final class StoryModule {
 			int site = land != level ? -1 : story.placeAt(entity.getBlockX(), entity.getBlockZ()).map(p -> p.site().id()).orElse(-1);
 			int year = story.year();
 			boolean byPlayer = cause.getEntity() instanceof ServerPlayer;
-			String player = cause.getEntity() instanceof ServerPlayer p ? p.getGameProfile().name() : "";
+			String player = cause.getEntity() instanceof ServerPlayer p ? Legends.nameOf(p) : "";
 			StoryData.of(land).add(new Deed(byPlayer ? Deed.Kind.SLEW : Deed.Kind.DIED, figure, site, year, player));
 			for (Artifact artifact : story.world().artifacts()) {
 				if (artifact.holderId() == figure) entity.spawnAtLocation(level, Relics.create(level, artifact, story.history()));

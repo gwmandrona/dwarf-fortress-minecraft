@@ -60,6 +60,18 @@ public record BeastKind(String title, Body body, double scale, double health, do
 		if (id.contains("SPIDER")) {
 			return new BeastKind(title, Body.SPIDER, 1.8, 100, 8, Set.of());
 		}
+		if (id.contains("WOLF") || id.contains("DINGO")) {
+			return new BeastKind(title, Body.WOLF, 1.9, 60, 8, Set.of());
+		}
+		if (id.contains("BEAR")) {
+			return new BeastKind(title, Body.BEAR, id.contains("GIANT") ? 1.5 : 1.1, id.contains("GIANT") ? 90 : 50, 9, Set.of());
+		}
+		if (id.equals("TROLL") || id.equals("SASQUATCH") || id.equals("YETI")) {
+			return new BeastKind(title, Body.GIANT, 1.5, 90, 10, Set.of());
+		}
+		if (id.equals("TROGLODYTE")) {
+			return new BeastKind(title, Body.GIANT, 0.9, 30, 5, Set.of());
+		}
 		return new BeastKind(title, Body.BRUTE, 1.4, 200, 14, Set.of());
 	}
 

@@ -217,7 +217,10 @@ public class CavernGameTest {
 				sent[0] = true;
 			}
 			helper.assertTrue(visit.fate().hunt.awake, "The beast is not at home");
-			Mob beast = visit.level.getEntitiesOfClass(Mob.class, new AABB(visit.fate().hunt.lair).inflate(40), mob -> mob.entityTags().contains("dfworlds.terror." + visit.tribe.key())).getFirst();
+			List<Mob> beasts = visit.level.getEntitiesOfClass(Mob.class, new AABB(visit.fate().hunt.lair).inflate(40), mob -> mob.entityTags().contains("dfworlds.terror." + visit.tribe.key()));
+			// Awake, but its chunk may not have loaded it yet. Without this check, the whole server would stop.
+			helper.assertTrue(!beasts.isEmpty(), "The beast is not to be seen");
+			Mob beast = beasts.getFirst();
 			int before = visit.tie().trust;
 			beast.kill(visit.level);
 			check(visit.fate().hunt.done && visit.tie().trust == before + Trust.TERROR_SLAIN, "Nobody is grateful");

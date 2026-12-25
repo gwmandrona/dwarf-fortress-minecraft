@@ -101,11 +101,13 @@ A named beast shows a health bar to players within 40 blocks once it has a clear
 | Bronze colossus | Large iron golem | Arrows glance off. Fire does not hurt it. |
 | Giant, cyclops, ettin | Vindicator more than twice normal size | None |
 | Titan, forgotten beast | Large ravager | One of fire breath, poison breath or arrow-proof hide, decided by its id |
+| Named wolf, dingo or bear | Large wolf or bear | None |
+| Troll, sasquatch, yeti, troglodyte | Vindicator, large or small | None |
 | Any other | Large ravager or spider | None |
 
 A breath attack starts with a second of smoke. The stream reaches 11 blocks and turns slowly, so running sideways, a wall or a shield helps. It never sets blocks on fire. `BeastKind` holds the numbers, which are guesses until someone plays them.
 
-The export does not say where forgotten beasts are, so each one is given one of the three caverns. A player who spends time there, ten minutes on average, is found by one that nobody has met yet. A world whose export names none has none.
+The export says which cavern a forgotten beast was last seen in. If it does not, its id decides the layer. A player who spends time in a cavern, ten minutes on average, is found by one from that layer that nobody has met yet. Those last seen below that very land come first. A world whose export names none has none.
 
 ## Mummies
 

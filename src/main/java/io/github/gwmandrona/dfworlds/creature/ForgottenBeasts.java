@@ -1,8 +1,12 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import com.mojang.serialization.Codec;
+import io.github.gwmandrona.dfworlds.model.Coord;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Caverns;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -22,14 +26,13 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Forgotten beasts from the export, which finds no place for them on the map. Each keeps to one of the three caverns and
+ * Forgotten beasts from the export, which have no place on the map. Each keeps to one of the three caverns and
  * comes for a player who stays there long enough, once.
  */
 public final class ForgottenBeasts {
 	private static final int CHECK_TICKS = 100;
 	/** With a check every five seconds, about ten minutes in a cavern on average. */
 	private static final int ODDS = 120;
-	private static final int LAYERS = 3;
 	/** Below these heights begin the second and third caverns. */
 	private static final int SECOND = -29;
 	private static final int THIRD = -103;
@@ -60,17 +63,23 @@ public final class ForgottenBeasts {
 			for (ServerPlayer player : List.copyOf(level.players())) {
 				if (player.isAlive() && !player.isCreative() && !player.isSpectator() && isInCavern(player)
 						&& level.getRandom().nextInt(ODDS) == 0) {
-					next(level, ExportedWorld.of(level).world().figures(), layerAt(player.getBlockY())).ifPresent(beast -> send(player, beast));
+					next(level, ExportedWorld.of(level).world().figures(), layerAt(player.getBlockY()), ExportedWorld.of(level).lookup().scale().tileAt(player.getBlockX(), player.getBlockZ())).ifPresent(beast -> send(player, beast));
 				}
 			}
 		});
 	}
 
-	/** The next beast of a cavern that nobody has met. */
-	public static Optional<HistoricalFigure> next(ServerLevel level, Collection<HistoricalFigure> figures, int layer) {
+	/**
+	 * The next beast of a cavern that nobody has met. Those that history last saw below this very land come first.
+	 *
+	 * @param tile where on the map to look, or null for anywhere
+	 */
+	public static Optional<HistoricalFigure> next(ServerLevel level, Collection<HistoricalFigure> figures, int layer, Coord tile) {
+		DfWorld world = ExportedWorld.of(level).world();
 		Set<Integer> met = level.getDataStorage().computeIfAbsent(Met.TYPE).figures;
 		return figures.stream().filter(figure -> figure.isAlive() && figure.siteLinks().isEmpty() && !met.contains(figure.id())
-			&& Math.floorMod(figure.id(), LAYERS) == layer && figure.race().toUpperCase(Locale.ROOT).startsWith("FORGOTTEN_BEAST")).findFirst();
+			&& Caverns.layerOf(figure) == layer && figure.race().toUpperCase(Locale.ROOT).startsWith("FORGOTTEN_BEAST"))
+			.min(Comparator.comparing(figure -> !Caverns.isUnder(world, figure, tile)));
 	}
 
 	/** Brings the beast close to the player, out of reach. Returns null if there is no room, and it can come another time. */

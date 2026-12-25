@@ -38,4 +38,10 @@ public record HistoricalFigure(int id, String name, String race, String caste, i
 	public boolean isAlive() {
 		return deathYear == -1;
 	}
+
+	/** The same figure with other fields. */
+	public HistoricalFigure with(Fields other) {
+		return new HistoricalFigure(id, name, race, caste, sex, birthYear, deathYear, associatedType, deity, force, spheres, entityLinks,
+			siteLinks, figureLinks, skills, relationships, heldArtifactIds, other);
+	}
 }

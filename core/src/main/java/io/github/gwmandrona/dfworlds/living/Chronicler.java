@@ -69,6 +69,7 @@ public final class Chronicler {
 	private final Wilds wilds;
 	private final Families families;
 	private final Markets markets;
+	private final Lords lords;
 	private Land land;
 
 	private History history;
@@ -76,7 +77,7 @@ public final class Chronicler {
 
 	private Raid raid;
 
-	private Shield shield;
+	private Shield shield = Shield.NONE;
 	private Random random;
 	private int clock;
 	/** Settlements around the players. */
@@ -99,6 +100,7 @@ public final class Chronicler {
 		wilds = new Wilds(this, present);
 		families = new Families(this, present, export);
 		markets = new Markets(this, present);
+		lords = new Lords(this, present);
 		land = Land.of(export);
 		remember();
 	}
@@ -115,6 +117,7 @@ public final class Chronicler {
 	Shield shield() { return shield; }
 	Random random() { return random; }
 	Markets markets() { return markets; }
+	Settlers settlers() { return settlers; }
 
 	/**
 	 * Lets one season go by.
@@ -142,6 +145,7 @@ public final class Chronicler {
 		demons();
 		avengers();
 		markets.season();
+		lords.season();
 		towns();
 		makers();
 		oldAge();
@@ -195,6 +199,19 @@ public final class Chronicler {
 
 	/** Whether towns run short of things from now on. If not, the next season ends what is short now. */
 	public void trade(boolean on) { markets.turn(on); }
+
+	/** Whether people rise against players who rule them badly. */
+	public void unrest(boolean on) { lords.unrest(on); }
+
+	/** What each player with a title can see and do. */
+	public List<Estate> estates() { return lords.survey(); }
+
+	/** A player gives an order, or asks somebody for something and gets it. No time passes, and nothing happens if it makes no sense any more. */
+	public List<HistoricalEvent> rule(String hero, Order order, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		lords.carryOut(hero, order);
+		return close();
+	}
 
 	/** Has wars be fought rather among these settlements than elsewhere, because players are near them. Not saved. */
 	public void drawTo(Set<Integer> sites) { stage = Set.copyOf(sites); }
@@ -328,7 +345,7 @@ public final class Chronicler {
 			if (!realms.containsKey(war.aggressorId()) || !realms.containsKey(war.defenderId())) continue;
 			int seasons = (present.year() - Math.max(war.startYear(), exportYear)) * 4;
 			if (chance(Math.min(0.12, seasons * 0.005))) {
-				happen(PEACE, "source", war.defenderId(), "destination", war.aggressorId(), "site_id", realms.get(war.defenderId()).getFirst().id());
+				if (!lords.offerPeace(war)) happen(PEACE, "source", war.defenderId(), "destination", war.aggressorId(), "site_id", realms.get(war.defenderId()).getFirst().id());
 			} else {
 				boolean near = Stream.of(war.aggressorId(), war.defenderId()).allMatch(civ -> realms.get(civ).stream().anyMatch(s -> stage.contains(s.id())));
 				if (chance(near ? MARCHES_IN_SIGHT : AGGRESSOR_MARCHES)) march(realms, war.aggressorId(), war.defenderId());
@@ -397,14 +414,22 @@ public final class Chronicler {
 	private void declare(Map<Integer, List<Site>> realms, Entity realm, int enemy, double eager, String reason, int target) {
 		if (enemy < 0 || enemy == realm.id() || !realms.containsKey(enemy)) return;
 		List<EventCollection> wars = present.wars();
-		boolean already = wars.stream().anyMatch(w -> involves(w, realm.id()) && involves(w, enemy));
-		if (already || wars.stream().filter(w -> involves(w, realm.id())).count() >= MOST_WARS) return;
-		if (wars.stream().filter(w -> involves(w, enemy)).count() >= MOST_WARS + 1) return;
-		if (target(realms.get(realm.id()), realms.get(enemy)).isEmpty() || strength(realms.get(realm.id())) * 3 < strength(realms.get(enemy))) return;
+		if (wars.stream().filter(w -> involves(w, realm.id())).count() >= MOST_WARS || !canFight(realms, realm.id(), enemy)) return;
+		if (strength(realms.get(realm.id())) * 3 < strength(realms.get(enemy))) return;
 		if (!chance(0.008 * Ambitions.aggression(realm) * eager)) return;
+		war(realm.id(), enemy, reason, target);
+	}
+
+	/** True if one people could begin a war with another: they are at peace, an army can get there, and neither has too many enemies. */
+	boolean canFight(Map<Integer, List<Site>> realms, int attacker, int defender) {
+		return !atWar(attacker, defender) && Stream.of(attacker, defender).allMatch(civ -> present.wars().stream().filter(w -> involves(w, civ)).count() <= MOST_WARS)
+			&& target(realms.get(attacker), realms.get(defender)).isPresent();
+	}
+
+	void war(int attacker, int defender, String reason, int target, Object... more) {
 		String name = names.thing(random).map(n -> "the war of " + n).orElse("");
-		happen(WAR, "name", name, "aggressor_ent_id", realm.id(), "defender_ent_id", enemy, "site_id", realms.get(enemy).getFirst().id(),
-			"reason", reason, "target", target);
+		happen(WAR, and(new Object[] {"name", name, "aggressor_ent_id", attacker, "defender_ent_id", defender, "site_id", realms().get(defender).getFirst().id(),
+			"reason", reason, "target", target}, more));
 	}
 
 	/** The settlement that keeps an artifact, or null if a person has it. */
@@ -472,6 +497,13 @@ public final class Chronicler {
 			.min(Comparator.comparingInt((Site s) -> reach(ours, s)).thenComparingInt(Site::id));
 	}
 
+	/** All of those, the closest first. */
+	List<Site> targets(Map<Integer, List<Site>> realms, int attacker, int defender) {
+		List<Site> ours = realms.get(attacker);
+		return realms.get(defender).stream().filter(s -> !isSafe(s) && reach(ours, s) <= MARCH)
+			.sorted(Comparator.comparingInt((Site s) -> reach(ours, s)).thenComparingInt(Site::id)).toList();
+	}
+
 	private static int reach(List<Site> from, Site to) {
 		return from.stream().mapToInt(s -> Ambitions.distance(s, to)).min().orElse(Integer.MAX_VALUE);
 	}
@@ -479,7 +511,8 @@ public final class Chronicler {
 	/** An army sets out. What comes of it shows when it gets there, or when the next season begins. */
 	private void march(Map<Integer, List<Site>> realms, int attacker, int defender) {
 		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
-		if (present.campaigns().stream().anyMatch(c -> c.isBetween(attacker, defender))) return;
+		// A player on the throne sends armies out themself.
+		if (lords.rules(attacker) || present.campaigns().stream().anyMatch(c -> c.isBetween(attacker, defender))) return;
 		// Usually the nearest town, but not always, so a border fortress does not take every blow.
 		Site keep = coveted(attacker);
 		List<Site> seen = theirs.stream().filter(s -> stage.contains(s.id())).toList();
@@ -490,11 +523,18 @@ public final class Chronicler {
 		muster(ours, theirs, attacker, defender, target, chance(SORTIE));
 	}
 
-	private void muster(List<Site> ours, List<Site> theirs, int attacker, int defender, Site target, boolean met) {
+	/** A player sends an army against this town. */
+	void muster(int attacker, Site target, Object... more) {
+		Map<Integer, List<Site>> realms = realms();
+		int defender = present.holderOf(target);
+		muster(realms.get(attacker), realms.get(defender), attacker, defender, target, chance(SORTIE), more);
+	}
+
+	private void muster(List<Site> ours, List<Site> theirs, int attacker, int defender, Site target, boolean met, Object... more) {
 		int origin = ours.stream().min(Comparator.comparingInt((Site s) -> Ambitions.distance(s, target)).thenComparingInt(Site::id)).orElseThrow().id();
 		int general = any(soldiers(ours)).map(HistoricalFigure::id).orElse(-1), captain = any(soldiers(theirs)).map(HistoricalFigure::id).orElse(-1);
-		happen(MARCHED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), ORIGIN, origin, "attacker_general_hfid", general,
-			"defender_general_hfid", met ? captain : -1, "size", levy(ours, LEVY), "field_size", met ? levy(theirs, FIELD_LEVY) : 0);
+		happen(MARCHED, and(new Object[] {"attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), ORIGIN, origin, "attacker_general_hfid", general,
+			"defender_general_hfid", met ? captain : -1, "size", levy(ours, LEVY), "field_size", met ? levy(theirs, FIELD_LEVY) : 0}, more));
 	}
 
 	private int levy(List<Site> realm, double share) { return Math.max(SMALLEST_ARMY, (int) (strength(realm) * share)); }
@@ -1135,6 +1175,8 @@ public final class Chronicler {
 		} else {
 			happen(RETIRED, "hfid", id, "site_id", of.home(), Legend.HERO, of.name());
 		}
+		lords.farewell(of.name(), id, of.died());
+		successions();
 		remember();
 		return List.copyOf(events);
 	}
@@ -1388,6 +1430,7 @@ public final class Chronicler {
 	}
 
 	private void successions() {
+		lords.inherit();
 		Set<Integer> busy = new HashSet<>();
 		present.entities().forEach(e -> e.assignments().forEach(a -> busy.add(a.figureId())));
 		for (Present.Vacancy vacancy : List.copyOf(present.vacancies())) {

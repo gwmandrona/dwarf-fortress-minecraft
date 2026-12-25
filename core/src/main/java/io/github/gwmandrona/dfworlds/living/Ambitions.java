@@ -43,6 +43,8 @@ public final class Ambitions {
 
 	/** Whoever holds the first office that is not vacant. */
 	Optional<HistoricalFigure> rulerOf(Entity civilization) {
+		// Who is next in rank does not decide for a player.
+		if (civilization.fields().has(Present.CROWN)) return Optional.empty();
 		return civilization.assignments().stream().map(a -> history.world().figure(a.figureId()))
 			.filter(f -> f != null && f.isAlive()).findFirst();
 	}

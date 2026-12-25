@@ -28,6 +28,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -315,6 +316,8 @@ final class ExportReader implements LegendsXml.Handler {
 			assignments.add(new Entity.Assignment(assignment.getInt("id"), assignment.getInt("position_id"),
 				assignment.getInt("histfig"), assignment.getInt("squad_id")));
 		}
+		// The highest position has the lowest number, but some exports name a diplomat before the king.
+		assignments.sort(Comparator.comparingInt(Entity.Assignment::positionId));
 		return new Entity(node.getInt("id"), node.get("name"), node.get("race").toUpperCase(Locale.ROOT), node.get("type"),
 			List.copyOf(links), List.copyOf(positions), List.copyOf(assignments), node.ints("child"),
 			node.ints("histfig_id"), node.ints("worship_id"), node.fields());

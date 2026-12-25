@@ -174,6 +174,34 @@ public final class Events {
 	/** On {@link #FIGURE}, for past adventurers: ids of those who liked them, and of those who did not, with commas between them. */
 	static final String FRIENDS = "friends", FOES = "foes";
 
+	/** A player enters the service of a people, "civ_id". Holds the "form" of titles they want. See {@link Order}. */
+	public static final String SWORN = "service sworn";
+	/** They leave it, and give back all their land. The {@link #CAUSE} is "renounced", "died" or "retired". */
+	public static final String SERVICE_OVER = "service ended";
+	/** A ruler, "hfid", gives a player the town "site_id" to hold. */
+	public static final String LAND_GRANTED = "land granted";
+	/** The {@link #CAUSE} is "revolt" or "yielded". */
+	public static final String LAND_LOST = "land lost";
+	/** The ruler "hfid" wants a player to rule after them. */
+	public static final String HEIR_NAMED = "heir named";
+	/** The leader of a town wants a player on the throne. */
+	static final String BACKED = HIDDEN + "backed";
+	/** A player takes the throne of "civ_id" after "before_hfid". "how" is "support", "heir" or "slain". */
+	public static final String CROWNED = "throne taken";
+	/** The {@link #CAUSE} is "revolt", "abdicated", "died" or "retired". */
+	public static final String DETHRONED = "throne lost";
+	/** A player gets what their towns, "land", and their realm, "crown", have to pay. */
+	public static final String TAXED = HIDDEN + "taxed";
+	static final String TAXES_SET = HIDDEN + "taxes set";
+	/** How people think of a lord. "site_id" is -1 for a whole realm. */
+	static final String LOYALTY = HIDDEN + "loyalty";
+	/** People begin to speak openly against a lord. "site_id" is -1 for a whole realm. */
+	public static final String UNREST = "unrest grew";
+	public static final String FEAST = "feast held";
+	/** The people "source" want peace with those whom a player rules, "destination". */
+	public static final String PEACE_OFFERED = "peace offered";
+	public static final String PEACE_REFUSED = "peace refused";
+
 	private Events() {
 	}
 

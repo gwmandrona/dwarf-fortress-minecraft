@@ -49,6 +49,9 @@ public final class Present {
 	/** Chunks from the bell to the edge of such a place. */
 	private static final int STRONGHOLD_REACH = 3;
 
+	/** On a people that a player rules: the name of that player. */
+	public static final String CROWN = "crown_hero";
+
 	/** Evilness of land that turned evil, and of evil land that was healed. */
 	private static final int EVIL = 80, HEALED = 50;
 
@@ -100,6 +103,8 @@ public final class Present {
 	private final Set<Integer> schemed = new HashSet<>();
 	/** Armies on their way, by id. */
 	private final Map<Integer, Campaign> campaigns = new TreeMap<>();
+	/** Players who hold land or a throne. */
+	private final Crowns crowns = new Crowns(this);
 	private int seasons;
 	private int nextEvent;
 	private int nextFigure;
@@ -142,6 +147,7 @@ public final class Present {
 		if (!isHidden(event)) told.add(event);
 		Fields f = event.fields();
 		int site = f.getInt("site_id");
+		crowns.before(event);
 		switch (event.type()) {
 			case SEASON -> {
 				seasons++;
@@ -290,6 +296,7 @@ public final class Present {
 			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
+		crowns.apply(event);
 		if (Crime.of(event).isPresent()) plots.computeIfPresent(f.getInt(Crime.VILLAIN), (id, plot) -> plot.afterCrime());
 	}
 
@@ -461,6 +468,31 @@ public final class Present {
 			e.worshipIds(), e.fields()));
 	}
 
+	/** A player takes the highest office of a people. Gives whoever held it, or held it last, or -1. */
+	int crown(int civ, String hero) {
+		Entity realm = entities.get(civ);
+		Office throne = new Office(civ, realm.assignments().getFirst().id());
+		int before = realm.assignments().getFirst().figureId();
+		for (Vacancy v : vacancies) {
+			if (before < 0 && v.entityId() == civ && v.assignmentId() == throne.assignmentId()) before = v.before();
+		}
+		vacancies.removeIf(v -> v.entityId() == civ && v.assignmentId() == throne.assignmentId());
+		claims.remove(throne);
+		hold(realm, a -> a.id() == throne.assignmentId(), -1);
+		entities.computeIfPresent(civ, (id, e) -> withFields(e, e.fields().without(CROWN).with(CROWN, hero)));
+		return before;
+	}
+
+	/** The office is free again, for the kin of whoever held it before. */
+	void uncrown(int civ, int before) {
+		entities.computeIfPresent(civ, (id, e) -> withFields(e, e.fields().without(CROWN)));
+		if (figures.containsKey(before)) vacancies.add(new Vacancy(civ, entities.get(civ).assignments().getFirst().id(), before));
+	}
+
+	private static Entity withFields(Entity e, Fields fields) {
+		return new Entity(e.id(), e.name(), e.race(), e.type(), e.links(), e.positions(), e.assignments(), e.childIds(), e.memberIds(), e.worshipIds(), fields);
+	}
+
 	/** Gives an artifact to a person or a place, and takes it from whoever had it. */
 	private void give(int artifactId, int holder, int site) {
 		Artifact a = artifacts.get(artifactId);
@@ -613,6 +645,12 @@ public final class Present {
 	/** Ways to the underworld that nobody has sealed. */
 	public Collection<Breach> breaches() { return Collections.unmodifiableCollection(breaches.values()); }
 	boolean isLord(int figure) { return lords.contains(figure); }
+
+	Crowns crowns() { return crowns; }
+	/** Players who serve a people, hold land or rule. */
+	public Collection<Reign> reigns() { return crowns.all(); }
+	/** Peoples whose throne a player may take because they slew who sat on it, with that player. */
+	public Map<Integer, String> claims() { return crowns.claims(); }
 
 	/** Armies that are on their way to a town. */
 	public Collection<Campaign> campaigns() { return Collections.unmodifiableCollection(campaigns.values()); }

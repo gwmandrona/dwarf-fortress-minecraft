@@ -17,6 +17,8 @@ final class Lords {
 	/** What it does to loyalty, from 0 to 100. */
 	static final int FEAST_JOY = 15, GIFT_JOY = 10, WAR_GRIEF = 6, MARCH_GRIEF = 4, PEACE_JOY = 8;
 	private static final int HUNGER_GRIEF = 5, ATTACK_GRIEF = 3;
+	/** What the troubles of all towns of a realm come to at most. In a large one, there is always trouble somewhere. */
+	private static final int MOST_GRIEF = 8;
 	/** So many people pay one emerald each season. */
 	private static final double PER_EMERALD = 20;
 	/** What a realm of a hundred people pays. One with four times as many pays twice as much. */
@@ -81,7 +83,7 @@ final class Lords {
 		if (by <= 0 && holding.loyalty() > 60) by -= 1;
 		int hungry = (int) homes.stream().filter(present.shortages()::containsKey).count();
 		int attacked = (int) homes.stream().filter(s -> present.troubleOf(s).filter(t -> t.season() == present.seasons()).isPresent()).count();
-		by -= site >= 0 ? hungry * HUNGER_GRIEF + attacked * ATTACK_GRIEF : Math.min(4, hungry) + Math.min(6, attacked * ATTACK_GRIEF);
+		by -= site >= 0 ? hungry * HUNGER_GRIEF + attacked * ATTACK_GRIEF : (int) Math.min(MOST_GRIEF, Math.round((hungry * HUNGER_GRIEF + attacked * 2 * ATTACK_GRIEF) / (double) Math.max(1, homes.size())));
 		int loyalty = Math.clamp(holding.loyalty() + by, 0, 100);
 		boolean restless = loyalty < Holding.UNREST;
 		if (loyalty != holding.loyalty() || restless != holding.restless()) {
@@ -187,7 +189,7 @@ final class Lords {
 		int target = order.target();
 		boolean feminine = order.word().equals(Order.FEMININE);
 		if (order.kind() == Order.Kind.SWEAR) {
-			if (reign == null && isPeople(target)) writer.happen(SWORN, PLAYER, hero, "civ_id", target, "site_id", capital(target), "form", order.word());
+			if (reign == null && isPeople(target)) writer.happen(SWORN, PLAYER, hero, "civ_id", target, "site_id", capital(target));
 			return;
 		}
 		if (order.kind() == Order.Kind.CROWN) {
@@ -203,7 +205,8 @@ final class Lords {
 			case ABDICATE -> { if (reign.crowned()) dethrone(reign, "abdicated"); }
 			case GRANT -> {
 				if (free(civ).contains(target) && reign.fiefs().size() < Reign.MOST_FIEFS) {
-					writer.happen(LAND_GRANTED, PLAYER, hero, "civ_id", civ, "site_id", target, "hfid", rulerOf(civ), "title", Reign.title(present.entity(civ), false, reign.fiefs().size() + 1, reign.feminine()));
+					writer.happen(LAND_GRANTED, PLAYER, hero, "civ_id", civ, "site_id", target, "hfid", rulerOf(civ),
+						"form", order.word(), "title", Reign.title(present.entity(civ), false, reign.fiefs().size() + 1, feminine));
 				}
 			}
 			case YIELD -> { if (reign.fiefs().containsKey(target)) writer.happen(LAND_LOST, PLAYER, hero, "civ_id", civ, "site_id", target, CAUSE, "yielded"); }

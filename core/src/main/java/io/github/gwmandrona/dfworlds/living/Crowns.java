@@ -52,7 +52,7 @@ final class Crowns {
 		int site = f.getInt("site_id"), civ = f.getInt("civ_id");
 		switch (event.type()) {
 			case SWORN -> reigns.put(hero, Reign.sworn(hero, isFeminine(f), civ, present.seasons()));
-			case LAND_GRANTED -> change(hero, r -> r.withFief(site, Holding.NEW));
+			case LAND_GRANTED -> change(hero, r -> r.withForm(isFeminine(f)).withFief(site, Holding.NEW));
 			case LAND_LOST -> change(hero, r -> r.withFief(site, null));
 			case HEIR_NAMED -> change(hero, Reign::asHeir);
 			case BACKED -> change(hero, r -> r.backedBy(site));

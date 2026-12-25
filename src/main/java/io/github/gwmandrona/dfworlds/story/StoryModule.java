@@ -22,6 +22,7 @@ import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.Borders;
+import io.github.gwmandrona.dfworlds.ui.HudView;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +73,7 @@ public final class StoryModule {
 		Founding.init();
 		Marking.init();
 		Wilds.init();
+		Reigns.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
@@ -268,6 +270,21 @@ public final class StoryModule {
 	/** What is wrong with the land where the player stands, or an empty string. */
 	public static String troubleAt(ServerPlayer player) {
 		return livingOf(player.level()).map(living -> living.wilds().troubleAt(player)).orElse("");
+	}
+
+	/** What a player with land or a throne should know at once. */
+	public static List<HudView.Condition> cares(ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.reigns().cares(player)).orElse(List.of());
+	}
+
+	/** What this town is to a player, such as "Your own town", or an empty string. */
+	public static String holds(ServerPlayer player, int site) {
+		return livingOf(player.level()).map(living -> living.reigns().holds(player, site)).orElse("");
+	}
+
+	/** True if a player serves or rules this people. */
+	public static boolean serves(ServerPlayer player, int civ) {
+		return livingOf(player.level()).filter(living -> living.reigns().serves(player, civ)).isPresent();
 	}
 
 	/** True if the full moon means anything in this level. */

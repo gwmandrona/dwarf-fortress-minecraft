@@ -112,6 +112,8 @@ Armies do too, when their peoples are at war. You can fight beside one, scout fo
 
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
 
+You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.
+
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 
 Somebody can be scheming for a throne, revenge or a treasure, and pays others for crimes. Follow the trail from town to town. See [Villains and plots](villains-and-plots.md).

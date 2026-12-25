@@ -139,6 +139,7 @@ public final class WorldSettings {
 			case CARAVANS -> HistoryRules.CARAVANS;
 			case SHORTAGES -> HistoryRules.SHORTAGES;
 			case NOBLES -> HistoryRules.NOBLES;
+			case UNREST -> HistoryRules.UNREST;
 			case STRANGE_MOODS -> HistoryRules.STRANGE_MOODS;
 			case OVERHEARD -> Routines.OVERHEAR;
 			case WAR_ANIMALS -> WAR_ANIMALS;

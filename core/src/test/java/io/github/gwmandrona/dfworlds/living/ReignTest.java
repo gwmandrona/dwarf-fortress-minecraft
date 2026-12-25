@@ -57,13 +57,13 @@ class ReignTest {
 
 		int grant() {
 			int town = estate().free().getFirst();
-			order(Kind.GRANT, town);
+			order(Kind.GRANT, town, Order.FEMININE);
 			return town;
 		}
 
 		/** Takes the throne with the towns behind them. */
 		void rise(int civ) {
-			order(Kind.SWEAR, civ, Order.FEMININE);
+			order(Kind.SWEAR, civ);
 			grant();
 			for (int town : estate().free()) if (estate().backing() < estate().needed()) order(Kind.BACK, town);
 			order(Kind.CROWN, civ, Order.FEMININE);
@@ -76,7 +76,7 @@ class ReignTest {
 	@Test
 	void landMakesATitle() {
 		Tale tale = new Tale(3);
-		tale.order(Kind.SWEAR, HUMANS, Order.FEMININE);
+		tale.order(Kind.SWEAR, HUMANS);
 		assertEquals("thane", tale.reign().title(tale.people(HUMANS)));
 		List<String> titles = new ArrayList<>();
 		for (int i = 0; i < Reign.MOST_FIEFS + 1 && !tale.estate().free().isEmpty(); i++) {
@@ -89,7 +89,7 @@ class ReignTest {
 		int town = tale.reign().fiefs().firstKey();
 		tale.order(Kind.YIELD, town);
 		assertEquals("countess", tale.reign().title(tale.people(HUMANS)));
-		tale.order(Kind.SWEAR, DWARVES, Order.MASCULINE);
+		tale.order(Kind.SWEAR, DWARVES);
 		assertEquals(HUMANS, tale.reign().civ(), "Nobody serves two masters");
 		tale.order(Kind.RENOUNCE, -1);
 		assertNull(tale.reign());
@@ -101,7 +101,7 @@ class ReignTest {
 		for (Rate rate : Rate.values()) {
 			Tale tale = new Tale(5);
 			tale.writer.trade(false);
-			tale.order(Kind.SWEAR, HUMANS, Order.MASCULINE);
+			tale.order(Kind.SWEAR, HUMANS);
 			int town = tale.grant();
 			tale.order(Kind.TAX, town, rate.name());
 			List<HistoricalEvent> season = tale.season();
@@ -120,7 +120,7 @@ class ReignTest {
 	void aCruelLordIsWarnedAndDrivenOut() {
 		for (int seed = 0; seed < 6; seed++) {
 			Tale tale = new Tale(seed);
-			tale.order(Kind.SWEAR, HUMANS, Order.MASCULINE);
+			tale.order(Kind.SWEAR, HUMANS);
 			int town = tale.grant();
 			tale.order(Kind.TAX, town, Rate.CRUSHING.name());
 			int warned = -1, lost = -1;
@@ -155,7 +155,7 @@ class ReignTest {
 	void theTownsMakeAQueen() {
 		Tale tale = new Tale(2);
 		int before = tale.ruler(HUMANS);
-		tale.order(Kind.SWEAR, HUMANS, Order.FEMININE);
+		tale.order(Kind.SWEAR, HUMANS);
 		tale.order(Kind.CROWN, HUMANS, Order.FEMININE);
 		assertFalse(tale.reign().crowned(), "Nobody asked the towns");
 		tale.order(Kind.RENOUNCE, -1);
@@ -178,14 +178,14 @@ class ReignTest {
 	@Test
 	void anHeirWaitsForTheThrone() {
 		Tale tale = new Tale(2);
-		tale.order(Kind.SWEAR, DWARVES, Order.MASCULINE);
+		tale.order(Kind.SWEAR, DWARVES);
 		tale.grant();
 		tale.order(Kind.HEIR, -1);
 		assertTrue(tale.reign().heir());
 		int ruler = tale.ruler(DWARVES);
 		List<HistoricalEvent> events = tale.keep(tale.writer.pass(Shield.NONE, List.of(new Deed(Deed.Kind.SLEW, ruler, 1, 250, "Somebody"))));
 		assertTrue(has(events, Events.CROWNED) && tale.reign().crowned());
-		assertEquals("king", tale.reign().title(tale.people(DWARVES)));
+		assertEquals("queen", tale.reign().title(tale.people(DWARVES)));
 		assertTrue(tale.told(Events.CROWNED).contains("promised"));
 	}
 
@@ -286,5 +286,26 @@ class ReignTest {
 			}
 			assertNotNull(tale.reign(), "A kind ruler was driven out");
 		}
+	}
+
+	@Test
+	void onlyRealOrdersAreRead() {
+		for (Order order : List.of(new Order(Kind.TAX, 12, "LOW"), Order.of(Kind.ABDICATE, -1), new Order(Kind.CROWN, 3, Order.FEMININE))) {
+			assertEquals(Optional.of(order), Order.read(order.write()));
+		}
+		for (String text : List.of("", ":", "tax", "tax:12", "tax:12:FREE", "tax:x:LOW", "feast:-2", "feast:99999999999", "feast:1:now", "Feast:1", "crown:1:feminine:2")) {
+			assertEquals(Optional.empty(), Order.read(text), text);
+		}
+	}
+
+	@Test
+	void favorHasToBeEarned() {
+		assertFalse(Favor.againstLand(0, 39, 100).isEmpty() || Favor.againstLand(0, 100, 9).isEmpty());
+		assertTrue(Favor.againstLand(0, 40, 10).isEmpty());
+		assertFalse(Favor.againstLand(1, 40, 10).isEmpty() || Favor.againstLand(Reign.MOST_FIEFS, 100, 100).isEmpty());
+		assertTrue(Favor.support(0, 100, 0, true) >= Favor.BACKING, "Respect and a gift are enough");
+		assertTrue(Favor.support(0, 60, 1, true) >= Favor.BACKING, "Fine words and a gift are enough");
+		assertFalse(Favor.support(0, 80, 0, false) >= Favor.BACKING);
+		assertTrue(Favor.support(6, 55, 0, false) >= Favor.BACKING, "They owe the player a lot");
 	}
 }

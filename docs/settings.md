@@ -38,6 +38,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Caravans** | On | Whether traders are on the road |
 | **Shortages** | On | Whether towns can [run short](shortages.md) of food or metal |
 | **Nobles** | On | Whether a noble moves into [your own fortress](fortress.md#nobles) and makes demands |
+| **Unrest** | On | Whether people [rise against you](ruling.md#loyalty) when you rule them badly |
 | **Strange moods** | On | Whether people near you can be struck |
 | **Overheard talk** | On | Whether you read in the chat what people near you say |
 | **War animals** | On | Whether [raiders and patrols](animals.md#the-peoples) bring mounts and war dogs |
@@ -64,7 +65,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
 | Towns change | `dfworlds:change_seen_towns` |
 | Wild lands change | `dfworlds:wild_lands` |
-| Caravans, Shortages, Nobles, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:shortages`, `dfworlds:nobles`, `dfworlds:strange_moods`, `dfworlds:overhear` |
+| Caravans, Shortages, Nobles, Unrest, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:shortages`, `dfworlds:nobles`, `dfworlds:unrest`, `dfworlds:strange_moods`, `dfworlds:overhear` |
 | War animals, Animals forget | `dfworlds:war_animals`, `dfworlds:training_fades` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |
 

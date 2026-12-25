@@ -23,7 +23,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, mood, vampire, plot, wild, moon and underworld. */
+/** /df story, quests, journal, realm, power, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, mood, vampire, plot, wild, moon and underworld. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -47,6 +47,12 @@ final class StoryCommands {
 			.then(Commands.literal("rod").executes(c -> run(c, (story, player) -> Marking.takeRod(player))))
 			.then(Commands.literal("order").then(Commands.argument("what", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> Marking.order(player, StringArgument.getString(c, "what"))))))
+			.then(Commands.literal("realm").executes(c -> run(c, (story, player) -> StoryModule.livingOf(player.level()).orElseThrow().reigns().print(player)))
+				.then(Commands.argument("order", StringArgument.greedyString()).executes(c -> run(c,
+					(story, player) -> StoryModule.livingOf(player.level()).orElseThrow().reigns().act(player, StringArgument.getString(c, "order"))))))
+			.then(Commands.literal("power").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(Commands.literal("land").executes(c -> run(c, (story, player) -> power(player, false))))
+				.then(Commands.literal("throne").executes(c -> run(c, (story, player) -> power(player, true)))))
 			.then(Commands.literal("news").executes(c -> run(c, StoryCommands::news)))
 			.then(Commands.literal("pass").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.argument("seasons", IntegerArgument.integer(1, 400)).executes(c -> run(c,
@@ -131,6 +137,12 @@ final class StoryCommands {
 		if (lacks) living.scarcity().learn(player, place.site().id());
 		player.sendSystemMessage(Component.literal(lacks ? Want.inShort(living.shortageAt(place.site().id()).orElseThrow()) + ". Ask anyone here about it."
 			: "Nothing can run short here. Stand in a town that is not yours and not held by goblins, and turn shortages on in the settings."));
+	}
+
+	private static void power(ServerPlayer player, boolean throne) {
+		boolean given = StoryModule.livingOf(player.level()).orElseThrow().reigns().raise(player, throne);
+		player.sendSystemMessage(Component.literal(given ? "Open your journal and click Realm, or type /df realm."
+			: "That cannot be given here. Stand in a town of a people that you do not rule yet, and leave the service of any other."));
 	}
 
 	private static void mood(StoryLevel story, ServerPlayer player) {

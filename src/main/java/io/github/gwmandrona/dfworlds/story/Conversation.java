@@ -203,6 +203,11 @@ final class Conversation {
 			say(speaker, want.words(), want.replies() == null ? usualReplies() : withFarewell(want.replies()));
 			return;
 		}
+		if (id.startsWith(Reigns.REPLY)) {
+			Answer power = StoryModule.livingOf(level).map(l -> l.reigns().answer(player, speaker, home, id)).orElse(null);
+			if (power != null) say(speaker, power.words(), power.replies() == null ? usualReplies() : withFarewell(power.replies()));
+			return;
+		}
 		if (id.startsWith(ACCEPT)) {
 			String key = id.substring(ACCEPT.length());
 			Quest quest = story.questMaker().open(data.deeds()).stream()
@@ -420,6 +425,7 @@ final class Conversation {
 		List<TalkView.Reply> all = new ArrayList<>(replies);
 		all.addAll(all.size() - 1, court().map(c -> c.replies(player, speaker)).orElse(List.of()));
 		all.addAll(all.size() - 1, CivicModule.replies(player, story, speaker, story.history().homeOf(speaker).map(s -> s.id()).orElse(-1)));
+		StoryModule.livingOf(level).flatMap(l -> l.reigns().reply(player, speaker)).ifPresent(r -> all.add(all.size() - 1, r));
 		return all;
 	}
 
@@ -567,7 +573,7 @@ final class Conversation {
 	/** Talk of the town's past, a different memory each day. */
 	private String smallTalk(HistoricalFigure speaker, int home) {
 		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home)).or(() -> l.intrigues().gossip(home))
-			.or(() -> l.scarcity().gossip(home, speaker))).orElse(null);
+			.or(() -> l.scarcity().gossip(home, speaker)).or(() -> l.reigns().gossip(player, speaker, home))).orElse(null);
 		if (gossip != null) return gossip;
 		String legend = StoryModule.livingOf(level).flatMap(l -> Legends.gossip(player, l, speaker, home)).orElse(null);
 		if (legend != null) return legend;

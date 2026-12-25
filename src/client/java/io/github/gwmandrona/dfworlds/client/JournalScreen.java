@@ -53,7 +53,9 @@ public final class JournalScreen extends StoneScreen {
 		/** Only in worlds with lasting wounds. */
 		WOUNDS("Wounds", new ItemStack(Items.WOOL.white())),
 		/** Opened from the first page, and has no tab of its own. */
-		LEGEND("Your legend", new ItemStack(Items.PLAYER_HEAD));
+		LEGEND("Your legend", new ItemStack(Items.PLAYER_HEAD)),
+		/** Opened from the first page, like the legend. */
+		REALM("Your realm", new ItemStack(Items.GOLDEN_HELMET));
 
 		private final String title;
 		private final ItemStack icon;
@@ -80,6 +82,7 @@ public final class JournalScreen extends StoneScreen {
 	private final FortressPage fortress = new FortressPage(this);
 	private final SettingsPage settings = new SettingsPage(this);
 	private final LegendPage legend = new LegendPage(this);
+	private final RealmPage realm = new RealmPage(this);
 	private WorldSketch sketch;
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
@@ -170,6 +173,10 @@ public final class JournalScreen extends StoneScreen {
 		return legend;
 	}
 
+	RealmPage realm() {
+		return realm;
+	}
+
 	FirstStepsPage firstSteps() {
 		return firstSteps;
 	}
@@ -188,6 +195,8 @@ public final class JournalScreen extends StoneScreen {
 			settings.refresh();
 		} else if (tab == Tab.LEGEND) {
 			legend.refresh();
+		} else if (tab == Tab.REALM) {
+			realm.refresh();
 		}
 		if (draft != null) {
 			// The window changed its size.
@@ -226,6 +235,7 @@ public final class JournalScreen extends StoneScreen {
 			case CHARACTER -> character(graphics);
 			case SKILLS -> skills.draw(graphics, view.skills(), left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case LEGEND -> legend.draw(graphics, listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
+			case REALM -> realm.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PARTY -> party(graphics);
 			case RELATIONSHIPS -> relationships.draw(graphics, view.people(), listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PROMISES -> promises(graphics);
@@ -252,6 +262,8 @@ public final class JournalScreen extends StoneScreen {
 			settings.refresh();
 		} else if (next == Tab.LEGEND) {
 			legend.refresh();
+		} else if (next == Tab.REALM) {
+			realm.refresh();
 		}
 		listScroll = 0;
 		textScroll = 0;
@@ -278,12 +290,12 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (x < left + Look.WIDTH / 2) {
 			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
-				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : 1;
+				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : 1;
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
 			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows()
-				: tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
+				: tab == Tab.REALM ? realm.towns() : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
 			textScroll = Math.clamp(textScroll + step, 0, Math.max(0, rows - 1));
 		}
 		return true;
@@ -319,6 +331,7 @@ public final class JournalScreen extends StoneScreen {
 	List<Tab> shownTabs() {
 		List<Tab> shown = new ArrayList<>(List.of(Tab.values()));
 		shown.remove(Tab.LEGEND);
+		shown.remove(Tab.REALM);
 		if (!hasWoundsTab()) {
 			shown.remove(Tab.WOUNDS);
 		}
@@ -332,7 +345,7 @@ public final class JournalScreen extends StoneScreen {
 		List<Tab> shown = shownTabs();
 		for (int i = 0; i < shown.size(); i++) {
 			Tab each = shown.get(i);
-			if ((each == (tab == Tab.LEGEND ? Tab.CHARACTER : tab)) == selected) {
+			if ((each == (tab == Tab.LEGEND || tab == Tab.REALM ? Tab.CHARACTER : tab)) == selected) {
 				tab(graphics, i, shown.size(), each.title, each.icon, selected, () -> open(each));
 			}
 		}
@@ -391,9 +404,10 @@ public final class JournalScreen extends StoneScreen {
 			SkillsPage.line(this, graphics, skill, view.skills(), x, y, PAGE);
 			y += 18;
 		}
-		int half = PAGE / 2 - 2;
-		button(graphics, "All skills", x, top + Look.HEIGHT - MARGIN - 16, half, () -> open(Tab.SKILLS));
-		button(graphics, "Your legend", x + PAGE - half, top + Look.HEIGHT - MARGIN - 16, half, () -> open(Tab.LEGEND));
+		int third = (PAGE - 6) / 3, below = top + Look.HEIGHT - MARGIN - 16;
+		button(graphics, "Skills", x, below, third, () -> open(Tab.SKILLS));
+		button(graphics, "Realm", x + (PAGE - third) / 2, below, third, () -> open(Tab.REALM));
+		button(graphics, "Legend", x + PAGE - third, below, third, () -> open(Tab.LEGEND));
 	}
 
 	void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {

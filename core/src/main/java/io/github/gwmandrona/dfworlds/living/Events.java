@@ -174,11 +174,11 @@ public final class Events {
 	/** On {@link #FIGURE}, for past adventurers: ids of those who liked them, and of those who did not, with commas between them. */
 	static final String FRIENDS = "friends", FOES = "foes";
 
-	/** A player enters the service of a people, "civ_id". Holds the "form" of titles they want. See {@link Order}. */
+	/** A player enters the service of a people, "civ_id". */
 	public static final String SWORN = "service sworn";
 	/** They leave it, and give back all their land. The {@link #CAUSE} is "renounced", "died" or "retired". */
 	public static final String SERVICE_OVER = "service ended";
-	/** A ruler, "hfid", gives a player the town "site_id" to hold. */
+	/** A ruler, "hfid", gives a player the town "site_id" to hold. Holds their "title" and its "form", as in {@link Order}. */
 	public static final String LAND_GRANTED = "land granted";
 	/** The {@link #CAUSE} is "revolt" or "yielded". */
 	public static final String LAND_LOST = "land lost";
@@ -215,7 +215,7 @@ public final class Events {
 		return new Fields(keys, values);
 	}
 
-	static boolean isHidden(HistoricalEvent event) {
+	public static boolean isHidden(HistoricalEvent event) {
 		return event.type().startsWith(HIDDEN);
 	}
 }

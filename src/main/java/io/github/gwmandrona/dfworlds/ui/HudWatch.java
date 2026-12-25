@@ -152,7 +152,10 @@ public final class HudWatch {
 			case STRANGER -> HudView.Mood.PLAIN;
 			case RESPECTED, HONORED -> HudView.Mood.GOOD;
 		};
-		String ruler = Names.title(story.history().entityName(civ));
+		String ruler = Names.title(story.history().entityName(civ)), holds = StoryModule.holds(player, here.site().id());
+		if (!holds.isEmpty()) {
+			return new HudView.Place(name, type + (ruler.isBlank() ? "" : " of " + ruler), holds, HudView.Mood.GOOD, season);
+		}
 		return new HudView.Place(name, type + (ruler.isBlank() ? "" : " of " + ruler),
 			rank == Reputation.Rank.STRANGER ? "A stranger here" : rank.title() + " here", mood, season);
 	}
@@ -200,6 +203,7 @@ public final class HudWatch {
 			}
 		}
 		if (story != null) {
+			all.addAll(StoryModule.cares(player));
 			Faith.curses(player, story).forEach((god, days) ->
 				all.add(new HudView.Condition("Cursed by " + Names.title(god.name()), days == 1 ? "Until tomorrow" : days + " more days", HudView.Mood.BAD)));
 		}

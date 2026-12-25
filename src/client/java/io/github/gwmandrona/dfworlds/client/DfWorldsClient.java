@@ -49,6 +49,7 @@ public class DfWorldsClient implements ClientModInitializer {
 		MarkedAreas.register();
 		SettingsPage.register();
 		LegendPage.register();
+		RealmPage.register();
 		AnimalScreen.register();
 		AdventurerHud.init();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

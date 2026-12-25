@@ -48,6 +48,8 @@ public enum Setting {
 		onOff(true, "Prices change, hungry people move away, and rulers go to war for bread. You can help, or not.", "Every town always has enough. What is short now is there again.")),
 	NOBLES(Group.WORLD, "Nobles", "Barons and counts who move into your own fortress once it has grown.",
 		onOff(true, "They bring more trade, and want things. People suffer when they do not get them.", "None move in. One who lives there asks for nothing.")),
+	UNREST(Group.WORLD, "Unrest", "What people do when you rule them badly, as a lord or on a throne.",
+		onOff(true, "They warn you, move away and in the end drive you out.", "They pay whatever you ask, and stay.")),
 	STRANGE_MOODS(Group.WORLD, "Strange moods", "Someone in town must make an artifact, and loses their mind if nobody brings what they ask for.",
 		onOff(true, "People near you can be struck.", "It only happens far away, in the news.")),
 	OVERHEARD(Group.WORLD, "Overheard talk", "What people near you say to each other, in gray in the chat.",

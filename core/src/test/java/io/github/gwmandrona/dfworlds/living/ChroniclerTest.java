@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.living;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.settings.Strength;
@@ -36,6 +37,31 @@ class ChroniclerTest {
 	private static long living(History history) {
 		return history.world().sites().stream().filter(s -> Present.capacity(s) > 40 && SiteFate.of(history, s).kind() == SiteFate.Kind.STANDING).count();
 	}
+
+	@Test
+	void forgottenBeastsAndTitansTakeLairsNowAndThen() {
+		int came = 0;
+		for (long seed = 1; seed <= 4; seed++) {
+			Chronicler chronicler = new Chronicler(sample, List.of(), seed), still = new Chronicler(sample, List.of(), seed);
+			still.stir(null);
+			long before = abroad(chronicler);
+			for (int year = 0; year < 40; year++) {
+				for (HistoricalEvent event : live(chronicler, 1, Shield.NONE)) {
+					if (!event.isType(Events.MOVED) || !History.text(event, "reason").equals("lair")) continue;
+					HistoricalFigure beast = chronicler.present().figure(History.id(event, "hfid"));
+					if (!Forms.isUnique(beast.race())) continue;
+					came++;
+					assertTrue(new Teller(chronicler.history()).tell(event).orElse("").contains("made its lair in"), beast.name());
+				}
+				live(still, 1, Shield.NONE);
+				assertTrue(abroad(chronicler) <= Math.max(before, 4), "Too many at once");
+			}
+			assertTrue(abroad(still) <= before, "They came although nobody wants them");
+		}
+		assertTrue(came >= 4 && came <= 80, came + " in 160 years");
+	}
+
+	private static long abroad(Chronicler chronicler) { return chronicler.loneBeasts().stream().filter(b -> Forms.isUnique(b.race())).count(); }
 
 	@Test
 	void aWorldNeitherDiesOutNorFreezes() {

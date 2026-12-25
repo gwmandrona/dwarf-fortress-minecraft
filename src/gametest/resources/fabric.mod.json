@@ -42,6 +42,7 @@
 			"io.github.gwmandrona.dfworlds.test.EmbarkGameTest",
 			"io.github.gwmandrona.dfworlds.test.GuideGameTest",
 			"io.github.gwmandrona.dfworlds.test.BeastGameTest",
+			"io.github.gwmandrona.dfworlds.creature.BehemothGameTest",
 			"io.github.gwmandrona.dfworlds.story.InjuryGameTest",
 			"io.github.gwmandrona.dfworlds.test.DeepGameTest",
 			"io.github.gwmandrona.dfworlds.test.InterfaceGameTest",
@@ -54,6 +55,7 @@
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"
 		],
 		"fabric-client-gametest": [
+			"io.github.gwmandrona.dfworlds.client.BeastClientTest",
 			"io.github.gwmandrona.dfworlds.client.GrowthClientTest",
 			"io.github.gwmandrona.dfworlds.client.WildsClientTest",
 			"io.github.gwmandrona.dfworlds.client.LegendClientTest",

@@ -1,11 +1,19 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.beast.Form;
+import io.github.gwmandrona.dfworlds.beast.Forms;
+import io.github.gwmandrona.dfworlds.beast.Reading;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.EntitySpawnReason;
 
-/** {@code /df skills} and {@code /df standing}. */
+/** {@code /df skills}, {@code /df standing}, and {@code /df beast} for trying out forgotten beasts. */
 final class CreatureCommands {
 	private CreatureCommands() {
 	}
@@ -41,6 +49,21 @@ final class CreatureCommands {
 				}
 				context.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
 				return 1;
-			}))));
+			})).then(Commands.literal("beast").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.executes(context -> summon(context.getSource().getPlayerOrException(), Forms.any(context.getSource().getLevel().getRandom().nextLong())))
+				.then(Commands.argument("description", StringArgument.greedyString()).executes(context -> summon(context.getSource().getPlayerOrException(),
+					Reading.description(StringArgument.getString(context, "description"), Forms.any(context.getSource().getLevel().getRandom().nextLong()))))))));
+	}
+
+	/** Puts a beast some way ahead of the player. */
+	private static int summon(ServerPlayer player, Form form) {
+		BlockPos pos = BlockPos.containing(player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(10)).add(0, 0.5, 0));
+		Behemoth beast = Behemoth.TYPE.create(player.level(), null, pos, EntitySpawnReason.COMMAND, false, false);
+		if (beast == null) {
+			return 0;
+		}
+		beast.setForm(form);
+		beast.setPersistenceRequired();
+		return player.level().addFreshEntity(beast) ? 1 : 0;
 	}
 }

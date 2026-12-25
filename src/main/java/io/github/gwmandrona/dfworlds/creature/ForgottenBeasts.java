@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.story.Caverns;
 import java.util.Collection;
 import java.util.Comparator;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
@@ -32,7 +34,7 @@ import net.minecraft.world.phys.AABB;
 public final class ForgottenBeasts {
 	private static final int CHECK_TICKS = 100;
 	/** With a check every five seconds, about ten minutes in a cavern on average. */
-	private static final int ODDS = 120;
+	private static final double ODDS = 1 / 120.0;
 	/** Below these heights begin the second and third caverns. */
 	private static final int SECOND = -29;
 	private static final int THIRD = -103;
@@ -61,8 +63,9 @@ public final class ForgottenBeasts {
 				return;
 			}
 			for (ServerPlayer player : List.copyOf(level.players())) {
-				if (player.isAlive() && !player.isCreative() && !player.isSpectator() && isInCavern(player)
-						&& level.getRandom().nextInt(ODDS) == 0) {
+				GameRules rules = level.getGameRules();
+				if (rules.get(WorldSettings.FORGOTTEN_BEASTS) && player.isAlive() && !player.isCreative() && !player.isSpectator() && isInCavern(player)
+						&& level.getRandom().nextDouble() < rules.get(WorldSettings.FORGOTTEN_BEAST_STRENGTH).odds(ODDS)) {
 					next(level, ExportedWorld.of(level).world().figures(), layerAt(player.getBlockY()), ExportedWorld.of(level).lookup().scale().tileAt(player.getBlockX(), player.getBlockZ())).ifPresent(beast -> send(player, beast));
 				}
 			}
@@ -81,6 +84,9 @@ public final class ForgottenBeasts {
 			&& Caverns.layerOf(figure) == layer && figure.race().toUpperCase(Locale.ROOT).startsWith("FORGOTTEN_BEAST"))
 			.min(Comparator.comparing(figure -> !Caverns.isUnder(world, figure, tile)));
 	}
+
+	/** Those that have come. They are where players left them, and nowhere else. */
+	public static Set<Integer> met(ServerLevel level) { return Set.copyOf(level.getDataStorage().computeIfAbsent(Met.TYPE).figures); }
 
 	/** Brings the beast close to the player, out of reach. Returns null if there is no room, and it can come another time. */
 	public static Mob send(ServerPlayer player, HistoricalFigure figure) {

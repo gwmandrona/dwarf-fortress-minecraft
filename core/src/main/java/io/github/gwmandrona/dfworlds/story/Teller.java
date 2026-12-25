@@ -128,7 +128,7 @@ public final class Teller {
 			case "peace accepted" -> peace(e);
 			case "add hf entity link" -> office(e);
 			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
-			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
+			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + (history.figure(History.id(e, "hfid")).filter(Caverns::isBelow).isPresent() ? " climbed out of the caverns and made its lair in " : " made its lair in ") + site : "";
 			case "came of age" -> alone(e, "hfid", " came of age and became " + profession(e)
 				+ (e.fields().getInt("teacher_hfid") < 0 ? "" : ", like " + relative(e, "hfid", "teacher_hfid")));
 			case "trade passed on" -> History.text(e, "died").equals("true")

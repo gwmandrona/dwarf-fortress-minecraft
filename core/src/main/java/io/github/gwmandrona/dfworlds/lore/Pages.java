@@ -9,7 +9,7 @@ public final class Pages {
 	private static final int WIDTH = 114;
 	/** How many lines of a paragraph have to stay together. */
 	private static final int TOGETHER = 2;
-	/** The game shows no more than this. */
+	/** A book by one of the people. The game itself has no limit for written books. */
 	public static final int MOST = 100;
 
 	private final List<String> pages = new ArrayList<>();
@@ -74,9 +74,16 @@ public final class Pages {
 		return this;
 	}
 
+	/** At most {@link #MOST} pages. */
 	public List<String> done() {
+		List<String> all = all();
+		return all.subList(0, Math.min(all.size(), MOST));
+	}
+
+	/** However many there are. */
+	public List<String> all() {
 		turn();
-		return List.copyOf(pages.subList(0, Math.min(pages.size(), MOST)));
+		return List.copyOf(pages);
 	}
 
 	/** How many lines the text takes up. */

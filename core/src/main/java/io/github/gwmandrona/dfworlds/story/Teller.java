@@ -425,12 +425,12 @@ public final class Teller {
 			case "hf died" -> e.fields().has(Crime.VILLAIN) || e.fields().has("hero") ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "site grew", "caravan lost", "caravan guarded" -> 4;
-			// People talk about armies while they are on their way. Afterwards, only what came of it counts.
-			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link", "hf preach", "hf confronted" -> 2;
 			case "hf performed horrible experiments", "entity persecuted" -> 6;
 			case "body abused", "entity alliance formed" -> 5;
 			case "creature devoured" -> History.id(e, "victim") >= 0 ? 5 : 1;
 			case "item stolen" -> 1;
+			// People talk about armies while they are on their way. Afterwards, only what came of it counts.
+			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link", "hf preach", "hf confronted" -> 2;
 			default -> 3;
 		};
 	}

@@ -96,6 +96,8 @@ public final class FamilyScenes {
 		Villager body = body(player.level(), figure);
 		if (body == null) return false;
 		body.setNoAi(true);
+		// Families stand close together, and only one of them should be in the picture.
+		player.level().getEntitiesOfClass(Mob.class, body.getBoundingBox().inflate(2, 1, 3), m -> m != body).forEach(m -> m.setPos(m.getX(), m.getY(), body.getZ() - 5));
 		body.setYRot(180);
 		body.setYHeadRot(180);
 		body.setYBodyRot(180);

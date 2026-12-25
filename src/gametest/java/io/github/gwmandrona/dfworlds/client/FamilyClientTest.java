@@ -52,9 +52,10 @@ public class FamilyClientTest implements FabricClientGameTest {
 			picture(context, "family-news");
 			context.waitTicks(240);
 			picture(context, "family-daughter-grown");
-			game.getServer().runOnServer(server -> FamilyScenes.ask(player(server), FamilyScenes.DAUGHTER, "ties"));
+			game.getServer().runOnServer(server -> FamilyScenes.ask(player(server), FamilyScenes.DAUGHTER, ""));
 			context.waitForScreen(TalkScreen.class);
-			context.waitTicks(5);
+			game.getServer().runOnServer(server -> FamilyScenes.ask(player(server), FamilyScenes.DAUGHTER, "ties"));
+			context.waitTicks(10);
 			picture(context, "family-ties");
 			close(context);
 			game.getServer().runOnServer(server -> FamilyScenes.lookAt(player(server), FamilyScenes.HEIR));

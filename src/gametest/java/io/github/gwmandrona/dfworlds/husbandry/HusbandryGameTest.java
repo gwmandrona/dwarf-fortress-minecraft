@@ -43,6 +43,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -62,6 +63,7 @@ public class HusbandryGameTest {
 	}
 
 	/** A long bridge above the other tests. */
+	/** The far end takes a moment to run, which is thousands of ticks here, so tests on a bridge need a generous maxTicks. */
 	private static void bridge(GameTestHelper helper) {
 		for (int x = 0; x < 32; x++) {
 			for (int z = 0; z < 8; z++) {
@@ -292,7 +294,7 @@ public class HusbandryGameTest {
 			}).thenSucceed();
 	}
 
-	@GameTest(environment = "dfworlds-test:husbandry", maxTicks = 600)
+	@GameTest(environment = "dfworlds-test:husbandry", maxTicks = 20_000)
 	public void trainedAnimalsComeAlongAndWait(GameTestHelper helper) {
 		prepare(helper);
 		bridge(helper);
@@ -408,7 +410,7 @@ public class HusbandryGameTest {
 	}
 
 	/** Goblins and their beasts attack whoever they see, so this has a time of its own. */
-	@GameTest(environment = "dfworlds-test:husbandry_war", maxTicks = 600)
+	@GameTest(environment = "dfworlds-test:husbandry_war", maxTicks = 20_000)
 	public void everyPeopleHasItsWarAnimals(GameTestHelper helper) {
 		prepare(helper);
 		ServerLevel level = helper.getLevel();
@@ -428,6 +430,8 @@ public class HusbandryGameTest {
 			check(Cavalry.isAbandoned(animal), kind + " does not mind that its master is gone");
 			animal.discard();
 		}
+		// Players from tests that are over still stand about, and a goblin would stop to shoot at them.
+		List.copyOf(level.players()).forEach(player -> player.setGameMode(GameType.SPECTATOR));
 		// A rider marches on the back of its mount.
 		bridge(helper);
 		Mob rider = NamedCreatures.spawnSoldier(level, helper.absolutePos(new BlockPos(1, HIGH, 2)), null, 83, "GOBLIN");

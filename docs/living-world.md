@@ -8,6 +8,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **News travels.** Ask anyone with a name "What news is there?". They know what happened near them in the last few years. What you hear goes into your journal, and `/df news` lists the latest.
 - **People want things.** Ask "What do you want most?". The answer comes from what really happened to them.
 - **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
+- **Towns grow and shrink.** Thriving ones add houses and walls, failing ones empty out, and settlers found new villages. See [Towns that grow and shrink](town-growth.md).
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **Armies march.** When two peoples are at war, their armies take the road, and you can meet them there. See [Armies](armies.md).
@@ -22,7 +23,7 @@ You can also change the rules below on the journal's [World settings](settings.m
 | Setting or command | What it does |
 |---|---|
 | `/gamerule dfworlds:season_minutes 60` | Minutes of play for each season. 0 stops history. |
-| `/gamerule dfworlds:change_seen_towns true` | Whether towns you have already seen can be damaged or repaired |
+| `/gamerule dfworlds:change_seen_towns true` | Whether towns you have already seen can grow, empty out, be damaged or be repaired, and whether new villages are founded |
 | `/gamerule dfworlds:raids true` | Whether raids come to the town you are in. Peaceful difficulty stops them too. |
 | `/gamerule dfworlds:armies true` | Whether you can meet the armies of history on their way. Without raids, there are none either. |
 | `/df news` | The date, and the news you have heard |
@@ -89,13 +90,13 @@ The simulation is in `core/.../living` and has no Minecraft code. The game side 
 6. `Raids` plays out a `Raid` that the season brought, and hands the result to `Chronicler.conclude`.
 7. `LivingData` saves it all.
 
-Town layouts and terrain always come from the export, never from the current state.
+What stood in a town at the export always stays where it was. [New houses and walls](town-growth.md) go around it.
 
 ## Limits
 
 - It needs DFHack's `legends_plus.xml`, which says who holds each town. Without it, history stands still.
 - Raids only fight in the part of the world that is loaded, so they come only to towns with a player in them.
-- Only players found new places, because the land may already be explored. Everyone else resettles ruins. See [Your own fortress](fortress.md).
+- A people founds a village at most every two years, and the world only gets about one for every six settlements it had.
 - In land explored before buildings were kept clear of growth, a boulder, mushroom or flower inside a building counts as a change, so that building stays as it is.
 - The player cannot free a conquered town alone. Only its old rulers can win it back.
 - The size of each town is a guess from its type, because the export does not give it.

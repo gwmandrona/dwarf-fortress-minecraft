@@ -652,6 +652,8 @@ final class Armies {
 	/** How many soldiers stand in their way where there would usually be this many: more if the town was warned, fewer if they know where to strike. */
 	int defenders(Raid raid, int usual) {
 		int edge = behind(raid).map(a -> a.edge).orElse(Campaign.USUAL_EDGE);
+		// Behind a wall, more people dare to fight.
+		if (living.walled().contains(raid.siteId())) usual += (usual + 1) / 2;
 		return edge < Campaign.USUAL_EDGE ? usual * 2 : edge > Campaign.USUAL_EDGE ? (usual + 1) / 2 : usual;
 	}
 

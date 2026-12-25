@@ -127,14 +127,14 @@ final class Groundwork {
 	}
 
 	/** True for what lies or grows somewhere before anybody comes. */
-	private static boolean isNatural(ServerLevel level, BlockPos pos, BlockState state) {
+	static boolean isNatural(ServerLevel level, BlockPos pos, BlockState state) {
 		if (state.is(BlockTags.LOGS)) return isTrunk(level, pos, state);
 		if (state.is(BlockTags.LEAVES)) return !state.getValueOrElse(LeavesBlock.PERSISTENT, false);
 		return state.canBeReplaced() || isPlant(state) || GROUND.stream().anyMatch(state::is) || MORE_GROUND.contains(state.getBlock());
 	}
 
 	/** Part of a living tree, and not of a cabin: the wood it hangs together with has leaves that nobody put there. */
-	private static boolean isTrunk(ServerLevel level, BlockPos pos, BlockState state) {
+	static boolean isTrunk(ServerLevel level, BlockPos pos, BlockState state) {
 		if (!state.is(BlockTags.OVERWORLD_NATURAL_LOGS)) return false;
 		Set<BlockPos> seen = new HashSet<>(Set.of(pos));
 		Deque<BlockPos> open = new ArrayDeque<>(seen);

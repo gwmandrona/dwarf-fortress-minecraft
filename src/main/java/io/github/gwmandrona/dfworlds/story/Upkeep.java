@@ -29,11 +29,13 @@ final class Upkeep {
 	void visit(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		StoryData told = StoryData.of(level);
 		int site = place.site().id();
-		SiteFate.Kind built = SiteFate.lookOf(story.built().history(), story.built().world().site(site));
+		// A village that was founded since is not in the export.
+		SiteFate.Kind built = story.isVillage(place.site()) || story.built().world().site(site) == null ? SiteFate.Kind.STANDING
+			: SiteFate.lookOf(story.built().history(), story.built().world().site(site));
 		SiteFate.Kind shown = data.seen(site).map(LivingData.Seen::shown).orElse(built);
 		SiteFate.Kind halls = data.seen(site).filter(s -> !s.halls()).isPresent() ? built : shown;
 		boolean first = !told.isPopulated(site);
-		if (!first && data.seen(site).isEmpty()) adopt(story.built(), told, site);
+		if (!first && data.seen(site).isEmpty() && story.built().place(site).isPresent()) adopt(story.built(), told, site);
 		if (first || data.seen(site).filter(s -> s.season() == living.seasons()).isEmpty()) {
 			SiteFate.Kind now = SiteFate.lookOf(story.history(), place.site());
 			int banners = data.seen(site).map(LivingData.Seen::banners).orElse(-1), conqueror = SiteFate.conquerorOf(story.history(), place.site());
@@ -46,12 +48,15 @@ final class Upkeep {
 				Spoils.show(level, story, place, now == SiteFate.Kind.PLUNDERED, conqueror);
 				banners = conqueror;
 			}
-			if ((now != shown || now != halls) && mayChange) {
-				Aftermath.show(level, story, place, shown, halls, now);
+			if (mayChange) {
+				living.growing().update(site, first, shown, halls, now);
 				shown = now;
 				halls = now;
+				story = living.story();
+				place = story.place(site).orElseThrow();
 			}
-			story.plotsOf(site).forEach(placed -> Doorsteps.repair(level, story, placed));
+			StoryLevel grown = story;
+			story.plotsOf(site).forEach(placed -> Doorsteps.repair(level, grown, placed));
 			if (told.markPopulated(site)) {
 				Inhabitants.populate(level, story, place);
 				remember(story, told, place);
@@ -63,9 +68,14 @@ final class Upkeep {
 		}
 		if (level.getGameTime() % 100 == 0) {
 			dismiss(level, story, place);
-			Garrison.recall(level, place, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
+			List<Mob> here = level.getEntitiesOfClass(Mob.class, areaOf(level, place));
+			Garrison.recall(level, place, here);
+			living.growing().relieve(here);
 		}
 	}
+
+	/** True if what can be seen there is what history says. */
+	boolean isUpToDate(int site) { return data.seen(site).filter(s -> s.season() == living.seasons()).isPresent(); }
 
 	/** Makes the next {@link #visit} bring the site up to date, even if no season has passed. */
 	void refresh(int site) {

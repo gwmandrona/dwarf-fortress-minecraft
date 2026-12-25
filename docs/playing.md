@@ -68,6 +68,10 @@ DFHack's export says nothing about what lies underground, so the mod makes up ro
 
 It only reads the world. The script has been tested against a stand-in for the game, but not yet in Dwarf Fortress itself. If it shows an error, skip this step and the rest still works.
 
+### Optional: bring the real looks of the beasts along
+
+The game describes every forgotten beast, titan and demon, but DFHack's export leaves that out, so the mod makes up [how they look](unique-beasts.md). To meet them as your own world has them, do the same with [dfworlds-beasts.lua](../dfhack/dfworlds-beasts.lua), and type `dfworlds-beasts`. This also works for a Minecraft world that you have already played in: its beasts change to what the game says. The same warning as above applies.
+
 ## 3. Load it
 
 The export puts several files in your Dwarf Fortress folder. Their names start with the save's name and the date in the world. The mod needs three of them:
@@ -78,6 +82,7 @@ The export puts several files in your Dwarf Fortress folder. Their names start w
 | `…-legends.xml` | Sites, people, artifacts and history, from the game |
 | `…-legends_plus.xml` | More detail on the same, from DFHack |
 | `…-geology.csv` | Optional. Rock layers and ores, from the mod's script |
+| `…-beasts.tsv` | Optional. What the unique beasts look like, from the mod's other script |
 
 1. In the `dfworlds` folder, next to `mods`, make a folder with any name you like, such as `My World`.
 2. Copy the files into it without renaming them. The mod reads the current year from the names.
@@ -110,7 +115,11 @@ Traders travel between the towns. You can trade with them, guard them or rob the
 
 Armies do too, when their peoples are at war. You can fight beside one, scout for it, warn the town it is after, or stop it. See [Armies](armies.md).
 
+Press **B** to look up anything in the history of your world, like in Dwarf Fortress's own Legends. See [The legends](legends.md).
+
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
+
+You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.
 
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 

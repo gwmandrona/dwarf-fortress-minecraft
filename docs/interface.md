@@ -6,6 +6,7 @@ In a world made from an export, the mod redraws the screen you see while you pla
 |---|---|
 | **The screen during play** | Shows how your character is doing. Press **H** to choose what it shows. |
 | **Journal** | Press **J** to open and close it. Change the key under Options, Controls. |
+| **Legends** | Press **B** to look things up in the history of the world. See [The legends](legends.md). |
 | **Conversations** | Right-click a named person. Pick a reply with the mouse or the number keys. They stand still and face you until you are done, unless something attacks them. |
 | **Compass** | The strip at the top of the screen. It points to your open promises, the places you pinned and the enemies you know of. |
 | **Mini-map** | The land around you, in the top right corner. Press **M** to zoom out, hide it and bring it back. |
@@ -41,7 +42,7 @@ The journal has these tabs:
 - **Party:** everyone who travels with you, with their health, gear and skills. Tell them to wait, to follow you, or part ways, as long as they are within 48 blocks. Hover over their gear to see what they give back when you part. For a companion you left behind, it says where you last saw them.
 - **Relationships:** everyone you have talked with, how much they like you and why, their mood while they are near, and what they told you about themselves. See [The lives of townspeople](town-life.md).
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
-- **Places and history:** every place you have seen or heard of, and the stories you know about it.
+- **Places and history:** every place you have seen or heard of, and the stories you know about it. **Legends of this place** opens its page in the [legends](legends.md).
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show your wounds on the screen during play.
 - **Your fortress:** how to found a place of your own, and then how it fares: its people, food, rooms and stores, and who does what work. See [Your own fortress](fortress.md).
 - **World settings:** how harsh the world is, and how fast its history moves. See [World settings](settings.md).

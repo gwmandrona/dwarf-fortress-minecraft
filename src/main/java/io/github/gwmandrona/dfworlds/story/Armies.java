@@ -741,6 +741,11 @@ final class Armies {
 		data.setDirty();
 	}
 
+	/** A player who sent out an army marches with it, if it can be met at all. */
+	void lead(int campaign, ServerPlayer player) {
+		data.armies.stream().filter(a -> a.is(Kind.INVADERS) && a.orders.campaign() == campaign && !isSwornToEnemyOf(a, player)).findFirst().ifPresent(a -> swear(a, player));
+	}
+
 	void release(Army army, ServerPlayer player) {
 		army.sworn.remove(player.getUUID());
 		watch();

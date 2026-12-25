@@ -1,7 +1,11 @@
 package io.github.gwmandrona.dfworlds.wilds;
 
+import io.github.gwmandrona.dfworlds.beast.Attack;
+import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.creature.BeastKind;
 import io.github.gwmandrona.dfworlds.model.Coord;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.Map;
 import java.util.function.IntBinaryOperator;
 
@@ -19,8 +23,16 @@ public record Look(Map<Coord, Boolean> evil, Map<Coord, Marks> hunted) {
 	public enum Marks {
 		CLAWED, SCORCHED, POISONED, WEBBED;
 
-		public static Marks of(BeastKind beast) {
-			return beast.has(BeastKind.Power.FIRE_BREATH) ? SCORCHED : beast.has(BeastKind.Power.POISON_BREATH) ? POISONED : beast.body() == BeastKind.Body.SPIDER ? WEBBED : CLAWED;
+		public static Marks of(DfWorld world, HistoricalFigure beast) {
+			return Forms.of(world, beast).map(form -> of(form.attack())).orElseGet(() -> of(BeastKind.of(beast.race())));
+		}
+
+		private static Marks of(Attack attack) {
+			return attack == Attack.FIRE ? SCORCHED : attack == Attack.WEBS ? WEBBED : attack.isPoisonous() ? POISONED : CLAWED;
+		}
+
+		private static Marks of(BeastKind beast) {
+			return beast.has(BeastKind.Power.FIRE_BREATH) ? SCORCHED : beast.body() == BeastKind.Body.SPIDER ? WEBBED : CLAWED;
 		}
 	}
 

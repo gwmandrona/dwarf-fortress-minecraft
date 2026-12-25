@@ -12,6 +12,7 @@ import io.github.gwmandrona.dfworlds.husbandry.HusbandryModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
+import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.smithing.SmithingModule;
 import io.github.gwmandrona.dfworlds.society.SocietyModule;
 import io.github.gwmandrona.dfworlds.sound.SoundModule;
@@ -65,6 +66,7 @@ public class DfWorldsMod implements ModInitializer {
 		FaithModule.init();
 		Landscape.init();
 		Game.init();
+		Seasons.init();
 		StoryModule.init();
 		CivicModule.init();
 		SocietyModule.init();

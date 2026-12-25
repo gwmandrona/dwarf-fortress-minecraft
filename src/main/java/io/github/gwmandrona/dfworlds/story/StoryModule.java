@@ -14,6 +14,8 @@ import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.season.Festival;
+import io.github.gwmandrona.dfworlds.season.Moment;
 import io.github.gwmandrona.dfworlds.society.Need;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
@@ -22,6 +24,7 @@ import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.Borders;
+import io.github.gwmandrona.dfworlds.ui.HudView;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.List;
 import java.util.Map;
@@ -29,11 +32,13 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -72,6 +77,7 @@ public final class StoryModule {
 		Founding.init();
 		Marking.init();
 		Wilds.init();
+		Reigns.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
@@ -92,6 +98,11 @@ public final class StoryModule {
 				return ground instanceof DfTerrain terrain && storyOf(world, terrain).isByStreet(pos);
 			}
 		});
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			if (player instanceof ServerPlayer thrower) livingOf(thrower.level()).ifPresent(living -> living.festivities().contests().threw(thrower, player.getItemInHand(hand)));
+			return InteractionResult.PASS;
+		});
+		ServerTickEvents.END_LEVEL_TICK.register(level -> livingOf(level).ifPresent(living -> living.festivities().tick()));
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % 20 != 0) return;
@@ -188,6 +199,11 @@ public final class StoryModule {
 		return livingOf(level).map(LivingWorld::story);
 	}
 
+	/** Deeds that are not in the history of {@link #storyOf} yet. */
+	public static List<Deed> unwrittenDeeds(ServerLevel level) {
+		return livingOf(level).map(LivingWorld::unwritten).orElse(List.of());
+	}
+
 	/** True while an army or a beast is on its way to a town here, or in it. */
 	public static boolean isRaided(ServerLevel level) {
 		return livingOf(level).filter(l -> l.raids().isUnderWay()).isPresent();
@@ -200,6 +216,11 @@ public final class StoryModule {
 	 */
 	public static Optional<Vec3[]> spotFor(ServerLevel level, int site, int figure, Need need) {
 		return livingOf(level).flatMap(living -> living.forts().spotFor(site, figure, need));
+	}
+
+	/** Where someone in this town goes to celebrate. Empty if there is no festival, or nothing for them to do right now. */
+	public static Optional<Festivities.Spot> festivalSpot(ServerLevel level, int site, int figure) {
+		return livingOf(level).flatMap(living -> living.festivities().spotFor(site, figure));
 	}
 
 	/** Where someone goes next who is on the way to a place that may be behind a wall. That is a gateway, or the place itself. */
@@ -250,9 +271,24 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.scarcity().promises(player)).orElse(List.of());
 	}
 
-	/** For the journal: what a town lacks, if the player knows. */
+	/** For the journal: what a town celebrates, and what it lacks if the player knows. */
 	public static List<String> describeWant(ServerPlayer player, int site) {
-		return livingOf(player.level()).map(living -> living.scarcity().describe(player, site)).orElse(List.of());
+		return livingOf(player.level()).map(living -> Stream.concat(living.festivities().describe(site).stream(), living.scarcity().describe(player, site).stream()).toList()).orElse(List.of());
+	}
+
+	/** What time of the year it is. Empty if no history goes on here. */
+	public static Optional<Moment> moment(ServerLevel level) {
+		return livingOf(level).filter(LivingWorld::canGoOn).map(LivingWorld::moment);
+	}
+
+	/** The festival that this town celebrates right now. */
+	public static Optional<Festival> festivalAt(ServerLevel level, int site) {
+		return livingOf(level).flatMap(living -> living.festivities().at(site));
+	}
+
+	/** The name of the festival in the town that this player is in, or an empty string. */
+	public static String festivalNear(ServerPlayer player) {
+		return livingOf(player.level()).flatMap(living -> living.festivities().near(player)).map(Festival::name).orElse("");
 	}
 
 	/** Such as "Autumn 252", or an empty string. */
@@ -273,6 +309,21 @@ public final class StoryModule {
 	/** What is wrong with the land where the player stands, or an empty string. */
 	public static String troubleAt(ServerPlayer player) {
 		return livingOf(player.level()).map(living -> living.wilds().troubleAt(player)).orElse("");
+	}
+
+	/** What a player with land or a throne should know at once. */
+	public static List<HudView.Condition> cares(ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.reigns().cares(player)).orElse(List.of());
+	}
+
+	/** What this town is to a player, such as "Your own town", or an empty string. */
+	public static String holds(ServerPlayer player, int site) {
+		return livingOf(player.level()).map(living -> living.reigns().holds(player, site)).orElse("");
+	}
+
+	/** True if a player serves or rules this people. */
+	public static boolean serves(ServerPlayer player, int civ) {
+		return livingOf(player.level()).filter(living -> living.reigns().serves(player, civ)).isPresent();
 	}
 
 	/** True if the full moon means anything in this level. */

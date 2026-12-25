@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Region;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
 import io.github.gwmandrona.dfworlds.story.StoryData;
@@ -128,7 +129,8 @@ public final class HudWatch {
 	// --- Where they are ----------------------------------------------------------------------------------------------
 
 	private static HudView.Place place(ServerPlayer player, StoryLevel story, StoryLevel.PlacedSite here) {
-		String season = StoryModule.season(player.level());
+		// There is no room for the year too.
+		String season = Seasons.isHardWinter(player.level(), player.getBlockX(), player.getBlockZ()) ? "Hard winter" : StoryModule.season(player.level());
 		if (here == null) {
 			return wilds(player, story, season);
 		}
@@ -152,7 +154,10 @@ public final class HudWatch {
 			case STRANGER -> HudView.Mood.PLAIN;
 			case RESPECTED, HONORED -> HudView.Mood.GOOD;
 		};
-		String ruler = Names.title(story.history().entityName(civ));
+		String ruler = Names.title(story.history().entityName(civ)), holds = StoryModule.holds(player, here.site().id());
+		if (!holds.isEmpty()) {
+			return new HudView.Place(name, type + (ruler.isBlank() ? "" : " of " + ruler), holds, HudView.Mood.GOOD, season);
+		}
 		return new HudView.Place(name, type + (ruler.isBlank() ? "" : " of " + ruler),
 			rank == Reputation.Rank.STRANGER ? "A stranger here" : rank.title() + " here", mood, season);
 	}
@@ -193,6 +198,10 @@ public final class HudWatch {
 			all.add(new HudView.Condition("Under attack", "Enemies are in " + Names.title(here.site().name()), HudView.Mood.BAD));
 		}
 		if (here != null) {
+			StoryModule.festivalAt(player.level(), here.site().id()).ifPresent(festival ->
+				all.add(new HudView.Condition(festival.name(), "Food, dancing and contests in the square", HudView.Mood.GOOD)));
+		}
+		if (here != null) {
 			int civ = civilizationOf(player, here.site());
 			String crimes = civ < 0 ? "" : CivicModule.wantedFor(player, civ);
 			if (!crimes.isEmpty()) {
@@ -200,6 +209,7 @@ public final class HudWatch {
 			}
 		}
 		if (story != null) {
+			all.addAll(StoryModule.cares(player));
 			Faith.curses(player, story).forEach((god, days) ->
 				all.add(new HudView.Condition("Cursed by " + Names.title(god.name()), days == 1 ? "Until tomorrow" : days + " more days", HudView.Mood.BAD)));
 		}

@@ -11,6 +11,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Towns grow and shrink.** Thriving ones add houses and walls, failing ones empty out, and settlers found new villages. See [Towns that grow and shrink](town-growth.md).
 - **Wild lands shift.** Beasts take land to hunt on, and evil land spreads or is driven back. See [Wild lands that shift](wild-lands.md).
 - **Towns run short.** Bad harvests, bandits on the road and lost mines leave towns without food or metal, and prices, wars and people follow. You can help. See [Shortages and plenty](shortages.md).
+- **The year turns.** Leaves turn, snow comes and melts, fields rest, and towns celebrate their holidays. See [Seasons and festivals](seasons-and-festivals.md).
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
 - **Armies march.** When two peoples are at war, their armies take the road, and you can meet them there. See [Armies](armies.md).
@@ -18,6 +19,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Caravans travel between towns.** Some are robbed on the way, and people talk about it. See [Caravans](caravans.md).
 - **Vampires hide among people.** They kill at night until somebody finds them out. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 - **Villains scheme.** They win over people in other towns, who rob, burn, kidnap and kill for them, until they get what they want or somebody stops them. See [Villains and plots](villains-and-plots.md).
+- **You can rule.** Serve a ruler, hold land, take a throne, and decide about taxes, war and peace. See [Rise to power](ruling.md).
 - **You become part of it.** Your deeds are remembered, and so are you when you retire. See [Your own legend](legend.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.
 

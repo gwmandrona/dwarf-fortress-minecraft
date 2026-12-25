@@ -77,6 +77,11 @@ public record Legend(String name, List<Feat> feats) {
 				case Events.CARAVAN_GUARDED -> good(history, e, Feat.Kind.ROAD, History.text(e, "fought").equals("true") ? 3 : 2, site);
 				// Whoever freed a road is known for the fight already.
 				case Events.RELIEVED -> good(history, e, Feat.Kind.HELP, History.text(e, "how").equals("road") ? 2 : 3, site);
+				case Events.CROWNED -> good(history, e, Feat.Kind.THRONE, 9, site);
+				case Events.LAND_GRANTED -> good(history, e, Feat.Kind.LAND, 4, site);
+				case Events.LAND_LOST, Events.DETHRONED -> History.text(e, Events.CAUSE).equals("revolt") ? new Feat(e, Feat.Kind.TYRANNY, 5, true, townNear(history, site)) : null;
+				case Events.PEACE -> good(history, e, Feat.Kind.PEACE, 4, -1);
+				case Events.WALLED, Events.GREW -> good(history, e, Feat.Kind.HELP, 2, site);
 				default -> null;
 			});
 		}

@@ -4,7 +4,7 @@
 #   == Topic                                   (at most 9 in a chapter)
 #   Paragraphs, with an empty line between them. A line that starts with "- " is a paragraph of its own.
 #
-# {journal}, {map}, {compass} and {hud} become the keys the player has set. Lines like these are left out.
+# {journal}, {legends}, {map}, {compass} and {hud} become the keys the player has set. Lines like these are left out.
 # Say how things work, not what happens in the story: surprises get a hint at most.
 
 = Getting started | lantern
@@ -68,6 +68,15 @@ The strip at the top is your compass. Gold diamonds are promises, other diamonds
 Press {map} to zoom or hide the small map.
 
 The whole world is in the journal, under World map. Right-click there to put down a marker of your own.
+
+== The legends
+Press {legends} to look up the history of the world: people, beasts, gods, places, wars and treasures, and all that happened since you came.
+
+Search for part of a name, or for words such as "dwarf queen". Names in gold lead to their own page.
+
+What somebody hides is not in there. That is for you to find out.
+
+Rather find out everything by yourself? Turn off Open legends under World settings.
 
 == If you die
 You wake up in your hometown, or in the last bed you slept in. An outsider wakes up where the world begins.
@@ -258,7 +267,7 @@ A beast with a name and a health bar has a history. Ask about it before you go.
 
 Smoke means that a breath of fire or poison is coming. Run sideways, or get behind a wall or a shield.
 
-Arrows do not bother all of them.
+Some are one of a kind. See Forgotten beasts, under Secrets.
 
 Bring company and food, and know your way out.
 
@@ -336,10 +345,31 @@ Bring it, and they pay you and think better of you.
 
 If it was for the town and nobody brings it, someone gets the blame. For a few days, you can still speak or pay for them.
 
+== Rise to power
+Earn a people's respect, then tell their ruler that you want to serve them. With more respect and some fame, ask for land.
+
+Your towns pay taxes each season. See {journal}, You, Realm. If you ask too much, they drive you out.
+
+For the throne, win over the leaders of other towns, or have the ruler name you their heir. Goblins follow whoever slays their ruler.
+
 == Shortages
 Some towns run short of food or metal, and it costs double there. Look for a sign in the square, and ask anyone what happened.
 
 They pay for food or metal bars, for logs to prop up a mine, and if you kill the leader of the bandits on their road. If nobody helps, people leave or go to war.
+
+== Seasons
+The year turns as you play: blossoms in spring, red leaves in autumn, and snow in winter that melts again.
+
+Open fields rest under the snow. Crops grow on under any roof, even glass. They grow faster in spring, and ripe ones may give more in autumn.
+
+Some winters are hard. The snow lies deep, wolves come closer, and towns can run out of food.
+
+== Festivals
+Every town that has enough to eat celebrates once in each season. Ask for rumors to hear of one nearby.
+
+- Hop or crouch beside the pole to dance.
+
+- Ask anyone there what they celebrate. They have food for you, and tell you about the race and the throwing contest.
 
 == Crime and trial
 Taking from a town's barrels or shelves, striking people and breaking altars are crimes, if anyone sees it.
@@ -401,6 +431,15 @@ Ask everyone in that town what they know. The journal keeps it on the page The t
 You learn things about whoever did it, never the name. Talk to people about their work, their gods and what they like, until everything fits one of them.
 
 Those who get caught were paid by someone in another town. Follow the money, sleep behind a door, and decide what you do at the end of it.
+
+== Forgotten beasts
+Some beasts are one of a kind: forgotten beasts, titans and demons. They wait in the caverns, and now and then one takes a lair above ground.
+
+The chat tells you what you see. "Beware its" names its one trick. It rears up before it uses that, so step aside.
+
+What it is made of matters. A pickaxe breaks stone and salt, a mace metal and glass, fire melts ice, and water puts out flames.
+
+People who tell you of one know what helps.
 
 == Curses
 Bites, blood and angry gods can leave you changed. The page You in your journal says what you are.
@@ -502,7 +541,7 @@ From then on, you run it like a place you founded.
 = Settings | comparator
 
 == Set how harsh it is
-Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts, demons and cavern beasts off, or down, or up. All dangers changes them together.
+Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts, demons, cavern beasts and forgotten beasts off, or down, or up. All dangers changes them together.
 
 Point at a setting to read what it does. You need no cheats, and changes count at once.
 
@@ -522,6 +561,8 @@ A night's sleep helps. Ask people in town for a healer.
 
 == Keys
 - Open the journal: {journal}
+
+- Look into the legends: {legends}
 
 - Zoom or hide the small map: {map}
 

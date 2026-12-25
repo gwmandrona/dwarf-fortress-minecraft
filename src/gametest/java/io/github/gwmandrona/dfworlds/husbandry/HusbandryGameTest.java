@@ -468,7 +468,7 @@ public class HusbandryGameTest {
 			.thenWaitUntil(() -> {
 				// So do soldiers and townspeople, some of whom load late. If the rider sees one it can't get to, it waits at the edge of the bridge forever.
 				level.getEntitiesOfClass(Mob.class, sight, mob -> mob != rider && mob != dog).forEach(Mob::discard);
-				helper.assertTrue(dog.blockPosition().closerThan(far, 8) && rider.getVehicle() == dog, "The rider has not arrived, but is at " + rider.position() + " and after " + rider.getTarget());
+				helper.assertTrue(dog.blockPosition().closerThan(far, 8) && rider.getVehicle() == dog, "The rider has not arrived, but is at " + rider.position() + ", after " + rider.getTarget() + ", its mount after " + dog.getTarget() + ", removed " + dog.isRemoved());
 			})
 			.thenExecute(() -> {
 				rider.discard();

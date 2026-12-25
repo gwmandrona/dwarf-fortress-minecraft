@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "io.github.gwmandrona.dfworlds.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["IllagerRendererMixin", "MusicManagerMixin", "TribeSkinMixin"],
+	"client": ["GrassColorMixin", "IllagerRendererMixin", "MusicManagerMixin", "SnowingMixin", "TribeSkinMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

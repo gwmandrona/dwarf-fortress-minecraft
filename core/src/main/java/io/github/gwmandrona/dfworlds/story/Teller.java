@@ -70,7 +70,7 @@ public final class Teller {
 			case "villain exposed" -> "the plot of " + figure(e, "hfid") + " came to light in " + site + ", who had wanted " + goal(e);
 			case "artifact stolen" -> alone(e, "hist_figure_id", " had " + artifact(e) + " stolen" + (History.id(e, History.SITE) >= 0 ? " from " + site : ""));
 			case "artifact created" -> figure(e, "hist_figure_id", "hist_fig_id", "creator_hfid")
-					+ mood(e) + " made " + artifact(e) + " in " + site + helped(e);
+					+ mood(e) + " made " + artifact(e) + place(e) + helped(e);
 			case "went mad" -> alone(e, "hfid", " was taken by a strange mood" + place(e) + ", could not finish, and " + Madness.valueOf(History.text(e, "madness")).told());
 			case "vampire fled" -> alone(e, "mask_hfid", " vanished from " + site + ", and was the vampire " + figure(e, "hfid"));
 			case "artifact lost" -> artifact(e) + " was lost in " + site;
@@ -113,6 +113,7 @@ public final class Teller {
 			case "land healed" -> History.text(e, "cause").equals("elves") ? "the elves of " + site + " brought evil land near their home back to life"
 				: "the land around " + site + " began to heal" + history.figure(History.id(e, "hfid")).map(f -> !f.isAlive() ? ", for " + history.figureName(f.id()) + " is dead"
 					: Demons.isDemon(f.race()) ? ", for the way to the underworld is closed" : ", for " + history.figureName(f.id()) + " is gone").orElse("");
+			case "unrest grew" -> "the people of " + realm(e, site) + " began to speak openly against " + History.text(e, "lord");
 			case "competition" -> alone(e, "winner_hfid", " won a contest" + place(e));
 			case "new site leader" -> alone(e, "new_leader_hfid", " was made ruler of " + site);
 			case "insurrection started" -> "the people of " + site + " rose against " + entity(e, "target_civ_id");
@@ -128,7 +129,7 @@ public final class Teller {
 			case "peace accepted" -> peace(e);
 			case "add hf entity link" -> office(e);
 			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
-			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
+			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + (history.figure(History.id(e, "hfid")).filter(Caverns::isBelow).isPresent() ? " climbed out of the caverns and made its lair in " : " made its lair in ") + site : "";
 			case "came of age" -> alone(e, "hfid", " came of age and became " + profession(e)
 				+ (e.fields().getInt("teacher_hfid") < 0 ? "" : ", like " + relative(e, "hfid", "teacher_hfid")));
 			case "trade passed on" -> History.text(e, "died").equals("true")
@@ -165,13 +166,49 @@ public final class Teller {
 				case "road" -> player + " drove the bandits off the road to " + site + ", and traders came again";
 				case "mine" -> player + " brought the timber that opened a mine again, and " + site + " had " + ware(e).word();
 				case "caravan" -> player + " saw the caravan through that brought " + site + " enough " + ware(e).word() + " again";
+				case "lord" -> player + " paid for the " + ware(e).word() + " that " + site + " lacked";
 				default -> player + " brought " + ware(e).word() + " to " + site + " when it had run short";
 			};
+			case "service sworn" -> player + " swore to serve " + entity(e, "civ_id") + ", and was made a thane";
+			case "service ended" -> player + switch (History.text(e, "cause")) {
+				case "died" -> " died in the service of ";
+				case "retired" -> " laid down their titles, after years in the service of ";
+				default -> " left the service of ";
+			} + entity(e, "civ_id");
+			case "land granted" -> player + " was given " + site + " to hold" + (History.id(e, "hfid") < 0 ? "" : " by " + figure(e, "hfid")) + ", and became " + title(e) + " of " + entity(e, "civ_id");
+			case "land lost" -> History.text(e, "cause").equals("revolt") ? "the people of " + site + " drove out the tax collectors of " + player + ", and would have them as their lord no more"
+				: player + " gave up " + site;
+			case "heir named" -> figure(e, "hfid") + " chose " + player + " to rule " + entity(e, "civ_id") + " after them";
+			case "throne taken" -> switch (History.text(e, "how")) {
+				case "heir" -> player + " took the throne that was promised to them, and became " + title(e) + " of " + entity(e, "civ_id");
+				case "slain" -> player + " sat down on the throne of the ruler they had slain, and became " + title(e) + " of " + entity(e, "civ_id");
+				default -> player + (History.id(e, "before_hfid") < 0 ? " took an empty throne" : " made " + figure(e, "before_hfid") + " step down")
+					+ " with the towns behind them, and became " + title(e) + " of " + entity(e, "civ_id");
+			};
+			case "throne lost" -> switch (History.text(e, "cause")) {
+				case "revolt" -> "the people of " + entity(e, "civ_id") + " rose against " + player + ", and took the crown from them";
+				case "died" -> player + ", who ruled " + entity(e, "civ_id") + ", died";
+				case "retired" -> player + " ruled " + entity(e, "civ_id") + " no longer as an adventurer, but from the throne";
+				default -> player + " gave up the throne of " + entity(e, "civ_id");
+			};
+			case "feast held" -> player + " held a feast for the people of " + site;
+			case "site grew" -> player + " had new houses built in " + site;
+			case "site walled" -> player + " had a wall raised around " + site;
+			case "war declared" -> player + " led " + entity(e, "aggressor_ent_id") + " into war with " + entity(e, "defender_ent_id");
+			case "army marched" -> player + " sent an army of " + entity(e, "attacker_civ_id") + " against " + site;
+			case "peace accepted" -> player + " made peace with " + entity(e, "source") + " for " + entity(e, "destination");
+			case "peace offered" -> entity(e, "source") + " sent envoys to " + player + ", and asked for peace";
+			case "peace refused" -> entity(e, "source") + " would not hear of peace with " + player;
 			case "caravan guarded" -> player + " brought " + caravan(e) + " safely to " + site
 					+ (History.text(e, "fought").equals("true") ? ", and fought off those who wanted to rob it" : "");
 			default -> "";
 		};
 	}
+
+	/** What an event is about: a town, or a whole people if it names none. */
+	private String realm(HistoricalEvent e, String site) { return History.id(e, History.SITE) < 0 ? entity(e, "civ_id") : site; }
+
+	private static String title(HistoricalEvent e) { return orElse(History.text(e, "title"), "ruler"); }
 
 	private static Ware ware(HistoricalEvent e) { return Ware.valueOf(History.text(e, "ware")); }
 
@@ -185,6 +222,7 @@ public final class Teller {
 				: lack + ", because the mine of " + history.siteName(culprit) + " had fallen in";
 			case FIRE -> lack + " after its stores had burned";
 			case WAR -> lack + " after " + history.entityName(culprit) + " had plundered it";
+			case WINTER -> "the winter was hard, and " + ware + " ran short in " + site;
 		};
 	}
 
@@ -192,6 +230,7 @@ public final class Teller {
 		String ware = ware(e).word();
 		return switch (History.text(e, "how")) {
 			case "harvest" -> "a better harvest filled the barns of " + site + " again";
+			case "thaw" -> "the snow melted, and " + site + " had enough to eat again";
 			case "road" -> "the road to " + site + " was free again, and traders brought " + ware;
 			case "mine" -> "the way to the mine was clear again, and " + site + " had " + ware;
 			case "spoils" -> "soldiers brought home to " + site + " the food they had taken from others";
@@ -236,6 +275,7 @@ public final class Teller {
 			case "site taken over" -> ", because they would not live under " + history.entityName(culprit);
 			case "attacked site" -> ", for fear of " + history.entityName(culprit);
 			case "shortage began" -> ", because there was not enough to eat";
+			case "taxes" -> ", because of the taxes they had to pay";
 			default -> "";
 		};
 	}
@@ -350,9 +390,11 @@ public final class Teller {
 		return switch (History.text(e, "reason")) {
 			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";
 			case "PUNISH" -> " to avenge a town they had lost";
-			case "RECOVER" -> " over " + history.artifact(target).map(a -> Names.within(a.name())).orElse("a stolen treasure");
+			case "RECOVER" -> " over " + history.artifact(target).map(history::artifactName).orElse("a stolen treasure");
 			case "HUNGER" -> ", because there was no bread left in " + history.siteName(target);
 			case "CONQUER" -> ", wanting " + history.siteName(target) + " for themselves";
+			case "USURPER" -> ", because they would not bow to " + History.text(e, "monarch");
+			case "WISH" -> ", because " + History.text(e, "player") + " wanted it";
 			default -> "";
 		};
 	}
@@ -430,7 +472,7 @@ public final class Teller {
 	private String writing(HistoricalEvent e) {
 		WrittenContent work = history.world().writtenContent(History.id(e, "wc_id"));
 		if (work == null || work.title() == null || work.title().isBlank()) return "";
-		return alone(e, "hist_figure_id", " wrote " + Names.title(work.title()) + place(e));
+		return alone(e, "hist_figure_id", " wrote " + history.titleOf(work) + place(e));
 	}
 
 	private String profaned(HistoricalEvent e, String site) {
@@ -478,7 +520,7 @@ public final class Teller {
 	private String artifact(HistoricalEvent e) {
 		int id = History.id(e, History.ARTIFACT);
 		return history.artifact(id)
-				.map(a -> Names.within(a.name())).filter(n -> !n.isEmpty()).orElse("a nameless treasure");
+				.map(history::artifactName).filter(n -> !n.isEmpty()).orElse("a nameless treasure");
 	}
 
 	/** The best-remembered moments of a place, in order of time. */
@@ -498,6 +540,9 @@ public final class Teller {
 	public static int weight(HistoricalEvent e) {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site", "underworld opened", "underworld closed" -> 10;
+			case "throne taken", "throne lost" -> 10;
+			case "land granted", "land lost" -> 7;
+			case "heir named", "unrest grew", "peace offered" -> 6;
 			case "field battle" -> 7;
 			case "land claimed", "land blighted" -> History.text(e, "first").equals("true") ? 7 : 2;
 			case "land healed" -> e.fields().has("player") ? 7 : 4;

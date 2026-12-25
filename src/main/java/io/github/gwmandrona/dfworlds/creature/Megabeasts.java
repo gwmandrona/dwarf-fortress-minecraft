@@ -1,9 +1,13 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import com.mojang.serialization.Codec;
+import io.github.gwmandrona.dfworlds.beast.Form;
+import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Names;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -39,6 +43,8 @@ public final class Megabeasts {
 	}
 
 	private static final Map<Mob, Boss> LOADED = new WeakHashMap<>();
+	/** Forgotten beasts, titans and demons from a time when they all had the body of a ravager. */
+	private static final List<Mob> OUTDATED = new ArrayList<>();
 
 	private Megabeasts() {
 	}
@@ -50,6 +56,13 @@ public final class Megabeasts {
 			}
 		});
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			// Not while the chunk that they are in still loads.
+			for (Mob old : List.copyOf(OUTDATED)) {
+				if (old.level() == level) {
+					OUTDATED.remove(old);
+					renew(level, old);
+				}
+			}
 			if (level.getGameTime() % CHECK_TICKS == 0) {
 				for (Map.Entry<Mob, Boss> entry : List.copyOf(LOADED.entrySet())) {
 					if (entry.getKey().level() == level && entry.getKey().isAlive()) {
@@ -93,23 +106,59 @@ public final class Megabeasts {
 	static void load(PathfinderMob mob) {
 		int figureId = NamedCreatures.figureId(mob);
 		if (figureId < 0) {
+			if (mob instanceof Behemoth) {
+				// A command made it. It still deserves to be seen for what it is.
+				LOADED.put(mob, new Boss(BeastKind.of("FORGOTTEN_BEAST"), barOf(mob, mob.getName().getString())));
+			}
 			return;
 		}
 		String race = mob.getAttached(RACE);
-		HistoricalFigure figure = ExportedWorld.of((ServerLevel) mob.level()).world().figure(figureId);
+		DfWorld world = ExportedWorld.of((ServerLevel) mob.level()).world();
+		HistoricalFigure figure = world.figure(figureId);
 		if (race == null) {
 			// Spawned by an older version of the mod.
 			race = figure == null ? "" : figure.race();
 		}
-		BeastKind kind = BeastKind.of(race, figureId);
+		if (figure != null && Forms.isUnique(race)) {
+			if (!(mob instanceof Behemoth behemoth)) {
+				OUTDATED.add(mob);
+				return;
+			}
+			// What people say follows from history, and it may have been described only now.
+			Form form = Forms.of(world, race, figureId, figure.spheres());
+			if (!form.equals(behemoth.form())) {
+				behemoth.setForm(form);
+			}
+		}
+		BeastKind kind = BeastKind.of(race);
 		// A werebeast is not in the shape it was born in.
 		String known = figure != null && figure.race().equalsIgnoreCase(race) ? Names.race(figure) : kind.title();
 		String title = known.isEmpty() ? "" : ", the " + known;
-		LOADED.put(mob, new Boss(kind, new ServerBossEvent(mob.getUUID(), Component.literal(mob.getName().getString() + title),
-			BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS)));
-		if (kind.has(BeastKind.Power.FIRE_BREATH) || kind.has(BeastKind.Power.POISON_BREATH)) {
-			((MobAccessor) mob).dfworlds$goals().addGoal(1, new BreathGoal(mob, kind.has(BeastKind.Power.FIRE_BREATH)));
+		LOADED.put(mob, new Boss(kind, barOf(mob, mob.getName().getString() + title)));
+		if (kind.has(BeastKind.Power.FIRE_BREATH)) {
+			((MobAccessor) mob).dfworlds$goals().addGoal(1, BreathGoal.ofFire(mob));
 		}
+	}
+
+	private static ServerBossEvent barOf(Mob mob, String name) {
+		return new ServerBossEvent(mob.getUUID(), Component.literal(name), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+	}
+
+	/** Gives an old beast the body that is its own. It keeps its wounds and whatever story it is part of. */
+	private static void renew(ServerLevel level, Mob old) {
+		HistoricalFigure figure = ExportedWorld.of(level).world().figure(NamedCreatures.figureId(old));
+		if (old.isRemoved() || !old.isAlive() || figure == null) {
+			return;
+		}
+		float share = old.getHealth() / old.getMaxHealth();
+		Mob beast = NamedCreatures.spawn(level, old.blockPosition(), figure);
+		if (beast == null) {
+			return;
+		}
+		beast.snapTo(old.position(), old.getYRot(), old.getXRot());
+		beast.setHealth(share * beast.getMaxHealth());
+		old.entityTags().forEach(beast::addTag);
+		old.discard();
 	}
 
 	/** True if this player sees the beast's health bar. */
@@ -130,6 +179,9 @@ public final class Megabeasts {
 			// A beast that has not been seen yet should stay a surprise.
 			if (player.isAlive() && !bar.getPlayers().contains(player) && player.distanceTo(beast) <= BAR_RANGE && beast.hasLineOfSight(player)) {
 				bar.addPlayer(player);
+				if (beast instanceof Behemoth behemoth) {
+					behemoth.showTo(player);
+				}
 			}
 		}
 		if (boss.kind().has(BeastKind.Power.MANY_HEADS) && level.getGameTime() % BITE_TICKS == 0) {

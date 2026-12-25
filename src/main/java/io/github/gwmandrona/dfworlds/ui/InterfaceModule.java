@@ -42,6 +42,7 @@ public final class InterfaceModule {
 			MapMarkers.of(context.player().level()).remove(context.player().getUUID(), remove.id());
 			openJournal(context.server(), context.player(), false);
 		});
+		ReadingRoom.init();
 		PromiseMarks.init();
 		Lookout.init();
 		HudWatch.init();

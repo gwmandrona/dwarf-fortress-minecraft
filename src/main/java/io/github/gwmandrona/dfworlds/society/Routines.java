@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Festivities;
 import io.github.gwmandrona.dfworlds.story.Builder;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
@@ -156,12 +157,16 @@ public final class Routines {
 		if (StoryModule.isRaided(level)) {
 			return;
 		}
+		boolean festive = StoryModule.festivalAt(level, place.site().id()).isPresent();
 		List<Integer> free = new ArrayList<>(people.keySet());
 		free.removeIf(id -> !isFree(people.get(id)));
 		meet(level, people, free);
 		for (int id : free) {
 			Villager villager = people.get(id);
-			if (!OUTINGS.containsKey(villager) && level.getRandom().nextInt(REST) == 0) setOut(level, story, place, people, id);
+			if (OUTINGS.containsKey(villager)) continue;
+			// Nobody stays at home on a holiday.
+			if (festive && level.getRandom().nextInt(3) > 0 && celebrate(level, villager, place.site().id(), id)) continue;
+			if (level.getRandom().nextInt(REST) == 0) setOut(level, story, place, people, id);
 		}
 	}
 
@@ -205,6 +210,14 @@ public final class Routines {
 		if (plots.stream().anyMatch(p -> p.plot().use() == TownPlan.Use.TAVERN)) possible.add(Need.DRINK);
 		if (plots.stream().anyMatch(p -> p.plot().use() == TownPlan.Use.TEMPLE)) possible.add(Need.PRAYER);
 		Errand.next(levels, possible, time).ifPresent(need -> go(level, plots, people, id, need));
+	}
+
+	/** Sends someone to the square. False if they find no room there. */
+	private static boolean celebrate(ServerLevel level, Villager villager, int site, int id) {
+		Festivities.Spot spot = StoryModule.festivalSpot(level, site, id).orElse(null);
+		if (spot == null || OUTINGS.values().stream().anyMatch(o -> o.spot.distanceToSqr(spot.at()) < 1)) return false;
+		OUTINGS.put(villager, new Outing(Need.COMPANY, spot.at(), spot.focus(), spot.stay(), level.getGameTime() + LONGEST_WALK / 2));
+		return true;
 	}
 
 	/** Sends someone to a spot in a room that a player built. False if somebody else is there. */
@@ -324,6 +337,12 @@ public final class Routines {
 		if (outing.need == null) return true;
 		if (outing.room != null) return outing.room.contains(villager.position());
 		return villager.level().clip(new ClipContext(villager.getEyePosition(), outing.focus, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, villager)).getType() == HitResult.Type.MISS;
+	}
+
+	/** True for someone who has got to where they wanted to be, and stands around there. */
+	public static boolean isStill(Mob mob) {
+		Outing outing = OUTINGS.get(mob);
+		return outing != null && outing.since >= 0;
 	}
 
 	/** True while someone is on their way or busy with an errand. */

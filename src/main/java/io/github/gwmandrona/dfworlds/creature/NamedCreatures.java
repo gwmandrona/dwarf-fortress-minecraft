@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.curse.WereKind;
@@ -58,7 +59,7 @@ public final class NamedCreatures {
 		return spawn(level, pos, figure, race, isNecromancer(figure) && isInTower(level, pos)
 			? new Body(EntityTypes.EVOKER, Role.UNDEAD, 1, 0, 0)
 			// Towns take in all kinds, such as jaguar men. Those live there like anyone else.
-			: Beasts.isBeast(figure) || race.equals("GOBLIN") ? bodyFor(race, figure.id()) : CITIZEN);
+			: Beasts.isBeast(figure) || race.equals("GOBLIN") ? bodyFor(race) : CITIZEN);
 	}
 
 	/**
@@ -68,7 +69,7 @@ public final class NamedCreatures {
 	 */
 	public static Mob spawnWerebeast(ServerLevel level, BlockPos pos, HistoricalFigure figure, WereKind kind) {
 		String race = kind.name();
-		Mob mob = spawn(level, pos, figure, race, bodyFor(race, -1), Curses.WERE_TAG);
+		Mob mob = spawn(level, pos, figure, race, bodyFor(race), Curses.WERE_TAG);
 		if (mob != null && figure == null) {
 			mob.setCustomName(Component.literal(capitalized(kind.title())));
 		}
@@ -97,10 +98,14 @@ public final class NamedCreatures {
 		mob.setAttached(CreatureData.ROLE, body.role());
 		if (body.role() == Role.BEAST) {
 			Megabeasts.setRace(mob, race);
-			setBase(mob, Attributes.SCALE, body.scale());
-			setBase(mob, Attributes.MAX_HEALTH, body.health());
-			setBase(mob, Attributes.ATTACK_DAMAGE, body.damage());
-			mob.setHealth(mob.getMaxHealth());
+			if (mob instanceof Behemoth behemoth) {
+				behemoth.setForm(Forms.of(ExportedWorld.of(level).world(), race, figure.id(), figure.spheres()));
+			} else {
+				setBase(mob, Attributes.SCALE, body.scale());
+				setBase(mob, Attributes.MAX_HEALTH, body.health());
+				setBase(mob, Attributes.ATTACK_DAMAGE, body.damage());
+				mob.setHealth(mob.getMaxHealth());
+			}
 		} else {
 			MobRoles.joinCivilization(mob, civilizationOf(figure), race);
 		}
@@ -261,14 +266,18 @@ public final class NamedCreatures {
 		return CITIZENS.contains(race) || !Beasts.isBeast(figure) && !race.equals("GOBLIN");
 	}
 
-	private static Body bodyFor(String race, int figureId) {
+	private static Body bodyFor(String race) {
 		if (CITIZENS.contains(race)) {
 			return CITIZEN;
 		}
 		if (race.equals("GOBLIN")) {
 			return new Body(EntityTypes.VINDICATOR, Role.GOBLIN, 1, 0, 0);
 		}
-		BeastKind kind = BeastKind.of(race, figureId);
+		BeastKind kind = BeastKind.of(race);
+		if (Forms.isUnique(race)) {
+			// Its form decides on the rest.
+			return new Body(Behemoth.TYPE, Role.BEAST, 1, 0, 0);
+		}
 		EntityType<? extends Mob> type = switch (kind.body()) {
 			case BRUTE -> EntityTypes.RAVAGER;
 			case GIANT -> EntityTypes.VINDICATOR;

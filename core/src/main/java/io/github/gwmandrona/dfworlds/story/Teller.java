@@ -70,7 +70,7 @@ public final class Teller {
 			case "villain exposed" -> "the plot of " + figure(e, "hfid") + " came to light in " + site + ", who had wanted " + goal(e);
 			case "artifact stolen" -> alone(e, "hist_figure_id", " had " + artifact(e) + " stolen" + (History.id(e, History.SITE) >= 0 ? " from " + site : ""));
 			case "artifact created" -> figure(e, "hist_figure_id", "hist_fig_id", "creator_hfid")
-					+ mood(e) + " made " + artifact(e) + " in " + site + helped(e);
+					+ mood(e) + " made " + artifact(e) + place(e) + helped(e);
 			case "went mad" -> alone(e, "hfid", " was taken by a strange mood" + place(e) + ", could not finish, and " + Madness.valueOf(History.text(e, "madness")).told());
 			case "vampire fled" -> alone(e, "mask_hfid", " vanished from " + site + ", and was the vampire " + figure(e, "hfid"));
 			case "artifact lost" -> artifact(e) + " was lost in " + site;
@@ -129,7 +129,7 @@ public final class Teller {
 			case "peace accepted" -> peace(e);
 			case "add hf entity link" -> office(e);
 			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
-			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
+			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + (history.figure(History.id(e, "hfid")).filter(Caverns::isBelow).isPresent() ? " climbed out of the caverns and made its lair in " : " made its lair in ") + site : "";
 			case "came of age" -> alone(e, "hfid", " came of age and became " + profession(e)
 				+ (e.fields().getInt("teacher_hfid") < 0 ? "" : ", like " + relative(e, "hfid", "teacher_hfid")));
 			case "trade passed on" -> History.text(e, "died").equals("true")
@@ -222,6 +222,7 @@ public final class Teller {
 				: lack + ", because the mine of " + history.siteName(culprit) + " had fallen in";
 			case FIRE -> lack + " after its stores had burned";
 			case WAR -> lack + " after " + history.entityName(culprit) + " had plundered it";
+			case WINTER -> "the winter was hard, and " + ware + " ran short in " + site;
 		};
 	}
 
@@ -229,6 +230,7 @@ public final class Teller {
 		String ware = ware(e).word();
 		return switch (History.text(e, "how")) {
 			case "harvest" -> "a better harvest filled the barns of " + site + " again";
+			case "thaw" -> "the snow melted, and " + site + " had enough to eat again";
 			case "road" -> "the road to " + site + " was free again, and traders brought " + ware;
 			case "mine" -> "the way to the mine was clear again, and " + site + " had " + ware;
 			case "spoils" -> "soldiers brought home to " + site + " the food they had taken from others";
@@ -388,7 +390,7 @@ public final class Teller {
 		return switch (History.text(e, "reason")) {
 			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";
 			case "PUNISH" -> " to avenge a town they had lost";
-			case "RECOVER" -> " over " + history.artifact(target).map(a -> Names.within(a.name())).orElse("a stolen treasure");
+			case "RECOVER" -> " over " + history.artifact(target).map(history::artifactName).orElse("a stolen treasure");
 			case "HUNGER" -> ", because there was no bread left in " + history.siteName(target);
 			case "CONQUER" -> ", wanting " + history.siteName(target) + " for themselves";
 			case "USURPER" -> ", because they would not bow to " + History.text(e, "monarch");
@@ -470,7 +472,7 @@ public final class Teller {
 	private String writing(HistoricalEvent e) {
 		WrittenContent work = history.world().writtenContent(History.id(e, "wc_id"));
 		if (work == null || work.title() == null || work.title().isBlank()) return "";
-		return alone(e, "hist_figure_id", " wrote " + Names.title(work.title()) + place(e));
+		return alone(e, "hist_figure_id", " wrote " + history.titleOf(work) + place(e));
 	}
 
 	private String profaned(HistoricalEvent e, String site) {
@@ -518,7 +520,7 @@ public final class Teller {
 	private String artifact(HistoricalEvent e) {
 		int id = History.id(e, History.ARTIFACT);
 		return history.artifact(id)
-				.map(a -> Names.within(a.name())).filter(n -> !n.isEmpty()).orElse("a nameless treasure");
+				.map(history::artifactName).filter(n -> !n.isEmpty()).orElse("a nameless treasure");
 	}
 
 	/** The best-remembered moments of a place, in order of time. */

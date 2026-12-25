@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.living;
 
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
+import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
@@ -28,6 +29,9 @@ import java.util.stream.Stream;
 public final class Chronicler {
 	static final int SEASON_LENGTH = 100_800;
 	/** How far, in world tiles, armies and beasts go. */
+	/** How likely a forgotten beast or titan is to appear in a season, and how many there may be above ground. */
+	private static final double RISES = 0.12;
+	private static final int MOST_ABROAD = 3;
 	private static final int MARCH = 14;
 	private static final int PROWL = 9;
 	private static final int MOST_WARS = 2;
@@ -75,6 +79,8 @@ public final class Chronicler {
 	private History history;
 	private Ambitions ambitions;
 
+	/** How often forgotten beasts and titans appear, or null for never. */
+	private Strength stirring = Strength.USUAL;
 	private Raid raid;
 
 	private Shield shield = Shield.NONE;
@@ -117,6 +123,7 @@ public final class Chronicler {
 	Shield shield() { return shield; }
 	Random random() { return random; }
 	Markets markets() { return markets; }
+	long seed() { return seed; }
 	Settlers settlers() { return settlers; }
 
 	/**
@@ -159,6 +166,8 @@ public final class Chronicler {
 		schemers.season(schemes);
 		// After everything that anyone can die of.
 		families.legacies();
+		// Dice of nearly the same seed fall nearly the same at first, so the seed is spread out.
+		rise(new Random((seed * 41 + present.seasons()) * 0x9E3779B97F4A7C15L));
 		wilds.season(new Random(seed * 37 + present.seasons()), stage);
 		// Last, because the year turns with it.
 		happen(SEASON);
@@ -168,6 +177,9 @@ public final class Chronicler {
 
 	/** Where new villages may stand from now on. {@link Land#NONE} if there should be none. */
 	public void settleOn(Land land) { this.land = land; }
+
+	/** How often forgotten beasts climb out of the caverns and titans come from now on, or null for never. Not saved. */
+	public void stir(Strength stirring) { this.stirring = stirring; }
 
 	/** Leaves the land on these tiles as it is, because players live there, or all of it if {@code all}. Not saved. */
 	public void spare(Set<Coord> tiles, boolean all) { wilds.spare(tiles, all); }
@@ -199,6 +211,9 @@ public final class Chronicler {
 
 	/** Whether towns run short of things from now on. If not, the next season ends what is short now. */
 	public void trade(boolean on) { markets.turn(on); }
+
+	/** @param hard false if no winter should be a hard one */
+	public void winters(boolean hard) { markets.winters(hard); }
 
 	/** Whether people rise against players who rule them badly. */
 	public void unrest(boolean on) { lords.unrest(on); }
@@ -592,6 +607,8 @@ public final class Chronicler {
 		Map<Integer, List<Site>> realms = realms();
 		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
 		Site target = present.site(campaign.targetId()), keep = coveted(attacker);
+		// Whoever wants it back may fall in this battle.
+		Artifact prize = keep == null ? null : present.artifact(ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElseThrow().targetId());
 		double attack = campaign.size() * campaign.edge() / 100.0 * (0.5 + random.nextDouble());
 		double defence = (present.people(target.id()) + strength(theirs) * 0.1) * (0.5 + random.nextDouble());
 		boolean won = attack > defence;
@@ -611,7 +628,7 @@ public final class Chronicler {
 		if (!hasHomesLeft(theirs) || fate < 0.45) {
 			happen(PLUNDERED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "lost", lost / 4);
 			sack(target, attacker);
-			(target.equals(keep) ? Optional.of(present.artifact(ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElseThrow().targetId())) : loot(target))
+			(target.equals(keep) ? Optional.of(prize) : loot(target))
 				.ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", campaign.originId()));
 		} else if (fate < 0.75) {
 			seize(attacker, defender, target, ours);
@@ -895,13 +912,40 @@ public final class Chronicler {
 
 	/** A new beast takes an empty lair, so there is always something to fear. */
 	private void arrive() {
-		List<Site> empty = present.sites().stream().filter(s -> List.of("lair", "cave", "labyrinth").contains(s.type().toLowerCase(Locale.ROOT))
-			&& present.livingAt(s.id()).isEmpty() && s.ownerId() < 0 && !isSafe(s)).toList();
-		any(empty).ifPresent(lair -> any(beastRaces).ifPresent(race -> names.beast(random).ifPresent(name -> {
+		any(emptyLairs()).ifPresent(lair -> any(beastRaces).ifPresent(race -> names.beast(random).ifPresent(name -> {
 			int id = present.nextFigure();
 			happen(FIGURE, "hfid", id, "name", name, "race", race, "sex", -1, "birth_year", -1, "job", "standard", "site_id", lair.id(), "civ_id", -1);
 			happen(MOVED, "hfid", id, "state", "settled", "reason", "lair", "site_id", lair.id());
 		})));
+	}
+
+	private List<Site> emptyLairs() {
+		return present.sites().stream().filter(s -> List.of("lair", "cave", "labyrinth").contains(s.type().toLowerCase(Locale.ROOT))
+			&& present.livingAt(s.id()).isEmpty() && s.ownerId() < 0 && !isSafe(s)).toList();
+	}
+
+	/** Once in a while a forgotten beast has had enough of the dark, or a titan comes out of the wild. Never more than a few at a time. */
+	private void rise(Random dice) {
+		if (stirring == null || dice.nextDouble() >= stirring.odds(RISES)) return;
+		// In many worlds every lair is taken, but there are always ruins.
+		List<Site> empty = new ArrayList<>(emptyLairs());
+		present.sites().stream().filter(s -> isSettlement(s) && present.people(s.id()) == 0 && present.livingAt(s.id()).isEmpty() && !isSafe(s)).forEach(empty::add);
+		long abroad = loneBeasts().stream().filter(f -> Forms.isUnique(f.race())).count();
+		if (empty.isEmpty() || abroad >= MOST_ABROAD) return;
+		Site lair = empty.get(dice.nextInt(empty.size()));
+		// Players may have met some of them below. Those stay where they are.
+		List<HistoricalFigure> below = history.world().figures().stream().filter(f -> f.race().toUpperCase(Locale.ROOT).startsWith("FORGOTTEN_BEAST") && f.isAlive()
+			&& present.figure(f.id()).isAlive() && present.homeOf(f.id()) < 0 && !shield.figures().contains(f.id())).toList();
+		int id;
+		if (!below.isEmpty() && dice.nextDouble() < 0.7) {
+			id = below.get(dice.nextInt(below.size())).id();
+		} else {
+			String name = names.beast(dice).orElse(null);
+			if (name == null) return;
+			id = present.nextFigure();
+			happen(FIGURE, "hfid", id, "name", name, "race", "TITAN", "sex", -1, "birth_year", -1, "job", "standard", "site_id", lair.id(), "civ_id", -1);
+		}
+		happen(MOVED, "hfid", id, "state", "settled", "reason", "lair", "site_id", lair.id());
 	}
 
 	/** People whose family was killed go after the killer. */
@@ -941,6 +985,8 @@ public final class Chronicler {
 		Map<Integer, List<Site>> realms = realms();
 		for (Site ruin : history.world().sites()) {
 			if (present.people(ruin.id()) > 0 || isSafe(ruin) || !isSettlement(ruin)) continue;
+			// Nobody moves in with a beast.
+			if (present.livingAt(ruin.id()).stream().map(present::figure).anyMatch(Beasts::isBeast)) continue;
 			// Its founders come back sooner than strangers, and sooner still if their ruler wants it.
 			for (Map.Entry<Integer, List<Site>> realm : realms.entrySet()) {
 				boolean founder = realm.getKey() == ruin.civId();

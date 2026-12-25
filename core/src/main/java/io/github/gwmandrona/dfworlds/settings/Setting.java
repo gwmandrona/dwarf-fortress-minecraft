@@ -31,6 +31,9 @@ public enum Setting {
 			"About as many as in any Minecraft cave.", "Half again as many beasts, and the worst ones come twice as often.")),
 	PROWLERS(Group.DANGERS, "Hunting beasts", "Great beasts that come for you on their hunting grounds, and predators that are hungry where the land is hunted out.",
 		dangers("Beasts stay in their lairs, and predators only pick on the weak.", "Half as often.", "On a hunting ground, about once in ten minutes outside. You hear it coming.", "Twice as often.")),
+	FORGOTTEN_BEASTS(Group.DANGERS, "Forgotten beasts", "Beasts and titans of which there is only one each, down in the caverns and up in empty lairs.",
+		dangers("None come for you in the caverns, and no new ones appear above. Those with a lair stay.", "Half as often.",
+			"One finds you after about ten minutes in a cavern. One settles above ground every two years or so.", "Twice as often.")),
 	INJURIES(Group.DANGERS, "Lasting injuries", "Hard hits can cut you or break a bone.",
 		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
 	FINAL_DEATH(Group.DANGERS, "Death is final", "What happens when your character dies.",
@@ -46,6 +49,10 @@ public enum Setting {
 		onOff(true, "You can trade with them, guard them or rob them.", "Nobody is on the road.")),
 	SHORTAGES(Group.WORLD, "Shortages", "Bad harvests, blocked roads and lost mines leave towns short of food or metal.",
 		onOff(true, "Prices change, hungry people move away, and rulers go to war for bread. You can help, or not.", "Every town always has enough. What is short now is there again.")),
+	SEASONS(Group.WORLD, "Seasons", "Leaves turn in autumn, snow covers the land in winter and melts in spring, and farming follows.",
+		onOff(true, "Open fields rest under the snow, crops with a roof still grow. Some winters are hard.", "The land and the fields look and grow the same all year. The snow is taken away again.")),
+	FESTIVALS(Group.WORLD, "Festivals", "Each town has a holiday in every season, with food, dancing and contests.",
+		onOff(true, "You can join in and win prizes.", "Nobody celebrates.")),
 	NOBLES(Group.WORLD, "Nobles", "Barons and counts who move into your own fortress once it has grown.",
 		onOff(true, "They bring more trade, and want things. People suffer when they do not get them.", "None move in. One who lives there asks for nothing.")),
 	UNREST(Group.WORLD, "Unrest", "What people do when you rule them badly, as a lord or on a throne.",
@@ -61,7 +68,9 @@ public enum Setting {
 	FAST_TRAVEL(Group.WORLD, "Fast travel", "Traveling from the world map.",
 		onOff(true, "Click a place on the map to go there.", "You make every journey yourself.")),
 	TRAVEL_UNSEEN(Group.WORLD, "Travel anywhere", "Whether fast travel also takes you where you have never been.",
-		onOff(false, "You can go to any place you have heard of.", "The first time, you have to find your own way."));
+		onOff(false, "You can go to any place you have heard of.", "The first time, you have to find your own way.")),
+	OPEN_LEGENDS(Group.WORLD, "Open legends", "How much of the world's history you can read in the legends.",
+		onOff(true, "All of it, from the start. Only what somebody hides stays hidden.", "Only what you have seen, read or been told. It fills up as you explore."));
 
 	public enum Group { DANGERS, WORLD }
 

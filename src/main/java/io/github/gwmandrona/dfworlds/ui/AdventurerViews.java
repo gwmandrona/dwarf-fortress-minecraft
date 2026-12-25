@@ -203,8 +203,20 @@ public final class AdventurerViews {
 		return story.place(siteId).map(p -> Compass.describe(p.centerX() - player.getBlockX(), p.centerZ() - player.getBlockZ())).orElse("");
 	}
 
-	/** Places the player has been to, has heard a story about, or has been sent to. */
-	private List<AdventurerView.Place> places() {
+	/** The sites on the player's map. */
+	static Set<Integer> knownPlaces(ServerPlayer player, StoryLevel story) {
+		AdventurerViews views = new AdventurerViews(player, story);
+		return views.knownPlaces(views.knownEvents());
+	}
+
+	private List<HistoricalEvent> knownEvents() {
+		return journal.knownEvents().stream().map(story.world()::event).filter(Objects::nonNull)
+			// What players did is listed with their deeds.
+			.filter(e -> !e.fields().has(Events.PLAYER))
+			.sorted(History.ORDER).toList();
+	}
+
+	private Set<Integer> knownPlaces(List<HistoricalEvent> known) {
 		Set<Integer> ids = new LinkedHashSet<>(journal.visitedSites());
 		for (String key : journal.accepted()) {
 			story.quest(key).ifPresent(q -> {
@@ -212,12 +224,15 @@ public final class AdventurerViews {
 				ids.add(q.targetSiteId());
 			});
 		}
-		List<HistoricalEvent> known = journal.knownEvents().stream().map(story.world()::event).filter(Objects::nonNull)
-			// What players did is listed with their deeds.
-			.filter(e -> !e.fields().has(Events.PLAYER))
-			.sorted(History.ORDER).toList();
 		known.forEach(e -> ids.add(History.id(e, History.SITE)));
 		ids.addAll(journal.rumors().keySet());
+		return ids;
+	}
+
+	/** Places the player has been to, has heard a story about, or has been sent to. */
+	private List<AdventurerView.Place> places() {
+		List<HistoricalEvent> known = knownEvents();
+		Set<Integer> ids = knownPlaces(known);
 		Rumors rumors = journal.rumors().isEmpty() ? null : new Rumors(history, story.questMaker(), data.deeds());
 		List<AdventurerView.Place> places = new ArrayList<>();
 		for (int id : ids) {

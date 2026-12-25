@@ -18,9 +18,9 @@ All of the text is in [`guide.txt`](../core/src/main/resources/dfworlds/guide.tx
 
 - Say how to do a thing in plain words, in about 60 to 120 words. Around 60 fit on one page.
 - Hint at surprises, and leave them for the player to find.
-- `{journal}`, `{map}`, `{compass}` and `{hud}` turn into the keys the player has set.
+- `{journal}`, `{legends}`, `{map}`, `{compass}` and `{hud}` turn into the keys the player has set.
 
-`./gradlew -p core test` checks that the format is right and that the text still fits into Minecraft's own book of 100 pages.
+`./gradlew -p core test` checks that the format is right and that Minecraft's own book of it does not get longer than 130 pages.
 
 ## How it works
 

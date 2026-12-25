@@ -2,6 +2,10 @@ package io.github.gwmandrona.dfworlds.living;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.gwmandrona.dfworlds.archive.Archive;
+import io.github.gwmandrona.dfworlds.archive.Leaf;
+import io.github.gwmandrona.dfworlds.archive.Reader;
+import io.github.gwmandrona.dfworlds.archive.Ref;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Legend;
@@ -9,6 +13,7 @@ import io.github.gwmandrona.dfworlds.living.Order.Kind;
 import io.github.gwmandrona.dfworlds.living.Reign.Rate;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.story.Deed;
+import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Teller;
 import java.nio.file.Path;
 import java.util.*;
@@ -307,5 +312,29 @@ class ReignTest {
 		assertTrue(Favor.support(0, 60, 1, true) >= Favor.BACKING, "Fine words and a gift are enough");
 		assertFalse(Favor.support(0, 80, 0, false) >= Favor.BACKING);
 		assertTrue(Favor.support(6, 55, 0, false) >= Favor.BACKING, "They owe the player a lot");
+	}
+
+	@Test
+	void theLegendsTellOfReigns() {
+		Tale tale = new Tale(4);
+		tale.rise(HUMANS);
+		tale.order(Kind.TAX, -1, Rate.CRUSHING.name());
+		tale.order(Kind.WAR, tale.estate().others().getFirst());
+		Reader all = new Reader(true, Set.of(), Set.of(), List.of());
+		Leaf people = new Archive(tale.writer.history()).read(new Ref(Ref.Kind.GROUP, HUMANS), 0, true, all);
+		assertTrue(people.facts().stream().anyMatch(f -> f.label().equals("Ruler") && f.text().equals(HERO)), people.facts().toString());
+		for (int i = 0; i < 40 && tale.reign() != null && tale.reign().crowned(); i++) tale.season();
+		History plain = tale.writer.history();
+		Teller told = new Teller(plain), linked = new Teller(plain.linked());
+		Archive archive = new Archive(plain);
+		for (HistoricalEvent event : tale.log) {
+			String words = linked.tell(event).orElse("");
+			assertEquals(told.tell(event).orElse(""), Ref.plain(words));
+			if (!event.fields().has(Events.PLAYER) && !event.isType(Events.UNREST) || words.isEmpty()) continue;
+			// Each of them can be found on the page of the town or the people that it is about.
+			List<Ref> about = Ref.parse(words).stream().map(Ref.Span::to).filter(Objects::nonNull).toList();
+			assertFalse(about.isEmpty(), "No link in " + words);
+			about.forEach(ref -> assertFalse(archive.read(ref, 0, true, all).moments().isEmpty(), words));
+		}
 	}
 }

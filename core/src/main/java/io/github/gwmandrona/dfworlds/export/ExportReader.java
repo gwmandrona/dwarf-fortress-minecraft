@@ -22,6 +22,7 @@ import io.github.gwmandrona.dfworlds.model.WorldConstruction;
 import io.github.gwmandrona.dfworlds.model.WrittenContent;
 
 import io.github.gwmandrona.dfworlds.plot.Intrigue;
+import io.github.gwmandrona.dfworlds.season.Occasion;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.io.IOException;
 import java.io.InputStream;
@@ -68,6 +69,8 @@ final class ExportReader implements LegendsXml.Handler {
 	private final List<Creature> creatures = new ArrayList<>();
 	/** Creature ids of animals. Empty if the export does not say what can speak. */
 	private Set<String> speechless;
+	/** What a kind of creature looks like, by its id. */
+	private Map<String, String> descriptions = Map.of();
 	private final List<Site> sites = new ArrayList<>();
 	private final List<Entity> entities = new ArrayList<>();
 	private final List<HistoricalFigure> figures = new ArrayList<>();
@@ -96,13 +99,13 @@ final class ExportReader implements LegendsXml.Handler {
 			throw new IOException("missing " + String.join(" and ", missing));
 		}
 		return new ExportReader().read(files.prefix(), source(files.legends()), source(files.legendsPlus()), source(files.worldMap()),
-			files.geology() == null ? null : source(files.geology()));
+			files.geology() == null ? null : source(files.geology()), files.beasts() == null ? null : source(files.beasts()));
 	}
 
 	static DfWorld readSample() throws IOException {
 		String prefix = "sample-00125-01-01";
 		return new ExportReader().read(prefix, resource(prefix + ExportFiles.LEGENDS),
-			resource(prefix + ExportFiles.LEGENDS_PLUS), resource(prefix + ExportFiles.WORLD_MAP), null);
+			resource(prefix + ExportFiles.LEGENDS_PLUS), resource(prefix + ExportFiles.WORLD_MAP), null, null);
 	}
 
 	private static Source source(Path file) {
@@ -119,7 +122,7 @@ final class ExportReader implements LegendsXml.Handler {
 		};
 	}
 
-	private DfWorld read(String prefix, Source legends, Source legendsPlus, Source worldMap, Source geology) throws IOException {
+	private DfWorld read(String prefix, Source legends, Source legendsPlus, Source worldMap, Source geology, Source beasts) throws IOException {
 		try (InputStream in = worldMap.open()) {
 			WorldMapCsv map = WorldMapCsv.read(in);
 			world.width = map.width();
@@ -133,6 +136,13 @@ final class ExportReader implements LegendsXml.Handler {
 				world.geology = GeologyCsv.read(in, world.width, world.height);
 			} catch (IOException e) {
 				throw new IOException("geology.csv: " + e.getMessage(), e);
+			}
+		}
+		if (beasts != null) {
+			try (InputStream in = beasts.open()) {
+				descriptions = BeastsTsv.read(in);
+			} catch (IOException e) {
+				throw new IOException("beasts.tsv: " + e.getMessage(), e);
 			}
 		}
 		try (InputStream in = legendsPlus.open()) {
@@ -155,6 +165,11 @@ final class ExportReader implements LegendsXml.Handler {
 		world.mountainPeaks = peaks;
 		world.rivers = rivers;
 		world.constructions = constructions;
+		// The other files do not always list a kind that only one beast belongs to.
+		Set<String> listed = creatures.stream().map(Creature::id).collect(Collectors.toSet());
+		descriptions.forEach((id, words) -> {
+			if (!listed.contains(id)) creatures.add(new Creature(id, "", "", Set.of(), words));
+		});
 		world.creatures = creatures;
 		world.sites = sites;
 		world.entities = entities;
@@ -255,14 +270,15 @@ final class ExportReader implements LegendsXml.Handler {
 		return new River(node.get("name"), List.copyOf(path), end.isEmpty() ? null : end.getFirst());
 	}
 
-	private static Creature creature(Node node) {
+	private Creature creature(Node node) {
 		Set<String> flags = new HashSet<>();
 		for (Node child : node.children()) {
 			if (child.text().isEmpty()) {
 				flags.add(child.name());
 			}
 		}
-		return new Creature(node.get("creature_id"), node.get("name_singular"), node.get("name_plural"), Set.copyOf(flags));
+		return new Creature(node.get("creature_id"), node.get("name_singular"), node.get("name_plural"), Set.copyOf(flags),
+			descriptions.getOrDefault(node.get("creature_id"), ""));
 	}
 
 	private void site(Node node, String type) {
@@ -320,7 +336,18 @@ final class ExportReader implements LegendsXml.Handler {
 		assignments.sort(Comparator.comparingInt(Entity.Assignment::positionId));
 		return new Entity(node.getInt("id"), node.get("name"), node.get("race").toUpperCase(Locale.ROOT), node.get("type"),
 			List.copyOf(links), List.copyOf(positions), List.copyOf(assignments), node.ints("child"),
-			node.ints("histfig_id"), node.ints("worship_id"), node.fields());
+			node.ints("histfig_id"), node.ints("worship_id"), withOccasions(node));
+	}
+
+	/** The entity's own fields, and a line for each holiday it keeps. */
+	private static Fields withOccasions(Node node) {
+		Fields fields = node.fields();
+		for (Node occasion : node.children(Occasion.FIELD)) {
+			if (!occasion.has("name")) continue;
+			fields = fields.with(Occasion.FIELD, Occasion.of(occasion.getInt("id"), occasion.get("name"),
+				occasion.children("schedule").stream().filter(s -> s.has("type")).map(s -> s.get("type")).toList()).toString());
+		}
+		return fields;
 	}
 
 	/** The figure's own fields, and a line for each plot they are behind. An actor is only known by a number that this figure gave them. */

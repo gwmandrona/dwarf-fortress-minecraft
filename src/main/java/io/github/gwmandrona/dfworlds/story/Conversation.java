@@ -198,6 +198,11 @@ final class Conversation {
 			say(speaker, order.words(), order.replies() == null ? usualReplies() : withFarewell(order.replies()));
 			return;
 		}
+		Answer feast = StoryModule.livingOf(level).map(l -> l.festivities().answer(player, speaker, home, id)).orElse(null);
+		if (feast != null) {
+			say(speaker, feast.words(), feast.replies() == null ? usualReplies() : withFarewell(feast.replies()));
+			return;
+		}
 		Answer want = id.equals(Scarcity.PLACE) ? null : scarcity().map(s -> s.answer(player, speaker, home, id)).orElse(null);
 		if (want != null) {
 			say(speaker, want.words(), want.replies() == null ? usualReplies() : withFarewell(want.replies()));
@@ -218,7 +223,7 @@ final class Conversation {
 				if (journal.accepted().add(key)) data.setDirty();
 				say(speaker, "Then I will wait for you. " + direction(quest));
 			}
-		} else if (id.equals(STORY) || id.equals(Scarcity.PLACE)) {
+		} else if (id.equals(STORY) || id.equals(Scarcity.PLACE) || Festivities.isPlace(id)) {
 			say(speaker, tellMore(home));
 		} else if (id.equals(NEWS)) {
 			say(speaker, news(home));
@@ -443,7 +448,7 @@ final class Conversation {
 
 	/** In a town that lacks something, that comes before old stories. */
 	private List<TalkView.Reply> withWant(int home, List<TalkView.Reply> replies) {
-		return scarcity().map(s -> s.with(home, replies, STORY)).orElse(replies);
+		return StoryModule.livingOf(level).map(l -> l.scarcity().with(home, l.festivities().with(home, replies, STORY), STORY)).orElse(replies);
 	}
 
 	/** A story of this place that the player has not heard, or an old one once they know them all. */
@@ -483,6 +488,8 @@ final class Conversation {
 		if (crime != null) return crime;
 		String want = scarcity().flatMap(s -> s.hearsay(player, home)).orElse(null);
 		if (want != null) return want;
+		String feast = StoryModule.livingOf(level).flatMap(l -> l.festivities().hearsay(player, home)).orElse(null);
+		if (feast != null) return feast;
 		Rumors rumors = new Rumors(story.history(), story.questMaker(), data.deeds());
 		Set<Integer> known = new HashSet<>(journal.visitedSites());
 		// Those have a mark already.
@@ -573,7 +580,8 @@ final class Conversation {
 	/** Talk of the town's past, a different memory each day. */
 	private String smallTalk(HistoricalFigure speaker, int home) {
 		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home)).or(() -> l.intrigues().gossip(home))
-			.or(() -> l.scarcity().gossip(home, speaker)).or(() -> l.reigns().gossip(player, speaker, home))).orElse(null);
+			.or(() -> l.festivities().gossip(home, speaker)).or(() -> l.scarcity().gossip(home, speaker))
+			.or(() -> l.reigns().gossip(player, speaker, home))).orElse(null);
 		if (gossip != null) return gossip;
 		String legend = StoryModule.livingOf(level).flatMap(l -> Legends.gossip(player, l, speaker, home)).orElse(null);
 		if (legend != null) return legend;

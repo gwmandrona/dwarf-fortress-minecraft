@@ -35,7 +35,9 @@ final class Spoils {
 		blocks(story, place, plundered, conqueror).forEach((pos, state) -> {
 			boolean onWall = state.getBlock() instanceof WallBannerBlock;
 			BlockPos support = onWall ? pos.relative(state.getValue(WallBannerBlock.FACING).getOpposite()) : pos.below();
-			if (level.getBlockState(pos).isAir() && level.getBlockState(support).isSolid()) level.setBlock(pos, state, QUIETLY);
+			BlockState there = level.getBlockState(pos);
+			// Snow and grass do not matter.
+			if (there.canBeReplaced() && there.getFluidState().isEmpty() && level.getBlockState(support).isSolid()) level.setBlock(pos, state, QUIETLY);
 		});
 	}
 

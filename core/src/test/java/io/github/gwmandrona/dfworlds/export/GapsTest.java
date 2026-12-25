@@ -4,12 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.gwmandrona.dfworlds.beast.Attack;
+import io.github.gwmandrona.dfworlds.beast.Form;
+import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.creature.BeastKind;
 import io.github.gwmandrona.dfworlds.lore.Book;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.season.Calendar;
+import io.github.gwmandrona.dfworlds.season.Festival;
+import io.github.gwmandrona.dfworlds.season.Season;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.Caverns;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -26,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -105,6 +112,13 @@ class GapsTest {
 		group(GANG, "nomadicgroup");
 		group(FUGITIVES, "nomadicgroup");
 		group(GONE, "nomadicgroup");
+		groups.append("""
+			<entity><id>950</id><race>human</race><type>civilization</type>
+			<occasion><id>0</id><name>The Tin Festival</name><event>3</event><schedule><id>0</id><type>foot_race</type><feature><type>banners</type></feature></schedule>
+			<schedule><id>1</id><type>poetry_recital</type></schedule></occasion>
+			<occasion><id>1</id><name>The Walled Celebration</name></occasion></entity>
+			""");
+		events.append("<historical_event><id>99001</id><year>90</year><seconds72>210000</seconds72><type>competition</type><civ_id>950</civ_id><occasion_id>0</occasion_id><schedule_id>0</schedule_id><site_id>-1</site_id></historical_event>\n");
 		creatures.append("""
 			<creature><creature_id>GREAT_LIZARD</creature_id><name_singular>great lizard</name_singular></creature>
 			<creature><creature_id>FUNGUS_MAN</creature_id><name_singular>fungus man</name_singular></creature>
@@ -130,6 +144,10 @@ class GapsTest {
 		write("-legends.xml", "sites", sites, "historical_figures", figures, "historical_events", events, "artifacts", artifacts);
 		write("-legends_plus.xml", "sites", owners, "historical_figures", races, "entities", groups, "artifacts", items, "creature_raw", creatures);
 		write("-world_map.csv");
+		// What dfhack/dfworlds-beasts.lua made, see tools/make_test_beasts.lua.
+		try (InputStream described = GapsTest.class.getResourceAsStream("/beasts/region1-00200-01-01-beasts.tsv")) {
+			Files.copy(described, folder.resolve("region1-00200-01-01-beasts.tsv"));
+		}
 		world = new ExportLibrary(folder).load("region1-00200-01-01");
 		history = new History(world);
 	}
@@ -147,6 +165,19 @@ class GapsTest {
 		assertEquals(MONASTERY, home(MOVER), "A recorded move counts for more");
 		assertTrue(world.events().stream().allMatch(e -> e.id() != -1), "-1 means nothing");
 		assertEquals(world.events().size(), world.events().stream().mapToInt(e -> e.id()).distinct().count());
+	}
+
+	@Test
+	void holidaysAreKeptWhenTheyAlwaysWere() {
+		Calendar calendar = new Calendar(world);
+		assertTrue(calendar.hasNames());
+		Festival tin = calendar.festival(TOWN, 950, "HUMAN", 200, Season.AUTUMN);
+		assertEquals("the Tin Festival", tin.within());
+		assertEquals("a foot race, poetry and dancing", tin.program());
+		assertTrue(tin.ancient());
+		// Nobody ever saw this one, so it is somewhere in the year.
+		assertEquals(1, Stream.of(Season.values()).filter(s -> calendar.festival(TOWN, 950, "HUMAN", 200, s).name().equals("The Walled Celebration")).count());
+		assertEquals("The Midwinter Feast", calendar.festival(TOWN, 950, "HUMAN", 200, Season.WINTER).name());
 	}
 
 	@Test
@@ -184,8 +215,8 @@ class GapsTest {
 		assertFalse(Beasts.isBeast(world.figure(FUNGUS)));
 		assertFalse(Beasts.isBeast(world.figure(BAKER)));
 		assertEquals("moor hag", Names.race(world.figure(HAG)));
-		assertEquals(BeastKind.Body.BEAR, BeastKind.of("GIANT_BEAR_POLAR", 1).body());
-		assertEquals(BeastKind.Body.WOLF, BeastKind.of("GIANT_DINGO", 1).body());
+		assertEquals(BeastKind.Body.BEAR, BeastKind.of("GIANT_BEAR_POLAR").body());
+		assertEquals(BeastKind.Body.WOLF, BeastKind.of("GIANT_DINGO").body());
 	}
 
 	@Test
@@ -197,6 +228,18 @@ class GapsTest {
 		assertFalse(Caverns.isUnder(world, beast, new Coord(-5, -5)));
 		Quest hunt = new QuestMaker(history, new Residents(history)).open(List.of()).stream().filter(q -> q.targetId() == DEEP).findFirst().orElseThrow();
 		assertTrue(hunt.plea().contains("It was last seen in the second cavern"), hunt.plea());
+	}
+
+	@Test
+	void forgottenBeastsLookLikeTheGameSaysTheyDo() {
+		assertEquals("A great one-eyed tick. It has two long, spiral horns and it moves deliberately. Its rose taupe exoskeleton is leathery. Beware its fire!",
+			world.creature("FORGOTTEN_BEAST_9").description());
+		Form form = Forms.of(world, world.figure(DEEP)).orElseThrow();
+		assertEquals("tick", form.animal());
+		assertEquals(Attack.FIRE, form.attack());
+		assertTrue(Forms.of(world, world.figure(LIZARD)).isEmpty());
+		Quest hunt = new QuestMaker(history, new Residents(history)).open(List.of()).stream().filter(q -> q.targetId() == DEEP).findFirst().orElseThrow();
+		assertTrue(hunt.plea().contains("Those who saw it speak of a one-eyed tick with two long, spiral horns."), hunt.plea());
 	}
 
 	@Test

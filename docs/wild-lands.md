@@ -33,5 +33,5 @@ A stretch of land changes at once if nobody is near, and within a minute before 
 ## Limits
 
 - A trunk that was felled in withered land stays gone when the land heals, but its leaves come back for a while.
-- Forgotten beasts and demons claim no land.
+- Demons claim no land, and neither do forgotten beasts that are still in the caverns.
 - Tiles have crooked edges on the ground, while creatures go by straight ones. Close to an edge, bogeymen may come a few blocks too early or too late.

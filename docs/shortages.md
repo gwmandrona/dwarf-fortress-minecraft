@@ -24,6 +24,7 @@ Ask anyone there. The question takes the place of the one about the town's old s
 | **A lost mine** | A tunnel fell in. Up to two towns that got their metal there may lack it too. | The mine is propped up |
 | **Fire** | A villain's helper burned the stores. | A harvest |
 | **War** | An army plundered the town. | A harvest |
+| **A hard winter** | The snow lay deep, and what was put by did not last. Towns with a good harvest behind them are safe. | [Spring](seasons-and-festivals.md) |
 
 After half a year, traders from far away also begin to help out.
 

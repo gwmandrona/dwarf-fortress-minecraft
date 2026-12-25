@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.client;
 
+import io.github.gwmandrona.dfworlds.archive.Ref;
+import io.github.gwmandrona.dfworlds.archive.Shelf;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
@@ -124,6 +126,14 @@ public final class JournalScreen extends StoneScreen {
 			marker = goal.id();
 		} else if (goal != null && !goal.marker() && view.place(goal.id()) != null) {
 			place = goal.id();
+		}
+	}
+
+	/** Shows this place on the map and among the places, if the player knows it. */
+	void choose(int id) {
+		if (view.place(id) != null) {
+			place = id;
+			marker = MapMarker.NEW;
 		}
 	}
 
@@ -637,16 +647,24 @@ public final class JournalScreen extends StoneScreen {
 			y += 21;
 		}
 		AdventurerView.Place chosen = view.place(place);
+		x = left + Look.WIDTH - MARGIN - PAGE;
+		int bottom = top + Look.HEIGHT - MARGIN - 20;
+		button(graphics, chosen == null ? "Legends of the world" : "Legends of this place", x, bottom + 4, PAGE, () -> {
+			if (chosen == null) {
+				LibraryScreen.open();
+			} else {
+				LibraryScreen.open(Shelf.PLACES, new Ref(Ref.Kind.SITE, chosen.id()));
+			}
+		});
 		if (chosen == null) {
 			return;
 		}
-		x = left + Look.WIDTH - MARGIN - PAGE;
 		y = top + MARGIN + 1;
 		heading(graphics, chosen.name(), x, y, PAGE);
 		y = lines(graphics, chosen.fate(), x, y + 15, PAGE, Look.FAINT) + 6;
 		for (String line : chosen.known().subList(textScroll, chosen.known().size())) {
-			if (y + font.split(Component.literal(line), PAGE).size() * 9 > top + Look.HEIGHT - MARGIN) {
-				more(graphics, x);
+			if (y + font.split(Component.literal(line), PAGE).size() * 9 > bottom) {
+				text(graphics, "...", x + PAGE - 8, bottom - 8, Look.GOLD);
 				break;
 			}
 			y = lines(graphics, line, x, y, PAGE, Look.INK) + 5;

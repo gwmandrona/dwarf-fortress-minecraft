@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Region;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
 import io.github.gwmandrona.dfworlds.story.StoryData;
@@ -128,7 +129,8 @@ public final class HudWatch {
 	// --- Where they are ----------------------------------------------------------------------------------------------
 
 	private static HudView.Place place(ServerPlayer player, StoryLevel story, StoryLevel.PlacedSite here) {
-		String season = StoryModule.season(player.level());
+		// There is no room for the year too.
+		String season = Seasons.isHardWinter(player.level(), player.getBlockX(), player.getBlockZ()) ? "Hard winter" : StoryModule.season(player.level());
 		if (here == null) {
 			return wilds(player, story, season);
 		}
@@ -194,6 +196,10 @@ public final class HudWatch {
 		List<HudView.Condition> all = new ArrayList<>();
 		if (here != null && StoryModule.isAttacked(player.level(), here.site().id())) {
 			all.add(new HudView.Condition("Under attack", "Enemies are in " + Names.title(here.site().name()), HudView.Mood.BAD));
+		}
+		if (here != null) {
+			StoryModule.festivalAt(player.level(), here.site().id()).ifPresent(festival ->
+				all.add(new HudView.Condition(festival.name(), "Food, dancing and contests in the square", HudView.Mood.GOOD)));
 		}
 		if (here != null) {
 			int civ = civilizationOf(player, here.site());

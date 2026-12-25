@@ -62,6 +62,14 @@ public final class HistoryRules {
 	public static final GameRule<Boolean> WILD_LANDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("wild_lands"));
 
+	/** Whether the land looks and grows differently through the year, and some winters are hard. */
+	public static final GameRule<Boolean> SEASONS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("seasons"));
+
+	/** Whether towns celebrate their holidays. */
+	public static final GameRule<Boolean> FESTIVALS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("festivals"));
+
 	private HistoryRules() {}
 
 	/** Loads the class, which registers the rules. */

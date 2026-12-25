@@ -23,6 +23,7 @@ public final class Want {
 				: "our metal comes from " + culprit + ", and the mine there fell in. Until they dig it out, we make do with what we have.";
 			case FIRE -> "somebody set fire to our stores. What we had put by for the winter is ash.";
 			case WAR -> culprit + " plundered us, and they emptied the barns before they left.";
+			case WINTER -> "this winter will not end. The snow lies high, nothing comes through, and what we put by in autumn is nearly gone.";
 		});
 	}
 
@@ -36,6 +37,7 @@ public final class Want {
 			case MINE -> s.isOwnMine() ? "the mine fell in" : "a mine elsewhere fell in";
 			case FIRE -> "the stores burned";
 			case WAR -> "an army took it";
+			case WINTER -> "a hard winter";
 		};
 	}
 

@@ -464,7 +464,7 @@ public class HusbandryGameTest {
 		March.sendTo(rider, far);
 		ServerPlayer[] visitor = new ServerPlayer[1];
 		helper.startSequence()
-			.thenWaitUntil(() -> helper.assertTrue(dog.blockPosition().closerThan(far, 8) && rider.getVehicle() == dog, "The rider has not arrived, but is at " + rider.position()))
+			.thenWaitUntil(() -> helper.assertTrue(dog.blockPosition().closerThan(far, 8) && rider.getVehicle() == dog, "The rider has not arrived, but is at " + rider.position() + ", after " + rider.getTarget() + ", its mount after " + dog.getTarget() + ", removed " + dog.isRemoved()))
 			.thenExecute(() -> {
 				rider.discard();
 				check(!Animals.isTrained(dog), "It is trained for whoever comes");

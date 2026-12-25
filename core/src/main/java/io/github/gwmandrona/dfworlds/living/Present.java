@@ -23,6 +23,13 @@ public final class Present {
 	record Vacancy(int entityId, int assignmentId, int before) {
 	}
 
+	/** Someone rules in place of this child, who will inherit from {@code before}. */
+	record Claim(int child, int before) {
+	}
+
+	private record Office(int entityId, int assignmentId) {
+	}
+
 	/** Someone whom a villain keeps hidden, and where they belong. */
 	record Captive(int villain, int home) {
 	}
@@ -63,6 +70,7 @@ public final class Present {
 	/** Those who lost their mind and are still alive. */
 	private final Map<Integer, Madness> mad = new LinkedHashMap<>();
 	private final Set<Vacancy> vacancies = new LinkedHashSet<>();
+	private final Map<Office, Claim> claims = new LinkedHashMap<>();
 	/** Open ways to the underworld, by the demon below. */
 	private final Map<Integer, Breach> breaches = new LinkedHashMap<>();
 	/** Demons who wait below a way that was ever opened. */
@@ -131,7 +139,19 @@ public final class Present {
 			case DIED -> die(f.getInt("hfid"), f.getInt("slayer_hfid"), event.year(), site);
 			case LINKED -> marry(f.getInt("hfid"), f.getInt("hfid_target"));
 			case MOVED -> settle(f.getInt("hfid"), site);
-			case APPOINTED -> appoint(f.getInt("civ_id"), f.getInt("assignment_id"), f.getInt("hfid"));
+			case APPOINTED -> {
+				Office office = new Office(f.getInt("civ_id"), f.getInt("assignment_id"));
+				if (f.getInt(REGENT_FOR) >= 0) claims.put(office, new Claim(f.getInt(REGENT_FOR), f.getInt(HEIR_OF)));
+				else claims.remove(office);
+				appoint(office.entityId(), office.assignmentId(), f.getInt("hfid"));
+			}
+			case GREW_UP -> learn(f.getInt("hfid"), f.get("job"), f.getInt(TEACHER));
+			case HANDED_ON -> {
+				learn(f.getInt("hfid"), f.get("job"), f.getInt(TEACHER));
+				HistoricalFigure old = figures.get(f.getInt(TEACHER));
+				if (old != null && old.isAlive()) figures.put(old.id(), old.with(Families.ELDER, old.skills()));
+			}
+			case FEUD -> figures.computeIfPresent(f.getInt("hfid"), (id, who) -> who.with(new HistoricalFigure.Relationship(Families.FEUD_TIE, f.getInt("target_hfid"))));
 			case WAR -> {
 				int id = nextCollection++;
 				collections.put(id, new EventCollection(id, "war", f.get("name"), event.year(), -1, f.getInt("aggressor_ent_id"),
@@ -261,8 +281,9 @@ public final class Present {
 		nextFigure = Math.max(nextFigure, id + 1);
 		int sex = f.getInt("sex");
 		List<HistoricalFigure.FigureLink> family = new ArrayList<>();
-		HistoricalFigure parent = figures.get(f.getInt("parent_hfid"));
-		if (parent != null) {
+		for (String key : List.of("parent_hfid", OTHER_PARENT)) {
+			HistoricalFigure parent = figures.get(f.getInt(key));
+			if (parent == null) continue;
 			family.add(new HistoricalFigure.FigureLink(parent.sex() == HistoricalFigure.FEMALE ? "mother" : "father", parent.id(), 100));
 			link(parent, "child", id);
 		}
@@ -309,6 +330,23 @@ public final class Present {
 		if (first == null || second == null) return;
 		link(first, "spouse", b);
 		link(second, "spouse", a);
+	}
+
+	/** Someone takes up a trade, and knows it as well as whoever taught them. */
+	private void learn(int id, String job, int teacher) {
+		HistoricalFigure figure = figures.get(id), master = figures.get(teacher);
+		if (figure == null) return;
+		List<HistoricalFigure.Skill> skills = new ArrayList<>(figure.skills());
+		if (master != null) {
+			for (HistoricalFigure.Skill skill : master.skills()) {
+				if (!Families.isCraft(skill)) continue;
+				int own = skills.stream().filter(s -> s.name().equals(skill.name())).mapToInt(HistoricalFigure.Skill::totalXp).max().orElse(0);
+				if (own >= skill.totalXp()) continue;
+				skills.removeIf(s -> s.name().equals(skill.name()));
+				skills.add(skill);
+			}
+		}
+		figures.put(id, figure.with(job, List.copyOf(skills)));
 	}
 
 	private void link(HistoricalFigure figure, String type, int other) {
@@ -497,6 +535,13 @@ public final class Present {
 	Collection<Artifact> artifacts() { return artifacts.values(); }
 	Collection<Entity> entities() { return entities.values(); }
 	Set<Vacancy> vacancies() { return vacancies; }
+	/** The child for whom this office is kept, if any. */
+	Optional<Claim> claimOn(int entityId, int assignmentId) { return Optional.ofNullable(claims.get(new Office(entityId, assignmentId))); }
+	/** Offices kept for this child, as pairs of an entity's id and its assignment. */
+	List<Vacancy> claimsOf(int child) {
+		return claims.entrySet().stream().filter(c -> c.getValue().child() == child)
+			.map(c -> new Vacancy(c.getKey().entityId(), c.getKey().assignmentId(), c.getValue().before())).toList();
+	}
 	Site site(int id) { return sites.get(id); }
 	Entity entity(int id) { return entities.get(id); }
 	public HistoricalFigure figure(int id) { return figures.get(id); }

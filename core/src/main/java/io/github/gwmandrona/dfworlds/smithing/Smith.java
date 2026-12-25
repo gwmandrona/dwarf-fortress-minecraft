@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.smithing;
 
+import io.github.gwmandrona.dfworlds.living.Families;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
@@ -41,6 +42,7 @@ public final class Smith {
 	/** Their level of the metalsmith's skill, or what can be expected of them. */
 	public static int level(HistoricalFigure figure) {
 		String job = figure.associatedType() == null ? "" : figure.associatedType().toLowerCase(Locale.ROOT);
+		if (job.equals(Families.ELDER)) return 0;
 		boolean trained = job.contains("smith") || job.contains("armorer") || job.contains("metal");
 		return Math.max(SkillSheet.of(figure).level(Skill.METALSMITH), trained ? BY_TRADE : HELPER);
 	}

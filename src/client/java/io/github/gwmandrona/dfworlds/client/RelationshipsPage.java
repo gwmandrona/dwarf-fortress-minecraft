@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.client;
 
+import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Regard;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import java.util.List;
@@ -11,9 +12,12 @@ import net.minecraft.world.entity.LivingEntity;
 final class RelationshipsPage {
 	private static final int ROW = 27;
 	private static final int PORTRAIT = 40;
+	private static final int CELL = 20;
 
 	private final JournalScreen journal;
 	private int chosen = -1;
+	/** True while the page on the right shows a family tree. */
+	private boolean family;
 
 	RelationshipsPage(JournalScreen journal) {
 		this.journal = journal;
@@ -37,7 +41,10 @@ final class RelationshipsPage {
 			if (each == shown) {
 				graphics.fill(x - 3, row - 3, x + width + 3, row + ROW - 5, Look.HIGHLIGHT);
 			}
-			journal.clickable(x - 3, row - 3, width + 6, ROW - 1, () -> chosen = each.figureId());
+			journal.clickable(x - 3, row - 3, width + 6, ROW - 1, () -> {
+				chosen = each.figureId();
+				family = false;
+			});
 			journal.text(graphics, journal.fit(each.name(), width), x, row, each.alive() ? Look.INK : Look.FAINT);
 			journal.text(graphics, each.alive() ? each.rank().title() : "Dead", x, row + 10, each.alive() ? color(each) : Look.FAINT);
 			if (each.alive()) {
@@ -45,7 +52,45 @@ final class RelationshipsPage {
 			}
 			row += ROW;
 		}
-		details(graphics, shown, right, y, bottom, width);
+		if (family && !shown.family().isEmpty()) tree(graphics, shown, right, y, bottom, width);
+		else details(graphics, shown, right, y, bottom, width);
+	}
+
+	/** One line of cells for every two people of a generation, the oldest generation on top. */
+	private void tree(GuiGraphicsExtractor graphics, AdventurerView.Person person, int x, int y, int bottom, int width) {
+		journal.heading(graphics, "Family", x, y + 1, width);
+		y += 15;
+		int cell = (width - 4) / 2;
+		boolean above = false;
+		for (int generation = 2; generation >= -1; generation--) {
+			int level = generation;
+			List<Lineage.Relative> row = person.family().stream().filter(r -> r.generation() == level).limit(4).toList();
+			if (row.isEmpty() && generation != 0) continue;
+			if (above) {
+				graphics.fill(x + width / 2, y, x + width / 2 + 1, y + 4, Look.GOLD);
+				y += 4;
+			}
+			above = true;
+			int at = 0;
+			if (generation == 0) {
+				graphics.fill(x - 2, y, x + cell, y + CELL - 1, Look.HIGHLIGHT);
+				cell(graphics, person.name(), person.age(), person.alive(), x, y, cell);
+				at = 1;
+			}
+			for (Lineage.Relative relative : row) {
+				int cy = y + at / 2 * CELL;
+				if (cy + CELL > bottom - 16) break;
+				cell(graphics, relative.name(), relative.relation() + (relative.detail().isEmpty() ? "" : ", " + relative.detail()), relative.alive(), x + at % 2 * (cell + 4), cy, cell);
+				at++;
+			}
+			y += (at + 1) / 2 * CELL;
+		}
+		journal.button(graphics, "Back", x + width - 50, bottom - 14, 50, () -> family = false);
+	}
+
+	private void cell(GuiGraphicsExtractor graphics, String name, String detail, boolean alive, int x, int y, int width) {
+		journal.text(graphics, journal.fit(name, width), x, y + 1, alive ? Look.INK : Look.FAINT);
+		journal.text(graphics, journal.fit(detail, width), x, y + 10, Look.FAINT);
 	}
 
 	private void details(GuiGraphicsExtractor graphics, AdventurerView.Person person, int x, int y, int bottom, int width) {
@@ -60,7 +105,7 @@ final class RelationshipsPage {
 			JournalScreen.portrait(graphics, x, y, body);
 		}
 		int fw = width - (fx - x);
-		int fy = journal.lines(graphics, JournalScreen.capital(person.people()), fx, y, fw, Look.FAINT) + 3;
+		int fy = journal.lines(graphics, JournalScreen.capital(person.people()) + (person.age().isEmpty() ? "" : ", " + person.age()), fx, y, fw, Look.FAINT) + 3;
 		if (!person.alive()) {
 			fy = journal.lines(graphics, "Dead", fx, fy, fw, Look.BAD) + 1;
 		} else if (!person.mood().isEmpty()) {
@@ -73,6 +118,10 @@ final class RelationshipsPage {
 		journal.text(graphics, person.rank().title(), x, y, color(person));
 		bar(graphics, person.friendship(), x + width - 60, y + 2, 60);
 		y += 14;
+		if (!person.family().isEmpty()) {
+			bottom -= 18;
+			journal.button(graphics, "Family", x + width - 60, bottom + 4, 60, () -> family = true);
+		}
 		if (!person.likes().isEmpty()) {
 			y = section(graphics, "Likes", List.of(JournalScreen.capital(person.likes())), x, y, bottom, width);
 		}

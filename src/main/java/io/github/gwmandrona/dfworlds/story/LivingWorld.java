@@ -26,6 +26,10 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.plot.Plot;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
+import io.github.gwmandrona.dfworlds.society.Kin;
+import io.github.gwmandrona.dfworlds.society.Needs;
+import io.github.gwmandrona.dfworlds.society.Regard;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.underworld.Demons;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -43,6 +47,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 /**
  * One level whose history goes on while it is played. A season is worked out on another thread, then swapped in, so the
@@ -535,6 +541,37 @@ final class LivingWorld {
 				journal.knownEvents().add(e.id());
 				told.setDirty();
 			});
+		write(player, events, journal, teller);
+		// In worlds from before, some went along who are still children.
+		level.getEntities(EntityTypeTest.forClass(Villager.class), v -> Companions.isCompanionOf(v, player)).forEach(v -> {
+			HistoricalFigure figure = story.world().figure(Inhabitants.figureId(v));
+			if (figure == null || !Needs.isChild(figure, story.year())) return;
+			Companions.part(v);
+			player.sendSystemMessage(Component.literal(Names.title(figure.name()) + " is too young for the road, and goes home.").withStyle(ChatFormatting.YELLOW));
+		});
+	}
+
+	/** How many lines there are about people the player knows. */
+	private static final int LETTERS = 2;
+
+	/** What became of friends and their families, and of those who hate the player, big news or not. */
+	private void write(ServerPlayer player, List<HistoricalEvent> events, StoryData.Journal journal, Teller teller) {
+		Set<Integer> known = Society.acquaintances(player).entrySet().stream().filter(e -> e.getValue().rank().compareTo(Regard.Rank.FRIENDLY) >= 0
+			|| e.getValue().rank() == Regard.Rank.HATED).map(Map.Entry::getKey).collect(Collectors.toSet());
+		if (known.isEmpty()) return;
+		events.stream().filter(e -> e.isType(Events.GREW_UP) || e.isType(Events.HANDED_ON) || e.isType(Events.FEUD) || e.isType(Events.HEIR_BORN) || e.isType(Events.LINKED)
+				|| e.isType("add hf entity link"))
+			.filter(e -> Stream.of("hfid", "hfid_target", "target_hfid", "ruler_hfid", Events.TEACHER, Events.HEIR_OF).anyMatch(key -> concerns(known, e.fields().getInt(key))))
+			.filter(e -> !journal.knownEvents().contains(e.id()) && teller.tell(e).isPresent()).limit(LETTERS).forEach(e -> {
+				player.sendSystemMessage(Component.literal("You hear about people you know. " + teller.tell(e).orElseThrow()).withStyle(ChatFormatting.YELLOW));
+				journal.knownEvents().add(e.id());
+				StoryData.of(level).setDirty();
+			});
+	}
+
+	private boolean concerns(Set<Integer> known, int figure) {
+		HistoricalFigure someone = story.world().figure(figure);
+		return known.contains(figure) || someone != null && Kin.parents(story.world(), someone).stream().anyMatch(p -> known.contains(p.id()));
 	}
 
 	/** People tell about places a player knows. When some leave one of these to found a village, that counts too. */

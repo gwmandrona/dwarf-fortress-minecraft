@@ -4,9 +4,11 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Needs;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -63,6 +65,8 @@ final class Upkeep {
 			} else {
 				welcome(level, story, told, place);
 			}
+			StoryLevel today = story;
+			level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> Inhabitants.homeId(m) == site).forEach(m -> Inhabitants.grow(level, today, m));
 			living.monuments().raise(place);
 			Garrison.update(level, story, living, place, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
 			data.see(site, new LivingData.Seen(living.seasons(), shown, shown == halls, banners));
@@ -107,7 +111,12 @@ final class Upkeep {
 		for (HistoricalFigure figure : Inhabitants.peopleOf(story, told, site)) {
 			if (told.isGone(figure.id()) || data.bodyOf(figure.id()) == site) continue;
 			// Someone who came back may still have a body here from before.
-			if (!isHere(level, place, figure)) Inhabitants.embody(level, story, place, figure, next++);
+			if (!isHere(level, place, figure)) {
+				// Families stay together.
+				Mob parent = Inhabitants.parentAmong(story, figure, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
+				if (parent == null) Inhabitants.embody(level, story, place, figure, next++);
+				else Inhabitants.embody(level, story, place, figure, parent.blockPosition());
+			}
 			data.embody(figure.id(), site);
 		}
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site);
@@ -124,7 +133,9 @@ final class Upkeep {
 		for (Mob mob : level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> isGone(story, m) || living.raids().isLeftOver(m)
 				|| Garrison.isRelieved(story, living, place, m) || fallen && m.entityTags().contains(Stores.STAFF_TAG))) {
 			// Not a death: that would frighten those around it.
-			if (level.getNearestPlayer(mob, IN_SIGHT) == null) mob.discard();
+			if (level.getNearestPlayer(mob, IN_SIGHT) != null) continue;
+			if (isChildInArms(story, mob)) data.disembody(Inhabitants.figureId(mob));
+			mob.discard();
 		}
 	}
 
@@ -138,10 +149,17 @@ final class Upkeep {
 		return new AABB(place.centerX() - r, level.getMinY(), place.centerZ() - r, place.centerX() + r, level.getMaxY(), place.centerZ() + r);
 	}
 
+	/** Saves from before had the children of goblins and bandits fight like the rest. They come back when they are grown. */
+	private static boolean isChildInArms(StoryLevel story, Mob mob) {
+		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(mob));
+		return figure != null && !(mob instanceof Villager) && !Beasts.isBeast(figure) && figure.isAlive() && Needs.isChild(figure, story.year());
+	}
+
 	private boolean isGone(StoryLevel story, Mob mob) {
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(mob));
 		// Companions stay with their player, wherever history says they live.
 		if (figure == null || Companions.isTravelling(mob)) return false;
+		if (isChildInArms(story, mob)) return true;
 		int home = Inhabitants.homeId(mob);
 		// In saves from before vampires hid, one may still go by their true name.
 		return !figure.isAlive() || home >= 0 && (Curses.isHiding(figure) || figure.fields().has(History.CAPTIVE)) || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;

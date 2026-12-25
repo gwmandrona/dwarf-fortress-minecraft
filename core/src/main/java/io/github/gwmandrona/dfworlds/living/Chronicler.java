@@ -731,6 +731,11 @@ public final class Chronicler {
 			.filter(f -> !Curses.isMask(f)).toList();
 	}
 
+	/** True for those who take over nothing now. Where a player only happens to be, life goes on in front of their eyes. */
+	boolean isHeldBack(HistoricalFigure figure) {
+		return shield.figures().contains(figure.id()) && !shield.watched().contains(present.homeOf(figure.id())) || Curses.isMask(figure);
+	}
+
 	private boolean kill(HistoricalFigure victim, HistoricalFigure slayer, int site, String cause) {
 		if (shield.figures().contains(victim.id()) || !present.figure(victim.id()).isAlive()) return false;
 		happen(DIED, "hfid", victim.id(), "slayer_hfid", slayer == null ? -1 : slayer.id(), "slayer_race", slayer == null ? "" : slayer.race(),
@@ -1359,8 +1364,7 @@ public final class Chronicler {
 			List<HistoricalFigure> subjects = subjects(entity);
 			Present.Claim claim = present.claimOn(vacancy.entityId(), vacancy.assignmentId()).filter(c -> isAlive(c.child())).orElse(null);
 			HistoricalFigure before = present.figure(claim == null ? vacancy.before() : claim.before());
-			List<HistoricalFigure> able = subjects.stream().filter(f -> Ages.isGrown(f, present.year()) && !busy.contains(f.id())
-				&& !shield.figures().contains(f.id()) && !Curses.isMask(f)).toList();
+			List<HistoricalFigure> able = subjects.stream().filter(f -> Ages.isGrown(f, present.year()) && !busy.contains(f.id()) && !isHeldBack(f)).toList();
 			successor(able, before).ifPresent(heir -> {
 				busy.add(heir.id());
 				Families.Kinship kinship = families.kinship(heir, before);

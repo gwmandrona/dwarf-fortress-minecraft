@@ -30,7 +30,9 @@ public final class Families {
 	/** How many take up the work of a parent who still does it. */
 	private static final double FOLLOWS = 0.6;
 	/** Chance in each season that someone old hands on their work to a child who could do it. */
-	private static final double HANDS_ON = 0.06;
+	private static final double HANDS_ON = 0.08;
+	/** Chance that a child gives up work of their own to go on with a parent's. */
+	private static final double GIVES_UP = 0.3;
 	/** Chance that a grown child makes a parent's quarrel their own when they come of age, and when the parent dies. */
 	private static final double TAKES_SIDES = 0.25, KEEPS_FEUD = 0.5;
 	/** Nobody carries on more quarrels than this. */
@@ -73,7 +75,7 @@ public final class Families {
 	private List<HistoricalFigure> parents(HistoricalFigure of) { return kin(of, "mother", "father"); }
 
 	private List<HistoricalFigure> grownChildren(HistoricalFigure of) {
-		return kin(of, "child").stream().filter(c -> c.isAlive() && isGrown(c) && !Curses.isMask(c) && !writer.shield().figures().contains(c.id()))
+		return kin(of, "child").stream().filter(c -> c.isAlive() && isGrown(c) && !writer.isHeldBack(c))
 			.sorted(Comparator.comparingInt(HistoricalFigure::birthYear).thenComparingInt(HistoricalFigure::id)).toList();
 	}
 
@@ -192,17 +194,17 @@ public final class Families {
 			if (!children.isEmpty() && writer.chance(KEEPS_FEUD)) quarrel(children.getFirst(), dead);
 		}
 		for (int site : List.copyOf(present.inhabited())) {
-			for (HistoricalFigure old : writer.grown(site)) {
-				if (!isTrade(old.associatedType()) || !Ages.isOld(old, present.year()) || writer.holdsOffice(old) || !writer.chance(HANDS_ON)) continue;
+			for (HistoricalFigure old : present.residents(site)) {
+				if (writer.isHeldBack(old) || !isTrade(old.associatedType()) || !Ages.isOld(old, present.year()) || writer.holdsOffice(old) || !writer.chance(HANDS_ON)) continue;
 				grownChildren(old).stream().filter(c -> present.homeOf(c.id()) == site && isFree(c, old)).findFirst().ifPresent(heir -> handOn(old, heir, false));
 			}
 		}
 	}
 
-	/** Not somebody who has a trade of their own, or the same one already. */
+	/** Most of those who have a trade of their own keep to it. */
 	private boolean isFree(HistoricalFigure heir, HistoricalFigure before) {
 		return present.homeOf(heir.id()) >= 0 && !writer.holdsOffice(heir) && !ELDER.equals(heir.associatedType())
-			&& (!isTrade(heir.associatedType()) || heir.associatedType().equalsIgnoreCase(before.associatedType()));
+			&& (!isTrade(heir.associatedType()) || heir.associatedType().equalsIgnoreCase(before.associatedType()) || writer.chance(GIVES_UP));
 	}
 
 	private void handOn(HistoricalFigure before, HistoricalFigure heir, boolean died) {

@@ -133,9 +133,10 @@ final class Conversation {
 			return;
 		}
 		if (personal.isHated(speaker)) {
-			say(speaker, "I remember what you did. Leave me alone.", personal.amends(speaker, FAREWELL));
+			say(speaker, Society.accusation(player, speaker).orElse("I remember what you did.") + " Leave me alone.", personal.amends(speaker, FAREWELL));
 			return;
 		}
+		String introduction = personal.introduction(speaker);
 		personal.meet(speaker);
 		for (String key : List.copyOf(journal.accepted())) {
 			Quest quest = story.quest(key).orElse(null);
@@ -153,7 +154,7 @@ final class Conversation {
 			if (body instanceof Villager villager && !villager.isBaby() && !Companions.isTravelling(villager)) {
 				replies.add(replies.size() - 1, new TalkView.Reply(JOIN, "Come with me."));
 			}
-			say(speaker, personal.greeting(speaker) + personal.onTheirMind(speaker).orElseGet(() -> smallTalk(speaker, home)), replies);
+			say(speaker, (introduction.isEmpty() ? personal.greeting(speaker) : introduction) + personal.onTheirMind(speaker).orElseGet(() -> smallTalk(speaker, home)), replies);
 		} else if (journal.accepted().contains(offer.get().key())) {
 			say(speaker, "Is it done? " + direction(offer.get()));
 		} else {

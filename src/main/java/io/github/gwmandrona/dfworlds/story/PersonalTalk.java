@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Need;
 import io.github.gwmandrona.dfworlds.society.Regard;
 import io.github.gwmandrona.dfworlds.society.Society;
@@ -54,6 +55,13 @@ final class PersonalTalk {
 		if (regard.talkedOn() == today) return;
 		Society.setRegard(player, speaker.id(), regard.change(CHAT, "").talked(today));
 		Society.satisfy(level, speaker.id(), Need.COMPANY);
+	}
+
+	/** To someone they never met but were told about at home. An empty string if there is nothing to say. Ask before {@link #meet}. */
+	String introduction(HistoricalFigure speaker) {
+		Regard regard = Society.regardOf(player, speaker.id());
+		return regard.talkedOn() >= 0 || regard.memories().isEmpty() || !regard.memories().getFirst().endsWith("me about you.") ? ""
+			: "You must be " + Legends.nameOf(player) + ". " + regard.memories().getFirst() + " ";
 	}
 
 	/** An empty string unless they have reason to be warm or cold. */
@@ -162,7 +170,9 @@ final class PersonalTalk {
 
 	private String ties(HistoricalFigure speaker) {
 		Society.setRegard(player, speaker.id(), Society.regardOf(player, speaker.id()).withTies());
-		List<String> lines = Ties.describe(story.history(), Society.tiesOf(level, speaker.id()));
+		List<String> lines = new ArrayList<>(Ties.describe(story.history(), Society.tiesOf(level, speaker.id())));
+		String calling = Lineage.calling(story.history(), speaker);
+		if (!calling.isEmpty()) lines.addFirst(calling);
 		return lines.isEmpty() ? "Nobody in particular. I keep to myself." : String.join(" ", lines);
 	}
 

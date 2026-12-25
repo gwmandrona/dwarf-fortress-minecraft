@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.ui;
 
+import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
@@ -291,6 +292,14 @@ public final class Payloads {
 			b.writeUtf(p.likes());
 			writeList(b, p.ties(), FriendlyByteBuf::writeUtf);
 			writeList(b, p.memories(), FriendlyByteBuf::writeUtf);
+			b.writeUtf(p.age());
+			writeList(b, p.family(), (each, relative) -> {
+				each.writeByte(relative.generation());
+				each.writeUtf(relative.name());
+				each.writeUtf(relative.relation());
+				each.writeUtf(relative.detail());
+				each.writeBoolean(relative.alive());
+			});
 		});
 		AdventurerView.Inquiry inquiry = view.inquiry();
 		buffer.writeBoolean(inquiry != null);
@@ -325,7 +334,8 @@ public final class Payloads {
 			new Borders(buffer.readVarInt(), buffer.readVarInt(), readList(buffer, b -> new Borders.Realm(b.readUtf(), b.readInt())),
 				readList(buffer, b -> b.readVarInt() - 1)),
 			readList(buffer, b -> new AdventurerView.Person(b.readVarInt(), b.readInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean(),
-				b.readUtf(), b.readByte(), b.readUtf(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf), readList(b, FriendlyByteBuf::readUtf))),
+				b.readUtf(), b.readByte(), b.readUtf(), b.readUtf(), readList(b, FriendlyByteBuf::readUtf), readList(b, FriendlyByteBuf::readUtf), b.readUtf(),
+				readList(b, each -> new Lineage.Relative(each.readByte(), each.readUtf(), each.readUtf(), each.readUtf(), each.readBoolean())))),
 			buffer.readBoolean() ? new AdventurerView.Inquiry(buffer.readUtf(), readList(buffer, FriendlyByteBuf::readUtf), buffer.readUtf(), buffer.readUtf(),
 				buffer.readUtf(), readList(buffer, FriendlyByteBuf::readUtf), buffer.readVarInt(), buffer.readVarInt(), buffer.readUtf()) : null);
 	}

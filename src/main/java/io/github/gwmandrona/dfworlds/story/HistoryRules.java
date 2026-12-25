@@ -42,6 +42,10 @@ public final class HistoryRules {
 	public static final GameRule<Boolean> CARAVANS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("caravans"));
 
+	/** Whether the armies of history can be met on their way. Without this, and without raids, wars are decided out of sight. */
+	public static final GameRule<Boolean> ARMIES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("armies"));
+
 	/** Whether nobles move into a player's fortress and make demands there. */
 	public static final GameRule<Boolean> NOBLES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("nobles"));

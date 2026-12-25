@@ -81,7 +81,7 @@ public final class StoryData extends SavedData {
 	private final Map<UUID, Journal> journals;
 	/** Site id to the last day settlers were counted there. */
 	private final Map<Integer, Long> lastGrown;
-	/** People who are on the road, so nobody meets them at home. {@link Caravans} keeps this up to date, and it is not saved. */
+	/** People who are on the road, so nobody meets them at home. {@link Caravans} and {@link Armies} keep this up to date, and it is not saved. */
 	final Set<Integer> away = new HashSet<>();
 	/** Someone whom a player looks for, so they have to be there to be found, or -1. {@link Plots} keeps this up to date, and it is not saved. */
 	int wanted = -1;

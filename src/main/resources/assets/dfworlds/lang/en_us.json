@@ -20,6 +20,8 @@
 	"gamerule.dfworlds.injuries.description": "Hard hits can cut you or break a bone, and it takes time or treatment to heal. Turning this off heals everyone.",
 	"gamerule.dfworlds.season_minutes": "Minutes of play per Dwarf Fortress season",
 	"gamerule.dfworlds.season_minutes.description": "How fast history moves on. 0 stops it.",
+	"gamerule.dfworlds.armies": "Armies can be met on the roads",
+	"gamerule.dfworlds.armies.description": "Without them, wars are decided out of sight. Needs raids to be on, too.",
 	"gamerule.dfworlds.caravans": "Caravans travel between towns",
 	"gamerule.dfworlds.caravans.description": "Traders bring goods from one town to another, and to your own fortress.",
 	"gamerule.dfworlds.demons": "Demons climb out of an open underworld",

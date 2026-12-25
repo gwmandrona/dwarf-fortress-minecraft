@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.story.History;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.underworld.Demons;
 import java.util.*;
+import java.util.stream.Stream;
 
 /**
  * Continues history one season at a time. Rulers, avengers and beasts act on their {@link Ambition}, and everything they
@@ -26,6 +27,13 @@ public final class Chronicler {
 	private static final int MARCH = 14;
 	private static final int PROWL = 9;
 	private static final int MOST_WARS = 2;
+	/** Chances in each season of a war that either side sends an army, and the same where a player is near enough to meet it. */
+	private static final double AGGRESSOR_MARCHES = 0.25, DEFENDER_MARCHES = 0.125, MARCHES_IN_SIGHT = 0.45;
+	/** Chance that the defenders send an army to meet the one that comes. */
+	private static final double SORTIE = 0.4;
+	/** What part of a people goes to war, and what part of it goes out to meet an enemy. */
+	private static final double LEVY = 0.35, FIELD_LEVY = 0.2;
+	private static final int SMALLEST_ARMY = 12;
 	/** Years without an attack on any town. */
 	private static final int LONG_PEACE = 20;
 	/** Larger towns keep a longer list of names in the export, but only this many are replaced as they die. */
@@ -60,6 +68,8 @@ public final class Chronicler {
 	private Shield shield;
 	private Random random;
 	private int clock;
+	/** Settlements around the players. */
+	private Set<Integer> stage = Set.of();
 	private List<HistoricalEvent> events;
 
 	/** @param since what has happened since the export, as {@link #pass} returned it */
@@ -133,6 +143,9 @@ public final class Chronicler {
 	/** Where new villages may stand from now on. {@link Land#NONE} if there should be none. */
 	public void settleOn(Land land) { this.land = land; }
 
+	/** Has wars be fought rather among these settlements than elsewhere, because players are near them. Not saved. */
+	public void drawTo(Set<Integer> sites) { stage = Set.copyOf(sites); }
+
 	/** The attack that the last season brought to a town with a player in it, if any. */
 	public Optional<Raid> raid() { return Optional.ofNullable(raid); }
 
@@ -163,6 +176,11 @@ public final class Chronicler {
 	 * @param deeds  what players did since the last season or raid, such as killing the leader
 	 */
 	public List<HistoricalEvent> conclude(Raid raid, boolean held, String helper, Shield shield, List<Deed> deeds) {
+		return conclude(raid, held, helper, "", shield, deeds);
+	}
+
+	/** @param foe a player who fought for the raiders, or an empty string */
+	public List<HistoricalEvent> conclude(Raid raid, boolean held, String helper, String foe, Shield shield, List<Deed> deeds) {
 		this.shield = shield;
 		// Told events are counted too, so that two raids in one season differ.
 		random = new Random(seed * 31 + present.seasons() * 1_009L + present.told().size());
@@ -180,7 +198,8 @@ public final class Chronicler {
 			}
 		} else {
 			happen(ATTACKED, "attacker_civ_id", raid.attackerId(), "defender_civ_id", raid.defenderId(), "site_civ_id", owner, "site_id", town,
-				"attacker_general_hfid", raid.leaderId(), "defender_general_hfid", -1, "lost", lost, "held", held, "helper", helper);
+				"attacker_general_hfid", raid.leaderId(), "defender_general_hfid", -1, "lost", lost, "held", held, "helper", helper,
+				WITH_ATTACKERS, foe, CAMPAIGN, raid.campaign());
 			// The player saw the town stand, so it is never razed. One they care about does not change hands either.
 			boolean mayFall = !shield.sites().contains(town) && hasHomesLeft(realms().getOrDefault(raid.defenderId(), List.of()));
 			if (!held && mayFall && chance(0.4)) {
@@ -247,6 +266,9 @@ public final class Chronicler {
 	// --- War and peace -----------------------------------------------------------------------------------------------
 
 	private void wars() {
+		for (Campaign campaign : List.copyOf(present.campaigns())) {
+			if (!shield.campaigns().contains(campaign.id())) finish(campaign);
+		}
 		Map<Integer, List<Site>> realms = realms();
 		for (EventCollection war : present.wars()) {
 			if (!realms.containsKey(war.aggressorId()) || !realms.containsKey(war.defenderId())) continue;
@@ -254,8 +276,9 @@ public final class Chronicler {
 			if (chance(Math.min(0.12, seasons * 0.005))) {
 				happen(PEACE, "source", war.defenderId(), "destination", war.aggressorId(), "site_id", realms.get(war.defenderId()).getFirst().id());
 			} else {
-				if (chance(0.2)) march(realms, war.aggressorId(), war.defenderId());
-				if (chance(0.1)) march(realms, war.defenderId(), war.aggressorId());
+				boolean near = Stream.of(war.aggressorId(), war.defenderId()).allMatch(civ -> realms.get(civ).stream().anyMatch(s -> stage.contains(s.id())));
+				if (chance(near ? MARCHES_IN_SIGHT : AGGRESSOR_MARCHES)) march(realms, war.aggressorId(), war.defenderId());
+				if (chance(near ? MARCHES_IN_SIGHT / 2 : DEFENDER_MARCHES)) march(realms, war.defenderId(), war.aggressorId());
 			}
 		}
 		boolean restless = isPeaceOld();
@@ -278,7 +301,7 @@ public final class Chronicler {
 
 	/** True if no town was attacked for so long that nobody remembers what it is like. */
 	private boolean isPeaceOld() {
-		int since = present.told().reversed().stream().filter(e -> e.type().equals(ATTACKED)).findFirst().map(HistoricalEvent::year).orElse(exportYear);
+		int since = present.told().reversed().stream().filter(e -> e.type().equals(ATTACKED) || e.type().equals(BATTLE)).findFirst().map(HistoricalEvent::year).orElse(exportYear);
 		return present.year() - since >= LONG_PEACE;
 	}
 
@@ -381,22 +404,90 @@ public final class Chronicler {
 		return from.stream().mapToInt(s -> Ambitions.distance(s, to)).min().orElse(Integer.MAX_VALUE);
 	}
 
+	/** An army sets out. What comes of it shows when it gets there, or when the next season begins. */
 	private void march(Map<Integer, List<Site>> realms, int attacker, int defender) {
 		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
+		if (present.campaigns().stream().anyMatch(c -> c.isBetween(attacker, defender))) return;
 		// Usually the nearest town, but not always, so a border fortress does not take every blow.
-		Ambition wish = ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElse(null);
-		Site keep = wish == null || wish.kind() != Ambition.Kind.RECOVER ? null : keepOf(present.artifact(wish.targetId()));
+		Site keep = coveted(attacker);
+		List<Site> seen = theirs.stream().filter(s -> stage.contains(s.id())).toList();
 		Site target = keep != null && theirs.contains(keep) && !isSafe(keep) && reach(ours, keep) <= MARCH ? keep
 			: chance(0.3) ? any(theirs).filter(s -> !isSafe(s) && reach(ours, s) <= MARCH).orElse(null)
-			: target(ours, theirs).orElse(null);
+			: target(ours, seen).or(() -> target(ours, theirs)).orElse(null);
 		if (target == null || present.people(target.id()) == 0) return;
-		double attack = strength(ours) * 0.35 * (0.5 + random.nextDouble());
+		muster(ours, theirs, attacker, defender, target, chance(SORTIE));
+	}
+
+	private void muster(List<Site> ours, List<Site> theirs, int attacker, int defender, Site target, boolean met) {
+		int origin = ours.stream().min(Comparator.comparingInt((Site s) -> Ambitions.distance(s, target)).thenComparingInt(Site::id)).orElseThrow().id();
+		int general = any(soldiers(ours)).map(HistoricalFigure::id).orElse(-1), captain = any(soldiers(theirs)).map(HistoricalFigure::id).orElse(-1);
+		happen(MARCHED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), ORIGIN, origin, "attacker_general_hfid", general,
+			"defender_general_hfid", met ? captain : -1, "size", levy(ours, LEVY), "field_size", met ? levy(theirs, FIELD_LEVY) : 0);
+	}
+
+	private int levy(List<Site> realm, double share) { return Math.max(SMALLEST_ARMY, (int) (strength(realm) * share)); }
+
+	/** The settlement that keeps an artifact which this people's ruler wants back, or null. */
+	private Site coveted(int civ) {
+		Ambition wish = ambitions.rulerOf(present.entity(civ)).map(ambitions::of).orElse(null);
+		return wish == null || wish.kind() != Ambition.Kind.RECOVER ? null : keepOf(present.artifact(wish.targetId()));
+	}
+
+	/** Lets chance decide everything that still lies before an army. */
+	private void finish(Campaign campaign) {
+		if (hasPoint(campaign) && campaign.fieldSize() > 0) meet(campaign);
+		Campaign left = present.campaign(campaign.id());
+		if (left != null) storm(left);
+	}
+
+	/** False, and the army goes home, if its enemy does not hold the town any more or nothing may happen there. */
+	private boolean hasPoint(Campaign campaign) {
+		Site target = present.site(campaign.targetId());
+		if (!isSafe(target) && present.holderOf(target) == campaign.defenderId() && realms().containsKey(campaign.attackerId())) return true;
+		turnBack(campaign, "");
+		return false;
+	}
+
+	private void turnBack(Campaign campaign, String helper) {
+		happen(TURNED_BACK, "attacker_civ_id", campaign.attackerId(), "defender_civ_id", campaign.defenderId(), "site_id", campaign.targetId(),
+			CAMPAIGN, campaign.id(), WITH_DEFENDERS, helper);
+	}
+
+	/** Two armies meet where nobody sees it. */
+	private void meet(Campaign campaign) {
+		double attack = campaign.size() * campaign.edge() / 100.0 * (0.5 + random.nextDouble()), defence = campaign.fieldSize() * (0.5 + random.nextDouble());
+		boolean won = attack > defence;
+		int left = (int) (campaign.size() * (won ? 1 - Math.min(0.5, 0.4 * defence / Math.max(1, attack)) : 0.5));
+		fought(campaign, won, Math.max(1, left), won ? campaign.fieldSize() / 2 : campaign.fieldSize() * 3 / 4, "", "");
+		HistoricalFigure general = present.figure(campaign.generalId()), captain = present.figure(campaign.fieldGeneralId());
+		if (general != null && captain != null && general.isAlive() && captain.isAlive() && chance(0.4)) {
+			kill(won ? captain : general, won ? general : captain, -1, "struck");
+		}
+	}
+
+	private void fought(Campaign campaign, boolean won, int left, int fieldLeft, String withAttackers, String withDefenders) {
+		// A town does not empty because of one battle. Some come home later.
+		int lost = Math.max(0, campaign.size() - left) / 3, theirs = Math.max(0, campaign.fieldSize() - fieldLeft) / 3;
+		happen(BATTLE, "attacker_civ_id", campaign.attackerId(), "defender_civ_id", campaign.defenderId(), "site_id", campaign.targetId(), ORIGIN, campaign.originId(),
+			"attacker_general_hfid", campaign.generalId(), "defender_general_hfid", campaign.fieldGeneralId(), CAMPAIGN, campaign.id(), "won", won, "size", left,
+			"attackers_lost", lost, "defenders_lost", theirs, WITH_ATTACKERS, withAttackers, WITH_DEFENDERS, withDefenders);
+	}
+
+	/** An army falls upon the town it came for. */
+	private void storm(Campaign campaign) {
+		if (!hasPoint(campaign)) return;
+		int attacker = campaign.attackerId(), defender = campaign.defenderId();
+		Map<Integer, List<Site>> realms = realms();
+		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
+		Site target = present.site(campaign.targetId()), keep = coveted(attacker);
+		double attack = campaign.size() * campaign.edge() / 100.0 * (0.5 + random.nextDouble());
 		double defence = (present.people(target.id()) + strength(theirs) * 0.1) * (0.5 + random.nextDouble());
 		boolean won = attack > defence;
 		int lost = (int) (present.people(target.id()) * (won ? 0.3 : 0.1));
-		int general = any(soldiers(ours)).map(HistoricalFigure::id).orElse(-1);
+		HistoricalFigure leader = present.figure(campaign.generalId());
+		int general = leader != null && leader.isAlive() ? leader.id() : any(soldiers(ours)).map(HistoricalFigure::id).orElse(-1);
 		happen(ATTACKED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_civ_id", target.ownerId(), "site_id", target.id(),
-			"attacker_general_hfid", general, "defender_general_hfid", -1, "lost", lost);
+			"attacker_general_hfid", general, "defender_general_hfid", -1, "lost", lost, CAMPAIGN, campaign.id());
 		List<HistoricalFigure> defenders = soldiers(List.of(target));
 		List<HistoricalFigure> attackers = soldiers(ours);
 		any(attackers).ifPresent(killer -> any(defenders).filter(v -> v.id() != killer.id()).ifPresent(v -> kill(v, killer, target.id(), "struck")));
@@ -407,16 +498,110 @@ public final class Chronicler {
 		// Nobody loses their last home.
 		if (!hasHomesLeft(theirs) || fate < 0.45) {
 			happen(PLUNDERED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "lost", lost / 4);
-			(target == keep ? Optional.of(present.artifact(wish.targetId())) : loot(target)).ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", ours.getFirst().id()));
+			(target.equals(keep) ? Optional.of(present.artifact(ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElseThrow().targetId())) : loot(target))
+				.ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", campaign.originId()));
+		} else if (fate < 0.75) {
+			seize(attacker, defender, target, ours);
 		} else {
-			theirs.remove(target);
-			if (fate < 0.75) {
-				seize(attacker, defender, target, ours);
-				ours.add(target);
-			} else {
-				happen(DESTROYED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "refuge_site_id", refuge(theirs, target));
+			happen(DESTROYED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "refuge_site_id", refuge(theirs, target));
+		}
+	}
+
+	/** Notes down how armies fare that players have met, so that chance starts from there. No time passes. */
+	public List<HistoricalEvent> report(List<Campaign.Report> reports) {
+		events = new ArrayList<>();
+		random = new Random(seed * 31 + present.seasons() * 1_009L + present.told().size());
+		clock = 0;
+		note(reports);
+		return List.copyOf(events);
+	}
+
+	private void note(List<Campaign.Report> reports) {
+		for (Campaign.Report report : reports) {
+			Campaign campaign = present.campaign(report.id());
+			if (campaign != null && !campaign.report().equals(report)) {
+				happen(REPORT, CAMPAIGN, report.id(), "size", report.size(), "field_size", report.fieldSize(), "edge", report.edge());
 			}
 		}
+	}
+
+	/** Two armies have met where no player is, and chance decides. No time passes. */
+	public List<HistoricalEvent> meet(Campaign.Report report, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		note(List.of(report));
+		Campaign campaign = present.campaign(report.id());
+		if (campaign != null && campaign.fieldSize() > 0 && hasPoint(campaign)) meet(campaign);
+		return close();
+	}
+
+	/**
+	 * Two armies fought before the eyes of a player. No time passes.
+	 *
+	 * @param report        who is left of both
+	 * @param won           true if the attackers can march on
+	 * @param withAttackers players who fought beside them, or an empty string, as is withDefenders
+	 */
+	public List<HistoricalEvent> fought(Campaign.Report report, boolean won, String withAttackers, String withDefenders, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		Campaign campaign = present.campaign(report.id());
+		if (campaign != null) fought(campaign, won, report.size(), report.fieldSize(), withAttackers, withDefenders);
+		return close();
+	}
+
+	/** An army has reached a town that no player is in, and chance decides. No time passes. */
+	public List<HistoricalEvent> storm(Campaign.Report report, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		note(List.of(report));
+		Campaign campaign = present.campaign(report.id());
+		if (campaign != null) storm(campaign);
+		return close();
+	}
+
+	/** An army goes home before it reached the town. No time passes. {@code helper} is a player who scattered it, or an empty string. */
+	public List<HistoricalEvent> turnBack(int campaign, String helper, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		if (present.campaign(campaign) != null) turnBack(present.campaign(campaign), helper);
+		return close();
+	}
+
+	/**
+	 * Has an army set out near these settlements, for trying it out. It begins a war if there is none. No time passes, and nothing
+	 * happens if there are no two peoples there who hold a town each.
+	 *
+	 * @param met true if the defenders send an army, too
+	 */
+	public List<HistoricalEvent> muster(Set<Integer> near, boolean met, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		Map<Integer, List<Site>> realms = realms();
+		record Pair(Site from, Site to) {}
+		List<Pair> pairs = new ArrayList<>();
+		for (Site from : present.sites()) {
+			if (!near.contains(from.id()) || present.holderOf(from) < 0) continue;
+			for (Site to : present.sites()) {
+				int ours = present.holderOf(from), theirs = present.holderOf(to);
+				if (theirs >= 0 && ours != theirs && !present.isPlayersOwn(to.id()) && Ambitions.distance(from, to) <= MARCH
+					&& present.campaigns().stream().noneMatch(c -> c.isBetween(ours, theirs))) pairs.add(new Pair(from, to));
+			}
+		}
+		pairs.stream().min(Comparator.comparing((Pair p) -> !atWar(present.holderOf(p.from), present.holderOf(p.to)))
+			.thenComparingInt(p -> Ambitions.distance(p.from, p.to)).thenComparingInt(p -> p.from.id()).thenComparingInt(p -> p.to.id())).ifPresent(p -> {
+				int attacker = present.holderOf(p.from), defender = present.holderOf(p.to);
+				if (!atWar(attacker, defender)) {
+					happen(WAR, "name", names.thing(random).map(n -> "the war of " + n).orElse(""), "aggressor_ent_id", attacker, "defender_ent_id", defender,
+						"site_id", p.to.id(), "reason", "", "target", -1);
+				}
+				muster(realms.get(attacker), realms.get(defender), attacker, defender, p.to, met);
+			});
+		return close();
+	}
+
+	private boolean atWar(int a, int b) { return present.wars().stream().anyMatch(war -> involves(war, a) && involves(war, b)); }
+
+	/** Ends what {@link #open} began. */
+	private List<HistoricalEvent> close() {
+		successions();
+		remember();
+		return List.copyOf(events);
 	}
 
 	/** At most one a season. Players should fear raids, not tire of them. */

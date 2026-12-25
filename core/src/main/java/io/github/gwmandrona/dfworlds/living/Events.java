@@ -23,7 +23,25 @@ public final class Events {
 	public static final String LINKED = "add hf hf link";
 	public static final String MOVED = "change hf state";
 	static final String APPOINTED = "add hf entity link";
-	static final String ATTACKED = "attacked site";
+	public static final String ATTACKED = "attacked site";
+	/**
+	 * An army set out from {@link #ORIGIN} for the town "site_id". Its own id is the id of the {@link Campaign}. Holds its "size"
+	 * and general, and as "field_size" how many the defenders send to meet it.
+	 */
+	public static final String MARCHED = "army marched";
+	/**
+	 * The defenders met it on the way. "won" is true if the attackers won, and "size" is what is left of them. Holds what each
+	 * side lost as "attackers_lost" and "defenders_lost", and players who fought as {@link #WITH_ATTACKERS} and {@link #WITH_DEFENDERS}.
+	 */
+	public static final String BATTLE = "field battle";
+	/** An army never reached the town. Has {@link #WITH_DEFENDERS} if players scattered it. */
+	public static final String TURNED_BACK = "army turned back";
+	/** How an army fares on the way. Changes only the {@link Campaign}. */
+	static final String REPORT = HIDDEN + "army report";
+	/** On whatever ends or changes a campaign. */
+	static final String CAMPAIGN = "campaign_id";
+	/** Names of players, or an empty string. */
+	public static final String WITH_ATTACKERS = "with_attackers", WITH_DEFENDERS = "with_defenders";
 	public static final String PLUNDERED = "plundered site";
 	public static final String SEIZED = "site taken over";
 	/** A conqueror sets someone over a town. */

@@ -105,6 +105,7 @@ public final class StoryModule {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> discovery.forget(handler.player.getUUID()));
 		ServerLivingEntityEvents.AFTER_DEATH.register(StoryModule::remember);
 		ServerEntityEvents.ENTITY_LOAD.register(Caravans::loaded);
+		ServerEntityEvents.ENTITY_LOAD.register(Armies::loaded);
 		Necromancers.SEEN.register((player, witnesses) -> witnesses.forEach(witness -> {
 			int figure = Inhabitants.figureId(witness);
 			if (figure < 0) return;
@@ -116,6 +117,7 @@ public final class StoryModule {
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (player instanceof ServerPlayer visitor && !player.isSpectator()) {
 				InteractionResult used = livingOf(visitor.level()).map(living -> living.caravans().use(visitor, entity, hand)).orElse(null);
+				if (used == null) used = livingOf(visitor.level()).map(living -> living.armies().use(visitor, entity, hand)).orElse(null);
 				if (used != null) return used;
 			}
 			// Sneaking still opens a villager's trades.
@@ -159,7 +161,7 @@ public final class StoryModule {
 		StoryLevel story = storyOf(player.level()).orElse(null);
 		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
 			|| player.distanceTo(speaker) > Listening.TALKING_DISTANCE) return;
-		if (livingOf(player.level()).filter(world -> world.caravans().replied(player, speaker, reply)).isPresent()) return;
+		if (livingOf(player.level()).filter(world -> world.caravans().replied(player, speaker, reply) || world.armies().replied(player, speaker, reply)).isPresent()) return;
 		if (CivicModule.replied(player, speaker, reply) || Tribes.replied(player, speaker, reply)) return;
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
 		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;
@@ -229,6 +231,11 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.caravans().promises(player)).orElse(List.of());
 	}
 
+	/** For the journal: the armies that a player fights for. */
+	public static List<AdventurerView.Promise> oaths(ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.armies().promises(player)).orElse(List.of());
+	}
+
 	/** True if the full moon means anything in this level. */
 	public static boolean hasWerebeasts(ServerLevel level) {
 		return level.getGameRules().get(HistoryRules.WEREBEASTS);
@@ -260,6 +267,7 @@ public final class StoryModule {
 			livingOf(level).ifPresent(living -> {
 				living.raids().died(entity, cause.getEntity() instanceof ServerPlayer p ? p : null);
 				living.caravans().died(entity, cause);
+				living.armies().died(entity, cause);
 			});
 		}
 		int figure = Inhabitants.figureId(entity);

@@ -95,6 +95,9 @@ public class ScarcityGameTest {
 
 			check(say(scene, speaker, site, "pledge").words().contains("until you come back"), "No thanks for a promise");
 			check(AdventurerViews.of(player, living.story()).promises().stream().anyMatch(p -> p.title().startsWith("Bring food to") && p.state() == AdventurerView.State.OPEN), "Not in the journal");
+			ScarcityData kept = ScarcityData.TYPE.codec().parse(JsonOps.INSTANCE, ScarcityData.TYPE.codec().encodeStart(JsonOps.INSTANCE, ScarcityData.of(level)).getOrThrow()).getOrThrow();
+			kept.forget(player.getUUID());
+			check(kept.pledges().isEmpty(), "The next character has to keep the word of the last one");
 			check(!scarcity.describe(player, site).isEmpty(), "The journal does not know what they lack");
 			Set<Integer> sites = new HashSet<>();
 			scarcity.shield(sites, new HashSet<>());
@@ -180,7 +183,7 @@ public class ScarcityGameTest {
 			living.scarcity().shield(new HashSet<>(), figures);
 			check(figures.contains(road.chief()), "Someone else may kill their leader");
 			check(living.scarcity().claim(player, neighbour, road.siteId()).isEmpty(), "Paid for a promise");
-			StoryData.of(level).add(new Deed(Deed.Kind.SLEW, road.chief(), road.culprit(), living.story().year(), player.getGameProfile().name()));
+			StoryData.of(level).add(new Deed(Deed.Kind.SLEW, road.chief(), road.culprit(), living.story().year(), Legends.nameOf(player)));
 		}).thenWaitUntil(() -> helper.assertTrue(scene.living().isIdle() && scene.living().shortageAt(freed[0]).isEmpty(), "The road is still blocked")).thenExecute(() -> {
 			LivingWorld living = scene.living();
 			check(AdventurerViews.of(player, living.story()).promises().stream().anyMatch(p -> p.title().startsWith("Free the road to") && p.state() == AdventurerView.State.RETURN), "Not in the journal");

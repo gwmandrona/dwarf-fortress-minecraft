@@ -364,7 +364,7 @@ final class LivingWorld {
 		return Legend.heroNamed(story.history(), of.name()).map(HistoricalFigure::id).orElse(-1);
 	}
 
-	/** Writes down what players did a moment ago, for someone who asks what is said about them. */
+	/** Writes down what players did a moment ago, for someone who asks what is said about them, or makes a deal. */
 	void catchUp() {
 		if (next != null) finish();
 		if (chronicler == null || StoryData.of(level).deeds().size() <= data.deeds()) return;

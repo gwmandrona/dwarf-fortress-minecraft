@@ -154,7 +154,7 @@ public final class Teller {
 			case "land healed" -> player + " drove the evil from the land near " + site;
 			case "shortage ended" -> switch (History.text(e, "how")) {
 				case "road" -> player + " drove the bandits off the road to " + site + ", and traders came again";
-				case "mine" -> player + " brought the timber that opened the way to the mine of " + site;
+				case "mine" -> player + " brought the timber that opened a mine again, and " + site + " had " + ware(e).word();
 				case "caravan" -> player + " saw the caravan through that brought " + site + " enough " + ware(e).word() + " again";
 				default -> player + " brought " + ware(e).word() + " to " + site + " when it had run short";
 			};

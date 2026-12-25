@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.civic.Ballad;
 import io.github.gwmandrona.dfworlds.living.*;
+import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.society.Tie;
 import io.github.gwmandrona.dfworlds.society.Ties;
@@ -60,6 +61,17 @@ class LegendTest {
 		assertTrue(News.isBig(world.history(), statues.getFirst()));
 		// The same after loading.
 		assertEquals(world.present().told(), new Chronicler(sample, log, 3).present().told());
+	}
+
+	@Test
+	void whoeverFeedsATownIsRememberedThere() {
+		Chronicler world = new Chronicler(sample, List.of(), 3);
+		Site town = world.history().world().sites().stream().filter(s -> !world.runShort(s.id(), Ware.FOOD, Shield.NONE, List.of()).isEmpty()).findFirst().orElseThrow();
+		world.bring(town.id(), 400, HERO, Shield.NONE, List.of());
+		Feat feat = legend(world, HERO).feats().getFirst();
+		assertEquals(Feat.Kind.HELP, feat.kind());
+		assertEquals(town.id(), feat.townId());
+		assertTrue(new Teller(world.history()).deedOf(feat.event(), HERO).orElseThrow().startsWith("brought food to "));
 	}
 
 	@Test

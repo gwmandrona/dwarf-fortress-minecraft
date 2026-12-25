@@ -219,6 +219,7 @@ public class GrowthGameTest {
 				check(Discovery.standing(level, story, story.place(site).orElseThrow()).contains("Settled from " + story.history().siteName(home.site().id())), "Nobody knows where they came from");
 			})
 			.thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(Villager.class, new AABB(middle).inflate(64), v -> v.entityTags().contains("dfworlds.builder")).size() > 0, "Nobody builds"))
+			.thenWaitUntil(() -> helper.assertTrue(GrowthScenes.hasBuilders(level, site), "Nobody comes to the building site"))
 			.thenWaitUntil(() -> {
 				seen.add(data.houses.values().stream().filter(p -> p > 0).findFirst().orElse(0));
 				helper.assertTrue(data.houses.containsValue(GrowthData.DONE), "The first house is not finished: " + data.houses);

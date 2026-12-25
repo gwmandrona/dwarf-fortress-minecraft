@@ -77,7 +77,8 @@ final class BuildingSite {
 		int top = Math.max(highest, placed.floorY() + plot.storeys() * Builder.STOREY + Builder.roofHeight(plot)) + HEADROOM;
 		BuildingSite site = new BuildingSite(story, columns, blocks, placed.floorY() + 1, top, MARGIN, placed.at(0, 1, hz + 2));
 		Map<BlockPos, BlockState> way = new LinkedHashMap<>();
-		Doorsteps.blocks(story, placed, way::put);
+		if (plot.use() == TownPlan.Use.TENT) Doorsteps.blocksAtTent(story, placed, way::put);
+		else Doorsteps.blocks(story, placed, way::put);
 		way.forEach((pos, state) -> site.steps.add(new Step(Map.of(pos, state))));
 		return site;
 	}

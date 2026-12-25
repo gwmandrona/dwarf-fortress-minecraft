@@ -34,6 +34,8 @@ public class GrowthClientTest implements FabricClientGameTest {
 			context.waitTicks(60);
 			picture(context, "growth-camp");
 			game.getServer().runOnServer(server -> GrowthScenes.lookAtWork(player(server), village));
+			context.waitTicks(200);
+			game.getServer().runOnServer(server -> System.out.println(GrowthScenes.people(player(server).level(), village)));
 			waitFor(context, game, 1200, level -> GrowthScenes.hasBuilders(level, village), "nobody comes to build");
 			// Until the dates in the chat fade.
 			context.waitTicks(240);

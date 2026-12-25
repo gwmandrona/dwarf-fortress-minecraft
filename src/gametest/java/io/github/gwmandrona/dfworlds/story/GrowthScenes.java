@@ -91,6 +91,13 @@ public final class GrowthScenes {
 		return place(level, site).site().type() + " with " + living(level).population().get(site) + " people, houses " + town.houses + ", wall " + town.rings + " " + town.wall + ", deserted " + town.deserted.size();
 	}
 
+	/** For the log, if nobody comes to work. */
+	public static String people(ServerLevel level, int site) {
+		BlockPos work = work(level, site);
+		return "Work at " + work.toShortString() + ", people " + level.getEntitiesOfClass(Villager.class, new AABB(work).inflate(80), v -> true).stream()
+			.map(v -> v.blockPosition().toShortString() + " " + v.entityTags() + " " + v.isSleeping() + v.isBaby()).toList();
+	}
+
 	public static boolean isBegun(ServerLevel level, int site) { return !GrowthData.of(level).town(site).houses.isEmpty() && GrowthData.of(level).town(site).time > 0; }
 	public static boolean isWalled(ServerLevel level, int site) { return GrowthData.of(level).town(site).rings > 0; }
 	public static void hurry(ServerLevel level, int site, int steps) { living(level).growing().hurry(site, steps); }

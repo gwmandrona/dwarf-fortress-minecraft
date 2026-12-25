@@ -21,10 +21,21 @@ final class Doorsteps {
 	/** Every block to change, from the ground as it was generated. */
 	static void blocks(StoryLevel story, StoryLevel.PlacedPlot placed, BiConsumer<BlockPos, BlockState> out) {
 		if (WITHOUT_DOOR.contains(placed.plot().use()) || StoryLevel.isCarved(placed)) return;
+		blocks(story, placed, 1, out);
+	}
+
+	/** A tent is open at both ends, and too low to jump in. */
+	static void blocksAtTent(StoryLevel story, StoryLevel.PlacedPlot placed, BiConsumer<BlockPos, BlockState> out) {
+		blocks(story, placed, 1, out);
+		blocks(story, placed, -1, out);
+	}
+
+	/** @param south 1 for the south side, -1 for the north side */
+	private static void blocks(StoryLevel story, StoryLevel.PlacedPlot placed, int south, BiConsumer<BlockPos, BlockState> out) {
 		BlockState step = Palette.of(story, placed.place()).foundation().defaultBlockState();
 		for (int away = 1; away <= REACH; away++) {
 			for (int side = -1; side <= 1; side++) {
-				BlockPos floor = placed.at(side, 0, placed.plot().depth() / 2 + away);
+				BlockPos floor = placed.at(side, 0, south * (placed.plot().depth() / 2 + away));
 				if (story.isBuilt(floor.above())) continue;
 				int ground = story.dry().at(floor.getX(), floor.getZ());
 				// One block up or down for each block away from the door.

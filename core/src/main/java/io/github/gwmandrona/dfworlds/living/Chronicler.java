@@ -57,6 +57,8 @@ public final class Chronicler {
 	private final int beastsAtExport;
 
 	private final Schemers schemers;
+	private final Settlers settlers;
+	private Land land;
 
 	private History history;
 	private Ambitions ambitions;
@@ -82,6 +84,8 @@ public final class Chronicler {
 		beastsAtExport = beasts.size();
 		present = since.isEmpty() ? start : new Present(export, since);
 		schemers = new Schemers(this, present);
+		settlers = new Settlers(this, present);
+		land = Land.of(export);
 		remember();
 	}
 
@@ -135,6 +139,9 @@ public final class Chronicler {
 		remember();
 		return List.copyOf(events);
 	}
+
+	/** Where new villages may stand from now on. {@link Land#NONE} if there should be none. */
+	public void settleOn(Land land) { this.land = land; }
 
 	/** Has wars be fought rather among these settlements than elsewhere, because players are near them. Not saved. */
 	public void drawTo(Set<Integer> sites) { stage = Set.copyOf(sites); }
@@ -827,6 +834,7 @@ public final class Chronicler {
 				}
 			}
 		}
+		settlers.season(realms(), land);
 	}
 
 	/** Places people build to live in, not tombs, lairs or camps. */
@@ -995,7 +1003,7 @@ public final class Chronicler {
 	}
 
 	/** Someone and those who go where they go. Empty if one of them cannot leave. */
-	private List<HistoricalFigure> familyOf(HistoricalFigure settler) {
+	List<HistoricalFigure> familyOf(HistoricalFigure settler) {
 		List<HistoricalFigure> family = new ArrayList<>(List.of(settler));
 		for (HistoricalFigure.FigureLink link : settler.figureLinks()) {
 			HistoricalFigure other = present.figure(link.figureId());

@@ -1,7 +1,9 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -36,8 +38,9 @@ final class MarchGoal extends Goal {
 			mob.removeAttached(March.DESTINATION);
 			mob.getNavigation().stop();
 		} else if (mob.getNavigation().isDone()) {
-			Vec3 next = mob.position().distanceTo(goal) < DIRECT_RANGE ? goal
-				: DefaultRandomPos.getPosTowards(mob, 14, 7, goal, Math.PI / 3);
+			Vec3 way = mob.level() instanceof ServerLevel level ? StoryModule.wayTo(level, mob.position(), goal) : goal;
+			Vec3 next = mob.position().distanceTo(way) < DIRECT_RANGE ? way
+				: DefaultRandomPos.getPosTowards(mob, 14, 7, way, Math.PI / 3);
 			if (next != null) {
 				mob.getNavigation().moveTo(next.x, next.y, next.z, SPEED);
 			}

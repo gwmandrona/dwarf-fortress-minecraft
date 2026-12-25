@@ -53,6 +53,7 @@ public class LivingGameTest {
 
 	/** Puts the level back to the day of the export. Tests run in any order, so those that move history on have to do this. */
 	public static void startOver(ServerLevel level) {
+		level.getDataStorage().set(GrowthData.TYPE, new GrowthData());
 		level.getDataStorage().set(LivingData.TYPE, new LivingData());
 		StoryModule.setSource(null);
 		CreatureModule.worldChanged(level, ExportTerrain.of(level).orElseThrow().world());
@@ -234,7 +235,7 @@ public class LivingGameTest {
 			for (int more = 0; more < 100 && !hasNewcomer(living.story(), exported, site); more++) living.passNow(4);
 			now = living.story();
 			check(living.since().stream().anyMatch(e -> e.type().equals(Events.WAR)), "Forty years without a war");
-			check(now.places().size() == exported.places().size() && now.plotsOf(site).size() == exported.plotsOf(site).size(), "The layout changed");
+			check(now.plotsOf(site).stream().map(StoryLevel.PlacedPlot::plot).toList().equals(exported.plotsOf(site).stream().map(StoryLevel.PlacedPlot::plot).toList()), "The layout changed");
 
 			LivingData data = LivingData.of(level);
 			var saved = LivingData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
@@ -327,7 +328,7 @@ public class LivingGameTest {
 		helper.succeed();
 	}
 
-	private static HistoricalEvent event(StoryLevel story, int offset, String type, Object... pairs) {
+	static HistoricalEvent event(StoryLevel story, int offset, String type, Object... pairs) {
 		List<String> keys = new ArrayList<>(), values = new ArrayList<>();
 		for (int i = 0; i < pairs.length; i += 2) {
 			keys.add((String) pairs[i]);
@@ -353,7 +354,7 @@ public class LivingGameTest {
 	}
 
 	private static long scorched(ServerLevel level, StoryLevel story, int site) {
-		return story.plotsOf(site).stream().filter(p -> !StoryLevel.carved(p.place(), p.plot())).flatMap(p -> BlockPos.betweenClosedStream(
+		return story.plotsOf(site).stream().filter(p -> !StoryLevel.isCarved(p)).flatMap(p -> BlockPos.betweenClosedStream(
 			p.at(-p.plot().width() / 2, 0, -p.plot().depth() / 2), p.at(p.plot().width() / 2, 12, p.plot().depth() / 2)))
 			.filter(pos -> level.getBlockState(pos).is(Blocks.BASALT)).count();
 	}

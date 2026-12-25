@@ -198,6 +198,12 @@ public final class StoryModule {
 		return livingOf(level).flatMap(living -> living.forts().spotFor(site, figure, need));
 	}
 
+	/** Where someone goes next who is on the way to a place that may be behind a wall. That is a gateway, or the place itself. */
+	public static Vec3 wayTo(ServerLevel level, Vec3 from, Vec3 to) {
+		StoryLevel story = storyOf(level).orElse(null);
+		return story == null ? to : story.throughGate(from, to);
+	}
+
 	/** Called every tick after a mob has decided where to go, and before it moves. */
 	public static void guide(Mob mob) {
 		if (mob.entityTags().contains(Curses.MASK_TAG) && mob.level() instanceof ServerLevel level) {

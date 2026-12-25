@@ -41,6 +41,7 @@ final class Discovery {
 		StoryData.Journal journal = data.journal(player.getUUID());
 		if (journal.visitedSites().add(id)) data.setDirty();
 		RumorMarks.arrived(player, journal, id);
+		StoryModule.livingOf(level).ifPresent(living -> living.scarcity().learn(player, id));
 	}
 
 	/** How the place fares now, counting what players have done. */
@@ -53,6 +54,7 @@ final class Discovery {
 					: data.has(Deed.Kind.BECAME_VILLAGE, site) ? Settlement.VILLAGE : Settlement.HAMLET;
 				return "A " + size.title() + (d.kind() == Deed.Kind.FOUNDED ? ", founded by " : ", reclaimed by ") + d.player() + " in the year " + d.year() + ".";
 			})
+			.or(() -> StoryModule.livingOf(level).flatMap(living -> living.scarcity().subtitle(place.site().id())))
 			.orElseGet(() -> conqueror(story, place).orElseGet(() -> fortune(story, place).orElseGet(() ->
 				SiteFate.isMysterious(place.site()) ? "It was here before history began." : place.plan().fate().describe(story.history()))));
 	}

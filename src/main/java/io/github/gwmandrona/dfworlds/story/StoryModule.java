@@ -236,6 +236,16 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.armies().promises(player)).orElse(List.of());
 	}
 
+	/** For the journal: what a player promised to towns that run short of something. */
+	public static List<AdventurerView.Promise> helpPromised(ServerPlayer player) {
+		return livingOf(player.level()).map(living -> living.scarcity().promises(player)).orElse(List.of());
+	}
+
+	/** For the journal: what a town lacks, if the player knows. */
+	public static List<String> describeWant(ServerPlayer player, int site) {
+		return livingOf(player.level()).map(living -> living.scarcity().describe(player, site)).orElse(List.of());
+	}
+
 	/** True if the full moon means anything in this level. */
 	public static boolean hasWerebeasts(ServerLevel level) {
 		return level.getGameRules().get(HistoryRules.WEREBEASTS);

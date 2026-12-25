@@ -115,7 +115,7 @@ final class Host {
 	boolean isBusy() { return Listening.isListening(leader()); }
 	/** The share of those who came that can still fight. */
 	double left() { return bodies == 0 ? 0 : 1 - (double) fallen / bodies; }
-	boolean isFighting() { return inBattle || soldiers.stream().anyMatch(m -> m.getTarget() != null); }
+	boolean isFighting() { return inBattle || soldiers.stream().anyMatch(m -> m.getTarget() != null && isAwake(m.getTarget())); }
 	/** The fire of its camp, or null. */
 	void campAt(BlockPos fire) { this.fire = fire; }
 
@@ -137,6 +137,7 @@ final class Host {
 			soldiers.remove(soldier);
 		}
 		army.size = Math.min(army.size, Ranks.left(strength, bodies, fallen));
+		if (!inBattle && !isOutOfReach()) recall();
 		if (isFighting()) {
 			still = 0;
 			aim = null;
@@ -154,6 +155,17 @@ final class Host {
 		if (still >= STUCK) skipAhead();
 		return true;
 	}
+
+	/** Where the land sleeps, nobody moves and nobody can win. The army would wait for ever for a fight there. */
+	private void recall() {
+		for (Mob soldier : soldiers) {
+			boolean lost = !isAwake(soldier);
+			if (lost || soldier.getTarget() != null && !isAwake(soldier.getTarget())) soldier.setTarget(null);
+			if (lost) bring(soldier, leader().blockPosition());
+		}
+	}
+
+	private boolean isAwake(Entity entity) { return level.isPositionEntityTicking(entity.blockPosition()); }
 
 	/** Where someone should stand or walk now, or null to stay. */
 	private Vec3 placeOf(Mob soldier) {

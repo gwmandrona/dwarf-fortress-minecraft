@@ -133,6 +133,10 @@ public class ScarcityGameTest {
 			living.runShort(site, Ware.FOOD);
 			level.getGameRules().set(HistoryRules.SHORTAGES, false, level.getServer());
 			check(living.shortageAt(site).isEmpty(), "It cannot be turned off");
+			// Other tests build here.
+			for (StoryLevel.PlacedPlot plot : living.story().plotsOf(site)) {
+				for (int[] at : Builder.barrels(plot.plot())) level.setBlockAndUpdate(plot.at(at[0], at[1], at[2]), Blocks.AIR.defaultBlockState());
+			}
 		}).thenExecute(scene::close).thenSucceed();
 	}
 

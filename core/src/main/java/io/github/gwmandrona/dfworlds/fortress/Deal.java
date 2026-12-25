@@ -46,11 +46,15 @@ public record Deal(String given, int givenCount, String gotten, int gottenCount)
 		goods.add(random.nextInt(OFFERS), best);
 		List<Deal> deals = new ArrayList<>();
 		for (Wares.Lot lot : goods) {
-			int times = Math.max(1, WORTH / lot.emeralds()), first = deals.size();
-			for (int i = 0; i < produce.size() && deals.size() == first; i++) {
-				Produce price = produce.get((first + i) % produce.size());
+			int times = Math.max(1, WORTH / lot.emeralds());
+			for (Produce price : produce) {
 				int count = (int) Math.ceil(times * lot.emeralds() * price.count * REBATE);
-				if (count <= MOST && !price.item.equals(lot.item())) deals.add(new Deal(price.item, count, lot.item(), times * lot.count()));
+				if (count > MOST || price.item.equals(lot.item())) continue;
+				deals.add(new Deal(price.item, count, lot.item(), times * lot.count()));
+				// The next offer asks for something else if it can, so that a fortress without a brewer has a choice.
+				produce.remove(price);
+				produce.add(price);
+				break;
 			}
 			if (deals.size() == OFFERS) break;
 		}

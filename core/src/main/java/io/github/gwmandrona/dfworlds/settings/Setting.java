@@ -8,9 +8,9 @@ import java.util.stream.Stream;
  * behind them are in {@code WorldSettings}.
  */
 public enum Setting {
-	RAIDS(Group.DANGERS, "Raids and sieges", "Armies and beasts that attack the town you are in, and sieges of your own fortress.",
-		dangers("None come while you are there. History still has its wars far away.", "Half as often, and with a third fewer attackers.",
-			"In a town at war, about once in four hours of play.", "Twice as often, and with half again as many attackers.")),
+	RAIDS(Group.DANGERS, "Raids and armies", "Armies on the roads, attacks on the town you are in, and sieges of your own fortress.",
+		dangers("None come, and no army is on the roads. History still has its wars, out of your sight.", "Half as often, and with a third fewer attackers.",
+			"In a town at war, about once in four hours of play. Armies march when history says so.", "Twice as often, and with half again as many attackers.")),
 	AMBUSHES(Group.DANGERS, "Ambushes", "Animals, bandits, patrols and the dead that stop you during fast travel.",
 		dangers("Nothing stops you on the way.", "Half as often, and with fewer of them.", "How likely it is depends on the land. The map tells you before you leave.",
 			"Twice as often, and with more of them.")),

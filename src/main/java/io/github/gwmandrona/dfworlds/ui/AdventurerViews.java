@@ -85,6 +85,7 @@ public final class AdventurerViews {
 		addPromises(journal.accepted(), false, promises);
 		promises.addAll(CivicModule.promises(player, story));
 		promises.addAll(StoryModule.guardedCaravans(player));
+		promises.addAll(StoryModule.oaths(player));
 		promises.addAll(Smiths.promises(player, story));
 		addPromises(journal.finished(), true, promises);
 		List<AdventurerView.Place> places = places();

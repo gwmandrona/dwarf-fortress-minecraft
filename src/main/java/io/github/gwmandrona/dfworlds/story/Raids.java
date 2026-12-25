@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -79,7 +80,26 @@ final class Raids {
 		if (!isAllowed()) return;
 		// A lone beast stays one.
 		int size = raid.isBeast() ? raid.size() : level.getGameRules().get(WorldSettings.RAID_STRENGTH).crowd(raid.size());
-		data.setAssault(new Assault(new Raid(raid.siteId(), raid.attackerId(), raid.defenderId(), raid.leaderId(), size), wait));
+		data.setAssault(new Assault(raid.of(size), wait));
+		living.armies().escort(raid.of(size), wait);
+	}
+
+	/** An army that has marched here attacks at once. */
+	void storm(Raid raid) {
+		if (isAllowed() && !isUnderWay()) data.setAssault(new Assault(raid, SECOND));
+	}
+
+	/** So many raiders are left on their way here. */
+	void thin(int size) {
+		data.assault().filter(a -> !a.hasArrived() && a.raid().size() > size).ifPresent(a -> data.setAssault(new Assault(a.raid().of(size), a.delay())));
+	}
+
+	/** The raiders never got here. {@code helper} is who stopped them, or an empty string. */
+	void scattered(String helper) {
+		Assault now = data.assault().filter(a -> !a.hasArrived()).orElse(null);
+		if (now == null) return;
+		release(now.raid());
+		living.conclude(now.raid(), true, helper, "");
 	}
 
 	/** Some time from now, so that raids do not always come right after a season has passed. */
@@ -96,7 +116,8 @@ final class Raids {
 			release(now.raid());
 			return;
 		}
-		if (witnesses(place).isEmpty()) {
+		// Someone may have gone out to meet them.
+		if (witnesses(place).isEmpty() && (now.hasArrived() || now.delay() <= ticks || !living.armies().canBeMet(now.raid()))) {
 			settle();
 		} else if (now.hasArrived()) {
 			fight(now.fighting(ticks), place);
@@ -152,7 +173,11 @@ final class Raids {
 			data.setAssault(now.waiting(wait));
 			return;
 		}
-		BlockPos start = edgeOf(level, place);
+		if (living.armies().isLate(now.raid())) {
+			data.setAssault(now.waiting(5 * SECOND));
+			return;
+		}
+		BlockPos edge = edgeOf(level, place), start = living.armies().vanguard(now.raid()).orElse(edge);
 		if (start == null) {
 			// Nowhere to stand yet. Look again in a moment.
 			data.setAssault(now.waiting(SECOND));
@@ -164,7 +189,7 @@ final class Raids {
 			return;
 		}
 		Raid raid = now.raid();
-		data.setAssault(now.arrived(new Raid(raid.siteId(), raid.attackerId(), raid.defenderId(), raid.leaderId(), came)));
+		data.setAssault(now.arrived(raid.of(came)));
 		// A player's fortress has only the guards that its overseer made.
 		if (fortOf(raid) == null) defend(raid, place);
 		level.playSound(null, start, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 16, 1);
@@ -204,7 +229,8 @@ final class Raids {
 
 	private void defend(Raid raid, StoryLevel.PlacedSite place) {
 		String race = Goods.peopleOf(living.story().history(), place.site());
-		for (int i = 0; i < Math.clamp(raid.size() / 2, 2, 5); i++) {
+		int count = living.armies().defenders(raid, Math.clamp(raid.size() / 2, 2, 5));
+		for (int i = 0; i < count; i++) {
 			Mob guard = NamedCreatures.spawnSoldier(level, around(level, middleOf(level, place), 4), null, raid.defenderId(), race);
 			if (guard == null) continue;
 			guard.addTag(DEFENDER_TAG);
@@ -218,12 +244,20 @@ final class Raids {
 		FortData.Fort fort = fortOf(now.raid());
 		if (left <= BROKEN) {
 			end(now, true);
+		} else if (isOverrun(now, place)) {
+			end(now, false);
 		} else if (now.fought() >= LONGEST_FIGHT) {
 			// Walls that nobody got through have done their work.
 			end(now, left < 0.5 || fort != null && raiders().stream().noneMatch(m -> m.blockPosition().closerThan(fort.bell, INSIDE)));
 		} else if (fort != null) {
 			raiders().forEach(raider -> breakIn(raider, fort));
 		}
+	}
+
+	/** True once nobody defends the town any more, if players attack it. Those who defend one get their time. */
+	private boolean isOverrun(Assault now, StoryLevel.PlacedSite place) {
+		return now.fought() >= MINUTE && !living.armies().comrades(now.raid()).isEmpty()
+			&& level.players().stream().noneMatch(p -> now.helpers().contains(p.getGameProfile().name())) && fighters(place, DEFENDER_TAG).isEmpty();
 	}
 
 	/** Raiders hack their way through wooden doors. Iron and stone keep them out. */
@@ -284,7 +318,9 @@ final class Raids {
 		}
 		doors.clear();
 		if (!held) living.forts().plundered(raid);
-		living.conclude(raid, held, String.join(" and ", helpers));
+		String foes = living.armies().comrades(raid).stream().map(p -> p.getGameProfile().name()).filter(name -> !helpers.contains(name)).collect(Collectors.joining(" and "));
+		living.armies().concluded(raid, held);
+		living.conclude(raid, held, String.join(" and ", helpers), foes);
 	}
 
 	/** The raid is over. Its leader is at home again the next time someone looks. */
@@ -299,7 +335,8 @@ final class Raids {
 		return level.getEntitiesOfClass(Mob.class, area, m -> m.isAlive() && m.entityTags().contains(tag));
 	}
 
-	private List<ServerPlayer> witnesses(StoryLevel.PlacedSite place) {
+	/** Those who are here, or near enough to see it. */
+	List<ServerPlayer> witnesses(StoryLevel.PlacedSite place) {
 		return level.players().stream().filter(p -> place.distance(p.getBlockX(), p.getBlockZ()) <= place.plan().radius() + GONE).toList();
 	}
 

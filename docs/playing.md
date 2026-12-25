@@ -108,6 +108,8 @@ Libraries, halls and ruins have books about your world's real past, and some sla
 
 Traders travel between the towns. You can trade with them, guard them or rob them. See [Caravans](caravans.md).
 
+Armies do too, when their peoples are at war. You can fight beside one, scout for it, warn the town it is after, or stop it. See [Armies](armies.md).
+
 Somebody in town can be a vampire under a false name, and the full moon brings werebeasts. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 
 Somebody can be scheming for a throne, revenge or a treasure, and pays others for crimes. Follow the trail from town to town. See [Villains and plots](villains-and-plots.md).

@@ -160,8 +160,18 @@ public final class Teller {
 			+ (!beside.isEmpty() ? ", and " + beside + " fought beside them" : !against.isEmpty() ? ", though " + against + " fought for the losers" : "");
 	}
 
+	/** What a soldier of {@code civ} says about the latest war with this enemy. */
+	public String causeOfWar(int civ, int enemy) {
+		EventCollection war = history.world().eventCollections().stream().filter(c -> c.type().equals("war") && (c.aggressorId() == civ && c.defenderId() == enemy
+			|| c.aggressorId() == enemy && c.defenderId() == civ)).reduce((a, b) -> b.startYear() >= a.startYear() ? b : a).orElse(null);
+		if (war == null) return "Nobody remembers how it began.";
+		String began = Names.title(history.entityName(war.aggressorId())) + " attacked " + Names.title(history.entityName(war.defenderId())) + " in the year " + war.startYear();
+		return began + war.eventIds().stream().map(history.world()::event).filter(e -> e != null && e.isType("war declared")).findFirst().map(this::grievance).orElse("")
+			+ (war.name().isBlank() ? "." : ". They call it " + Names.title(war.name()) + ".");
+	}
+
 	/** Why a war began, if the reason names something. */
-	String grievance(HistoricalEvent e) {
+	private String grievance(HistoricalEvent e) {
 		int target = e.fields().getInt("target");
 		return switch (History.text(e, "reason")) {
 			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";

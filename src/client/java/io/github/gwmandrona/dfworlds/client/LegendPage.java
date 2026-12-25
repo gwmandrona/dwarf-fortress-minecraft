@@ -87,11 +87,11 @@ final class LegendPage {
 			journal.heading(graphics, "Before you", right, y, width);
 			y += 15;
 			for (LegendView.Past past : view.before().subList(0, Math.min(MOST_BEFORE, view.before().size()))) {
-				if (y + 9 + height(past.fate(), width) > bottom - RETIRING) {
+				if (y + height(past.name(), width) + height(past.fate(), width) > bottom - RETIRING) {
 					break;
 				}
-				journal.text(graphics, journal.getFont().plainSubstrByWidth(past.name(), width), right, y, Look.INK);
-				y = journal.lines(graphics, past.fate(), right, y + 9, width, Look.FAINT) + 3;
+				y = journal.lines(graphics, past.name(), right, y, width, Look.INK);
+				y = journal.lines(graphics, past.fate(), right, y, width, Look.FAINT) + 3;
 			}
 		}
 		retiring(graphics, right, bottom, width);

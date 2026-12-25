@@ -90,6 +90,8 @@ public class LegendClientTest implements FabricClientGameTest {
 			game.getServer().runCommand("gamemode creative @a");
 			waitFor(context, game, player -> LegendScenes.lookAt(player, true), "there is no grave");
 			context.waitTicks(240);
+			game.getServer().runOnServer(server -> LegendScenes.lookAt(player(server), true));
+			context.waitTicks(5);
 			picture(context, "legend-grave");
 		}
 	}

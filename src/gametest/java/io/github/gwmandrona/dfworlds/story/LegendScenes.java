@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
 
 /** Makes a hero of the player and finds what is left of them, for the test in the real client. */
 public final class LegendScenes {
@@ -25,7 +26,7 @@ public final class LegendScenes {
 		if (living(player).since().stream().noneMatch(e -> e.isType(Events.STATUE))) throw new IllegalStateException("Nobody wants a statue");
 	}
 
-	/** Puts the player in front of the first statue or grave. False if there is none yet. */
+	/** Puts the player in front of the first statue or grave, with nobody in the way. False if there is none yet. */
 	public static boolean lookAt(ServerPlayer player, boolean grave) {
 		LegendData.Monument monument = LegendData.of(player.level()).monuments().stream()
 			.filter(m -> m.kind() == (grave ? LegendData.Kind.GRAVE : LegendData.Kind.STATUE)).findFirst().orElse(null);
@@ -33,6 +34,8 @@ public final class LegendScenes {
 		BlockPos at = monument.pos();
 		boolean south = player.level().getBlockState(at.south()).is(net.minecraft.world.level.block.Blocks.OAK_WALL_SIGN);
 		look(player, at, 2, south ? 5 : -5, 1);
+		// Nobody stands in the picture.
+		player.level().getEntitiesOfClass(Mob.class, new AABB(at).inflate(12), m -> true).forEach(Mob::discard);
 		return true;
 	}
 

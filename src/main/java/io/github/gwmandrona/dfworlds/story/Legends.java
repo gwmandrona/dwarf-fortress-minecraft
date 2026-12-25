@@ -80,7 +80,9 @@ public final class Legends {
 			context.player().sendSystemMessage(Component.literal(problem));
 			show(context.player());
 		}));
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> remember(handler.player));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			if (CreatureModule.isDfLevel(handler.player.level())) remember(handler.player);
+		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
 			if (!alive && Origins.isChoosing(player)) EmbarkModule.beginAnew(player);
 		});

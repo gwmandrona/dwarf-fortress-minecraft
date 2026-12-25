@@ -68,6 +68,11 @@ public final class CivicModule {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Nobles.forget(handler.player.getUUID()));
 	}
 
+	/** True for those who sing in taverns. */
+	public static boolean isPerformer(Entity someone) {
+		return Taverns.isPerformer(someone);
+	}
+
 	/** What the player can say to this person about matters of their town. At most one reply, so that the usual ones still fit beside it. */
 	public static List<TalkView.Reply> replies(ServerPlayer player, StoryLevel story, HistoricalFigure speaker, int home) {
 		List<TalkView.Reply> matters = Town.of(player.level(), story, home).map(town -> matters(player, town, speaker)).orElse(List.of());

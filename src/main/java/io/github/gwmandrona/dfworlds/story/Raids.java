@@ -10,17 +10,18 @@ import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
+import io.github.gwmandrona.dfworlds.sound.HornCall;
+import io.github.gwmandrona.dfworlds.sound.SoundModule;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -152,6 +153,12 @@ final class Raids {
 	/** True while enemies are in this place. */
 	boolean isAttacked(int site) { return data.assault().filter(a -> a.hasArrived() && a.raid().siteId() == site).isPresent(); }
 
+	/** Those who attack a town near this player. A beast is nobody's army. */
+	Optional<Integer> attackersNear(ServerPlayer player) {
+		return data.assault().filter(a -> a.hasArrived() && !a.raid().isBeast()).filter(a -> living.story().place(a.raid().siteId()).filter(p -> witnesses(p).contains(player)).isPresent())
+			.map(a -> a.raid().attackerId());
+	}
+
 	boolean isFighting(Mob mob) { return isUnderWay() && mob.entityTags().contains(RAIDER_TAG); }
 
 	/** Everyone who still attacks. */
@@ -192,7 +199,8 @@ final class Raids {
 		data.setAssault(now.arrived(raid.of(came)));
 		// A player's fortress has only the guards that its overseer made.
 		if (fortOf(raid) == null) defend(raid, place);
-		level.playSound(null, start, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 16, 1);
+		// A beast blows no horn, so the town does.
+		SoundModule.horn(level, raid.isBeast() ? middleOf(level, place) : start, SoundModule.band(level, living.story(), raid.isBeast() ? raid.defenderId() : raid.attackerId()), HornCall.ATTACK);
 		tell(place, attacker(raid) + (raid.isBeast() ? " attacks " : " attack ") + title(place) + "!", ChatFormatting.RED);
 	}
 
@@ -306,6 +314,9 @@ final class Raids {
 		Raid raid = now.raid();
 		StoryLevel.PlacedSite place = living.story().place(raid.siteId()).orElseThrow();
 		if (now.hasArrived()) {
+			if (held || !raid.isBeast()) {
+				SoundModule.horn(level, middleOf(level, place), SoundModule.band(level, living.story(), held ? raid.defenderId() : raid.attackerId()), HornCall.VICTORY);
+			}
 			for (Mob raider : fighters(place, RAIDER_TAG)) {
 				// Hurting a beast until it leaves is help too.
 				if (raider.getLastHurtByPlayer() instanceof ServerPlayer player) now = now.helpedBy(Legends.nameOf(player));

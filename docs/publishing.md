@@ -8,7 +8,7 @@ You don't need this to play. The mod's `.jar` file is the whole mod, so you can 
 - **A license.** It says what others may do with the mod. The project doesn't have one yet, and it belongs in the GitHub repository too.
 - **A logo.** It must be 400 x 400 pixels and not use other people's artwork, including art from either game.
 
-The built-in sample world is made up, so the mod contains no files from Dwarf Fortress. Don't upload anyone's exports without asking them.
+The built-in sample world is made up, so the mod contains no files from Dwarf Fortress. Its [sounds and music](sound.md) are made in code, so they need no license from anyone. Don't upload anyone's exports without asking them.
 
 ## Upload it
 

@@ -40,7 +40,7 @@ Guards who would kill someone with charges against them arrest them instead. The
 
 ## Taverns
 
-A town with a tavern has a bard, poet or singer, except among goblins. They perform there in the evening while you are inside. Their songs are true: they tell what happened in this town, and sometimes elsewhere, and what you hear goes into your journal.
+A town with a tavern has a bard, poet or singer, except among goblins. They perform there in the evening while you are inside, with [music of their own people](sound.md). Their songs are true: they tell what happened in this town, and sometimes elsewhere, and what you hear goes into your journal.
 
 Talk to the performer to:
 

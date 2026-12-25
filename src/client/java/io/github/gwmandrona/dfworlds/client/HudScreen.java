@@ -30,6 +30,8 @@ final class HudScreen extends StoneScreen {
 		row(graphics, "Mini-map", zoom == AdventurerHud.Zoom.OFF ? "Hidden" : JournalScreen.capital(zoom.name().toLowerCase(Locale.ROOT)),
 			zoom != AdventurerHud.Zoom.OFF, "The land around you, and how much of it. " + AdventurerHud.mapKey().getTranslatedKeyMessage().getString() + " changes it during play.",
 			x, y, width, HudOptions::nextZoom);
+		y += ROW;
+		row(graphics, "Sounds", "Choose", true, "How loud songs, towns, horns and music are, or whether you hear them at all.", x, y, width, () -> minecraft.gui.setScreen(new SoundScreen()));
 		y += ROW + 3;
 		graphics.fill(x, y, x + width, y + 1, Look.GOLD);
 		lines(graphics, about, x, y + 6, width, Look.INK);

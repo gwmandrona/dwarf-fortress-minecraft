@@ -51,6 +51,17 @@ The bars at the bottom are your health, food, armor and air. The thin green one 
 
 Press {hud} to hide any part, or to get Minecraft's hearts back.
 
+== Sounds
+Every civilization has its own songs and its own horn call. Learn them, and you know who is coming before you see them.
+
+- Performers sing in the taverns in the evening. Armies sing in their camps.
+
+- Horns tell of an attack, a march or a victory. War drums go on while enemies fight near you.
+
+- Bells ring at dawn and at dusk. Smiths, markets and taverns can be heard from the street.
+
+Press {hud} and choose Sounds to set how loud each of these is, or to turn it off.
+
 == Compass and maps
 The strip at the top is your compass. Gold diamonds are promises, other diamonds are places you pinned, and red triangles are enemies you know of.
 

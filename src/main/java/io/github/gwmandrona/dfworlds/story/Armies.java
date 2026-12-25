@@ -16,6 +16,8 @@ import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.sound.HornCall;
+import io.github.gwmandrona.dfworlds.sound.SoundModule;
 import io.github.gwmandrona.dfworlds.story.ArmyData.Army;
 import io.github.gwmandrona.dfworlds.story.ArmyData.Kind;
 import io.github.gwmandrona.dfworlds.story.ArmyData.Oath;
@@ -45,8 +47,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -83,7 +83,7 @@ final class Armies {
 	private static final int SIEGE_LINES = 60;
 	private static final int LONGEST_BATTLE = 4 * MINUTE;
 	/** Players this close to their army are with it, and those this close to an enemy can count them. */
-	private static final int WITH_IT = 160, IN_SIGHT = 56;
+	private static final int WITH_IT = 160, IN_SIGHT = 56, CAMP_SONG = 28;
 	private static final int THANKS = 8, WARNED = 5, GRUDGE = -10;
 
 	/** Bodies from before the level was saved. Others stand in for them now. */
@@ -106,6 +106,8 @@ final class Armies {
 	private final ArmyData data;
 	private final Map<Integer, Host> hosts = new HashMap<>();
 	private final List<Clash> clashes = new ArrayList<>();
+	/** When each camp may sing again. */
+	private final Map<Integer, Long> songs = new HashMap<>();
 	/** Those who are done here, and go once nobody looks. */
 	private final List<Mob> leftovers = new ArrayList<>();
 	/** What history still has to be told, and the campaigns that this is about. They wait for its answer. */
@@ -419,10 +421,17 @@ final class Armies {
 		}
 		if (army.rest > 0) {
 			army.rest = Math.max(0, army.rest - ticks);
-			if (army.rest > 0) return;
+			if (army.rest > 0) {
+				if (army.stage == Stage.CAMPS) hostOf(army).ifPresent(h -> singAtCamp(army, h));
+				return;
+			}
+			if (songs.remove(army.id) != null) hostOf(army).ifPresent(h -> SoundModule.hush(h.leader()));
 			if (army.stage == Stage.BESIEGES) storm(army);
 			else army.stage = Stage.MARCHES;
-			hostOf(army).ifPresent(h -> h.campAt(null));
+			hostOf(army).ifPresent(h -> {
+				h.campAt(null);
+				if (army.stage == Stage.MARCHES) horn(h, army, HornCall.MARCH);
+			});
 			return;
 		}
 		if (army.stage == Stage.ATTACKS) {
@@ -525,9 +534,24 @@ final class Armies {
 		if (invaders.edge >= 110) first.hearten(LONGEST_BATTLE);
 		if (invaders.edge <= 90) second.hearten(LONGEST_BATTLE);
 		clashes.add(new Clash(invaders, defenders));
-		level.playSound(null, first.leader().blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 16, 1);
+		horn(first, invaders, HornCall.ATTACK);
 		around(first.leader().blockPosition(), WITH_IT).forEach(p -> Caravans.tell(p, "The armies of " + peopleName(invaders.orders.civ()) + " and "
 			+ peopleName(defenders.orders.civ()) + " meet in battle!", ChatFormatting.RED));
+	}
+
+	/** By the fire, someone always knows a song. */
+	private void singAtCamp(Army army, Host host) {
+		long now = level.getGameTime();
+		if (now < songs.getOrDefault(army.id, 0L) || level.getNearestPlayer(host.leader(), CAMP_SONG) == null) return;
+		int song = SoundModule.sing(host.leader(), SoundModule.band(level, living.story(), army.orders.civ()), now / MINUTE);
+		songs.put(army.id, now + song + MINUTE);
+	}
+
+	private void horn(Host host, Army army, HornCall call) { SoundModule.horn(level, host.leader().blockPosition(), SoundModule.band(level, living.story(), army.orders.civ()), call); }
+
+	/** Those who fight another army near this player. */
+	Optional<Integer> attackersNear(ServerPlayer player) {
+		return clashes.stream().filter(c -> hosts.containsKey(c.invaders.id) && c.invaders.position().distance(player.getX(), player.getZ()) < WITH_IT).map(c -> c.invaders.orders.civ()).findFirst();
 	}
 
 	private void fight(Clash clash, int ticks) {
@@ -572,6 +596,7 @@ final class Armies {
 			else if (withWinner.contains(Legends.nameOf(player))) Standing.earn(player, winner.orders.civ(), THANKS);
 		}
 		hosts.get(winner.id).inBattle = false;
+		horn(hosts.get(winner.id), winner, HornCall.VICTORY);
 		hosts.get(loser.id).rout(where);
 		Campaign.Report report = reportOf(clash.invaders);
 		String withInvaders = names(clash.withInvaders), withDefenders = names(clash.withDefenders);

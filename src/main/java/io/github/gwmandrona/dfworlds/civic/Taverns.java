@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
+import io.github.gwmandrona.dfworlds.sound.SoundModule;
 import io.github.gwmandrona.dfworlds.story.Builder;
 import io.github.gwmandrona.dfworlds.story.Deed;
 import io.github.gwmandrona.dfworlds.story.Legends;
@@ -58,7 +59,8 @@ final class Taverns {
 	private static final int DAY = 24_000;
 	private static final int OPENS = 11_000;
 	private static final int CLOSES = 16_000;
-	private static final int VERSE_TICKS = 90;
+	/** Between two verses, at least and at most. In between, it is as long as the music needs. */
+	private static final int VERSE_TICKS = 90, LONGEST_VERSE = 240;
 	private static final int NOTE_TICKS = 8;
 	private static final int BREAK_TICKS = 1200;
 	private static final double EARSHOT = 16;
@@ -76,6 +78,9 @@ final class Taverns {
 		private Ballad piece;
 		private int verse;
 		private long next;
+		/** When the music is over. */
+		private long ends;
+		private int verseTicks;
 		private long rested;
 	}
 
@@ -185,6 +190,9 @@ final class Taverns {
 		show.piece = pieceNow(town);
 		show.verse = -1;
 		show.next = town.level().getGameTime();
+		int music = SoundModule.sing(performer, SoundModule.bandOf(town.level(), town.story(), town.place().site()), show.next / BREAK_TICKS);
+		show.ends = show.next + music;
+		show.verseTicks = Math.clamp(music / (show.piece.verses().size() + 1), VERSE_TICKS, LONGEST_VERSE);
 	}
 
 	/** Called every tick. */
@@ -211,19 +219,25 @@ final class Taverns {
 		if (performer.getLastHurtByMob() != null && performer.tickCount - performer.getLastHurtByMobTimestamp() < 100) {
 			show.piece = null;
 			show.rested = now + BREAK_TICKS;
+			SoundModule.hush(performer);
 			return;
 		}
 		performer.getNavigation().stop();
 		performer.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 		if (now % NOTE_TICKS == 0 && performer.getRandom().nextInt(4) > 0) {
 			float pitch = SCALE[performer.getRandom().nextInt(SCALE.length)];
-			level.playSound(null, performer.getX(), performer.getEyeY(), performer.getZ(), SoundEvents.NOTE_BLOCK_HARP, SoundSource.RECORDS, 0.7F, pitch);
+			SoundModule.pluck(performer, pitch);
 			level.sendParticles(ParticleTypes.NOTE, performer.getX(), performer.getEyeY() + 0.6, performer.getZ(), 1, 0.3, 0.1, 0.3, 1);
 		}
 		if (now < show.next) {
 			return;
 		}
-		show.next = now + VERSE_TICKS;
+		if (show.verse >= show.piece.verses().size() && now < show.ends) {
+			// All has been told, but the tune goes on.
+			show.next = show.ends;
+			return;
+		}
+		show.next = now + show.verseTicks;
 		List<ServerPlayer> audience = level.players().stream().filter(p -> p.distanceTo(performer) <= EARSHOT).toList();
 		String name = performer.getName().getString();
 		if (show.verse < 0) {

@@ -26,7 +26,10 @@ public final class Halls {
 	 * into stretches, each around one crossing, so that one changed block does not count for all of them.
 	 */
 	public record Section(Kind kind, int x, int z) {
-		public enum Kind { PLOT, PASSAGE, GREAT_HALL, WAY_DOWN,
+		public enum Kind { PLOT,
+			/** A house above the halls, which can be right over a room of them. */
+			COTTAGE,
+			PASSAGE, GREAT_HALL, WAY_DOWN,
 			/** The platform at the foot of the way down. It never changes, so what grows there from the cavern does not matter. */
 			CAVERN }
 
@@ -35,6 +38,8 @@ public final class Halls {
 		static final Section CAVERN = new Section(Kind.CAVERN, 0, 0);
 
 		public static Section of(Plot plot) { return new Section(Kind.PLOT, plot.x(), plot.z()); }
+
+		public static Section cottage(Plot plot) { return new Section(Kind.COTTAGE, plot.x(), plot.z()); }
 
 		static Section passage(int x, int z) { return new Section(Kind.PASSAGE, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)); }
 	}

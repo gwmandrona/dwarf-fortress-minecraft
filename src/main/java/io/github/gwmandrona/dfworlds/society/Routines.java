@@ -53,7 +53,7 @@ public final class Routines {
 	/** Whoever carries this tag stays with what they are doing. Any part of the mod can set it. */
 	public static final String BUSY_TAG = "dfworlds.busy";
 	/** The same for people in a strange mood. */
-	private static final String MOOD_TAG = "dfworlds.mood";
+	public static final String MOOD_TAG = "dfworlds.mood";
 	/** Whether players near two people hear what they say to each other. */
 	public static final GameRule<Boolean> OVERHEAR = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "overhear"));

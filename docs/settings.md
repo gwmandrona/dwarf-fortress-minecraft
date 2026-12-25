@@ -31,7 +31,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | Setting | Usual | What it changes |
 |---|---|---|
 | **Season length** | 1 hour | How long you play until a season has passed: 15 minutes to 4 hours, or Endless, which stops history. That also stops raids, vampires, villains, moods and new quests. |
-| **War damage** | On | Whether towns you have seen can be damaged and repaired |
+| **Towns change** | On | Whether towns you have seen [grow, empty out](town-growth.md), and are damaged and repaired, and whether settlers found new villages |
 | **Caravans** | On | Whether traders are on the road |
 | **Nobles** | On | Whether a noble moves into [your own fortress](fortress.md#nobles) and makes demands |
 | **Strange moods** | On | Whether people near you can be struck |
@@ -56,7 +56,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Villains | `dfworlds:villains`, `dfworlds:villain_strength` |
 | Lasting injuries | `dfworlds:injuries` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
-| War damage | `dfworlds:change_seen_towns` |
+| Towns change | `dfworlds:change_seen_towns` |
 | Caravans, Nobles, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:nobles`, `dfworlds:strange_moods`, `dfworlds:overhear` |
 | War animals, Animals forget | `dfworlds:war_animals`, `dfworlds:training_fades` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |

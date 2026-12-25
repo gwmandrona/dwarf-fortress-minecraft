@@ -90,7 +90,9 @@ public final class Inhabitants {
 
 	/** Puts a figure in its own home, or in the next one if it has none. */
 	static void embody(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, HistoricalFigure figure, int next) {
-		List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
+		List<StoryLevel.PlacedPlot> all = story.plotsOf(place.site().id());
+		// Nobody moves into an empty house or a campfire if there is anything else.
+		List<StoryLevel.PlacedPlot> kept = all.stream().filter(p -> p.plot().use() != TownPlan.Use.FIRE && !story.isDeserted(p)).toList(), plots = kept.isEmpty() ? all : kept;
 		StoryLevel.PlacedPlot home = plots.stream().filter(p -> p.plot().ownerId() == figure.id()).findFirst()
 			.orElse(plots.get(next % plots.size()));
 		// Beasts are too big for a house, so they wait outside the door.

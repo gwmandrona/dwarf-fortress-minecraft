@@ -51,8 +51,17 @@ public final class Events {
 	static final String BEAST_DESTROYED = "hf destroyed site";
 	static final String ABANDONED = "site died";
 	public static final String RECLAIMED = "reclaim site";
-	/** A new place. Holds its "name", and the block of the bell in its middle as "x", "y" and "z". */
+	/**
+	 * A new place. Holds its "name" and its middle as "x" and "z". If a {@link #PLAYER} did it, "y" is the height of the bell.
+	 * If not, it is a village, with its site type as "kind" and the town its settlers came from as {@link #ORIGIN}.
+	 */
 	public static final String FOUNDED = "created site";
+	/** A town in peace makes "room" for more people, and some "came" at once. */
+	public static final String GREW = "site grew";
+	/** People left for "refuge_site_id", as many as "gone". Holds what drove them away as {@link #CAUSE}, an event type, and the "culprit". */
+	public static final String SHRANK = "site shrank";
+	/** A town builds a wall. "attacked" is true if an attack made them do it. */
+	public static final String WALLED = "site walled";
 	/** Has {@link #MOOD} if a strange mood brought it about, and "helper" if a player brought what it took. */
 	static final String CREATED = "artifact created";
 	/** Holds the {@link StrangeMood.Kind}. */

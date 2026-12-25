@@ -28,7 +28,11 @@ public final class Teller {
 		String player = History.text(e, "player");
 		String sentence = !player.isEmpty() ? byPlayer(e, player, site) : switch (e.type()) {
 			case "hf died" -> death(e);
-			case "created site" -> entity(e, "civ_id", "site_civ_id") + " founded " + site;
+			case "created site" -> entity(e, "civ_id", "site_civ_id") + " founded " + site
+				+ history.site(e.fields().getInt("origin_site_id")).map(s -> ", because " + history.siteName(s.id()) + " had become too crowded").orElse("");
+			case "site grew" -> site + " grew, and new houses were built for those who came";
+			case "site shrank" -> History.text(e, "gone") + " people left " + site + " for " + history.siteName(e.fields().getInt("refuge_site_id")) + fear(e);
+			case "site walled" -> "the people of " + site + " raised a wall around their homes" + (History.text(e, "attacked").equals("true") ? ", so that no attack would find them open again" : "");
 			case "reclaim site" -> entity(e, "civ_id", "site_civ_id") + " reclaimed the ruins of " + site;
 			case "destroyed site" -> entity(e, "attacker_civ_id") + " destroyed " + site;
 			case "hf destroyed site" -> figure(e, "attacker_hfid") + " laid waste to " + site;
@@ -105,6 +109,18 @@ public final class Teller {
 			case "caravan lost" -> player + " robbed " + caravan(e) + " on its way to " + site;
 			case "caravan guarded" -> player + " brought " + caravan(e) + " safely to " + site
 					+ (History.text(e, "fought").equals("true") ? ", and fought off those who wanted to rob it" : "");
+			default -> "";
+		};
+	}
+
+	/** What drove people away. */
+	private String fear(HistoricalEvent e) {
+		int culprit = e.fields().getInt("culprit");
+		return switch (History.text(e, "cause")) {
+			case "hf attacked site" -> ", for fear of " + history.figureName(culprit);
+			case "plundered site" -> ", after " + history.entityName(culprit) + " had plundered it";
+			case "site taken over" -> ", because they would not live under " + history.entityName(culprit);
+			case "attacked site" -> ", for fear of " + history.entityName(culprit);
 			default -> "";
 		};
 	}
@@ -291,12 +307,12 @@ public final class Teller {
 			case "army turned back" -> History.text(e, "with_defenders").isEmpty() ? 2 : 7;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
 			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret" -> 7;
-			case "site taken over", "attacked site", "change hf state", "hf freed", "hf revived", "hf does interaction" -> 6;
+			case "site shrank", "site walled", "site taken over", "attacked site", "change hf state", "hf freed", "hf revived", "hf does interaction" -> 6;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			// Of murders that a villain ordered, everyone talks.
 			case "hf died" -> e.fields().has(Crime.VILLAIN) ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
-			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "caravan lost", "caravan guarded" -> 4;
+			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "site grew", "caravan lost", "caravan guarded" -> 4;
 			// People talk about armies while they are on their way. Afterwards, only what came of it counts.
 			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link" -> 2;
 			default -> 3;

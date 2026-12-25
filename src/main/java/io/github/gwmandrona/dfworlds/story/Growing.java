@@ -1,0 +1,466 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.creature.Listening;
+import io.github.gwmandrona.dfworlds.society.Routines;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Makes towns look as large as history says they are. Where a player watches, houses and walls go up block by block.
+ * What happened while nobody was there is simply there when someone comes back.
+ */
+final class Growing {
+	/** Marks villagers who are building, so they can be sent home after the game was closed. */
+	private static final String BUILDER_TAG = "dfworlds.builder";
+	private static final int BUILDERS = 2;
+	/** Ticks without anybody near after which people did not wait to be watched. */
+	private static final int AWAY = 1200;
+	/** Steps that change nothing are passed over, but not all at once. */
+	private static final int MOST_STEPS = 4000;
+	/** Ticks a mob may stand in the way before it is led aside. */
+	private static final int PATIENCE = 100;
+	private static final int LONGEST_WALK = 600;
+	/** Nothing springs up this close to a player. */
+	private static final int IN_SIGHT = 16;
+	private static final float SPEED = 0.6F;
+	/** A wall gets this many rings of plots, so there is room inside. */
+	private static final int LARGEST_WALL = 6;
+
+	/** What is being built in one town. */
+	private static final class Work {
+		private final boolean wall;
+		private final int number;
+		private final BuildingSite site;
+		private int waited, walked;
+
+		private Work(boolean wall, int number, BuildingSite site) {
+			this.wall = wall;
+			this.number = number;
+			this.site = site;
+		}
+	}
+
+	private final LivingWorld living;
+	private final ServerLevel level;
+	private final GrowthData data;
+	private final Map<Integer, Work> works = new HashMap<>();
+	private final Map<Integer, List<Villager>> builders = new HashMap<>();
+
+	Growing(LivingWorld living, ServerLevel level, GrowthData data) {
+		this.living = living;
+		this.level = level;
+		this.data = data;
+	}
+
+	/** What {@link StoryLevel#with} needs to know. */
+	Map<Integer, StoryLevel.Growth> growth(StoryLevel story) {
+		Map<Integer, StoryLevel.Growth> all = new HashMap<>();
+		data.towns().forEach((site, town) -> {
+			StoryLevel.PlacedSite place = story.place(site).orElse(null);
+			if (place == null) return;
+			List<TownPlan.Plot> lots = lots(story, place);
+			List<TownPlan.Plot> houses = town.houses.entrySet().stream().filter(e -> e.getValue() == GrowthData.DONE && e.getKey() < lots.size()).map(e -> lots.get(e.getKey())).toList();
+			if (!houses.isEmpty() || !town.deserted.isEmpty() || town.rings > 0) all.put(site, new StoryLevel.Growth(houses, Set.copyOf(town.deserted.keySet()), town.fallen ? 0 : town.rings));
+		});
+		return all;
+	}
+
+	private static List<TownPlan.Plot> lots(StoryLevel story, StoryLevel.PlacedSite place) {
+		return Expansion.lots(story.built().place(place.site().id()).orElse(place).plan(), story.isVillage(place.site()));
+	}
+
+	/** True if this town grows and shrinks by itself. */
+	private boolean isAlive(StoryLevel.PlacedSite place) {
+		return living.canGoOn() && StoryData.of(level).founding(place.site().id()).isEmpty() && !Outlaws.isCamp(place.site());
+	}
+
+	// --- Once a season -----------------------------------------------------------------------------------------------
+
+	/**
+	 * Decides what to build and which houses stand empty, and shows it. Call it when a player comes near for the first
+	 * time in a season.
+	 *
+	 * @param first true if nobody has ever been there
+	 * @param shown how its buildings look until now, except for deserted ones
+	 * @param halls the same for what is in the rock
+	 */
+	void update(int site, boolean first, SiteFate.Kind shown, SiteFate.Kind halls, SiteFate.Kind now) {
+		StoryLevel story = living.story();
+		StoryLevel.PlacedSite place = story.place(site).orElseThrow();
+		GrowthData.Town town = data.town(site);
+		Map<Integer, SiteFate.Kind> was = Map.copyOf(town.deserted);
+		boolean away = first || level.getGameTime() - town.time > AWAY;
+		int houses = accepted(town.houses), wall = town.rings;
+		boolean fallen = town.fallen;
+		if (!town.camp && story.isVillage(place.site()) && !now.ruined()) town.camp = pitchCamp(story, place);
+		if (isAlive(place) && living.population().containsKey(site) && !now.ruined()) {
+			// They finished without being watched what they had begun.
+			if (away) finishAll(site, place, town, 0);
+			plan(story, place, town);
+			boolean fresh = story.isVillage(place.site()) && isNew(story, place);
+			if (away && !fresh) finishAll(site, place, town, isNew(story, place) ? 1 : 0);
+			living.townsChanged();
+			story = living.story();
+			place = story.place(site).orElseThrow();
+			// Houses that nobody needs stay as they are, also when a ruin is settled again.
+			desert(story, place, town, shown.ruined() ? shown : SiteFate.Kind.ABANDONED);
+		} else if (now.ruined()) {
+			town.deserted.clear();
+			release(site);
+			works.remove(site);
+		}
+		fell(story, place, town, now);
+		if (now != shown || now != halls || !was.equals(town.deserted)) {
+			Function<StoryLevel.PlacedPlot, SiteFate.Kind> before = p -> was.getOrDefault(StoryLevel.key(p), StoryLevel.isCarved(p) ? halls : shown);
+			Aftermath.show(level, story, place, halls, now, before, p -> town.deserted.getOrDefault(StoryLevel.key(p), now));
+		}
+		living.townsChanged();
+		town.time = level.getGameTime();
+		data.setDirty();
+		if (!first && isAlive(place)) {
+			tell(living.story(), place, away, accepted(town.houses) - houses, town.deserted.size() - was.size(), wall == 0 && town.rings > 0 || fallen && !town.fallen);
+		}
+	}
+
+	/** Houses that stand or will. */
+	private static int accepted(Map<Integer, Integer> houses) { return (int) houses.values().stream().filter(p -> p != GrowthData.REFUSED).count(); }
+
+	/** True if what happened there last is less than a year old. */
+	private static boolean isNew(StoryLevel story, StoryLevel.PlacedSite place) {
+		return story.history().eventsAt(place.site().id()).stream().anyMatch(e -> e.year() >= story.year() - 1
+			&& (e.isType("created site") || e.isType("site grew") || e.isType("site walled")));
+	}
+
+	/** Chooses lots for the houses that are missing, and the line of a wall. */
+	private void plan(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town) {
+		int site = place.site().id();
+		boolean village = story.isVillage(place.site());
+		List<TownPlan.Plot> lots = lots(story, place);
+		if (living.walled().contains(site) && !place.plan().underground()) {
+			if (town.rings == 0) {
+				int built = story.plotsOf(site).stream().mapToInt(p -> Expansion.ringOf(p.plot())).max().orElse(0);
+				int begun = town.houses.entrySet().stream().filter(e -> e.getValue() >= 0 && e.getKey() < lots.size()).mapToInt(e -> Expansion.ringOf(lots.get(e.getKey()))).max().orElse(0);
+				town.rings = Math.clamp(Math.max(built, begun) + 1, 2, LARGEST_WALL);
+			}
+			for (int i = 0; i < TownWall.stretches(town.rings); i++) town.wall.putIfAbsent(i, 0);
+		}
+		long homes = story.built().plotsOf(site).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).count();
+		int wanted = Expansion.homesFor(place.site(), village ? Expansion.VILLAGE_HOMES : (int) homes, living.population().get(site)) - (village ? 0 : (int) homes);
+		if (homes == 0 && !village) return;
+		for (int i = 0; i < lots.size() && i < Expansion.MOST * 3; i++) {
+			if (accepted(town.houses) >= wanted) return;
+			TownPlan.Plot lot = lots.get(i);
+			if (town.houses.containsKey(i) || town.rings > 0 && !town.fallen && Expansion.ringOf(lot) > town.rings) continue;
+			switch (BuildingSite.house(story, story.onSurface(place, lot)).judge(level, place)) {
+				case FREE -> town.houses.put(i, 0);
+				case TAKEN -> town.houses.put(i, GrowthData.REFUSED);
+				// Another time, when they can look at it.
+				case UNKNOWN -> { }
+			}
+		}
+	}
+
+	/** Builds everything that was begun, except for the last few houses. */
+	private void finishAll(int site, StoryLevel.PlacedSite place, GrowthData.Town town, int except) {
+		works.remove(site);
+		release(site);
+		long open = town.houses.values().stream().filter(p -> p >= 0).count();
+		for (Work work = next(living.story(), place, town); work != null; work = next(living.story(), place, town)) {
+			if (!work.wall && open-- <= except) {
+				// Someone is still at it, so there is something to see.
+				if (work.site.isLoaded(level) && !isWatched(work.site)) run(place, town, work, work.site.halfway(level), true);
+				return;
+			}
+			if (!work.site.isLoaded(level) || isWatched(work.site)) return;
+			run(place, town, work, Integer.MAX_VALUE, true);
+			if ((work.wall ? town.wall : town.houses).get(work.number) >= 0) return;
+		}
+	}
+
+	private boolean isWatched(BuildingSite site) {
+		BlockPos at = site.middle();
+		return level.getNearestPlayer(at.getX(), at.getY(), at.getZ(), IN_SIGHT, false) != null;
+	}
+
+	/** Moves people out of houses that nobody needs, or back in. */
+	private void desert(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town, SiteFate.Kind look) {
+		int site = place.site().id();
+		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site);
+		int homes = story.isVillage(place.site()) ? Expansion.VILLAGE_HOMES
+			: (int) story.built().plotsOf(site).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).count();
+		Set<Integer> residents = story.residents().of(site).stream().map(f -> f.id()).collect(Collectors.toSet());
+		Set<Integer> empty = Expansion.empty(plots.stream().map(StoryLevel.PlacedPlot::plot).toList(), residents,
+			Expansion.homesFor(place.site(), homes, living.population().get(site))).stream().map(i -> StoryLevel.key(plots.get(i))).collect(Collectors.toSet());
+		town.deserted.keySet().retainAll(empty);
+		empty.forEach(key -> town.deserted.putIfAbsent(key, look));
+	}
+
+	/** Damages the wall of a town that fell, or mends it. */
+	private void fell(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town, SiteFate.Kind now) {
+		boolean falls = town.rings > 0 && (now.ruined() || town.fallen && !living.walled().contains(place.site().id()));
+		if (town.fallen == falls) return;
+		boolean before = town.fallen;
+		town.fallen = falls;
+		town.wall.forEach((stretch, progress) -> {
+			if (progress != GrowthData.DONE) return;
+			Map<BlockPos, BlockState> old = BuildingSite.wallBlocks(story, place, town.rings, stretch, before), next = BuildingSite.wallBlocks(story, place, town.rings, stretch, falls);
+			next.forEach((pos, state) -> {
+				if (!level.isLoaded(pos)) return;
+				BlockState actual = level.getBlockState(pos), expected = old.get(pos);
+				if (!actual.equals(state) && (expected == null || expected.isAir() ? actual.canBeReplaced() : actual.is(expected.getBlock()))) level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+			});
+			old.forEach((pos, state) -> {
+				if (!next.containsKey(pos) && level.isLoaded(pos) && level.getBlockState(pos).equals(state)) level.removeBlock(pos, false);
+			});
+		});
+	}
+
+	/** Settlers sleep in tents until their first house stands. False if the place is not loaded yet. */
+	private boolean pitchCamp(StoryLevel story, StoryLevel.PlacedSite place) {
+		List<BuildingSite> tents = story.plotsOf(place.site().id()).stream().filter(p -> p.plot().use() == TownPlan.Use.TENT || p.plot().use() == TownPlan.Use.FIRE)
+			.map(p -> BuildingSite.house(story, p)).toList();
+		if (!tents.stream().allMatch(tent -> tent.isLoaded(level))) return false;
+		// They stand close together, so look at the ground before the first goes up.
+		for (BuildingSite tent : tents.stream().filter(tent -> tent.judge(level, place, false) == BuildingSite.Ground.FREE).toList()) {
+			for (int i = 0; i < tent.length(); i++) tent.perform(level, i);
+		}
+		return true;
+	}
+
+	private void tell(StoryLevel story, StoryLevel.PlacedSite place, boolean away, int houses, int left, boolean wall) {
+		if (houses <= 0 && left == 0 && !wall) return;
+		String name = Names.title(place.site().name());
+		List<String> built = new ArrayList<>();
+		if (houses > 0) built.add(houses == 1 ? "a new house" : houses + " new houses");
+		if (wall) built.add("a wall");
+		if (left < 0) built.add("people in " + (left == -1 ? "a house" : -left + " houses") + " that stood empty");
+		String what = String.join(" and ", built), line;
+		if (!built.isEmpty()) {
+			line = (away ? name + " has changed since you were last here. There " + (houses > 1 || houses <= 0 && !wall ? "are " : "is ") + what + "."
+				: houses > 0 || wall ? "The people of " + name + " begin to build " + String.join(" and ", built.subList(0, left < 0 ? built.size() - 1 : built.size())) + "." : "In " + name + " there are " + what + ".")
+				+ " " + Fortunes.whyMore(story.history(), place.site());
+		} else {
+			String empty = left == 1 ? "a house stands" : left + " houses stand";
+			line = (away ? name + " has changed since you were last here. " + empty.substring(0, 1).toUpperCase() + empty.substring(1) + " empty."
+				: "People are leaving " + name + ", and " + empty + " empty now.") + " " + Fortunes.whyFewer(story.history(), place.site());
+		}
+		StoryData told = StoryData.of(level);
+		level.players().stream().filter(p -> LivingWorld.isIn(p, place) && told.journal(p.getUUID()).visitedSites().contains(place.site().id()))
+			.forEach(p -> p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GOLD)));
+	}
+
+	// --- Every second ------------------------------------------------------------------------------------------------
+
+	void tick(int ticks) {
+		StoryLevel story = living.story();
+		builders.keySet().stream().filter(site -> !works.containsKey(site)).toList().forEach(this::release);
+		for (Map.Entry<Integer, GrowthData.Town> entry : List.copyOf(data.towns().entrySet())) {
+			int site = entry.getKey();
+			GrowthData.Town town = entry.getValue();
+			StoryLevel.PlacedSite place = story.place(site).orElse(null);
+			if (place == null || level.players().stream().noneMatch(p -> LivingWorld.isIn(p, place))) {
+				if (works.remove(site) != null) release(site);
+				continue;
+			}
+			// First of all the town is brought up to date, and that depends on how long nobody was there.
+			if (!living.upkeep().isUpToDate(site)) continue;
+			long gone = level.getGameTime() - town.time;
+			town.time = level.getGameTime();
+			data.setDirty();
+			if (place.plan().fate().kind() != SiteFate.Kind.STANDING || !isAlive(place)) continue;
+			Work work = works.get(site);
+			if (work == null) work = next(story, place, town);
+			if (work == null) continue;
+			works.put(site, work);
+			if (!work.site.isLoaded(level)) continue;
+			if (gone > AWAY) {
+				run(place, town, work, (int) Math.min(gone / 20, MOST_STEPS), true);
+			} else if (level.isDarkOutside() || living.raids().isUnderWay()) {
+				release(site);
+			} else {
+				int there = crew(place, work).size();
+				// They wait for those who are on their way, but not all day.
+				if (there == 0 && !builders.get(site).isEmpty() && (work.walked += ticks) < LONGEST_WALK) continue;
+				if (there > 0) work.walked = 0;
+				run(place, town, work, Math.max(1, ticks / 20) * Math.max(1, there), false);
+			}
+		}
+	}
+
+	/** The first thing that is not done yet, or null. Houses go before walls. */
+	private Work next(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town) {
+		List<TownPlan.Plot> lots = lots(story, place);
+		for (Map.Entry<Integer, Integer> house : town.houses.entrySet()) {
+			if (house.getValue() >= 0 && house.getKey() < lots.size()) return new Work(false, house.getKey(), BuildingSite.house(story, story.onSurface(place, lots.get(house.getKey()))));
+		}
+		if (town.fallen) return null;
+		for (Map.Entry<Integer, Integer> stretch : List.copyOf(town.wall.entrySet())) {
+			if (stretch.getValue() < 0) continue;
+			BuildingSite site = BuildingSite.wall(story, place, town.rings, stretch.getKey());
+			BuildingSite.Ground ground = stretch.getValue() > 0 ? BuildingSite.Ground.FREE : site.judge(level, place);
+			if (ground == BuildingSite.Ground.FREE) return new Work(true, stretch.getKey(), site);
+			if (ground == BuildingSite.Ground.TAKEN) town.wall.put(stretch.getKey(), GrowthData.REFUSED);
+		}
+		return null;
+	}
+
+	/** Does this many steps, and more if there was nothing to do in some. */
+	private void run(StoryLevel.PlacedSite place, GrowthData.Town town, Work work, int count, boolean unseen) {
+		Map<Integer, Integer> progress = work.wall ? town.wall : town.houses;
+		int step = progress.get(work.number), looked = 0;
+		while (step < work.site.length() && count > 0 && (unseen || looked++ < MOST_STEPS)) {
+			if (!work.site.isOpen(level, step)) {
+				step++;
+				continue;
+			}
+			if (!makeWay(work, step, unseen)) break;
+			BlockState before = level.getBlockState(work.site.at(step)), after = work.site.result(step);
+			work.site.perform(level, step);
+			if (!unseen) sound(work.site.at(step), before, after);
+			step++;
+			count--;
+		}
+		data.setDirty();
+		progress.put(work.number, step < work.site.length() ? step : GrowthData.DONE);
+		if (step < work.site.length()) return;
+		works.remove(place.site().id());
+		if (!work.wall) moveIn(place, work.number);
+	}
+
+	/** Taking something away also shows a little of it flying off. */
+	private void sound(BlockPos pos, BlockState before, BlockState after) {
+		if (after.isAir()) level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(before));
+		else after.getSounds(level).placeSound().ifPresent(sound -> level.playSound(null, pos, sound.value(), SoundSource.BLOCKS, 0.8F, 0.9F));
+	}
+
+	/** False while someone stands where a block is to go. Players are never moved. */
+	private boolean makeWay(Work work, int step, boolean unseen) {
+		List<LivingEntity> there = work.site.inTheWay(level, step);
+		if (there.isEmpty()) {
+			work.waited = 0;
+			return true;
+		}
+		if (there.stream().anyMatch(e -> e instanceof Player)) return false;
+		work.waited += 20;
+		if (!unseen && work.waited < PATIENCE) return false;
+		Vec3 out = Vec3.atBottomCenterOf(work.site.door());
+		there.forEach(e -> e.teleportTo(out.x, out.y, out.z));
+		return true;
+	}
+
+	/** A house is finished, and counts as part of the town from now on. */
+	private void moveIn(StoryLevel.PlacedSite place, int lot) {
+		living.townsChanged();
+		StoryLevel story = living.story();
+		TownPlan.Plot plot = lots(story, place).get(lot);
+		if (plot.use() != TownPlan.Use.TAVERN) return;
+		story.plotsOf(place.site().id()).stream().filter(p -> p.plot().equals(plot)).findFirst()
+			.ifPresent(p -> Stores.shop(level, p, Goods.peopleOf(story.history(), place.site()), Goods.civilizationOf(story.history(), place.site())));
+	}
+
+	// --- Those who build ---------------------------------------------------------------------------------------------
+
+	/** Sends people to the building site, and gives those who are there already. */
+	private List<Villager> crew(StoryLevel.PlacedSite place, Work work) {
+		List<Villager> crew = builders.computeIfAbsent(place.site().id(), id -> new ArrayList<>());
+		for (Villager lost : crew.stream().filter(v -> !isAble(v, true)).toList()) {
+			crew.remove(lost);
+			dismiss(lost);
+		}
+		if (crew.size() < BUILDERS) {
+			BlockPos site = work.site.middle();
+			level.getEntitiesOfClass(Villager.class, new AABB(site).inflate(64, 32, 64), v -> Inhabitants.homeId(v) == place.site().id() && isAble(v, false))
+				.stream().sorted(Comparator.comparingDouble(v -> v.distanceToSqr(Vec3.atCenterOf(site)))).limit(BUILDERS - crew.size()).forEach(v -> {
+					v.addTag(Routines.BUSY_TAG);
+					v.addTag(BUILDER_TAG);
+					crew.add(v);
+				});
+		}
+		int step = Math.min(data.town(place.site().id()).houses.getOrDefault(work.number, 0), work.site.length() - 1);
+		if (work.wall) step = Math.min(data.town(place.site().id()).wall.getOrDefault(work.number, 0), work.site.length() - 1);
+		BlockPos target = work.site.at(Math.max(0, step));
+		List<Villager> there = new ArrayList<>();
+		for (Villager builder : crew) {
+			if (!builder.getMainHandItem().is(Items.IRON_AXE) && !Companions.isLent(builder, EquipmentSlot.MAINHAND)) {
+				builder.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+				builder.setDropChance(EquipmentSlot.MAINHAND, 0);
+			}
+			BlockPos stand = work.site.door().offset(crew.indexOf(builder) * 2 - 1, 0, 0);
+			if (builder.distanceToSqr(Vec3.atBottomCenterOf(stand)) > 9) {
+				builder.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(stand, SPEED, 1));
+				continue;
+			}
+			builder.getLookControl().setLookAt(Vec3.atCenterOf(target));
+			builder.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+			there.add(builder);
+		}
+		return there;
+	}
+
+	private static boolean isAble(Villager villager, boolean working) {
+		return villager.isAlive() && !villager.isRemoved() && !villager.isBaby() && !villager.isSleeping() && !villager.isTrading() && !Companions.isTravelling(villager)
+			&& !Listening.isInDanger(villager) && !Listening.isListening(villager) && !villager.entityTags().contains(Listening.ABSORBED_TAG)
+			&& !villager.entityTags().contains(Routines.MOOD_TAG) && (working || !villager.entityTags().contains(Routines.BUSY_TAG));
+	}
+
+	private void release(int site) {
+		List<Villager> crew = builders.remove(site);
+		if (crew != null) crew.forEach(Growing::dismiss);
+	}
+
+	private static void dismiss(Villager builder) {
+		builder.removeTag(BUILDER_TAG);
+		builder.removeTag(Routines.BUSY_TAG);
+		Labors.putAway(builder);
+	}
+
+	/** Sends home those who were building when the game was closed. */
+	void relieve(List<? extends LivingEntity> here) {
+		Set<Villager> working = new HashSet<>();
+		builders.values().forEach(working::addAll);
+		here.forEach(e -> {
+			if (e instanceof Villager v && v.entityTags().contains(BUILDER_TAG) && !working.contains(v)) dismiss(v);
+		});
+	}
+
+	/** For tests, and for pictures: goes on as if this much time had passed, with people around. */
+	void hurry(int site, int steps) {
+		StoryLevel.PlacedSite place = living.story().place(site).orElseThrow();
+		GrowthData.Town town = data.town(site);
+		for (int left = steps; left > 0; left -= 100) {
+			Work work = works.containsKey(site) ? works.get(site) : next(living.story(), place, town);
+			if (work == null) return;
+			works.put(site, work);
+			run(place, town, work, Math.min(100, left), true);
+		}
+	}
+}

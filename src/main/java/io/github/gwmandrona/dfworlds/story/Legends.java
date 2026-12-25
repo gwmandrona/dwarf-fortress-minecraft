@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.cavern.Tribes;
 import io.github.gwmandrona.dfworlds.civic.CivicData;
 import io.github.gwmandrona.dfworlds.civic.Ballad;
@@ -40,11 +41,13 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -83,7 +86,10 @@ public final class Legends {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			if (CreatureModule.isDfLevel(handler.player.level())) remember(handler.player);
 		});
-		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
+		// What is saved with the player reaches their new body in the same event, before or after this, depending on which mod was loaded first.
+		Identifier late = Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "after_attachments");
+		ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(Event.DEFAULT_PHASE, late);
+		ServerPlayerEvents.AFTER_RESPAWN.register(late, (before, player, alive) -> {
 			if (!alive && Origins.isChoosing(player)) EmbarkModule.beginAnew(player);
 		});
 	}

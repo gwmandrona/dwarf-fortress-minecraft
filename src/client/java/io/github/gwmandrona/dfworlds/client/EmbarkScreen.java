@@ -205,12 +205,16 @@ final class EmbarkScreen extends StoneScreen {
 		int x = left + MARGIN;
 		int y = top + MARGIN;
 		int width = Look.WIDTH - 2 * MARGIN;
-		heading(graphics, setting.world().isEmpty() ? "Welcome" : "Welcome to " + within(setting.world()), x, y + 1, width);
-		y = lines(graphics, "This world was made in Dwarf Fortress. For " + setting.year()
-			+ " years its peoples built, fought and told tales, and all of it left traces that you can find.", x, y + 18, width, Look.INK) + 4;
+		// Only the first character goes by the name of the account.
+		boolean first = offer.names().size() <= 1;
+		heading(graphics, !first ? "Someone new" : setting.world().isEmpty() ? "Welcome" : "Welcome to " + within(setting.world()), x, y + 1, width);
+		y = lines(graphics, first ? "This world was made in Dwarf Fortress. For " + setting.year()
+			+ " years its peoples built, fought and told tales, and all of it left traces that you can find."
+			: "It is the year " + setting.year() + ", and the world goes on. Whoever you were is part of its story now. Their friends, their enemies and what they left behind are still out there.",
+			x, y + 18, width, Look.INK) + 4;
 		y = lines(graphics, count(setting.towns(), "living town", "living towns") + ", " + count(setting.ruins(), "ruin", "ruins") + ", "
 			+ count(setting.beasts(), "beast of legend", "beasts of legend") + ".", x, y, width, Look.GOLD) + 7;
-		y = lines(graphics, "First, make a character:", x, y, width, Look.INK) + 5;
+		y = lines(graphics, first ? "First, make a character:" : "Now make another character:", x, y, width, Look.INK) + 5;
 		y = choice(graphics, Tab.PEOPLE, "Who raised you, and who your enemies are.", x, y);
 		y = choice(graphics, Tab.HOME, "The town where you start and are known.", x, y);
 		y = choice(graphics, Tab.SKILLS, "What you are good at. All of them grow with use.", x, y);
@@ -397,6 +401,18 @@ final class EmbarkScreen extends StoneScreen {
 			clickable(px - 4, py - 4, 9, 9, () -> home = each);
 			if (hovered(graphics, px - 4, py - 4, 9, 9)) {
 				graphics.setTooltipForNextFrame(Component.literal(each.name()), graphics.mouseX(), graphics.mouseY());
+			}
+		}
+	}
+
+	/** For tests: chooses this town and the people who live there. */
+	void startIn(int siteId) {
+		for (People each : offer.peoples()) {
+			for (People.Home town : each.homes()) {
+				if (town.siteId() == siteId) {
+					choose(each);
+					home = town;
+				}
 			}
 		}
 	}

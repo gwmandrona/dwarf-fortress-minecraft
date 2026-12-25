@@ -20,8 +20,13 @@ public final class Pages {
 	/** The same without the empty line, for the next point of a list. */
 	public Pages point(String text) { return add(text, 0); }
 
-	private Pages add(String text, int gap) {
-		int needed = lines(text);
+	/** Like {@link #paragraph}, but it may go on overleaf, which wastes less paper. At least two lines of it stay together. */
+	public Pages flow(String text) { return add(text, 1, Math.min(2, lines(text))); }
+
+	private Pages add(String text, int gap) { return add(text, gap, lines(text)); }
+
+	/** @param needed how many lines have to fit on this page for it to begin here */
+	private Pages add(String text, int gap, int needed) {
 		if (lines > 0 && lines + gap + needed > LINES) turn();
 		if (lines > 0 && gap > 0) {
 			page.append('\n');

@@ -189,7 +189,7 @@ public class StoryGameTest {
 		}
 	}
 
-	private static void checkStreets(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+	static void checkStreets(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		int reach = place.plan().radius(), blocked = 0, walked = 0;
 		BlockPos first = null;
 		Set<BlockPos> steps = new HashSet<>();

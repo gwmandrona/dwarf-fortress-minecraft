@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.living.Families;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
@@ -82,6 +83,8 @@ public final class Goods {
 
 	/** The profession for a person's job, or for what they do best if the export names no job for them. */
 	public static String tradeOf(HistoricalFigure figure) {
+		// Those who handed on their work no longer do it, however good they were.
+		if (Families.ELDER.equals(figure.associatedType()) || Families.CHILD.equalsIgnoreCase(figure.associatedType())) return "";
 		String job = tradeOf(figure.associatedType());
 		if (!job.isEmpty()) return job;
 		SkillSheet skills = SkillSheet.of(figure);

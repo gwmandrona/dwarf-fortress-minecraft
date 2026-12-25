@@ -1,10 +1,12 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Mummies;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Kin;
 import io.github.gwmandrona.dfworlds.society.Needs;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import java.util.LinkedHashSet;
@@ -88,6 +90,8 @@ public final class Inhabitants {
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).filter(f -> !data.away.contains(f.id())).toList().forEach(all::add);
 		// It is out hunting, and comes home after that.
 		all.removeIf(f -> f.id() == data.prowling);
+		// Nobody has to fight a child. Among goblins and bandits, they stay out of sight until they are grown.
+		all.removeIf(f -> Needs.isChild(f, story.year()) && !Beasts.isBeast(f) && (!NamedCreatures.isCitizen(f) || Outlaws.isBandit(story.history(), f)));
 		return List.copyOf(all);
 	}
 
@@ -127,15 +131,35 @@ public final class Inhabitants {
 		} else {
 			body = NamedCreatures.spawn(level, pos, figure);
 			if (body instanceof Villager child && Needs.isChild(figure, story.year())) {
-				// They grow up when history says so.
-				int years = Needs.GROWN_UP - (story.year() - figure.birthYear());
-				child.setAge(-(int) Math.min(Integer.MAX_VALUE, years * 4L * Math.max(1, level.getGameRules().get(HistoryRules.SEASON_MINUTES)) * 1200));
+				child.setAge(ageOf(level, story, figure));
 			}
 			Stores.employ(level, body, figure);
 			if (body != null && Curses.isMask(figure)) body.addTag(Curses.MASK_TAG);
 		}
 		if (body != null) body.addTag(HOME_TAG + place.site().id());
 		return body;
+	}
+
+	/** Minecraft's count of the ticks until a child is grown up, which happens when history says so. */
+	private static int ageOf(ServerLevel level, StoryLevel story, HistoricalFigure figure) {
+		int years = Needs.GROWN_UP - (story.year() - figure.birthYear());
+		return years <= 0 ? 0 : -(int) Math.min(Integer.MAX_VALUE, years * 4L * Math.max(1, level.getGameRules().get(HistoryRules.SEASON_MINUTES)) * 1200);
+	}
+
+	/** Makes a body look as old as its figure is now, and do the same work. */
+	static void grow(ServerLevel level, StoryLevel story, Mob mob) {
+		HistoricalFigure figure = story.world().figure(figureId(mob));
+		if (!(mob instanceof Villager body) || figure == null || Companions.isTravelling(body)) return;
+		int age = ageOf(level, story, figure);
+		if (body.isBaby() || age < 0) body.setAge(age);
+		if (!body.isTrading()) Stores.train(level, body, figure);
+	}
+
+	/** The body of one of a child's parents who is here, or null. */
+	static Mob parentAmong(StoryLevel story, HistoricalFigure child, java.util.Collection<? extends Mob> bodies) {
+		if (!Needs.isChild(child, story.year())) return null;
+		Set<Integer> parents = Kin.parents(story.world(), child).stream().map(HistoricalFigure::id).collect(java.util.stream.Collectors.toSet());
+		return bodies.stream().filter(m -> m.isAlive() && parents.contains(figureId(m))).findFirst().orElse(null);
 	}
 
 	private static BlockPos surface(StoryLevel story, BlockPos pos) {

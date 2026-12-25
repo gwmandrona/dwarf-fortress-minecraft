@@ -29,6 +29,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
@@ -232,6 +234,7 @@ public class ArmyGameTest {
 		Army attackers = scene.army(), defenders = scene.armies().get(1);
 		scene.stand(80);
 		int[] before = new int[2];
+		Mob[] prey = new Mob[1];
 		helper.startSequence()
 			.thenWaitUntil(() -> helper.assertTrue(scene.host(attackers) != null && scene.host(defenders) != null, "They do not both come"))
 			.thenExecute(() -> {
@@ -255,8 +258,22 @@ public class ArmyGameTest {
 				check(!scene.data().armies.contains(defenders) && scene.data().armies.contains(attackers), "The wrong army goes on");
 				check(attackers.meeting < 0 && attackers.size == scene.living().campaigns().getFirst().size(), "They do not go on as history says");
 				before[1] = (int) attackers.travelled;
+				// One of them ran after somebody, to where the land sleeps.
+				Mob lost = scene.host(attackers).standing().getLast();
+				BlockPos far = lost.blockPosition();
+				while (scene.level().isPositionEntityTicking(far)) far = far.north(16);
+				check(scene.level().hasChunkAt(far), "The land ends there");
+				lost.stopRiding();
+				lost.teleportTo(far.getX(), far.getY(), far.getZ());
+				// Whom they were after is there too.
+				prey[0] = EntityTypes.HUSK.create(scene.level(), EntitySpawnReason.COMMAND);
+				prey[0].snapTo(far.getX() + 0.5, far.getY(), far.getZ() - 1.5);
+				scene.level().addFreshEntity(prey[0]);
+				lost.setTarget(prey[0]);
+				check(lost.getTarget() == prey[0], "They do not want to fight");
 			})
-			.thenWaitUntil(() -> helper.assertTrue(attackers.travelled > before[1] + 8, "They stay on the battlefield: " + attackers.stage + " at " + attackers.travelled + " from " + before[1] + ", host " + (scene.host(attackers) == null ? "none" : scene.host(attackers).inBattle + " " + scene.host(attackers).standing()) + ", size " + attackers.size + ", players " + scene.level().players().stream().map(p -> p.blockPosition().toShortString()).toList()))
+			.thenWaitUntil(() -> helper.assertTrue(attackers.travelled > before[1] + 8, "They stay on the battlefield"))
+			.thenExecute(() -> prey[0].discard())
 			.thenExecute(scene::close).thenSucceed();
 	}
 

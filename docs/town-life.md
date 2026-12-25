@@ -18,7 +18,7 @@ While you are in a town, its people go where their needs take them.
 - **People who meet talk.** Green sparkles mean neighbors, hearts mean family or friends, and storm clouds mean a quarrel. Chats slowly turn neighbors into friends, and quarrels make a grudge worse. The same two count once a day.
 - **You overhear** some of it within 10 blocks, in gray in the chat. Friends tell each other what is on their mind. `/gamerule dfworlds:overhear false` turns this off.
 - **You can end a quarrel.** Ask someone who is close to them, and if that includes a rival in the same town, you can ask them to make peace. Both have to be at least Friendly with you. Both like you better for it (+15).
-- **People marry** as history goes on, and children look like children.
+- **People marry** as history goes on, and their children grow up and take over from them. See [Family lines](family-lines.md).
 
 On a slope, every door has a few steps up or down to it, so that people and players get in. Towns from before this get them on your next visit after a season has passed.
 
@@ -34,7 +34,9 @@ As with other damage, a building that you changed is left alone, and `dfworlds:c
 
 ## What they think of you
 
-Each person has their own opinion of you, apart from your standing with their people. The **Relationships** page of the journal (**J**) lists everyone you have talked with or hurt, with a bar for how much they like you. Click someone to see their mood, what they remember you for, and what they have told you about themselves.
+Each person has their own opinion of you, apart from your standing with their people. The **Relationships** page of the journal (**J**) lists everyone you have talked with or hurt, with a bar for how much they like you. Click someone to see their mood, what they remember you for, and what they have told you about themselves. Once they told you who is close to them, **Family** shows their family tree.
+
+Someone you never met may have heard of you at home. See [Family lines](family-lines.md).
 
 | What you do | Friendship |
 |---|---|

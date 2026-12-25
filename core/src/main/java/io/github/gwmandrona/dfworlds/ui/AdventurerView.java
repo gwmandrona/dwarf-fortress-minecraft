@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.ui;
 
 import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
+import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Regard;
 import java.util.List;
 
@@ -51,9 +52,11 @@ public record AdventurerView(String name, String origin, int year, String place,
 	 * @param likes      what they like to be given, or an empty string until the player hears of it
 	 * @param ties       who is close to them, empty until the player hears of it
 	 * @param memories   what they remember the player for, newest first
+	 * @param age        such as "weaver, 43"
+	 * @param family     their family tree, empty until the player hears of it
 	 */
 	public record Person(int figureId, int entityId, String name, String people, String direction, boolean alive, String mood, int friendship,
-			String met, String likes, List<String> ties, List<String> memories) {
+			String met, String likes, List<String> ties, List<String> memories, String age, List<Lineage.Relative> family) {
 		public Regard.Rank rank() {
 			return Regard.Rank.of(friendship);
 		}

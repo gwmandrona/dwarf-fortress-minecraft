@@ -1,7 +1,11 @@
 package io.github.gwmandrona.dfworlds.society;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.story.Beasts;
+import io.github.gwmandrona.dfworlds.story.Legends;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.ArrayList;
@@ -11,7 +15,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +32,7 @@ public final class Society {
 	private static final int NEIGHBOURS = 24;
 
 	/** Worked out once for each state of history. */
-	private record Known(StoryLevel story, Fortunes fortunes, Map<Integer, List<Tie>> ties) {}
+	private record Known(StoryLevel story, Fortunes fortunes, Map<Integer, List<Tie>> ties, Map<String, Set<Integer>> slain) {}
 
 	private static final Map<ServerLevel, Known> KNOWN = new WeakHashMap<>();
 
@@ -39,7 +46,7 @@ public final class Society {
 		}
 		Known known = KNOWN.get(level);
 		if (known == null || known.story() != story) {
-			known = new Known(story, new Fortunes(story.history()), new HashMap<>());
+			known = new Known(story, new Fortunes(story.history()), new HashMap<>(), new HashMap<>());
 			KNOWN.put(level, known);
 		}
 		return known;
@@ -163,7 +170,31 @@ public final class Society {
 	}
 
 	public static Regard regardOf(ServerPlayer player, int figure) {
-		return SocietyData.of(player.level()).regards(player.getUUID()).getOrDefault(figure, Regard.NEW);
+		Map<Integer, Regard> own = SocietyData.of(player.level()).regards(player.getUUID());
+		Regard regard = own.get(figure);
+		if (regard != null) {
+			return regard;
+		}
+		Known known = known(player.level());
+		HistoricalFigure person = known == null ? null : known.story().world().figure(figure);
+		return person == null || person.deity() || Beasts.isBeast(person) ? Regard.NEW
+			: Lineage.upbringing(known.story().world(), person, slainBy(player), id -> own.getOrDefault(id, Regard.NEW).score());
+	}
+
+	/** Figures whom history says this player killed, under the name they go by now. */
+	private static Set<Integer> slainBy(ServerPlayer player) {
+		Known known = known(player.level());
+		return known == null ? Set.of() : known.slain().computeIfAbsent(Legends.nameOf(player), name -> known.story().world().events().stream()
+			.filter(e -> e.isType("hf died") && name.equals(e.fields().get(Events.PLAYER)) && !"drained".equals(e.fields().get("cause")))
+			.map(e -> known.story().world().figure(e.fields().getInt("hfid"))).filter(Objects::nonNull)
+			// Nobody blames whoever had to do it.
+			.filter(f -> !Curses.isVampire(f) && !Curses.isWerebeast(f)).map(HistoricalFigure::id).collect(Collectors.toSet()));
+	}
+
+	/** What someone says to a player who killed one of their family. Empty if they have nothing of the kind to say. */
+	public static Optional<String> accusation(ServerPlayer player, HistoricalFigure person) {
+		Known known = known(player.level());
+		return known == null ? Optional.empty() : Lineage.accusation(known.story().history(), person, regardOf(player, person.id()), slainBy(player));
 	}
 
 	/**

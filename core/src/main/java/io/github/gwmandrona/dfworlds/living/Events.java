@@ -150,6 +150,23 @@ public final class Events {
 	/** Holds the name of the player who did it. */
 	public static final String PLAYER = "player";
 
+	/** A child is grown up. Holds the "job" they took up, and the parent they learned it from as {@link #TEACHER}, or -1. */
+	public static final String GREW_UP = "came of age";
+	/** On {@link #GREW_UP} and {@link #HANDED_ON}: whose trade it was before. */
+	public static final String TEACHER = "teacher_hfid";
+	/** A child took over a parent's work. "died" is true if the parent did, and false if they grew old and stepped back. */
+	public static final String HANDED_ON = "trade passed on";
+	/** A quarrel lives on in the next generation: "hfid" against "target_hfid", because of {@link #TEACHER}'s fate or feelings. "slain" is true if the target killed them. */
+	public static final String FEUD = "grudge inherited";
+	/** A child was born to somebody who holds the highest office of "civ_id". */
+	public static final String HEIR_BORN = "heir born";
+	/** On {@link #APPOINTED}: the relative whose office it was. */
+	public static final String HEIR_OF = "heir_of_hfid";
+	/** On {@link #APPOINTED}: the child for whom the office is only kept until they are grown up. */
+	public static final String REGENT_FOR = "regent_for_hfid";
+	/** On {@link #FIGURE}, besides "parent_hfid". */
+	static final String OTHER_PARENT = "other_parent_hfid";
+
 	/** An adventurer gave up that life for good. "hfid" is who they are in history from then on. */
 	public static final String RETIRED = "hero retired";
 	/** A town put up a statue of an adventurer, held by {@link Legend#HERO}. "feat" is the id of the event it is for. */

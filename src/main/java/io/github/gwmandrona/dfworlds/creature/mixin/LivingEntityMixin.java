@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.creature.Childhood;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Kin;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
@@ -29,7 +30,7 @@ abstract class LivingEntityMixin {
 	@Inject(method = "canAttack", at = @At("RETURN"), cancellable = true)
 	private void dfworlds$keepPeace(LivingEntity target, CallbackInfoReturnable<Boolean> result) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
+		if (Childhood.isChild(target) || Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
 				// A stray blow turns neither the dead against whoever called them, nor soldiers against whoever fights beside them.
 				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player) || Soldiers.isComrade(self, target)) {
 			result.setReturnValue(false);

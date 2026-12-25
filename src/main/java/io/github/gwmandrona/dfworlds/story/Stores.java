@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.living.Families;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.List;
@@ -101,6 +102,14 @@ public final class Stores {
 		if (person instanceof Villager villager && !trade.isEmpty()) {
 			employ(level, villager, ResourceKey.create(Registries.VILLAGER_PROFESSION, Identifier.withDefaultNamespace(trade)));
 		}
+	}
+
+	/** Gives a named person the trade that history says they have now, if it is another one than before. */
+	static void train(ServerLevel level, Villager person, HistoricalFigure figure) {
+		String trade = Goods.tradeOf(figure);
+		if (trade.isEmpty() && !Families.ELDER.equals(figure.associatedType())) return;
+		ResourceKey<VillagerProfession> now = trade.isEmpty() ? VillagerProfession.NONE : ResourceKey.create(Registries.VILLAGER_PROFESSION, Identifier.withDefaultNamespace(trade));
+		if (!person.getVillagerData().profession().is(now)) employ(level, person, now);
 	}
 
 	private static ResourceKey<VillagerProfession> trade(TownPlan.Use use, String race) {

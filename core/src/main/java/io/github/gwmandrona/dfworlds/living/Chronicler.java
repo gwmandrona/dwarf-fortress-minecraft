@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  * <p>Two rules keep a world from emptying: no people loses its last home, and ruins near living towns are resettled.
  */
 public final class Chronicler {
-	private static final int SEASON_LENGTH = 100_800;
+	static final int SEASON_LENGTH = 100_800;
 	/** How far, in world tiles, armies and beasts go. */
 	private static final int MARCH = 14;
 	private static final int PROWL = 9;
@@ -51,7 +51,7 @@ public final class Chronicler {
 	/** One for each corner of the square. */
 	public static final int MOST_STATUES = 4;
 	/** What someone with nothing special about them does, for newcomers. */
-	private static final List<String> JOBS = List.of("standard", "farmer", "trader", "axeman", "swordsman", "bowman", "blacksmith", "mason", "weaver");
+	static final List<String> JOBS = List.of("standard", "farmer", "trader", "axeman", "swordsman", "bowman", "blacksmith", "mason", "weaver");
 	/** What those do who set out for a player's fortress. */
 	private static final List<String> SETTLERS = List.of("farmer", "farmer", "miner", "miner", "mason", "carpenter",
 		"woodcutter", "blacksmith", "brewer", "cook", "axeman", "swordsman", "hammerman", "standard");
@@ -67,6 +67,7 @@ public final class Chronicler {
 	private final Schemers schemers;
 	private final Settlers settlers;
 	private final Wilds wilds;
+	private final Families families;
 	private final Markets markets;
 	private Land land;
 
@@ -96,6 +97,7 @@ public final class Chronicler {
 		schemers = new Schemers(this, present);
 		settlers = new Settlers(this, present);
 		wilds = new Wilds(this, present);
+		families = new Families(this, present, export);
 		markets = new Markets(this, present);
 		land = Land.of(export);
 		remember();
@@ -143,12 +145,16 @@ public final class Chronicler {
 		towns();
 		makers();
 		oldAge();
+		families.births();
 		newcomers();
+		families.comingsOfAge();
 		successions();
 		raid = raids(danger);
 		weddings();
 		statues();
 		schemers.season(schemes);
+		// After everything that anyone can die of.
+		families.legacies();
 		wilds.season(new Random(seed * 37 + present.seasons()), stage);
 		// Last, because the year turns with it.
 		happen(SEASON);
@@ -756,6 +762,11 @@ public final class Chronicler {
 			.filter(f -> !Curses.isMask(f)).toList();
 	}
 
+	/** True for those who take over nothing now. Where a player only happens to be, life goes on in front of their eyes. */
+	boolean isHeldBack(HistoricalFigure figure) {
+		return shield.figures().contains(figure.id()) && !shield.watched().contains(present.homeOf(figure.id())) || Curses.isMask(figure);
+	}
+
 	private boolean kill(HistoricalFigure victim, HistoricalFigure slayer, int site, String cause) {
 		if (shield.figures().contains(victim.id()) || !present.figure(victim.id()).isAlive()) return false;
 		happen(DIED, "hfid", victim.id(), "slayer_hfid", slayer == null ? -1 : slayer.id(), "slayer_race", slayer == null ? "" : slayer.race(),
@@ -1322,22 +1333,31 @@ public final class Chronicler {
 		}
 	}
 
-	/** Children come of age, so towns never run out of names. */
+	/** People with a name that a town had at the export, and tries to keep. */
+	int wanted(Site town) {
+		return Math.clamp(namedAtExport.getOrDefault(town.id(), 0), present.holderOf(town) >= 0 ? FEWEST_NAMED : 0, MOST_NAMED);
+	}
+
+	Optional<String> nameFor(String race) { return names.person(race, random); }
+
+	/** Someone nobody had written about yet, so towns never run out of names. As long as there are enough grown people, it is a child. */
 	private void newcomers() {
 		for (Site town : List.copyOf(present.sites())) {
 			if (present.people(town.id()) == 0 || present.isPlayersOwn(town.id())) continue;
-			int wanted = Math.clamp(namedAtExport.getOrDefault(town.id(), 0), present.holderOf(town) >= 0 ? FEWEST_NAMED : 0, MOST_NAMED);
+			int wanted = wanted(town);
 			List<HistoricalFigure> here = present.residents(town.id());
 			if (here.size() >= wanted || !chance(0.4)) continue;
-			int birth = present.year() - Ages.ADULT - random.nextInt(6);
+			boolean child = here.stream().filter(f -> Ages.isGrown(f, present.year())).count() >= Math.max(FEWEST_NAMED, wanted * 2 / 3);
+			int birth = present.year() - (child ? 3 + random.nextInt(13) : Ages.ADULT + random.nextInt(6));
 			int holder = present.holderOf(town);
 			Optional<HistoricalFigure> parent = any(here.stream().filter(f -> f.birthYear() + Ages.ADULT <= birth && !Curses.isMask(f)).toList());
 			String race = parent.or(() -> any(here)).map(HistoricalFigure::race)
 				.orElseGet(() -> present.entity(holder >= 0 ? holder : town.ownerId()) == null ? "" : present.entity(holder >= 0 ? holder : town.ownerId()).race());
+			String job = child ? Families.CHILD : parent.map(HistoricalFigure::associatedType).filter(j -> Families.isTrade(j) && chance(0.5)).orElseGet(() -> any(JOBS).orElseThrow());
 			names.person(race, random).ifPresent(name -> happen(FIGURE, "hfid", present.nextFigure(), "name", name, "race", race,
-				"sex", random.nextInt(2), "birth_year", birth, "job", any(JOBS).orElseThrow(), "site_id", town.id(),
+				"sex", random.nextInt(2), "birth_year", birth, "job", job, "site_id", town.id(),
 				"civ_id", holder >= 0 ? holder : town.ownerId(), "parent_hfid", parent.map(HistoricalFigure::id).orElse(-1),
-				"rival_hfid", chance(0.12) ? any(here).map(HistoricalFigure::id).orElse(-1) : -1));
+				"rival_hfid", !child && chance(0.12) ? any(here).map(HistoricalFigure::id).orElse(-1) : -1));
 		}
 	}
 
@@ -1372,29 +1392,49 @@ public final class Chronicler {
 		present.entities().forEach(e -> e.assignments().forEach(a -> busy.add(a.figureId())));
 		for (Present.Vacancy vacancy : List.copyOf(present.vacancies())) {
 			Entity entity = present.entity(vacancy.entityId());
-			successor(entity, present.figure(vacancy.before()), busy).ifPresent(heir -> {
+			List<HistoricalFigure> subjects = subjects(entity);
+			Present.Claim claim = present.claimOn(vacancy.entityId(), vacancy.assignmentId()).filter(c -> isAlive(c.child())).orElse(null);
+			HistoricalFigure before = present.figure(claim == null ? vacancy.before() : claim.before());
+			List<HistoricalFigure> able = subjects.stream().filter(f -> Ages.isGrown(f, present.year()) && !busy.contains(f.id()) && !isHeldBack(f)).toList();
+			successor(able, before).ifPresent(heir -> {
 				busy.add(heir.id());
-				Entity.Assignment office = entity.assignments().stream().filter(a -> a.id() == vacancy.assignmentId()).findFirst().orElseThrow();
-				happen(APPOINTED, "civ_id", entity.id(), "hfid", heir.id(), "link", "position", "position_id", office.positionId(), "assignment_id", office.id(),
-					"site_id", present.homeOf(heir.id()));
+				Families.Kinship kinship = families.kinship(heir, before);
+				// Only thrones wait for a child. For lesser offices somebody else will do.
+				Optional<HistoricalFigure> child = kinship == Families.Kinship.CHILD || entity.assignments().getFirst().id() != vacancy.assignmentId() ? Optional.empty()
+					: subjects.stream().filter(f -> !Ages.isGrown(f, present.year()) && families.kinship(f, before) == Families.Kinship.CHILD)
+						.min(Comparator.comparingInt(HistoricalFigure::birthYear).thenComparingInt(HistoricalFigure::id));
+				appoint(entity, vacancy.assignmentId(), heir, kinship == Families.Kinship.NONE && child.isEmpty() ? -1 : before.id(), child.map(HistoricalFigure::id).orElse(-1));
 			});
 		}
 	}
 
-	/** A child of the last holder, else whoever has done most among those who can hold the office. */
-	private Optional<HistoricalFigure> successor(Entity entity, HistoricalFigure before, Set<Integer> busy) {
-		List<HistoricalFigure> able = new ArrayList<>();
+	/**
+	 * @param before whose heir they are, or -1 if they are not related
+	 * @param child  whom they stand in for, or -1
+	 */
+	void appoint(Entity entity, int assignment, HistoricalFigure heir, int before, int child) {
+		Entity.Assignment office = entity.assignments().stream().filter(a -> a.id() == assignment).findFirst().orElseThrow();
+		happen(APPOINTED, "civ_id", entity.id(), "hfid", heir.id(), "link", "position", "position_id", office.positionId(), "assignment_id", office.id(),
+			"site_id", present.homeOf(heir.id()), HEIR_OF, before, REGENT_FOR, child);
+	}
+
+	/** Everyone who lives where this group has a say, old and young. */
+	List<HistoricalFigure> subjects(Entity entity) {
+		List<HistoricalFigure> subjects = new ArrayList<>();
 		int civ = present.civilizationOf(entity.id());
 		boolean realm = entity.type().equals("civilization");
 		for (Site site : present.sites()) {
 			boolean theirs = site.ownerId() == entity.id() || realm && present.holderOf(site) == civ
 				|| !entity.type().equals("sitegovernment") && !realm && present.holderOf(site) == civ && civ >= 0;
-			if (theirs && present.people(site.id()) > 0) able.addAll(grown(site.id()));
+			if (theirs && present.people(site.id()) > 0) subjects.addAll(present.residents(site.id()));
 		}
-		able.removeIf(f -> busy.contains(f.id()));
-		Set<Integer> children = new HashSet<>();
-		before.figureLinks().stream().filter(l -> l.type().equals("child")).forEach(l -> children.add(l.figureId()));
-		return able.stream().min(Comparator.comparing((HistoricalFigure f) -> !children.contains(f.id()))
-			.thenComparing(f -> !f.race().equals(before.race())).thenComparingInt(f -> -history.killsBy(f.id()).size()).thenComparingInt(HistoricalFigure::id));
+		return subjects;
+	}
+
+	/** The eldest child of the last holder, else other kin, else whoever has done most among those who can hold the office. */
+	private Optional<HistoricalFigure> successor(List<HistoricalFigure> able, HistoricalFigure before) {
+		return able.stream().min(Comparator.comparing((HistoricalFigure f) -> families.kinship(f, before))
+			.thenComparing(f -> !f.race().equals(before.race())).thenComparingInt(f -> families.kinship(f, before) == Families.Kinship.NONE ? 0 : f.birthYear())
+			.thenComparingInt(f -> -history.killsBy(f.id()).size()).thenComparingInt(HistoricalFigure::id));
 	}
 }

@@ -39,6 +39,20 @@ public record HistoricalFigure(int id, String name, String race, String caste, i
 		return deathYear == -1;
 	}
 
+	/** The same figure with another profession and other skills. */
+	public HistoricalFigure with(String job, List<Skill> learned) {
+		return new HistoricalFigure(id, name, race, caste, sex, birthYear, deathYear, job, deity, force, spheres, entityLinks,
+			siteLinks, figureLinks, learned, relationships, heldArtifactIds, fields);
+	}
+
+	/** The same figure with one more loose tie. */
+	public HistoricalFigure with(Relationship tie) {
+		List<Relationship> all = new java.util.ArrayList<>(relationships);
+		all.add(tie);
+		return new HistoricalFigure(id, name, race, caste, sex, birthYear, deathYear, associatedType, deity, force, spheres, entityLinks,
+			siteLinks, figureLinks, skills, List.copyOf(all), heldArtifactIds, fields);
+	}
+
 	/** The same figure with other fields. */
 	public HistoricalFigure with(Fields other) {
 		return new HistoricalFigure(id, name, race, caste, sex, birthYear, deathYear, associatedType, deity, force, spheres, entityLinks,

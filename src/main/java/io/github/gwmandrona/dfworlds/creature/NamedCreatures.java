@@ -255,6 +255,12 @@ public final class NamedCreatures {
 		return site != null && site.type().contains("tower") && lookup.distanceTo(site, pos.getX(), pos.getZ()) == 0;
 	}
 
+	/** True if this person looks and lives like the people of a town, and does not fight everyone. */
+	public static boolean isCitizen(HistoricalFigure figure) {
+		String race = figure.race().toUpperCase(Locale.ROOT);
+		return CITIZENS.contains(race) || !Beasts.isBeast(figure) && !race.equals("GOBLIN");
+	}
+
 	private static Body bodyFor(String race, int figureId) {
 		if (CITIZENS.contains(race)) {
 			return CITIZEN;

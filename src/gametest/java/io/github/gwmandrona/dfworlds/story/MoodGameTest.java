@@ -54,7 +54,8 @@ public class MoodGameTest {
 			return level.getEntitiesOfClass(Mob.class, area, m -> m.isAlive() && Inhabitants.figureId(m) >= 0);
 		}
 
-		Mob body(int figure) { return people().stream().filter(m -> Inhabitants.figureId(m) == figure).findFirst().orElseThrow(() -> new IllegalStateException("No body")); }
+		/** Not one that an earlier test left on the ground below, where another history may have used the same id. */
+		Mob body(int figure) { return people().stream().filter(m -> Inhabitants.figureId(m) == figure && m.getY() >= GROUND - 8).findFirst().orElseThrow(() -> new IllegalStateException("No body")); }
 
 		/** Other tests may have left the same people on the real ground below, and monsters would scare everyone away. */
 		void keepQuiet() {

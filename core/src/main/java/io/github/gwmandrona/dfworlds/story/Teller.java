@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.plot.Crime;
 import io.github.gwmandrona.dfworlds.plot.Plan;
+import io.github.gwmandrona.dfworlds.society.Kin;
 import io.github.gwmandrona.dfworlds.underworld.Demons;
 import java.util.*;
 
@@ -128,6 +129,14 @@ public final class Teller {
 			case "add hf entity link" -> office(e);
 			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
 			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
+			case "came of age" -> alone(e, "hfid", " came of age and became " + profession(e)
+				+ (e.fields().getInt("teacher_hfid") < 0 ? "" : ", like " + relative(e, "hfid", "teacher_hfid")));
+			case "trade passed on" -> History.text(e, "died").equals("true")
+				? alone(e, "hfid", " took over the work of " + relative(e, "hfid", "teacher_hfid") + ", as " + profession(e))
+				: alone(e, "teacher_hfid", " grew too old to work, and " + relative(e, "teacher_hfid", "hfid") + ", is the " + Names.race(History.text(e, "job")) + " now");
+			case "grudge inherited" -> between(e, "hfid", History.text(e, "slain").equals("true") ? " swore never to forgive " : " took up an old quarrel with ", "target_hfid",
+				History.text(e, "slain").equals("true") ? " for the death of " + relative(e, "hfid", "teacher_hfid") : ", like " + relative(e, "hfid", "teacher_hfid") + ", before");
+			case "heir born" -> birth(e);
 			case "hero retired" -> alone(e, "hfid", " laid down their arms and settled" + place(e));
 			case "statue raised" -> "the people of " + site + " put up a statue of " + History.text(e, "hero") + deed(e.fields().getInt("feat"), History.text(e, "hero"));
 			default -> "";
@@ -359,7 +368,35 @@ public final class Teller {
 		HistoricalFigure holder = history.world().figure(History.id(e, "hfid", "histfig"));
 		if (group == null || holder == null || !History.text(e, "link").equals("position")) return "";
 		return group.positions().stream().filter(p -> p.id() == e.fields().getInt("position_id")).findFirst().map(p -> p.titleFor(holder.sex()))
-			.filter(title -> !title.isBlank()).map(title -> history.figureName(holder.id()) + " became " + title + " of " + history.entityName(group.id())).orElse("");
+			.filter(title -> !title.isBlank()).map(title -> history.figureName(holder.id()) + " became " + title + " of " + history.entityName(group.id()) + inheritance(e)).orElse("");
+	}
+
+	/** Such as "a weaver". The export has a word of its own for those with no special work. */
+	private static String profession(HistoricalEvent e) {
+		String job = Names.race(History.text(e, "job"));
+		return job.equals("standard") || job.equals("creature") ? "a hauler" : Names.withArticle(job);
+	}
+
+	/** Such as "her mother, Olin". Only the name if the two are not related. */
+	private String relative(HistoricalEvent e, String who, String of) {
+		HistoricalFigure person = history.world().figure(History.id(e, who)), other = history.world().figure(History.id(e, of));
+		if (person == null || other == null) return "someone forgotten";
+		String word = Kin.relation(history.world(), person, other);
+		return word.isEmpty() ? history.figureName(other.id()) : Kin.whose(person) + " " + word + ", " + history.figureName(other.id());
+	}
+
+	private String inheritance(HistoricalEvent e) {
+		HistoricalFigure child = history.world().figure(e.fields().getInt("regent_for_hfid"));
+		if (child != null) return ", until " + history.figureName(child.id()) + " is old enough to rule";
+		return e.fields().getInt("heir_of_hfid") < 0 ? "" : " after " + relative(e, "hfid", "heir_of_hfid");
+	}
+
+	private String birth(HistoricalEvent e) {
+		Entity realm = history.world().entity(e.fields().getInt("civ_id"));
+		HistoricalFigure child = history.world().figure(e.fields().getInt("hfid"));
+		if (realm == null || child == null) return "";
+		return history.figureName(e.fields().getInt("ruler_hfid")) + ", who rules " + history.entityName(realm.id()) + ", had a " + Kin.word(child, "daughter", "son", "child")
+			+ ", " + history.figureName(child.id());
 	}
 
 	private String race(HistoricalEvent e) { return history.figure(History.id(e, "hfid")).map(Names::race).orElse("creature"); }
@@ -471,6 +508,9 @@ public final class Teller {
 			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret",
 				"hero retired", "statue raised" -> 7;
 			case "site shrank", "site walled", "site taken over", "attacked site", "change hf state", "hf freed", "hf revived", "hf does interaction" -> 6;
+			case "heir born", "grudge inherited" -> 4;
+			case "trade passed on" -> 3;
+			case "came of age" -> e.fields().getInt("teacher_hfid") < 0 ? 1 : 3;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			// Of murders that a villain ordered, everyone talks.
 			case "hf died" -> e.fields().has(Crime.VILLAIN) || e.fields().has("hero") ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;

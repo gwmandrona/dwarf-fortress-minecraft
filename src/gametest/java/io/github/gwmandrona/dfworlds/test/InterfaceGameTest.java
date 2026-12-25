@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.test;
 
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
+import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.Borders;
 import io.github.gwmandrona.dfworlds.ui.CompassMark;
@@ -33,7 +34,8 @@ public class InterfaceGameTest {
 			List.of(new MapMarker(1, "Cave", -20, 64, 30, MapMarker.Color.LIME, true)),
 			new Borders(3, 2, List.of(new Borders.Realm("The Golden Lanterns", 0xa3342b)), List.of(-1, 4, 0, 2)),
 			List.of(new AdventurerView.Person(45, -1, "Nambi", "human of Home", "right here", true, "happy", -100, "Talked today", "honey",
-				List.of("My wife is Amûk."), List.of("You struck me."))),
+				List.of("My wife is Amûk."), List.of("You struck me."), "weaver, 43",
+				List.of(new Lineage.Relative(1, "Amûk", "mother", "died 98", false)))),
 			new AdventurerView.Inquiry("the fire", List.of("Amûk did it."), "Who?", "Home", "right here", List.of("They like honey."), 2, 7, "They want gold."));
 		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
 		Payloads.Contents.CODEC.encode(buffer, new Payloads.Contents(view));

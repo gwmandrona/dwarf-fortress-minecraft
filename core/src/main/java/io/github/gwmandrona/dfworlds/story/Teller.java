@@ -271,7 +271,7 @@ public final class Teller {
 
 	private String battle(HistoricalEvent e, String site) {
 		// The export does not say who won.
-		if (!e.fields().has("won")) return groups(e, "attacker_civ_id", " met ", "defender_civ_id", " in open battle");
+		if (!e.fields().has("won")) return entity(e, "attacker_civ_id") + " fought " + entity(e, "defender_civ_id") + " in the open field";
 		boolean won = History.text(e, "won").equals("true");
 		String winner = entity(e, won ? "attacker_civ_id" : "defender_civ_id"), loser = entity(e, won ? "defender_civ_id" : "attacker_civ_id");
 		String beside = History.text(e, won ? "with_attackers" : "with_defenders"), against = History.text(e, won ? "with_defenders" : "with_attackers");

@@ -11,6 +11,7 @@ import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.living.Campaign;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
 import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.living.Land;
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.living.Raid;
@@ -47,11 +48,14 @@ final class LivingWorld {
 	/** Everything within this many blocks of a player's town counts as the player being there. */
 	private static final int PRESENCE = 64;
 	private static final int HEADLINES = 2;
+	/** Blocks from a player and their bed to a new village at least, from its middle to its first houses, and up its steepest hill. */
+	private static final int DOORSTEP = 128, VILLAGE = 24, STEEPEST = 8;
 	private static final String[] SEASONS = {"Spring", "Summer", "Autumn", "Winter"};
 
 	/** What the background work gives back. {@code timePassed} is false for the end of a raid. */
 	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
-		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed) {}
+		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed,
+		Map<Integer, Integer> population, Set<Integer> walled) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -65,6 +69,7 @@ final class LivingWorld {
 	private final Armies armies;
 	private final Plots intrigues;
 	private final Monuments monuments;
+	private final Growing growing;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -78,6 +83,8 @@ final class LivingWorld {
 	private int seasons;
 	private Map<Integer, Madness> mad = Map.of();
 	private List<Plot> plots = List.of();
+	private Map<Integer, Integer> population = Map.of();
+	private Set<Integer> walled = Set.of();
 	private List<Campaign> campaigns = List.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
@@ -93,6 +100,7 @@ final class LivingWorld {
 		armies = new Armies(this, level, ArmyData.of(level));
 		intrigues = new Plots(this, level, PlotData.of(level));
 		monuments = new Monuments(this, level);
+		growing = new Growing(this, level, GrowthData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -101,6 +109,7 @@ final class LivingWorld {
 			return;
 		}
 		chronicler = new Chronicler(exported.world(), data.log(), level.getSeed());
+		population = chronicler.present().population();
 		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests(), false));
 	}
 
@@ -113,6 +122,13 @@ final class LivingWorld {
 	Werebeasts werebeasts() { return werebeasts; }
 	Forts forts() { return forts; }
 	Caravans caravans() { return caravans; }
+	Growing growing() { return growing; }
+	/** How many people live in each settlement. */
+	Map<Integer, Integer> population() { return population; }
+	/** Towns whose people built a wall since the export. */
+	Set<Integer> walled() { return walled; }
+	/** A house or a wall was added, or people left one. */
+	void townsChanged() { story = story.with(growing.growth(story)); }
 	Armies armies() { return armies; }
 	Monuments monuments() { return monuments; }
 	/** Armies that are on their way anywhere in the world. */
@@ -156,6 +172,7 @@ final class LivingWorld {
 		// Travellers do not stand still while a season is worked out.
 		if (!level.players().isEmpty()) StoryData.of(level).away.clear();
 		caravans.tick(ticks);
+		growing.tick(ticks);
 		armies.tick(ticks);
 		if (next != null) {
 			if (next.isDone()) finish();
@@ -208,14 +225,41 @@ final class LivingWorld {
 	private void begin() {
 		Strength danger = level.getGameRules().get(WorldSettings.RAID_STRENGTH);
 		Strength schemes = intrigues.activity();
+		Land land = level.getGameRules().get(HistoryRules.CHANGE_SEEN_TOWNS) ? freeLand() : Land.NONE;
 		List<Campaign.Report> reports = armies.reports();
 		Set<Integer> stage = armies.stage();
 		start(true, (writer, shield, deeds) -> {
 			List<HistoricalEvent> events = new ArrayList<>(writer.report(reports));
 			writer.drawTo(stage);
+			writer.settleOn(land);
 			events.addAll(writer.pass(shield, deeds, danger, schemes));
 			return events;
 		});
+	}
+
+	/** Where settlers may found a village: on dry and gentle ground, and not on a player's doorstep. */
+	private Land freeLand() {
+		Land map = Land.of(story.world());
+		List<BlockPos> players = new ArrayList<>();
+		level.players().forEach(p -> {
+			players.add(p.blockPosition());
+			ServerPlayer.RespawnConfig bed = p.getRespawnConfig();
+			if (bed != null && bed.respawnData().dimension() == level.dimension()) players.add(bed.respawnData().pos());
+		});
+		StoryLevel now = story;
+		return (x, z) -> {
+			if (!map.isGood(x, z) || players.stream().anyMatch(p -> Math.max(Math.abs(p.getX() - x), Math.abs(p.getZ() - z)) < DOORSTEP)) return false;
+			int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
+			for (int dx = -VILLAGE; dx <= VILLAGE; dx += 6) {
+				for (int dz = -VILLAGE; dz <= VILLAGE; dz += 6) {
+					int ground = now.ground().at(x + dx, z + dz);
+					if (now.dry().at(x + dx, z + dz) > ground) return false;
+					lowest = Math.min(lowest, ground);
+					highest = Math.max(highest, ground);
+				}
+			}
+			return highest - lowest <= STEEPEST;
+		};
 	}
 
 	/** Writes the end of a raid into history. {@code foe} fought for the raiders. */
@@ -369,7 +413,8 @@ final class LivingWorld {
 
 	private static Turn turn(Chronicler writer, StoryLevel before, List<HistoricalEvent> events, Map<String, Quest> promised, boolean timePassed) {
 		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons(),
-			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), List.copyOf(writer.present().campaigns()), writer.raid(), timePassed);
+			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), List.copyOf(writer.present().campaigns()), writer.raid(), timePassed,
+			Map.copyOf(writer.present().population()), Set.copyOf(writer.present().walled()));
 	}
 
 	private void finish() {
@@ -417,6 +462,9 @@ final class LivingWorld {
 		seasons = turn.seasons();
 		mad = turn.mad();
 		plots = turn.plots();
+		population = turn.population();
+		walled = turn.walled();
+		townsChanged();
 		campaigns = turn.campaigns();
 		CreatureModule.worldChanged(level, story.world());
 		armies.sync(campaigns);
@@ -429,11 +477,16 @@ final class LivingWorld {
 		StoryData.Journal journal = told.journal(player.getUUID());
 		Teller teller = new Teller(story.history());
 		events.stream().filter(e -> !e.fields().has(Events.PLAYER) && News.isBig(story.history(), e))
-			.filter(e -> journal.visitedSites().contains(History.id(e, History.SITE)) && teller.tell(e).isPresent()).limit(HEADLINES).forEach(e -> {
+			.filter(e -> isHeard(journal, e) && teller.tell(e).isPresent()).limit(HEADLINES).forEach(e -> {
 				player.sendSystemMessage(Component.literal("Word reaches you. " + teller.tell(e).orElseThrow()).withStyle(ChatFormatting.GOLD));
 				journal.knownEvents().add(e.id());
 				told.setDirty();
 			});
+	}
+
+	/** People tell about places a player knows. When some leave one of these to found a village, that counts too. */
+	private static boolean isHeard(StoryData.Journal journal, HistoricalEvent event) {
+		return journal.visitedSites().contains(History.id(event, History.SITE)) || event.isType(Events.FOUNDED) && journal.visitedSites().contains(History.id(event, Events.ORIGIN));
 	}
 
 	/** Tells how a raid ended to those who were there. */

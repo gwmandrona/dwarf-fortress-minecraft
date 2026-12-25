@@ -55,7 +55,7 @@ public final class Stores {
 		return plots.stream().filter(p -> p.plot().use() != TownPlan.Use.GATE).findFirst().orElse(plots.getFirst()).at(-1, 1, -1);
 	}
 
-	private static void shop(ServerLevel level, StoryLevel.PlacedPlot placed, String race, int owner) {
+	static void shop(ServerLevel level, StoryLevel.PlacedPlot placed, String race, int owner) {
 		List<int[]> barrels = Builder.barrels(placed.plot());
 		for (int[] at : barrels) {
 			BlockPos pos = placed.at(at[0], at[1], at[2]);

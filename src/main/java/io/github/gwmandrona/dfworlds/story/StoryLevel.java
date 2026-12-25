@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.ui.Territory;
@@ -10,9 +11,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongConsumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
 
 /** One exported world as the story code sees it: its history, and where everything stands in blocks. Safe to share between threads. */
 public final class StoryLevel {
@@ -49,7 +53,21 @@ public final class StoryLevel {
 		}
 	}
 
+	/**
+	 * How a town changed since the export, as far as it can be seen there.
+	 *
+	 * @param houses   finished ones, which are not in the {@link TownPlan}
+	 * @param deserted the {@link #key} of each house that nobody lives in
+	 * @param wall     how many rings of plots its wall goes around, or 0 if it has none
+	 */
+	public record Growth(List<TownPlan.Plot> houses, Set<Integer> deserted, int wall) {
+		static final Growth NONE = new Growth(List.of(), Set.of(), 0);
+	}
+
 	private final StoryLevel built;
+	/** The same without {@link #growth}. */
+	private final StoryLevel plain;
+	private final Map<Integer, Growth> growth;
 	private final DfWorld world;
 	private final SurfaceHeight ground;
 	private final SurfaceHeight dry;
@@ -73,6 +91,8 @@ public final class StoryLevel {
 	 */
 	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) {
 		built = this;
+		plain = this;
+		growth = Map.of();
 		this.cavern = cavern;
 		this.world = world;
 		this.ground = ground;
@@ -104,6 +124,8 @@ public final class StoryLevel {
 	/** The same places after some of history went by. The towns keep the layout they were built with. */
 	private StoryLevel(StoryLevel built, History history, Map<String, Quest> promised) {
 		this.built = built;
+		plain = this;
+		growth = Map.of();
 		this.history = history;
 		world = history.world();
 		cavern = built.cavern;
@@ -124,9 +146,93 @@ public final class StoryLevel {
 			plotsBySite.put(site.id(), built.plotsOf(site.id()).stream().map(p -> new PlacedPlot(place, p.plot(), p.x(), p.floorY(), p.z())).toList());
 		}
 		for (Site site : world.sites()) {
-			if (built.world.site(site.id()) == null) places.add(founded(history, site));
+			if (built.world.site(site.id()) != null) continue;
+			PlacedSite place = site.fields().has(Events.PLAYER) ? founded(history, site) : village(history, site);
+			places.add(place);
+			if (!place.plan().plots().isEmpty()) plotsBySite.put(site.id(), place.plan().plots().stream().map(p -> onSurface(place, p)).toList());
 		}
 	}
+
+	/** The same with what was built or given up since. */
+	private StoryLevel(StoryLevel plain, Map<Integer, Growth> growth) {
+		this.plain = plain;
+		this.growth = growth;
+		built = plain.built;
+		history = plain.history;
+		world = plain.world;
+		cavern = plain.cavern;
+		ground = plain.ground;
+		dry = plain.dry;
+		residents = plain.residents;
+		questMaker = plain.questMaker;
+		quests.putAll(plain.quests);
+		plotsByChunk.putAll(plain.plotsByChunk);
+		hallsByChunk.putAll(plain.hallsByChunk);
+		streetsByChunk.putAll(plain.streetsByChunk);
+		plotsBySite.putAll(plain.plotsBySite);
+		for (PlacedSite old : plain.places) {
+			Growth grown = growth.getOrDefault(old.site().id(), Growth.NONE);
+			// Halls reach further than the houses above them.
+			int radius = old.plan().underground() ? old.plan().radius() : Math.max(old.plan().radius(), Math.max(grown.wall() == 0 ? 0 : TownWall.reach(grown.wall()),
+				grown.houses().stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) + TownPlan.MAX_WIDTH / 2).max().orElse(0)));
+			PlacedSite place = radius == old.plan().radius() ? old : new PlacedSite(old.site(), new TownPlan(old.plan().siteId(), old.plan().fate(), old.plan().plots(),
+				old.plan().underground(), radius), old.centerX(), old.centerZ(), old.hallY(), old.gateY(), old.wayDown());
+			places.add(place);
+			if (place == old && grown.houses().isEmpty()) continue;
+			List<PlacedPlot> plots = new ArrayList<>(plain.plotsOf(old.site().id()).stream().map(p -> new PlacedPlot(place, p.plot(), p.x(), p.floorY(), p.z())).toList());
+			for (TownPlan.Plot house : grown.houses()) {
+				PlacedPlot placed = onSurface(place, house);
+				plots.add(placed);
+				forChunks(placed.x(), placed.z(), house.width() / 2, house.depth() / 2 + Doorsteps.REACH, chunk -> {
+					List<PlacedPlot> here = new ArrayList<>(plotsByChunk.getOrDefault(chunk, List.of()));
+					here.add(placed);
+					plotsByChunk.put(chunk, here);
+				});
+			}
+			plotsBySite.put(old.site().id(), List.copyOf(plots));
+		}
+	}
+
+	/** This world with its towns as they have grown. */
+	StoryLevel with(Map<Integer, Growth> growth) { return growth.isEmpty() ? plain : new StoryLevel(plain, Map.copyOf(growth)); }
+
+	Growth growthOf(int site) { return growth.getOrDefault(site, Growth.NONE); }
+
+	/** True for a house that nobody lives in any more. */
+	public boolean isDeserted(PlacedPlot placed) { return growthOf(placed.place().site().id()).deserted().contains(key(placed)); }
+
+	/** The next gateway on the way, or the end of it if no town wall lies between. */
+	Vec3 throughGate(Vec3 from, Vec3 to) {
+		for (Map.Entry<Integer, Growth> grown : growth.entrySet()) {
+			PlacedSite place = grown.getValue().wall() == 0 ? null : place(grown.getKey()).orElse(null);
+			if (place == null) continue;
+			int[] gate = TownWall.detour(grown.getValue().wall(), Mth.floor(from.x) - place.centerX(), Mth.floor(from.z) - place.centerZ(),
+				Mth.floor(to.x) - place.centerX(), Mth.floor(to.z) - place.centerZ());
+			if (gate != null) return new Vec3(place.centerX() + gate[0] + 0.5, dry.at(place.centerX() + gate[0], place.centerZ() + gate[1]) + 1, place.centerZ() + gate[1] + 0.5);
+		}
+		return to;
+	}
+
+	/** Tells the buildings of one site apart, also after the game was saved. */
+	static int key(PlacedPlot placed) {
+		TownPlan.Plot plot = placed.plot();
+		return (plot.x() + 512) * 2048 + (plot.z() + 512) * 2 + (isCarved(placed) ? 1 : 0);
+	}
+
+	/** A building on the ground, also if the site is under it. */
+	PlacedPlot onSurface(PlacedSite place, TownPlan.Plot plot) {
+		int x = place.centerX() + plot.x(), z = place.centerZ() + plot.z();
+		return new PlacedPlot(place, plot, x, dry.at(x, z), z);
+	}
+
+	/** A village that settlers founded. It begins as a camp. */
+	private PlacedSite village(History history, Site site) {
+		int x = site.fields().getInt("x"), z = site.fields().getInt("z"), y = dry.at(x, z);
+		return new PlacedSite(site, Expansion.village(history, site), x, z, y, y, Optional.empty());
+	}
+
+	/** True for what settlers founded since the export, and not a player. */
+	boolean isVillage(Site site) { return built.world.site(site.id()) == null && !site.fields().has(Events.PLAYER); }
 
 	/** A place that a player founded. All that stands there is what players built, around the bell in its middle. */
 	private static PlacedSite founded(History history, Site site) {
@@ -177,9 +283,14 @@ public final class StoryLevel {
 			chunk -> plotsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>()).add(placed));
 	}
 
-	/** True for rooms that {@link Halls} makes, which are not built one by one. */
-	static boolean carved(PlacedSite place, TownPlan.Plot plot) {
+	/** True for the rooms in an exported plan that {@link Halls} makes, which are not built one by one. */
+	private static boolean carved(PlacedSite place, TownPlan.Plot plot) {
 		return place.plan().underground() && plot.use() != TownPlan.Use.GATE;
+	}
+
+	/** The same for a building that has its place, because people of a mountain also build houses in front of it. */
+	static boolean isCarved(PlacedPlot placed) {
+		return carved(placed.place(), placed.plot()) && placed.floorY() == placed.place().hallY();
 	}
 
 	private static void forChunks(int x, int z, int reachX, int reachZ, LongConsumer action) {

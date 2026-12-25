@@ -74,6 +74,11 @@ public final class PlayerSkills {
 		player.setAttached(CreatureData.SKILLS, skills);
 	}
 
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerPlayer player) {
+		player.removeAttached(CreatureData.SKILLS);
+	}
+
 	/** Share of the normal distance at which others notice the player. */
 	public static double visibility(ServerPlayer player) {
 		return isActive(player) && player.isCrouching() ? 1 - of(player).bonus(Skill.AMBUSHER) : 1;

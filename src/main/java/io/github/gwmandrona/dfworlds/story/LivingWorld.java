@@ -4,6 +4,8 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.legend.Farewell;
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.living.Ambition;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.living.Campaign;
@@ -70,6 +72,7 @@ final class LivingWorld {
 	private final Caravans caravans;
 	private final Armies armies;
 	private final Plots intrigues;
+	private final Monuments monuments;
 	private final Growing growing;
 	private final Scarcity scarcity;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
@@ -103,6 +106,7 @@ final class LivingWorld {
 		caravans = new Caravans(this, level, CaravanData.of(level));
 		armies = new Armies(this, level, ArmyData.of(level));
 		intrigues = new Plots(this, level, PlotData.of(level));
+		monuments = new Monuments(this, level);
 		growing = new Growing(this, level, GrowthData.of(level));
 		scarcity = new Scarcity(this, level, ScarcityData.of(level));
 		story = exported;
@@ -117,6 +121,7 @@ final class LivingWorld {
 		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests(), false));
 	}
 
+	ServerLevel level() { return level; }
 	StoryLevel story() { return story; }
 	Upkeep upkeep() { return upkeep; }
 	Raids raids() { return raids; }
@@ -140,6 +145,7 @@ final class LivingWorld {
 	/** A house or a wall was added, or people left one. */
 	void townsChanged() { story = story.with(growing.growth(story)); }
 	Armies armies() { return armies; }
+	Monuments monuments() { return monuments; }
 	/** Armies that are on their way anywhere in the world. */
 	List<Campaign> campaigns() { return campaigns; }
 	/** What players can do about {@link #plots}. */
@@ -331,13 +337,29 @@ final class LivingWorld {
 	void found(ServerPlayer player, String name, int civ, BlockPos bell, int settlers) {
 		if (next != null) finish();
 		forts.expect(player.getUUID());
-		String founder = player.getGameProfile().name();
+		String founder = Legends.nameOf(player);
 		start(false, (writer, shield, deeds) -> {
 			List<HistoricalEvent> events = new ArrayList<>(writer.found(name, civ, bell.getX(), bell.getY(), bell.getZ(), founder, shield, deeds));
 			int site = events.stream().filter(e -> e.isType(Events.FOUNDED)).mapToInt(e -> History.id(e, History.SITE)).findFirst().orElseThrow();
 			events.addAll(writer.settle(site, settlers, shield, List.of()));
 			return events;
 		});
+	}
+
+	/** An adventurer is played no longer. Gives the id of the figure they are from now on, or -1 if history stands still. */
+	int farewell(Farewell of) {
+		if (next != null) finish();
+		start(false, (writer, shield, deeds) -> writer.farewell(of, shield, deeds));
+		if (next != null) finish();
+		return Legend.heroNamed(story.history(), of.name()).map(HistoricalFigure::id).orElse(-1);
+	}
+
+	/** Writes down what players did a moment ago, for someone who asks what is said about them, or makes a deal. */
+	void catchUp() {
+		if (next != null) finish();
+		if (chronicler == null || StoryData.of(level).deeds().size() <= data.deeds()) return;
+		start(false, (writer, shield, deeds) -> writer.note(shield, deeds));
+		finish();
 	}
 
 	/** People move to a player's own place. */
@@ -365,11 +387,6 @@ final class LivingWorld {
 	/** A caravan that nobody guarded reached a town. */
 	void unload(int goal) {
 		if (shortageAt(goal).isPresent()) start(false, (writer, shield, deeds) -> writer.arrive(goal, shield, deeds));
-	}
-
-	/** Waits for whatever is being written into history, so that a player's deal is made with things as they are. */
-	void catchUp() {
-		if (next != null) finish();
 	}
 
 	/** A player brought what a town lacks. See {@link Chronicler#bring}. */

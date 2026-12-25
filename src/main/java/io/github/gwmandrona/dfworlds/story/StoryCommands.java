@@ -41,6 +41,9 @@ final class StoryCommands {
 			.then(Commands.literal("learn").executes(c -> run(c, Books::learn)))
 			.then(Commands.literal("found").then(Commands.argument("name", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> Founding.found(player, StringArgument.getString(c, "name"))))))
+			.then(Commands.literal("retire").executes(c -> run(c, (story, player) -> player.sendSystemMessage(
+				Component.literal("This character would settle down for good, and you would go on as someone new. To do it, type /df retire yes.")))).then(Commands.literal("yes")
+				.executes(c -> run(c, (story, player) -> Legends.retire(player).ifPresent(problem -> player.sendSystemMessage(Component.literal(problem)))))))
 			.then(Commands.literal("rod").executes(c -> run(c, (story, player) -> Marking.takeRod(player))))
 			.then(Commands.literal("order").then(Commands.argument("what", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> Marking.order(player, StringArgument.getString(c, "what"))))))

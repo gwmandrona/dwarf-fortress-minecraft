@@ -64,6 +64,10 @@ public final class Companions {
 	static void init() {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof Villager villager && (isTravelling(villager) || villager.hasAttached(GOING_HOME))) {
+				if (isTravelling(villager) && !isCompanion(level, NamedCreatures.figureId(villager))) {
+					// Whoever they followed is gone for good.
+					part(villager);
+				}
 				addGoals(villager);
 				updateWeaponBonus(villager);
 			}
@@ -233,6 +237,17 @@ public final class Companions {
 		CompanionData.of(level).remove(NamedCreatures.figureId(villager));
 		villager.setAttached(GOING_HOME, bond.home());
 		updateWeaponBonus(villager);
+	}
+
+	/** All of a player's companions go home, whoever is not loaded as soon as they are. */
+	public static void partAll(ServerPlayer player) {
+		for (Member member : partyOf(player)) {
+			if (member.body() != null) {
+				part(member.body());
+			} else {
+				CompanionData.of(player.level()).remove(member.figureId());
+			}
+		}
 	}
 
 	public static SkillSheet skillsOf(Villager villager) {

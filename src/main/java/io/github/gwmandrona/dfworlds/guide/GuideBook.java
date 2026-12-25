@@ -92,6 +92,11 @@ public final class GuideBook {
 		}
 	}
 
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerPlayer player) {
+		player.removeAttached(WAS_GIVEN);
+	}
+
 	/** For characters from before there was a guide, and players without the mod. */
 	public static void catchUp(ServerPlayer player) {
 		if (player.hasAttached(WAS_GIVEN) || !CreatureModule.isDfLevel(player.level())) {

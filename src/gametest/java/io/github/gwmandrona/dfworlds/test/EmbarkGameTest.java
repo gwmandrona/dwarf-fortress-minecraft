@@ -89,10 +89,10 @@ public class EmbarkGameTest {
 	public void choicesSurviveSending(GameTestHelper helper) {
 		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
 		EmbarkPayloads.Offer offer = new EmbarkPayloads.Offer(new Setting("The Green Lands", 125, 12, 5, 3), List.of(new People(3, "The Halls", "DWARF", List.of("The Claws"),
-			List.of(new People.Home(7, "Oakhall", "town", 4, -300, 900, "A large town.", "It was founded.")))), "Choose again.");
+			List.of(new People.Home(7, "Oakhall", "town", 4, -300, 900, "A large town.", "It was founded.")))), "Choose again.", Map.of(-1, "Stranger", 3, "Zasit Stoutheart"));
 		EmbarkPayloads.Offer.CODEC.encode(buffer, offer);
 		helper.assertValueEqual(offer, EmbarkPayloads.Offer.CODEC.decode(buffer), "offer");
-		EmbarkPayloads.SetOut choice = new EmbarkPayloads.SetOut(-1, Loadout.usual("ELF"));
+		EmbarkPayloads.SetOut choice = new EmbarkPayloads.SetOut(-1, Loadout.usual("ELF"), "Zasit Stoutheart");
 		EmbarkPayloads.SetOut.CODEC.encode(buffer, choice);
 		helper.assertValueEqual(choice, EmbarkPayloads.SetOut.CODEC.decode(buffer), "choice");
 		EmbarkPayloads.Introduce introduce = new EmbarkPayloads.Introduce(new Introduction(List.of("You are new here."),

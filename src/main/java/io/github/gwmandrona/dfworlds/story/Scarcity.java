@@ -118,7 +118,7 @@ public final class Scarcity {
 
 	/** Whoever goes by this name, and rather someone who promised to help this town. */
 	private ServerPlayer helper(String name, int site) {
-		return level.getServer().getPlayerList().getPlayers().stream().filter(p -> p.getGameProfile().name().equals(name))
+		return level.getServer().getPlayerList().getPlayers().stream().filter(p -> Legends.nameOf(p).equals(name))
 			.min(Comparator.comparing((ServerPlayer p) -> pledgeOf(p, site).isEmpty())).orElse(null);
 	}
 
@@ -352,7 +352,7 @@ public final class Scarcity {
 		if (!shown.equals(String.valueOf(load.amount())) || load.amount() < Math.min(shortage.left(), Math.ceilDiv(shortage.need(), SMALLEST))) return offer(player, shortage);
 		for (ItemStack stack : load.items()) Purse.take(player, stack.getItem(), stack.getCount());
 		int before = shortage.need() - shortage.left(), after = Math.min(shortage.need(), before + load.amount());
-		living.bring(shortage.siteId(), load.amount(), player.getGameProfile().name());
+		living.bring(shortage.siteId(), load.amount(), Legends.nameOf(player));
 		// So that their next question is not about what just ended.
 		living.catchUp();
 		boolean enough = after == shortage.need();
@@ -371,7 +371,7 @@ public final class Scarcity {
 	private Answer prop(ServerPlayer player, HistoricalFigure speaker, Shortage shortage) {
 		if (logs(player) < Shortage.TIMBER) return new Answer("We need " + Shortage.TIMBER + " logs. Any wood will do.", replies(player, shortage));
 		player.getInventory().clearOrCountMatchingItems(LOGS, false, Shortage.TIMBER, player.inventoryMenu.getCraftSlots());
-		living.prop(shortage.siteId(), player.getGameProfile().name());
+		living.prop(shortage.siteId(), Legends.nameOf(player));
 		living.catchUp();
 		reward(player, speaker, shortage, Shortage.TIMBER / LOGS_PER_EMERALD, THANKS, true);
 		return new Answer("Good, straight timber. Our miners are on their way down already. We will not forget this.", null);

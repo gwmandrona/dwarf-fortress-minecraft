@@ -132,6 +132,6 @@ final class Books {
 			return;
 		}
 		int site = story.placeAt(player.getBlockX(), player.getBlockZ()).map(p -> p.site().id()).orElse(-1);
-		StoryData.of(player.level()).add(new Deed(Deed.Kind.LEARNED_SECRETS, lesson == null ? -1 : lesson.artifactId(), site, story.year(), player.getGameProfile().name()));
+		StoryData.of(player.level()).add(new Deed(Deed.Kind.LEARNED_SECRETS, lesson == null ? -1 : lesson.artifactId(), site, story.year(), Legends.nameOf(player)));
 	}
 }

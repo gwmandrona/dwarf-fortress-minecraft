@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
@@ -17,7 +18,7 @@ public final class Teller {
 			Map.entry("hunger", "starved"), Map.entry("bled", "bled to death"), Map.entry("murdered", "was murdered"),
 			Map.entry("executed", "was put to death"), Map.entry("drained", "was found drained of blood"), Map.entry("drained of blood", "was drained of blood"),
 			Map.entry("melancholy", "died of melancholy"), Map.entry("raving", "died raving"), Map.entry("berserk", "was struck down in a rage"),
-			Map.entry("suffocated", "suffocated"), Map.entry("infection", "died of an infection"),
+			Map.entry("suffocated", "suffocated"), Map.entry("fell", "fell to their death"), Map.entry("slain", "was slain"), Map.entry("infection", "died of an infection"),
 			Map.entry("exec hacked to pieces", "was hacked to pieces"), Map.entry("exec drowned", "was drowned as a punishment"),
 			Map.entry("exec burned alive", "was burned alive"), Map.entry("exec crucified", "was crucified"),
 			Map.entry("exec buried alive", "was buried alive"), Map.entry("exec beheaded", "was beheaded"),
@@ -119,6 +120,8 @@ public final class Teller {
 			case "add hf entity link" -> office(e);
 			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
 			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + " made its lair in " + site : "";
+			case "hero retired" -> alone(e, "hfid", " laid down their arms and settled" + place(e));
+			case "statue raised" -> "the people of " + site + " put up a statue of " + History.text(e, "hero") + deed(e.fields().getInt("feat"), History.text(e, "hero"));
 			default -> "";
 		};
 		if (sentence.isEmpty()) return Optional.empty();
@@ -142,7 +145,7 @@ public final class Teller {
 			case "caravan lost" -> player + " robbed " + caravan(e) + " on its way to " + site;
 			case "shortage ended" -> switch (History.text(e, "how")) {
 				case "road" -> player + " drove the bandits off the road to " + site + ", and traders came again";
-				case "mine" -> player + " brought the timber that opened the way to the mine of " + site;
+				case "mine" -> player + " brought the timber that opened a mine again, and " + site + " had " + ware(e).word();
 				case "caravan" -> player + " saw the caravan through that brought " + site + " enough " + ware(e).word() + " again";
 				default -> player + " brought " + ware(e).word() + " to " + site + " when it had run short";
 			};
@@ -176,6 +179,34 @@ public final class Teller {
 			case "spoils" -> "soldiers brought home to " + site + " the food they had taken from others";
 			default -> "traders brought " + site + " the " + ware + " it lacked";
 		};
+	}
+
+	private String deed(int event, String hero) {
+		HistoricalEvent feat = history.world().event(event);
+		return feat == null ? "" : deedOf(feat, hero).map(what -> ", who " + what).orElse("");
+	}
+
+	/** What someone did in this event, to go after "who" or their name: "slew the dragon Smolder in Boatmurdered". */
+	public Optional<String> deedOf(HistoricalEvent e, String hero) {
+		String site = history.siteName(History.id(e, History.SITE)), enemy = entity(e, "attacker_civ_id");
+		if (e.isType("hf convicted")) return Optional.of("handed " + figure(e, "convicted_hfid") + " to the guards of " + site);
+		if (Legend.names(e, "player").contains(hero)) {
+			String told = byPlayer(e, hero, site);
+			if (e.isType("hf died")) {
+				int victim = History.id(e, History.VICTIM);
+				String race = history.figure(victim).filter(Beasts::isBeast).map(f -> "the " + Names.race(f.race()) + " ").orElse("");
+				return Optional.of("slew " + race + history.figureName(victim) + place(e));
+			}
+			return told.startsWith(hero + " ") ? Optional.of(told.substring(hero.length() + 1)) : Optional.empty();
+		}
+		return Optional.ofNullable(switch (e.type()) {
+			case "artifact created" -> "brought " + figure(e, "hist_figure_id", "hist_fig_id", "creator_hfid") + " what it took to make " + artifact(e);
+			case "hf attacked site" -> "helped to drive " + figure(e, "attacker_hfid") + " away from " + site;
+			case "attacked site" -> Legend.names(e, "helper").contains(hero) ? "helped " + site + " hold against " + enemy : "helped " + enemy + " storm " + site;
+			case "army turned back" -> "scattered the army that " + enemy + " had sent against " + site;
+			case "field battle" -> "fought for " + entity(e, Legend.names(e, "with_defenders").contains(hero) ? "defender_civ_id" : "attacker_civ_id") + " in the battle on the way to " + site;
+			default -> null;
+		});
 	}
 
 	/** What drove people away. */
@@ -426,11 +457,12 @@ public final class Teller {
 			case "shortage ended" -> e.fields().has("player") ? 7 : 4;
 			case "army turned back" -> History.text(e, "with_defenders").isEmpty() ? 2 : 7;
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
-			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret" -> 7;
+			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret",
+				"hero retired", "statue raised" -> 7;
 			case "site shrank", "site walled", "site taken over", "attacked site", "change hf state", "hf freed", "hf revived", "hf does interaction" -> 6;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			// Of murders that a villain ordered, everyone talks.
-			case "hf died" -> e.fields().has(Crime.VILLAIN) ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
+			case "hf died" -> e.fields().has(Crime.VILLAIN) || e.fields().has("hero") ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "site grew", "caravan lost", "caravan guarded" -> 4;
 			case "hf performed horrible experiments", "entity persecuted" -> 6;

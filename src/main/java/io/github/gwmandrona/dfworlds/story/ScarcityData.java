@@ -80,6 +80,11 @@ final class ScarcityData extends SavedData {
 		if (pledges.remove(pledge)) setDirty();
 	}
 
+	/** Whoever comes after them gave nobody their word. */
+	void forget(UUID player) {
+		if (pledges.removeIf(p -> p.player().equals(player))) setDirty();
+	}
+
 	Street street(int site) { return streets.getOrDefault(site, Street.USUAL); }
 
 	void show(int site, Street street) {

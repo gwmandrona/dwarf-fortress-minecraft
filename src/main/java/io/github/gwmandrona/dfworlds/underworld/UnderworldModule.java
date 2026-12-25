@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.story.Deed;
+import io.github.gwmandrona.dfworlds.story.Legends;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -129,7 +130,7 @@ public final class UnderworldModule {
 		Keep.hoard(underworld, keep, shaft);
 		shaft.openBelow(underworld, terrain);
 		shaft.open(land, dug.below());
-		String name = player.getGameProfile().name();
+		String name = Legends.nameOf(player);
 		UnderworldData data = UnderworldData.of(land);
 		UnderworldData.Gate gate = new UnderworldData.Gate(shaft, keep, name);
 		data.add(gate);
@@ -302,7 +303,7 @@ public final class UnderworldModule {
 			if (sealed != gate.sealed) {
 				gate.sealed = sealed;
 				gate.changedAt = now;
-				gate.by = near.getGameProfile().name();
+				gate.by = Legends.nameOf(near);
 				data.setDirty();
 				land.playSound(null, middle, sealed ? SoundEvents.RESPAWN_ANCHOR_DEPLETE.value() : SoundEvents.WITHER_SPAWN, SoundSource.BLOCKS, 4, 0.6F);
 				String words = sealed ? "The hum fades. The underworld is sealed." : "The seal is broken. The underworld is open again!";
@@ -323,7 +324,7 @@ public final class UnderworldModule {
 		if (gate.sealed && !gate.thanked) {
 			gate.thanked = true;
 			int people = story.history().site(gate.site).map(site -> site.ownerId() >= 0 ? site.ownerId() : site.civId()).orElse(-1);
-			land.players().stream().filter(p -> p.getGameProfile().name().equals(gate.by)).forEach(p -> Standing.earn(p, people, THANKS));
+			land.players().stream().filter(p -> Legends.nameOf(p).equals(gate.by)).forEach(p -> Standing.earn(p, people, THANKS));
 		}
 	}
 

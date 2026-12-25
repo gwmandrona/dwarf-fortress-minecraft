@@ -36,6 +36,9 @@ final class RumorMarks {
 		StoryData.of(player.level()).setDirty();
 	}
 
+	/** Takes away the markers of every rumor. */
+	static void forget(ServerPlayer player, StoryData.Journal journal) { List.copyOf(journal.rumors().keySet()).forEach(site -> arrived(player, journal, site)); }
+
 	private static MapMarker.Color color(Rumors.Kind kind) {
 		return switch (kind) {
 			case BEAST -> MapMarker.Color.RED;

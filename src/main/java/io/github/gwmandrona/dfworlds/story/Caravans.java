@@ -286,7 +286,7 @@ final class Caravans {
 		EverydaySkills.keptPromise(player);
 		player.giveExperiencePoints(10 + pay);
 		tell(player, "The caravan has reached " + goal + ". " + traderName(caravan) + " thanks you and pays you " + pay + (pay == 1 ? " emerald." : " emeralds."), ChatFormatting.GOLD);
-		String name = player.getGameProfile().name();
+		String name = Legends.nameOf(player);
 		int from = caravan.from(), to = caravan.goal();
 		untold.add(() -> living.guardCaravan(from, to, contract.fought(), name));
 		return true;
@@ -351,7 +351,7 @@ final class Caravans {
 			for (Wares.Lot lot : left(caravan)) data.loot.add(new CaravanData.Loot(holdup.site(), lot.item(), lot.count()));
 		}
 		for (UUID id : caravan.hired.keySet()) {
-			if (level.getPlayerByUUID(id) instanceof ServerPlayer player && !player.getGameProfile().name().equals(robber)) {
+			if (level.getPlayerByUUID(id) instanceof ServerPlayer player && !Legends.nameOf(player).equals(robber)) {
 				tell(player, "The caravan that you promised to guard is lost.", ChatFormatting.RED);
 			}
 		}
@@ -375,7 +375,7 @@ final class Caravans {
 		Standing.change(player, caravan.civ, ROBBED);
 		if (caravan.trader >= 0) Society.befriend(player, caravan.trader, ROBBED_ME, "You robbed me on the road.");
 		release(caravan);
-		lose(caravan, null, player.getGameProfile().name());
+		lose(caravan, null, Legends.nameOf(player));
 	}
 
 	/** Its bodies stay for as long as someone sees them, but no longer belong to a caravan. */
@@ -405,7 +405,7 @@ final class Caravans {
 		// Robbers take the animals along. Otherwise, whoever finds them can keep them.
 		if (holdup == null || !holdup.isRobbery()) train.loosenAnimals();
 		release(caravan);
-		lose(caravan, holdup, seen ? killer.getGameProfile().name() : "");
+		lose(caravan, holdup, seen ? Legends.nameOf(killer) : "");
 	}
 
 	/** A fight on the road is over, and the traders are alive. */
@@ -482,6 +482,16 @@ final class Caravans {
 		caravan.known.put(player.getUUID(), saved ? markers.of(player.getUUID()).getLast().id() : MapMarker.NEW);
 		data.setDirty();
 		return saved;
+	}
+
+	/** Nobody waits for this player any more, or marks a caravan on their map. */
+	void forget(ServerPlayer player) {
+		for (CaravanData.Caravan caravan : data.caravans) {
+			caravan.hired.remove(player.getUUID());
+			Integer marker = caravan.known.remove(player.getUUID());
+			if (marker != null) MapMarkers.of(level).remove(player.getUUID(), marker);
+		}
+		data.setDirty();
 	}
 
 	/** Moves its markers along. */

@@ -382,7 +382,7 @@ final class Vampires {
 		if (vampire == null || StoryData.of(level).isGone(figure.id())) return false;
 		int site = story.history().homeOf(figure).map(s -> s.id()).orElse(-1);
 		VampireCase now = data.hunt().filter(h -> h.mask() == figure.id()).orElse(null);
-		StoryData.of(level).add(new Deed(player == null ? Deed.Kind.FLED : Deed.Kind.UNMASKED, figure.id(), site, story.year(), player == null ? "" : player.getGameProfile().name()));
+		StoryData.of(level).add(new Deed(player == null ? Deed.Kind.FLED : Deed.Kind.UNMASKED, figure.id(), site, story.year(), player == null ? "" : Legends.nameOf(player)));
 		prey = -1;
 		// A vampire whom nobody was after yet can be avenged on no one, but their death still counts.
 		data.setHunt((now == null ? VampireCase.begin(site, figure.id(), 0, 0, today()) : now).onTheLoose());

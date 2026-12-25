@@ -159,6 +159,13 @@ public final class Affliction {
 		};
 	}
 
+	/** A new character of the same player begins without any of this. */
+	public static void forget(ServerPlayer player) {
+		turnBack(player);
+		player.removeAttached(CURSE);
+		WARNED.remove(player.getUUID());
+	}
+
 	// --- How it begins and ends --------------------------------------------------------------------------------------
 
 	public static void bite(ServerPlayer player, WereKind kind) {

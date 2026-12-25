@@ -52,6 +52,8 @@ You wake up in your hometown, or in the last bed you slept in. An outsider wakes
 
 Your things stay where you fell, as usual. Your skills, friends and promises stay with you.
 
+With Death is final, under World settings, you are buried instead and go on as someone new.
+
 == This book
 Lost it? Craft another from one log and one plank, anywhere in the crafting grid. You need no table for it.
 
@@ -114,6 +116,15 @@ You can lead two, or three once a people honors you.
 Sneak and use a weapon, armor or food on them to hand it over. Tell them to wait or follow on the journal's page Party.
 
 They can die, and then they are gone for good.
+
+== Your legend
+People remember what you do, good and bad. Open You in your journal and click Your legend.
+
+Do enough, and singers sing of you and grateful towns put up statues. Use a statue or a headstone to hear what it is for.
+
+You can also retire there. You settle down in a town, and make someone new in the same world.
+
+Visit who you were, and they hand over your old things. Ring the bell of your old fortress to lead it again.
 
 = Around the world | filled_map
 
@@ -462,7 +473,7 @@ On a friend's world, only the friend can change them. On Peaceful, few enemies c
 == How fast time goes
 History moves on by one season for each hour you play. Season length, under World settings, makes that 15 minutes, or up to 4 hours. Endless stops history, and then there are no raids, moods or murders either.
 
-To keep wars from damaging towns you have seen, turn off War damage. What you built is never touched.
+To keep wars from damaging towns you have seen, turn off Towns change. What you built is never touched.
 
 == Lasting injuries
 Off unless you turn it on under World settings.

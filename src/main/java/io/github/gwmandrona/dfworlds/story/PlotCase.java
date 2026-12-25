@@ -121,6 +121,10 @@ record PlotCase(int villain, String title, String motive, Scene scene, List<Inte
 		return isFollowedBy(player) ? this : new PlotCase(villain, title, motive, scene, links, plus(followers, player.toString()), accused, wrong, season, judged, killerWait, loose);
 	}
 
+	PlotCase leftBy(UUID player) {
+		return new PlotCase(villain, title, motive, scene, links, followers.stream().filter(f -> !f.equals(player.toString())).toList(), accused, wrong, season, judged, killerWait, loose);
+	}
+
 	PlotCase with(Scene now, int when) {
 		return new PlotCase(villain, title, motive, now, links, followers, accused, wrong, when, judged, killerWait, loose);
 	}

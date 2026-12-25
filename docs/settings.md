@@ -37,6 +37,8 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Wild lands change** | On | Whether [beasts take land, evil spreads and heals, and animals grow scarce](wild-lands.md) |
 | **Caravans** | On | Whether traders are on the road |
 | **Shortages** | On | Whether towns can [run short](shortages.md) of food or metal |
+| **Seasons** | On | Whether the [land and the fields follow the seasons](seasons-and-festivals.md), and some winters are hard |
+| **Festivals** | On | Whether towns [celebrate](seasons-and-festivals.md#festivals) |
 | **Nobles** | On | Whether a noble moves into [your own fortress](fortress.md#nobles) and makes demands |
 | **Strange moods** | On | Whether people near you can be struck |
 | **Overheard talk** | On | Whether you read in the chat what people near you say |
@@ -65,6 +67,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Towns change | `dfworlds:change_seen_towns` |
 | Wild lands change | `dfworlds:wild_lands` |
 | Caravans, Shortages, Nobles, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:shortages`, `dfworlds:nobles`, `dfworlds:strange_moods`, `dfworlds:overhear` |
+| Seasons, Festivals | `dfworlds:seasons`, `dfworlds:festivals` |
 | War animals, Animals forget | `dfworlds:war_animals`, `dfworlds:training_fades` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |
 

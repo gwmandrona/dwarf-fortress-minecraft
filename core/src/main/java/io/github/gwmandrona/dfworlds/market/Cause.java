@@ -11,5 +11,7 @@ public enum Cause {
 	/** Somebody burned the stores. */
 	FIRE,
 	/** An army took everything. */
-	WAR
+	WAR,
+	/** The snow lies high, and what was put by does not last. */
+	WINTER
 }

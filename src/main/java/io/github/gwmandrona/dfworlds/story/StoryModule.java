@@ -14,6 +14,8 @@ import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.season.Festival;
+import io.github.gwmandrona.dfworlds.season.Moment;
 import io.github.gwmandrona.dfworlds.society.Need;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
@@ -29,11 +31,13 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -92,6 +96,11 @@ public final class StoryModule {
 				return ground instanceof DfTerrain terrain && storyOf(world, terrain).isByStreet(pos);
 			}
 		});
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			if (player instanceof ServerPlayer thrower) livingOf(thrower.level()).ifPresent(living -> living.festivities().contests().threw(thrower, player.getItemInHand(hand)));
+			return InteractionResult.PASS;
+		});
+		ServerTickEvents.END_LEVEL_TICK.register(level -> livingOf(level).ifPresent(living -> living.festivities().tick()));
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % 20 != 0) return;
@@ -202,6 +211,11 @@ public final class StoryModule {
 		return livingOf(level).flatMap(living -> living.forts().spotFor(site, figure, need));
 	}
 
+	/** Where someone in this town goes to celebrate. Empty if there is no festival, or nothing for them to do right now. */
+	public static Optional<Festivities.Spot> festivalSpot(ServerLevel level, int site, int figure) {
+		return livingOf(level).flatMap(living -> living.festivities().spotFor(site, figure));
+	}
+
 	/** Where someone goes next who is on the way to a place that may be behind a wall. That is a gateway, or the place itself. */
 	public static Vec3 wayTo(ServerLevel level, Vec3 from, Vec3 to) {
 		StoryLevel story = storyOf(level).orElse(null);
@@ -250,9 +264,24 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.scarcity().promises(player)).orElse(List.of());
 	}
 
-	/** For the journal: what a town lacks, if the player knows. */
+	/** For the journal: what a town celebrates, and what it lacks if the player knows. */
 	public static List<String> describeWant(ServerPlayer player, int site) {
-		return livingOf(player.level()).map(living -> living.scarcity().describe(player, site)).orElse(List.of());
+		return livingOf(player.level()).map(living -> Stream.concat(living.festivities().describe(site).stream(), living.scarcity().describe(player, site).stream()).toList()).orElse(List.of());
+	}
+
+	/** What time of the year it is. Empty if no history goes on here. */
+	public static Optional<Moment> moment(ServerLevel level) {
+		return livingOf(level).filter(LivingWorld::canGoOn).map(LivingWorld::moment);
+	}
+
+	/** The festival that this town celebrates right now. */
+	public static Optional<Festival> festivalAt(ServerLevel level, int site) {
+		return livingOf(level).flatMap(living -> living.festivities().at(site));
+	}
+
+	/** The name of the festival in the town that this player is in, or an empty string. */
+	public static String festivalNear(ServerPlayer player) {
+		return livingOf(player.level()).flatMap(living -> living.festivities().near(player)).map(Festival::name).orElse("");
 	}
 
 	/** Such as "Autumn 252", or an empty string. */

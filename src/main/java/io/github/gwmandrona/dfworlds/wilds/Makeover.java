@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.wilds;
 
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.model.Coord;
+import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.smithing.Metals;
 import io.github.gwmandrona.dfworlds.terrain.Column;
 import io.github.gwmandrona.dfworlds.terrain.DfChunkGenerator;
@@ -136,7 +137,7 @@ final class Makeover {
 	private BlockState original(int x, int y, int z) {
 		BlockState state = chunk.getBlockState(at.set(x, y, z));
 		Ledger.Entry entry = ledger.entries.get(Ledger.key(x, y, z));
-		return entry != null && entry.isAsLeft(state) ? entry.before() : state;
+		return entry != null && entry.isAsLeft(state) ? entry.before() : Seasons.withoutWinter(chunk, at, state);
 	}
 
 	// --- What changes ------------------------------------------------------------------------------------------------

@@ -57,6 +57,7 @@ final class Discovery {
 					: data.has(Deed.Kind.BECAME_VILLAGE, site) ? Settlement.VILLAGE : Settlement.HAMLET;
 				return "A " + size.title() + (d.kind() == Deed.Kind.FOUNDED ? ", founded by " : ", reclaimed by ") + d.player() + " in the year " + d.year() + ".";
 			})
+			.or(() -> StoryModule.livingOf(level).flatMap(living -> living.festivities().subtitle(place.site().id())))
 			.or(() -> StoryModule.livingOf(level).flatMap(living -> living.scarcity().subtitle(place.site().id())))
 			.orElseGet(() -> conqueror(story, place).orElseGet(() -> fortune(story, place).orElseGet(() ->
 				SiteFate.isMysterious(place.site()) ? "It was here before history began." : place.plan().fate().describe(story.history()))));

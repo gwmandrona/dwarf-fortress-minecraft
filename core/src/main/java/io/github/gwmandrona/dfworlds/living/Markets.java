@@ -4,6 +4,8 @@ import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.season.Climate;
+import io.github.gwmandrona.dfworlds.season.Season;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.story.TownPlan;
 import java.util.*;
@@ -14,7 +16,7 @@ import java.util.*;
  */
 final class Markets {
 	/** Farms this many world tiles apart share their weather. */
-	private static final int WEATHER = 10;
+	private static final int WEATHER = Climate.WEATHER;
 	private static final double BAD_YEAR = 0.1, GOOD_YEAR = 0.15, FAILS = 0.5, THRIVES = 0.5;
 	private static final double DEEP_MINE_FALLS = 0.015, TOWN_MINE_FALLS = 0.006, RICH_VEIN = 0.015;
 	/** Chance that camps cut a road, and how far from the camp, in world tiles. */
@@ -29,7 +31,9 @@ final class Markets {
 
 	private final Chronicler writer;
 	private final Present present;
-	private boolean on = true;
+	/** Chance that a hard winter eats up what a town has put by. */
+	private static final double RUNS_OUT = 0.25;
+	private boolean on = true, winters = true;
 
 	Markets(Chronicler writer, Present present) {
 		this.writer = writer;
@@ -37,6 +41,9 @@ final class Markets {
 	}
 
 	void turn(boolean on) { this.on = on; }
+
+	/** @param on false if every winter is a mild one */
+	void winters(boolean on) { winters = on; }
 
 	/** One season. */
 	void season() {
@@ -46,7 +53,10 @@ final class Markets {
 		}
 		for (Shortage shortage : List.copyOf(present.shortages().values())) end(shortage);
 		List<Site> towns = present.sites().stream().filter(this::trades).toList();
-		if (present.season() == 2) harvest(towns);
+		if (Season.of(present.season()) == Season.AUTUMN) {
+			harvest(towns);
+			if (winters) freeze(towns);
+		}
 		for (Site town : towns) mine(town, towns);
 		for (Site camp : present.sites()) {
 			if (Outlaws.isCamp(camp) && writer.chance(CUTS_ROAD)) cut(camp, towns);
@@ -83,6 +93,18 @@ final class Markets {
 			} else if (sky > 1 - GOOD_YEAR && writer.chance(THRIVES)) {
 				writer.happen(PLENTY, "site_id", town.id(), "ware", Ware.FOOD, "seasons", PLENTY_LASTS);
 			}
+		}
+	}
+
+	/** At the end of autumn, so that towns are in need all through a hard winter. Whoever had a good harvest gets through one. */
+	private void freeze(List<Site> towns) {
+		// Its own dice, so that the rest of history stays the same without hard winters.
+		Random dice = new Random(writer.seed() * 41 + present.seasons());
+		for (Site town : towns) {
+			boolean unlucky = dice.nextDouble() < RUNS_OUT;
+			if (!unlucky || isShort(town) || TownPlan.isUnderground(town) || present.plenties().containsKey(town.id())) continue;
+			Coord at = town.coord();
+			if (!Climate.isWarm(present.tile(at).biome()) && Climate.isHard(writer.seed(), present.year(), at.x(), at.y())) begin(town, Ware.FOOD, Cause.WINTER, -1, -1);
 		}
 	}
 
@@ -133,7 +155,8 @@ final class Markets {
 		if (!present.shortages().containsKey(shortage.siteId())) return;
 		Site town = present.site(shortage.siteId());
 		if (!trades(town)) return;
-		if (shortage.hasCamp() && !leads(shortage.chief(), shortage.culprit())) relieve(shortage, "road", "");
+		if (shortage.cause() == Cause.WINTER && Season.of(present.season()) == Season.WINTER && !isPromised(shortage)) relieve(shortage, "thaw", "");
+		else if (shortage.hasCamp() && !leads(shortage.chief(), shortage.culprit())) relieve(shortage, "road", "");
 		else if (!isPromised(shortage) && present.seasons() - shortage.since() >= PATIENCE && writer.chance(TRADERS_COME)) {
 			relieve(shortage, shortage.isOwnMine() ? "mine" : "traders", "");
 		}

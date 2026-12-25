@@ -121,6 +121,8 @@ public class SocietyGameTest {
 		ServerLevel level = guest.level();
 		Tie spouse = Society.tiesOf(level, guest.host().id()).stream().filter(t -> t.kind() == Tie.Kind.SPOUSE).findFirst().orElseThrow();
 		Mob body = NamedCreatures.spawn(level, new BlockPos(6, 300, 0), guest.host());
+		// Whoever was miserable before, because other tests let time pass, could not feel worse.
+		for (Need need : Need.values()) Society.satisfy(level, spouse.other(), need);
 		Mood before = Society.moodOf(level, spouse.other());
 		body.hurtServer(level, guest.player().damageSources().playerAttack(guest.player()), 100_000);
 		helper.assertTrue(Society.moodOf(level, spouse.other()).compareTo(before) < 0, "Nobody mourns");

@@ -14,7 +14,7 @@ class DealTest {
 	void tradersMakeSeveralFairOffers() {
 		for (String race : List.of("DWARF", "ELF", "HUMAN", "SERPENT_MAN")) {
 			Set<List<Deal>> all = new HashSet<>();
-			for (long seed = 0; seed < 200; seed++) {
+			for (long seed = 0; seed < 2_000; seed++) {
 				List<Deal> offers = Deal.offers(race, seed);
 				assertEquals(offers, Deal.offers(race, seed));
 				assertEquals(Deal.OFFERS, offers.size());
@@ -23,6 +23,7 @@ class DealTest {
 					assertNotEquals(deal.given(), deal.gotten());
 					assertTrue(deal.givenCount() >= 8 && deal.givenCount() <= 128 && deal.gottenCount() > 0, race + " " + deal);
 				}
+				assertTrue(offers.stream().map(Deal::given).distinct().count() > 1, race + " wants only " + offers.getFirst().given() + " with seed " + seed);
 				all.add(offers);
 			}
 			assertTrue(all.size() > 50, race + " always offers the same");

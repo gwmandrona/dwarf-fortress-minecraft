@@ -435,10 +435,10 @@ public final class Teller {
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "site grew", "caravan lost", "caravan guarded" -> 4;
 			case "hf performed horrible experiments", "entity persecuted" -> 6;
 			case "body abused", "entity alliance formed" -> 5;
-			// People talk about armies while they are on their way. Afterwards, only what came of it counts.
-			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link", "hf preach", "hf confronted" -> 2;
 			case "creature devoured" -> History.id(e, "victim") >= 0 ? 5 : 1;
 			case "item stolen" -> 1;
+			// People talk about armies while they are on their way. Afterwards, only what came of it counts.
+			case "army marched", "competition", "artifact stored", "hf wounded", "add hf hf link", "hf preach", "hf confronted" -> 2;
 			default -> 3;
 		};
 	}

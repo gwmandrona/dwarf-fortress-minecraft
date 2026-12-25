@@ -13,6 +13,9 @@ import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.season.Calendar;
+import io.github.gwmandrona.dfworlds.season.Festival;
+import io.github.gwmandrona.dfworlds.season.Season;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.Caverns;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -29,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -108,6 +112,13 @@ class GapsTest {
 		group(GANG, "nomadicgroup");
 		group(FUGITIVES, "nomadicgroup");
 		group(GONE, "nomadicgroup");
+		groups.append("""
+			<entity><id>950</id><race>human</race><type>civilization</type>
+			<occasion><id>0</id><name>The Tin Festival</name><event>3</event><schedule><id>0</id><type>foot_race</type><feature><type>banners</type></feature></schedule>
+			<schedule><id>1</id><type>poetry_recital</type></schedule></occasion>
+			<occasion><id>1</id><name>The Walled Celebration</name></occasion></entity>
+			""");
+		events.append("<historical_event><id>99001</id><year>90</year><seconds72>210000</seconds72><type>competition</type><civ_id>950</civ_id><occasion_id>0</occasion_id><schedule_id>0</schedule_id><site_id>-1</site_id></historical_event>\n");
 		creatures.append("""
 			<creature><creature_id>GREAT_LIZARD</creature_id><name_singular>great lizard</name_singular></creature>
 			<creature><creature_id>FUNGUS_MAN</creature_id><name_singular>fungus man</name_singular></creature>
@@ -154,6 +165,19 @@ class GapsTest {
 		assertEquals(MONASTERY, home(MOVER), "A recorded move counts for more");
 		assertTrue(world.events().stream().allMatch(e -> e.id() != -1), "-1 means nothing");
 		assertEquals(world.events().size(), world.events().stream().mapToInt(e -> e.id()).distinct().count());
+	}
+
+	@Test
+	void holidaysAreKeptWhenTheyAlwaysWere() {
+		Calendar calendar = new Calendar(world);
+		assertTrue(calendar.hasNames());
+		Festival tin = calendar.festival(TOWN, 950, "HUMAN", 200, Season.AUTUMN);
+		assertEquals("the Tin Festival", tin.within());
+		assertEquals("a foot race, poetry and dancing", tin.program());
+		assertTrue(tin.ancient());
+		// Nobody ever saw this one, so it is somewhere in the year.
+		assertEquals(1, Stream.of(Season.values()).filter(s -> calendar.festival(TOWN, 950, "HUMAN", 200, s).name().equals("The Walled Celebration")).count());
+		assertEquals("The Midwinter Feast", calendar.festival(TOWN, 950, "HUMAN", 200, Season.WINTER).name());
 	}
 
 	@Test

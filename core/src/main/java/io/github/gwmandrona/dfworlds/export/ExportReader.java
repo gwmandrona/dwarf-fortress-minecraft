@@ -22,6 +22,7 @@ import io.github.gwmandrona.dfworlds.model.WorldConstruction;
 import io.github.gwmandrona.dfworlds.model.WrittenContent;
 
 import io.github.gwmandrona.dfworlds.plot.Intrigue;
+import io.github.gwmandrona.dfworlds.season.Occasion;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.io.IOException;
 import java.io.InputStream;
@@ -332,7 +333,18 @@ final class ExportReader implements LegendsXml.Handler {
 		}
 		return new Entity(node.getInt("id"), node.get("name"), node.get("race").toUpperCase(Locale.ROOT), node.get("type"),
 			List.copyOf(links), List.copyOf(positions), List.copyOf(assignments), node.ints("child"),
-			node.ints("histfig_id"), node.ints("worship_id"), node.fields());
+			node.ints("histfig_id"), node.ints("worship_id"), withOccasions(node));
+	}
+
+	/** The entity's own fields, and a line for each holiday it keeps. */
+	private static Fields withOccasions(Node node) {
+		Fields fields = node.fields();
+		for (Node occasion : node.children(Occasion.FIELD)) {
+			if (!occasion.has("name")) continue;
+			fields = fields.with(Occasion.FIELD, Occasion.of(occasion.getInt("id"), occasion.get("name"),
+				occasion.children("schedule").stream().filter(s -> s.has("type")).map(s -> s.get("type")).toList()).toString());
+		}
+		return fields;
 	}
 
 	/** The figure's own fields, and a line for each plot they are behind. An actor is only known by a number that this figure gave them. */

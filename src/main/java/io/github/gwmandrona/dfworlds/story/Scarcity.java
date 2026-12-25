@@ -52,6 +52,8 @@ public final class Scarcity {
 	private static final int THANKS = 12;
 	/** The smallest delivery, as a share of all that is needed. */
 	private static final int SMALLEST = 10;
+	/** Part of the price that nobody has to pay at a festival. */
+	private static final int HOLIDAY = 5;
 	/** Seasons for which a town waits for someone who promised to help. */
 	private static final int PATIENCE = 4;
 	/** World tiles that word travels, and towns in need that a player hears of before they have seen to one. */
@@ -169,6 +171,7 @@ public final class Scarcity {
 			int count = offer.getBaseCostA().getCount();
 			if (sold != null) {
 				if (isShort(here, sold)) offer.addToSpecialPriceDiff(count);
+				else if (living.festivities().at(here).isPresent()) offer.addToSpecialPriceDiff(-Math.max(count / HOLIDAY, count > 1 ? 1 : 0));
 				else if (hasPlenty(here, sold)) offer.addToSpecialPriceDiff(-count / 3);
 			} else if (bought != null && offer.getResult().is(Items.EMERALD)) {
 				if (isShort(home, bought)) offer.addToSpecialPriceDiff(-count / 2);
@@ -248,7 +251,7 @@ public final class Scarcity {
 		if (id.equals(TIMBER) && shortage.isOwnMine()) return prop(player, speaker, shortage);
 		if (id.equals(GIVE)) return offer(player, shortage);
 		if (id.startsWith(GIVE_NOW)) return take(player, speaker, shortage, id.substring(GIVE_NOW.length()));
-		return new Answer(Want.why(living.story().history(), shortage) + " " + plea(shortage), replies(player, shortage));
+		return new Answer(Want.why(living.story().history(), shortage) + living.festivities().calledOff(home) + " " + plea(shortage), replies(player, shortage));
 	}
 
 	private static String plea(Shortage s) {

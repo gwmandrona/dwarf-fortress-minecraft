@@ -74,6 +74,7 @@ final class Upkeep {
 		if (level.getGameTime() % 100 == 0) {
 			dismiss(level, story, place);
 			living.scarcity().update(story, place);
+			living.festivities().update(story, place);
 			List<Mob> here = level.getEntitiesOfClass(Mob.class, areaOf(level, place));
 			Garrison.recall(level, place, here);
 			living.growing().relieve(here);

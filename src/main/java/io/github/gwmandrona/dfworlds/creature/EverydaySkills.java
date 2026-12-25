@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.stream.LongStream;
+import io.github.gwmandrona.dfworlds.season.Farming;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -99,6 +100,7 @@ public final class EverydaySkills {
 			if (player.getRandom().nextDouble() < bonus(player, Skill.GROWER)) {
 				oneMore(player, level, pos, state, tool);
 			}
+			if (Farming.isRich(level, pos)) oneMore(player, level, pos, state, tool);
 		} else if (state.is(BlockTags.LOGS)) {
 			if (tool.is(ItemTags.AXES) && !isWorked(level, pos)) {
 				PlayerSkills.practice(player, Skill.WOOD_CUTTER, LOG);

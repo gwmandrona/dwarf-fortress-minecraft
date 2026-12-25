@@ -168,6 +168,11 @@ public final class Landscape {
 		return false;
 	}
 
+	/** True for blocks that nature does not make, such as planks, farmland and torches. */
+	public static boolean isMadeByPeople(BlockState state) {
+		return Makeover.isBuilt(state);
+	}
+
 	/** True once this chunk looks as it should. */
 	public static boolean isDone(ServerLevel level, LevelChunk chunk) {
 		return !isStale(level, workOf(level), chunk);

@@ -121,6 +121,7 @@ public final class Chronicler {
 	Shield shield() { return shield; }
 	Random random() { return random; }
 	Markets markets() { return markets; }
+	long seed() { return seed; }
 
 	/**
 	 * Lets one season go by.
@@ -206,6 +207,9 @@ public final class Chronicler {
 
 	/** Whether towns run short of things from now on. If not, the next season ends what is short now. */
 	public void trade(boolean on) { markets.turn(on); }
+
+	/** @param hard false if no winter should be a hard one */
+	public void winters(boolean hard) { markets.winters(hard); }
 
 	/** Has wars be fought rather among these settlements than elsewhere, because players are near them. Not saved. */
 	public void drawTo(Set<Integer> sites) { stage = Set.copyOf(sites); }
@@ -563,6 +567,8 @@ public final class Chronicler {
 		Map<Integer, List<Site>> realms = realms();
 		List<Site> ours = realms.get(attacker), theirs = realms.get(defender);
 		Site target = present.site(campaign.targetId()), keep = coveted(attacker);
+		// Whoever wants it back may fall in this battle.
+		Artifact prize = keep == null ? null : present.artifact(ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElseThrow().targetId());
 		double attack = campaign.size() * campaign.edge() / 100.0 * (0.5 + random.nextDouble());
 		double defence = (present.people(target.id()) + strength(theirs) * 0.1) * (0.5 + random.nextDouble());
 		boolean won = attack > defence;
@@ -582,7 +588,7 @@ public final class Chronicler {
 		if (!hasHomesLeft(theirs) || fate < 0.45) {
 			happen(PLUNDERED, "attacker_civ_id", attacker, "defender_civ_id", defender, "site_id", target.id(), "lost", lost / 4);
 			sack(target, attacker);
-			(target.equals(keep) ? Optional.of(present.artifact(ambitions.rulerOf(present.entity(attacker)).map(ambitions::of).orElseThrow().targetId())) : loot(target))
+			(target.equals(keep) ? Optional.of(prize) : loot(target))
 				.ifPresent(a -> happen(STORED, "artifact_id", a.id(), "hist_figure_id", general, "site_id", campaign.originId()));
 		} else if (fate < 0.75) {
 			seize(attacker, defender, target, ours);

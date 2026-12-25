@@ -103,7 +103,7 @@ public final class Scarcity {
 			if (!event.isType(Events.RELIEVED)) continue;
 			int site = History.id(event, History.SITE);
 			String town = living.story().history().siteName(site), hero = History.text(event, Events.PLAYER), how = History.text(event, "how");
-			ServerPlayer player = hero.isEmpty() ? null : level.getServer().getPlayerList().getPlayerByName(hero);
+			ServerPlayer player = helper(hero, site);
 			if (player != null && how.equals("road")) {
 				data.put(new ScarcityData.Pledge(player.getUUID(), site, Ware.valueOf(History.text(event, "ware")), living.seasons(), ROAD_PAY));
 				player.sendSystemMessage(Component.literal("The road to " + town + " is free. They will want to thank you.").withStyle(ChatFormatting.GOLD));
@@ -114,6 +114,12 @@ public final class Scarcity {
 				if (player == null || !player.getUUID().equals(pledge.player())) tell(pledge, Names.sentences(town + " has enough " + pledge.ware().word() + " again. Your promise is no longer needed."));
 			}
 		}
+	}
+
+	/** Whoever goes by this name, and rather someone who promised to help this town. */
+	private ServerPlayer helper(String name, int site) {
+		return level.getServer().getPlayerList().getPlayers().stream().filter(p -> p.getGameProfile().name().equals(name))
+			.min(Comparator.comparing((ServerPlayer p) -> pledgeOf(p, site).isEmpty())).orElse(null);
 	}
 
 	private void tell(ScarcityData.Pledge pledge, String words) {

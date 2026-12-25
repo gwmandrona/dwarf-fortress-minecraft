@@ -463,8 +463,13 @@ public class HusbandryGameTest {
 		BlockPos far = helper.absolutePos(new BlockPos(28, HIGH, 2));
 		March.sendTo(rider, far);
 		ServerPlayer[] visitor = new ServerPlayer[1];
+		AABB sight = new AABB(helper.absolutePos(new BlockPos(16, HIGH, 4))).inflate(80);
 		helper.startSequence()
-			.thenWaitUntil(() -> helper.assertTrue(dog.blockPosition().closerThan(far, 8) && rider.getVehicle() == dog, "The rider has not arrived, but is at " + rider.position()))
+			.thenWaitUntil(() -> {
+				// So do soldiers and townspeople, some of whom load late. If the rider sees one it can't get to, it waits at the edge of the bridge forever.
+				level.getEntitiesOfClass(Mob.class, sight, mob -> mob != rider && mob != dog).forEach(Mob::discard);
+				helper.assertTrue(dog.blockPosition().closerThan(far, 8) && rider.getVehicle() == dog, "The rider has not arrived, but is at " + rider.position() + " and after " + rider.getTarget());
+			})
 			.thenExecute(() -> {
 				rider.discard();
 				check(!Animals.isTrained(dog), "It is trained for whoever comes");

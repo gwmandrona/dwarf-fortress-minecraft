@@ -15,7 +15,9 @@ public record Piece(List<Note> notes, double seconds, Room room, boolean loops) 
 		OPEN(0.62, 0.45, 0.07),
 		TAVERN(0.7, 0.4, 0.14),
 		HALL(0.86, 0.3, 0.26),
-		CAVERN(0.93, 0.25, 0.42);
+		CAVERN(0.93, 0.25, 0.42),
+		/** No walls at all, only a long soft tail. */
+		SKY(0.94, 0.5, 0.5);
 
 		/** How much comes back each time, how fast high sounds are lost, and how loud the echo is. */
 		final double feedback, damping, wet;

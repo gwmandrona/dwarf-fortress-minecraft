@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -73,13 +74,58 @@ class SoundTest {
 					assertTrue(song.seconds() > 30 && song.seconds() < 90, name + " takes " + song.seconds());
 					for (Note note : song.notes()) {
 						assertTrue(note.start() >= 0 && note.force() > 0 && note.force() <= 1 && note.start() < song.seconds(), name + " " + note);
-						boolean pitched = Set.of(Voice.LUTE, Voice.HARP, Voice.FLUTE, Voice.HORN, Voice.WAR_HORN, Voice.CHOIR, Voice.DRONE).contains(note.voice());
+						boolean pitched = Set.of(Voice.PAD, Voice.KEYS, Voice.PIANO, Voice.GLASS, Voice.BASS, Voice.CHOIR).contains(note.voice());
 						if (!pitched) continue;
 						assertTrue(scale.contains(Math.floorMod((int) note.pitch(), 12)), name + " has a wrong note: " + note);
 						assertTrue(note.pitch() >= 28 && note.pitch() <= 92, name + " is out of reach: " + note);
 					}
 					assertEquals(Math.floorMod(people.key(), 12), Math.floorMod((int) song.notes().getLast().pitch(), 12), name);
 				}
+			}
+		}
+	}
+
+	/** Two notes of a chord that are only a half step apart grind against each other. */
+	@Test
+	void chordsAreSoft() {
+		for (Tradition.Mode mode : Tradition.Mode.values()) {
+			for (int key = 60; key < 72; key++) {
+				Harmony harmony = new Harmony(mode, key);
+				for (int[] road : mode.roads) {
+					for (int chord : road) {
+						int[] pitches = harmony.chord(chord, 59);
+						for (int i = 1; i < pitches.length; i++) assertTrue(pitches[i] - pitches[i - 1] > 1, mode + " " + chord + " in " + key + ": " + Arrays.toString(pitches));
+						assertTrue(pitches[0] >= 53 && pitches[3] <= 77, mode + " " + chord + " in " + key + ": " + Arrays.toString(pitches));
+					}
+				}
+			}
+		}
+	}
+
+	/** Music in the background has no sudden notes and nothing shrill. */
+	@Test
+	void musicIsSmooth() {
+		for (Score score : Score.values()) {
+			for (int number = 0; number < 3; number++) {
+				Piece piece = score.of(number);
+				String name = score + " " + number;
+				assertTrue(piece.seconds() > 80 && piece.seconds() < 180, name + " takes " + piece.seconds());
+				short[] samples = Studio.record(piece, 1, number).samples();
+				int window = Recording.RATE / 20;
+				double before = Double.MAX_VALUE, all = 0, high = 0, low = 0;
+				for (int at = Recording.RATE; at + window < samples.length - 8 * Recording.RATE; at += window) {
+					double power = 0;
+					for (int i = at; i < at + window; i++) {
+						double s = samples[i];
+						low += 0.4 * (s - low);
+						power += s * s;
+						high += (s - low) * (s - low);
+					}
+					assertTrue(power < 8 * before, name + " jumps at " + (double) at / Recording.RATE);
+					before = Math.max(power, window * 100_000.0);
+					all += power;
+				}
+				assertTrue(high < 0.03 * all, name + " is shrill: " + high / all);
 			}
 		}
 	}
@@ -94,17 +140,17 @@ class SoundTest {
 	}
 
 	@Test
-	void stringsAreInTune() {
-		for (Voice voice : List.of(Voice.LUTE, Voice.HARP, Voice.FLUTE, Voice.HORN)) {
+	void instrumentsAreInTune() {
+		for (Voice voice : List.of(Voice.PAD, Voice.KEYS, Voice.PIANO, Voice.GLASS, Voice.BASS, Voice.HORN)) {
 			for (int pitch : new int[] {45, 57, 69, 81}) {
-				float[] sound = voice.play(new Note(voice, 0, 1.2, pitch, 0.7, 0), new Random(3));
+				float[] sound = voice.play(new Note(voice, 0, 2.5, pitch, 0.7, 0), new Random(3));
 				double wanted = new Note(voice, 0, 1, pitch, 1, 0).frequency(), best = 0, found = 0;
 				for (double cents = -40; cents <= 40; cents += 2) {
 					double f = wanted * Math.pow(2, cents / 1200), re = 0, im = 0;
 					for (int i = 0; i < Recording.RATE * 0.7; i++) {
 						double window = Math.sin(Math.PI * i / (Recording.RATE * 0.7)), at = 2 * Math.PI * f * i / Recording.RATE;
-						re += sound[i + 6400] * window * Math.cos(at);
-						im += sound[i + 6400] * window * Math.sin(at);
+						re += sound[i + 32000] * window * Math.cos(at);
+						im += sound[i + 32000] * window * Math.sin(at);
 					}
 					if (Math.hypot(re, im) > best) {
 						best = Math.hypot(re, im);

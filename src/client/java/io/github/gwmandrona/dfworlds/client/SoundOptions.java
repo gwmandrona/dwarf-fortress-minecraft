@@ -24,7 +24,7 @@ final class SoundOptions {
 		TOWNS("Towns", "The talk in taverns and markets, smiths at work, temple bells.", SoundSource.AMBIENT),
 		HORNS("Horns and war drums", "Who attacks, who marches and who has won. Every civilization has its own call.", SoundSource.HOSTILE),
 		DEPTHS("Below the ground", "Drops, wind and whatever else there is in caves, caverns and the underworld.", SoundSource.AMBIENT),
-		MUSIC("Background music", "A quiet piece every few minutes, in turns with Minecraft's own music.", SoundSource.MUSIC);
+		MUSIC("Background music", "A calm piece every few minutes, in turns with Minecraft's own music.", SoundSource.MUSIC);
 
 		final String title;
 		final String about;

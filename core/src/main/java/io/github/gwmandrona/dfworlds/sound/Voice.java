@@ -6,35 +6,124 @@ import java.util.Random;
  * What can be heard in the mod's music and sounds. Each one is worked out from scratch, so the mod carries no recordings.
  */
 public enum Voice {
-	/** A plucked gut string over a wooden body. */
-	LUTE {
+	/** A warm chord machine: three tones a hair apart, with their edges taken off. It comes and goes slowly. */
+	PAD {
 		@Override
 		float[] play(Note note, Random random) {
 			double f = note.frequency();
-			float[] out = string(f, ring(f, 3.4), note, 0.45 + 0.5 * note.force(), 0.17, 0.3, random);
-			body(out, 118, 0.7);
-			body(out, 245, 0.6);
-			return scale(out, 0.9);
+			// Its whole wave is drawn once, and then only read, because chords are long.
+			float[] wave = new float[WAVE.length + 1];
+			for (int k = 1; k <= Math.clamp(2600 / f, 1, 12); k++) {
+				double level = Math.pow(k, -1.35) / (1 + Math.pow(f * k / 1100, 2)), phase = random.nextDouble() * 2 * Math.PI;
+				for (int i = 0; i < wave.length; i++) wave[i] += (float) (level * sine(phase + 2 * Math.PI * k * i / WAVE.length));
+			}
+			float[] out = new float[(int) ((note.length() + 3.5) * RATE)];
+			for (int layer = -1; layer <= 1; layer++) {
+				double step = f * Math.pow(2, layer * 0.06 / 12) / RATE * WAVE.length, at = random.nextDouble() * WAVE.length, turn = random.nextDouble() * 6;
+				for (int i = 0; i < out.length; i++) {
+					at += step * (1 + 0.0012 * sine(turn + i * 0.00008));
+					if (at >= WAVE.length) at -= WAVE.length;
+					int whole = (int) at;
+					out[i] += wave[whole] + (float) (at - whole) * (wave[whole + 1] - wave[whole]);
+				}
+			}
+			for (int i = 0; i < out.length; i++) {
+				double t = (double) i / RATE;
+				out[i] *= (float) (swell(t, 2.2) * letGo(t, note.length(), 0.65) * note.force());
+			}
+			return scale(fadeEnd(out, 0.5), 0.16);
 		}
 	},
-	/** Softer, and rings for longer. */
-	HARP {
+	/** An electric piano, played softly. */
+	KEYS {
+		@Override
+		float[] play(Note note, Random random) {
+			double f = note.frequency(), ring = 1.5 * Math.pow(220 / f, 0.35), step = 2 * Math.PI * f / RATE;
+			float[] out = new float[(int) ((note.length() + 0.9) * RATE)];
+			for (int i = 0; i < out.length; i++) {
+				double t = (double) i / RATE, edge = 0.95 * note.force() * Math.exp(-t / 0.4) + 0.1;
+				// One tone bends another, which gives it the round bark of a tine.
+				double s = sine(step * i + edge * sine(step * i)) * (1 + 0.07 * sine(2 * Math.PI * 3.6 * t));
+				out[i] = (float) (s * swell(t, 0.012) * Math.exp(-t / ring) * letGo(t, note.length(), 0.22) * note.force());
+			}
+			return scale(fadeEnd(out, 0.05), 0.5);
+		}
+	},
+	/** A piano with felt between its hammers and strings. Its pedal is always down. */
+	PIANO {
 		@Override
 		float[] play(Note note, Random random) {
 			double f = note.frequency();
-			float[] out = string(f, ring(f, 4.5), note, 0.2 + 0.3 * note.force(), 0.38, 0.22, random);
-			body(out, 190, 0.5);
-			return scale(out, 1.1);
+			float[] out = new float[(int) ((note.length() + 2.6) * RATE)];
+			for (int k = 1; k <= 9; k++) {
+				double high = f * k * Math.sqrt(1 + 0.0004 * k * k);
+				double level = Math.pow(k, -1.5) * Math.exp(-high / 2400) * (0.85 + 0.3 * random.nextDouble()), ring = 2.1 * Math.pow(220 / f, 0.4) / (1 + 0.4 * (k - 1));
+				double step = 2 * Math.PI * high / RATE, phase = random.nextDouble() * 6, fade = Math.exp(-1 / (ring * RATE));
+				for (int i = 0; i < out.length; i++, level *= fade) out[i] += (float) (level * sine(phase + step * i));
+			}
+			for (int i = 0; i < out.length; i++) {
+				double t = (double) i / RATE;
+				out[i] *= (float) (swell(t, 0.014) * letGo(t, note.length() + 0.8, 0.7) * note.force());
+			}
+			return scale(fadeEnd(out, 0.1), 0.95);
 		}
 	},
-	/** A wooden flute. */
-	FLUTE {
+	/** The rim of a glass: no beginning, and a long end. */
+	GLASS {
 		@Override
 		float[] play(Note note, Random random) {
-			double[] partials = {1, 0.32, 0.16, 0.05, 0.03};
-			float[] out = blown(note, random, partials, 0.045, 0.09, 0.0045, 5.1, 0.35);
-			breath(out, note, random, 0.035);
-			return scale(out, 0.42);
+			double step = 2 * Math.PI * note.frequency() / RATE, turn = random.nextDouble() * 6;
+			float[] out = new float[(int) ((note.length() + 3) * RATE)];
+			for (int i = 0; i < out.length; i++) {
+				double t = (double) i / RATE, at = step * i + 0.6 * sine(turn + 2 * Math.PI * 0.8 * t);
+				double s = sine(at) + 0.14 * sine(2 * at) * Math.exp(-t) + 0.06 * sine(3 * at) * Math.exp(-2 * t);
+				out[i] = (float) (s * swell(t, 0.16) * Math.exp(-t / 1.5) * note.force());
+			}
+			return scale(fadeEnd(out, 0.4), 0.42);
+		}
+	},
+	/** Round and low. */
+	BASS {
+		@Override
+		float[] play(Note note, Random random) {
+			double step = 2 * Math.PI * note.frequency() / RATE;
+			float[] out = new float[(int) ((note.length() + 0.8) * RATE)];
+			for (int i = 0; i < out.length; i++) {
+				double t = (double) i / RATE;
+				// The second tone is what small speakers can play of it.
+				double s = sine(step * i) + 0.3 * sine(2 * step * i) + 0.08 * sine(3 * step * i);
+				out[i] = (float) (s * swell(t, 0.07) * (0.55 + 0.45 * Math.exp(-t / 1.2)) * letGo(t, note.length(), 0.25) * note.force());
+			}
+			return scale(fadeEnd(out, 0.05), 0.42);
+		}
+	},
+	/** A beat like a heart, without any click. */
+	THUMP {
+		@Override
+		float[] play(Note note, Random random) {
+			float[] out = new float[(int) (0.5 * RATE)];
+			double phase = 0;
+			for (int i = 0; i < out.length; i++) {
+				double t = (double) i / RATE;
+				phase += 2 * Math.PI * note.frequency() * (1 + 0.6 * Math.exp(-t * 32)) / RATE;
+				out[i] = (float) (Math.sin(phase) * swell(t, 0.012) * Math.exp(-t * 9) * note.force());
+			}
+			return scale(fadeEnd(out, 0.05), 0.6);
+		}
+	},
+	/** A brush that is laid on a drum. */
+	BRUSH {
+		@Override
+		float[] play(Note note, Random random) {
+			float[] out = new float[(int) (0.35 * RATE)];
+			double low = 0, lower = 0;
+			for (int i = 0; i < out.length; i++) {
+				double t = (double) i / RATE;
+				low += 0.38 * (random.nextDouble() * 2 - 1 - low);
+				lower += 0.12 * (low - lower);
+				out[i] = (float) ((low - lower) * swell(t, 0.025) * Math.exp(-t * 15) * note.force());
+			}
+			return scale(fadeEnd(out, 0.05), 0.22);
 		}
 	},
 	/** A bowed string that holds one note. */
@@ -99,14 +188,6 @@ public enum Voice {
 		@Override
 		float[] play(Note note, Random random) {
 			return drum(note, random, 0.85, 0.3, 0.1);
-		}
-	},
-	/** Little discs of metal, shaken. */
-	JINGLE {
-		@Override
-		float[] play(Note note, Random random) {
-			double[] ratios = {1, 1.21, 1.47, 1.83, 2.02}, loud = {1, 0.8, 0.7, 0.5, 0.5};
-			return scale(struck(3900, ratios, loud, 0.09, 0.5, 0.22, note.force(), random), 0.3);
 		}
 	},
 	/** Small bells in the wind. */
@@ -202,68 +283,16 @@ public enum Voice {
 	/** The sound of one note alone. It may be longer than the note. */
 	abstract float[] play(Note note, Random random);
 
-	// --- Strings -----------------------------------------------------------------------------------------------------
+	// --- Soft beginnings and ends --------------------------------------------------------------------------------------
 
-	/** High strings fall silent sooner. */
-	private static double ring(double frequency, double seconds) {
-		return seconds * Math.pow(Math.min(1.6, 220 / frequency), 0.55);
+	/** From 0 to 1 in so many seconds, without a corner at either end. */
+	private static double swell(double t, double seconds) {
+		return t >= seconds ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * t / seconds);
 	}
 
-	/**
-	 * The shape of the plucked string goes around in a loop as long as the string, and loses its edge on the way (Karplus and Strong, 1983).
-	 *
-	 * @param bright how sharp the pluck is, from 0 to 1
-	 * @param where  where it is plucked, as a part of its length
-	 * @param damp   how quickly high sounds are lost, up to 0.5
-	 */
-	private static float[] string(double frequency, double ring, Note note, double bright, double where, double damp, Random random) {
-		double period = RATE / frequency - damp;
-		int whole = (int) (period - 0.2);
-		double part = period - whole, all = (1 - part) / (1 + part);
-		double keep = Math.pow(10, -3 * RATE / frequency / (ring * RATE));
-		double[] plucked = new double[whole];
-		// A string pulled aside at one point holds these waves. Pulled harder, the high ones are louder.
-		double fall = 1.75 - 1.1 * bright, power = 0;
-		int waves = (int) Math.min(40, 9000 / frequency);
-		for (int k = 1; k <= waves; k++) {
-			double loud = Math.sin(Math.PI * k * where) / Math.pow(k, fall) * (0.85 + 0.3 * random.nextDouble()), phase = random.nextDouble() * 2 * Math.PI;
-			for (int i = 0; i < whole; i++) plucked[i] += loud * sine(phase + 2 * Math.PI * k * i / whole);
-		}
-		for (int i = 0; i < whole; i++) {
-			plucked[i] += 0.12 * bright * (random.nextDouble() * 2 - 1);
-			power += plucked[i] * plucked[i] / whole;
-		}
-		double level = 0.3 * note.force() / Math.sqrt(power + 1e-9);
-		for (int i = 0; i < whole; i++) plucked[i] *= level;
-
-		double held = note.length() + 0.06;
-		float[] out = new float[(int) (Math.min(ring * 1.1, held + 0.5) * RATE)];
-		double before = 0, allIn = 0, allOut = 0;
-		for (int i = 0, at = 0; i < out.length; i++, at = at + 1 == whole ? 0 : at + 1) {
-			double now = plucked[at];
-			double lost = keep * ((1 - damp) * now + damp * before);
-			before = now;
-			allOut = all * (lost - allOut) + allIn;
-			allIn = lost;
-			plucked[at] = allOut;
-			double t = (double) i / RATE;
-			out[i] = (float) (now * Math.min(1, i / 24.0) * (t < held ? 1 : Math.exp(-(t - held) * 11)));
-		}
-		return fadeEnd(out, 0.03);
-	}
-
-	/** Adds what a wooden body gives back at one of its own pitches. */
-	private static void body(float[] out, double frequency, double share) {
-		double r = Math.exp(-Math.PI * 45 / RATE), a = 2 * r * Math.cos(2 * Math.PI * frequency / RATE), b = -r * r, gain = (1 - r * r) / 2;
-		double one = 0, two = 0, inOne = 0, inTwo = 0;
-		for (int i = 0; i < out.length; i++) {
-			double in = out[i], y = gain * (in - inTwo) + a * one + b * two;
-			inTwo = inOne;
-			inOne = in;
-			two = one;
-			one = y;
-			out[i] += (float) (share * y);
-		}
+	/** Falls away once the note has lasted for its length. */
+	private static double letGo(double t, double length, double seconds) {
+		return t < length ? 1 : Math.exp(-(t - length) / seconds);
 	}
 
 	// --- Wind and voices ---------------------------------------------------------------------------------------------
@@ -302,17 +331,6 @@ public enum Voice {
 			out[i] = (float) (sum / total * loud * note.force());
 		}
 		return fadeEnd(out, 0.02);
-	}
-
-	private static void breath(float[] out, Note note, Random random, double share) {
-		double low = 0, band = 0, k = 2 * Math.sin(Math.PI * Math.min(5000, note.frequency() * 2.1) / RATE);
-		for (int i = 0; i < out.length; i++) {
-			double t = (double) i / RATE;
-			low += k * band;
-			band += k * (random.nextDouble() * 2 - 1 - low - 0.5 * band);
-			double loud = (share + 0.1 * Math.exp(-t * 32)) * Math.min(1, t * 120) * (t < note.length() ? 1 : Math.exp(-(t - note.length()) * 25));
-			out[i] += (float) (band * loud * note.force());
-		}
 	}
 
 	/** @param dull how fast its higher parts grow quiet */

@@ -48,6 +48,7 @@ public class ScarcityGameTest {
 		MoodGameTest.Scene scene = MoodGameTest.prepare(helper, "hamlet");
 		ServerLevel level = scene.level();
 		level.getDataStorage().set(ScarcityData.TYPE, new ScarcityData());
+		level.getGameRules().set(HistoryRules.SHORTAGES, true, level.getServer());
 		ServerPlayer player = scene.player();
 		helper.startSequence().thenIdle(20).thenExecute(() -> {
 			LivingWorld living = scene.living();
@@ -129,7 +130,6 @@ public class ScarcityGameTest {
 			living.runShort(site, Ware.FOOD);
 			level.getGameRules().set(HistoryRules.SHORTAGES, false, level.getServer());
 			check(living.shortageAt(site).isEmpty(), "It cannot be turned off");
-			level.getGameRules().set(HistoryRules.SHORTAGES, true, level.getServer());
 		}).thenExecute(scene::close).thenSucceed();
 	}
 
@@ -152,6 +152,7 @@ public class ScarcityGameTest {
 		MoodGameTest.Scene scene = MoodGameTest.prepare(helper);
 		ServerLevel level = scene.level();
 		level.getDataStorage().set(ScarcityData.TYPE, new ScarcityData());
+		level.getGameRules().set(HistoryRules.SHORTAGES, true, level.getServer());
 		ServerPlayer player = scene.player();
 		int[] freed = new int[1];
 		helper.startSequence().thenIdle(20).thenExecute(() -> {
@@ -187,6 +188,7 @@ public class ScarcityGameTest {
 			HistoricalFigure neighbour = living.story().residents().of(freed[0]).getFirst();
 			check(living.scarcity().claim(player, neighbour, freed[0]).isPresent() && Purse.count(player, Items.EMERALD) == before + 16, "No thanks");
 			check(living.scarcity().claim(player, neighbour, freed[0]).isEmpty(), "Thanked twice");
+			level.getGameRules().set(HistoryRules.SHORTAGES, false, level.getServer());
 		}).thenExecute(scene::close).thenSucceed();
 	}
 }

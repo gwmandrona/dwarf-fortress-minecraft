@@ -36,6 +36,9 @@ public final class ScarcityScenes {
 	public static void lookAtSquare(ServerPlayer player, int town) {
 		StoryLevel.PlacedSite place = StoryModule.storyOf(player.level()).orElseThrow().place(town).orElseThrow();
 		int ground = StoryModule.storyOf(player.level()).orElseThrow().dry().at(place.centerX(), place.centerZ());
+		// Nobody stands in the picture.
+		player.level().getEntities(EntityTypeTest.forClass(Villager.class), v -> v.distanceToSqr(place.centerX(), ground + 1, place.centerZ()) < 16)
+			.forEach(v -> v.teleportTo(place.centerX() + 6.5, ground + 1.5, place.centerZ() + 0.5));
 		player.teleportTo(player.level(), place.centerX() + 0.5, ground + 1.5, place.centerZ() + 0.5, Set.of(), 90, 15, true);
 	}
 

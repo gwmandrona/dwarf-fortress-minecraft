@@ -347,6 +347,8 @@ public final class Scarcity {
 		for (ItemStack stack : load.items()) Purse.take(player, stack.getItem(), stack.getCount());
 		int before = shortage.need() - shortage.left(), after = Math.min(shortage.need(), before + load.amount());
 		living.bring(shortage.siteId(), load.amount(), player.getGameProfile().name());
+		// So that their next question is not about what just ended.
+		living.catchUp();
 		boolean enough = after == shortage.need();
 		reward(player, speaker, shortage, load.amount() / perEmerald(shortage.ware()), THANKS * after / shortage.need() - THANKS * before / shortage.need(), enough);
 		return new Answer(enough ? shortage.ware() == Ware.FOOD ? "That is enough for everyone. Nobody here goes to bed hungry tonight, and we know whom to thank."
@@ -364,6 +366,7 @@ public final class Scarcity {
 		if (logs(player) < Shortage.TIMBER) return new Answer("We need " + Shortage.TIMBER + " logs. Any wood will do.", replies(player, shortage));
 		player.getInventory().clearOrCountMatchingItems(LOGS, false, Shortage.TIMBER, player.inventoryMenu.getCraftSlots());
 		living.prop(shortage.siteId(), player.getGameProfile().name());
+		living.catchUp();
 		reward(player, speaker, shortage, Shortage.TIMBER / LOGS_PER_EMERALD, THANKS, true);
 		return new Answer("Good, straight timber. Our miners are on their way down already. We will not forget this.", null);
 	}

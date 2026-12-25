@@ -110,7 +110,6 @@ public record Guide(List<Chapter> chapters) {
 					inList = each.point();
 				}
 			}
-			pages.turn();
 		}
 		return pages.done();
 	}

@@ -58,6 +58,8 @@ public final class Present {
 	private final Map<Integer, Captive> captives = new HashMap<>();
 	/** Everyone who ever began a plot since the export. */
 	private final Set<Integer> schemed = new HashSet<>();
+	/** Armies on their way, by id. */
+	private final Map<Integer, Campaign> campaigns = new TreeMap<>();
 	private int seasons;
 	private int nextEvent;
 	private int nextFigure;
@@ -121,10 +123,26 @@ public final class Present {
 				collections.put(id, new EventCollection(id, "war", f.get("name"), event.year(), -1, f.getInt("aggressor_ent_id"),
 					f.getInt("defender_ent_id"), -1, -1, List.of(event.id()), List.of(), Fields.EMPTY));
 			}
-			case PEACE -> collections.replaceAll((id, war) -> isWar(war, f.getInt("source"), f.getInt("destination"))
-				? new EventCollection(id, war.type(), war.name(), war.startYear(), event.year(), war.aggressorId(), war.defenderId(),
-					war.siteId(), war.parentId(), war.eventIds(), war.childIds(), war.fields()) : war);
-			case ATTACKED, PLUNDERED, BEAST_ATTACKED -> lose(site, f.getInt("lost"));
+			case PEACE -> {
+				collections.replaceAll((id, war) -> isWar(war, f.getInt("source"), f.getInt("destination"))
+					? new EventCollection(id, war.type(), war.name(), war.startYear(), event.year(), war.aggressorId(), war.defenderId(),
+						war.siteId(), war.parentId(), war.eventIds(), war.childIds(), war.fields()) : war);
+				campaigns.values().removeIf(c -> c.isBetween(f.getInt("source"), f.getInt("destination")));
+			}
+			case ATTACKED, PLUNDERED, BEAST_ATTACKED -> {
+				lose(site, f.getInt("lost"));
+				campaigns.remove(f.getInt(CAMPAIGN));
+			}
+			case MARCHED -> campaigns.put(event.id(), new Campaign(event.id(), f.getInt("attacker_civ_id"), f.getInt("defender_civ_id"), f.getInt(ORIGIN), site,
+				f.getInt("attacker_general_hfid"), f.getInt("size"), f.getInt("size"), f.getInt("field_size"), f.getInt("defender_general_hfid"), Campaign.USUAL_EDGE));
+			case REPORT -> campaigns.computeIfPresent(f.getInt(CAMPAIGN), (id, c) -> c.after(new Campaign.Report(id, f.getInt("size"), f.getInt("field_size"), f.getInt("edge"))));
+			case BATTLE -> {
+				lose(f.getInt(ORIGIN), f.getInt("attackers_lost"));
+				lose(site, f.getInt("defenders_lost"));
+				if (f.get("won").equals("true")) campaigns.computeIfPresent(f.getInt(CAMPAIGN), (id, c) -> c.after(new Campaign.Report(id, f.getInt("size"), 0, c.edge())));
+				else campaigns.remove(f.getInt(CAMPAIGN));
+			}
+			case TURNED_BACK -> campaigns.remove(f.getInt(CAMPAIGN));
 			case SEIZED -> own(site, f.getInt("attacker_civ_id"));
 			case DESTROYED, BEAST_DESTROYED, ABANDONED -> {
 				own(site, -1);
@@ -403,6 +421,10 @@ public final class Present {
 	/** Ways to the underworld that nobody has sealed. */
 	public Collection<Breach> breaches() { return Collections.unmodifiableCollection(breaches.values()); }
 	boolean isLord(int figure) { return lords.contains(figure); }
+
+	/** Armies that are on their way to a town. */
+	public Collection<Campaign> campaigns() { return Collections.unmodifiableCollection(campaigns.values()); }
+	Campaign campaign(int id) { return campaigns.get(id); }
 
 	int nextFigure() { return nextFigure; }
 	int nextSite() { return nextSite; }

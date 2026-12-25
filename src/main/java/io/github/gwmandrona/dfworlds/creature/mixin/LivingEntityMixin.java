@@ -30,8 +30,8 @@ abstract class LivingEntityMixin {
 	private void dfworlds$keepPeace(LivingEntity target, CallbackInfoReturnable<Boolean> result) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
-				// A stray blow does not turn the dead against whoever called them.
-				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player)) {
+				// A stray blow turns neither the dead against whoever called them, nor soldiers against whoever fights beside them.
+				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player) || Soldiers.isComrade(self, target)) {
 			result.setReturnValue(false);
 			return;
 		}

@@ -23,6 +23,11 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 /** Every caravan on the roads, and the goods that robbers took from others. Saved with the level. */
 final class CaravanData extends SavedData {
 	private static final Codec<Integer> NUMBER = Codec.STRING.xmap(Integer::valueOf, String::valueOf);
+	static final Codec<Road> ROAD = Codec.INT.listOf().xmap(numbers -> {
+		List<Road.Point> points = new ArrayList<>();
+		for (int i = 0; i + 1 < numbers.size(); i += 2) points.add(new Road.Point(numbers.get(i), numbers.get(i + 1)));
+		return new Road(points);
+	}, road -> road.points().stream().flatMap(p -> List.of(p.x(), p.z()).stream()).toList());
 
 	/**
 	 * A player's promise to guard a caravan until it gets where it is going now.
@@ -51,11 +56,6 @@ final class CaravanData extends SavedData {
 			Codec.INT.fieldOf("who").forGetter(Holdup::who),
 			Codec.INT.fieldOf("site").forGetter(Holdup::site)
 		).apply(i, Holdup::new));
-		private static final Codec<Road> ROAD = Codec.INT.listOf().xmap(numbers -> {
-			List<Road.Point> points = new ArrayList<>();
-			for (int i = 0; i + 1 < numbers.size(); i += 2) points.add(new Road.Point(numbers.get(i), numbers.get(i + 1)));
-			return new Road(points);
-		}, road -> road.points().stream().flatMap(p -> List.of(p.x(), p.z()).stream()).toList());
 		private static final Codec<Caravan> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("id").forGetter(c -> c.id),
 			Codec.INT.fieldOf("home").forGetter(c -> c.home),

@@ -126,7 +126,7 @@ public final class Ambitions {
 	}
 
 	/** In world tiles, along the longer axis. */
-	static int distance(Site a, Site b) {
+	public static int distance(Site a, Site b) {
 		return Math.max(Math.abs(a.coord().x() - b.coord().x()), Math.abs(a.coord().y() - b.coord().y()));
 	}
 

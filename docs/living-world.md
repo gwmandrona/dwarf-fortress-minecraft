@@ -10,6 +10,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Towns change.** People age, die, are succeeded and have children who grow up. When you come back, the dead are gone and the newcomers live there.
 - **Wars leave marks.** A town can be plundered, conquered, destroyed, abandoned or resettled, and its buildings show it. [Townspeople](town-life.md) tells what plundered and conquered towns look like. The halls inside a mountain do too: no lanterns, bare or scorched walls, rubble along the passages. Settlers who come back repair them. The way down to the caverns stays open.
 - **Raids come to you.** An army or a beast can attack the town you are in. You get a warning a minute before, and how the fight ends is what history remembers.
+- **Armies march.** When two peoples are at war, their armies take the road, and you can meet them there. See [Armies](armies.md).
 - **People are struck by strange moods.** They make artifacts or lose their mind. In a town you are in, you can help. See [Strange moods](strange-moods.md).
 - **Caravans travel between towns.** Some are robbed on the way, and people talk about it. See [Caravans](caravans.md).
 - **Vampires hide among people.** They kill at night until somebody finds them out. See [Vampires and werebeasts](vampires-and-werebeasts.md).
@@ -23,6 +24,7 @@ You can also change the rules below on the journal's [World settings](settings.m
 | `/gamerule dfworlds:season_minutes 60` | Minutes of play for each season. 0 stops history. |
 | `/gamerule dfworlds:change_seen_towns true` | Whether towns you have already seen can be damaged or repaired |
 | `/gamerule dfworlds:raids true` | Whether raids come to the town you are in. Peaceful difficulty stops them too. |
+| `/gamerule dfworlds:armies true` | Whether you can meet the armies of history on their way. Without raids, there are none either. |
 | `/df news` | The date, and the news you have heard |
 | `/df pass 4` | Lets four seasons go by at once. Needs cheats. |
 | `/df raid` | Sends an enemy to the town you are in, for trying it out. Needs cheats. |
@@ -57,10 +59,13 @@ Nothing is decided by chance in a town that a player is in. Instead, a season ca
 - A lost town is plundered or conquered, never destroyed. One you made a promise about, or reclaimed, is only plundered.
 - A leader killed in the raid is dead in history too. Whoever killed a raider in a town that held gains standing there, and is named in the story.
 - Named townspeople can die in the fight.
+- If you leave a town early enough, you can meet the raiders on the last stretch of their way. Every one you beat there is missing in the attack, and if you scatter them, it does not come.
+- An [army](armies.md) that reaches a town with a player in it attacks in the same way.
 
 ## What is safe from it
 
-- Places where a player is, except from raids, and people living there, for that season
+- An army near a player, or one that a player knows about or fights for, and its general. No season decides how it fares.
+- Places where a player is, except from raids and armies, and people living there, for that season
 - Companions, who neither die nor vanish by chance while they travel with a player
 - Ruins a player reclaimed, and artifacts a player returned or is about to be given
 - Someone in a strange mood near a player, and their town
@@ -78,6 +83,7 @@ The simulation is in `core/.../living` and has no Minecraft code. The game side 
 1. `Present` is the world as it is now. Only events change it, so a save holds just the events since the export. `Events` lists the types. Most are Dwarf Fortress's own.
 2. `Ambitions` works out what each person wants from their history.
 3. `Chronicler` lets one season pass and returns what happened.
+   Attacks take time: a `Campaign` is an army that has set out, and the next season decides what comes of it if nobody sees it.
 4. `LivingWorld` runs it on another thread, so the game does not wait, and swaps in a new `StoryLevel`. Conversations, quests and journals read that, so they need to know nothing about the simulation.
 5. `Upkeep` brings a place up to date when a player comes near, and `Aftermath` changes its buildings and halls, one `Halls.Section` at a time.
 6. `Raids` plays out a `Raid` that the season brought, and hands the result to `Chronicler.conclude`.

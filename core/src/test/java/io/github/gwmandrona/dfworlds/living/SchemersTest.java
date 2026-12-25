@@ -67,6 +67,14 @@ class SchemersTest {
 			}
 		}
 		System.out.println("Six worlds, 60 years each: " + seen + ", " + plans);
+		// Treason takes a war and someone far from their own people. Only one world in eight sees it within 60 years.
+		for (long seed = 7; seed <= 100 && plans.size() < Plan.values().length; seed++) {
+			Chronicler chronicler = world(seed);
+			for (int season = 0; season < 240; season++) {
+				chronicler.pass(Shield.NONE, List.of());
+				chronicler.present().plots().forEach(p -> plans.add(p.plan()));
+			}
+		}
 		assertEquals(EnumSet.allOf(Plan.class), plans);
 		for (Crime crime : Crime.values()) assertTrue(seen.getOrDefault(crime.name(), 0) >= 3, seen.toString());
 		assertTrue(seen.getOrDefault(Events.EXPOSED, 0) >= 3 && seen.getOrDefault(Events.FREED, 0) >= 3, seen.toString());

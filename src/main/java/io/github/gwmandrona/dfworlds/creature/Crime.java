@@ -149,6 +149,8 @@ public final class Crime {
 			&& (role == Role.CITIZEN || role == Role.GUARD)
 			&& MobRoles.civilizationOf(victim) != Allegiance.NO_CIV
 			&& !player.getUUID().equals(AGGRESSORS.get(victim))
+			// Guards of a town that the player's army attacks are soldiers like others.
+			&& !(role == Role.GUARD && Soldiers.isFoe(player, MobRoles.civilizationOf(victim)))
 			&& !(victim instanceof Mob mob && mob.getTarget() == player && Standing.isEnemy(player, MobRoles.civilizationOf(victim)));
 	}
 

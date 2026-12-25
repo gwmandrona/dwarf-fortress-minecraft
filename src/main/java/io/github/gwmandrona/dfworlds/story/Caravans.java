@@ -124,9 +124,7 @@ final class Caravans {
 			return;
 		}
 		if (level.players().isEmpty()) return;
-		Set<Integer> away = StoryData.of(level).away;
-		away.clear();
-		data.caravans.stream().map(c -> c.trader).filter(id -> id >= 0).forEach(away::add);
+		data.caravans.stream().map(c -> c.trader).filter(id -> id >= 0).forEach(StoryData.of(level).away::add);
 		leftovers.removeIf(mob -> {
 			if (!mob.isRemoved() && level.getNearestPlayer(mob, 48) != null) return false;
 			mob.discard();
@@ -676,6 +674,8 @@ final class Caravans {
 	}
 
 	Optional<Road> wayBetween(int from, int to) { return wayBetween(center(from), center(to)); }
+
+	Optional<Road> wayBetween(int from, Road.Point to) { return wayBetween(center(from), to); }
 
 	private Optional<Road> wayBetween(Road.Point from, Road.Point to) {
 		if (from.equals(to)) return Optional.empty();

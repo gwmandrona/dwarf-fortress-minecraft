@@ -89,7 +89,8 @@ final class MobBehavior {
 			// Illagers hate everyone by nature, but the animals of goblins only have a wolf's body.
 			boolean hates = role.isGoblinSide() && !(mob instanceof Enemy);
 			access.dfworlds$targets().addGoal(2, new NearestAttackableTargetGoal<>(mob, Player.class, 10, true, false,
-				(target, level) -> target instanceof ServerPlayer player && !hasLostNerve(mob) && (hates || Standing.isEnemy(player, MobRoles.civilizationOf(mob)))));
+				(target, level) -> target instanceof ServerPlayer player && !hasLostNerve(mob) && (hates || Standing.isEnemy(player, MobRoles.civilizationOf(mob))
+					|| Soldiers.isFoe(player, MobRoles.civilizationOf(mob)))));
 		}
 		if (role == Role.BEAST) {
 			Megabeasts.load(mob);

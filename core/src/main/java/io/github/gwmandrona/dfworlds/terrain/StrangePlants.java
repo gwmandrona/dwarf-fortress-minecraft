@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.terrain;
 
+import java.util.function.IntBinaryOperator;
+
 /**
  * What marks good and evil land, using the closest Minecraft blocks to Dwarf Fortress's plants. Evil land has dead
  * trees, staring eyeballs and wormy tendrils on tainted soil. Good land has feather trees and bright flowers.
@@ -20,14 +22,19 @@ final class StrangePlants {
 	}
 
 	/** -1 evil, 0 neutral, 1 good. */
-	private int alignment(Column column) {
-		int evilness = in.evilness[in.index(column.tileX(), column.tileY())];
+	private int alignment(Column column, IntBinaryOperator now) {
+		int evilness = now.applyAsInt(column.tileX(), column.tileY());
 		return evilness >= 66 ? -1 : evilness < 33 ? 1 : 0;
 	}
 
 	/** Call after the ground is painted. {@code reserved} is true where a site keeps the land clear. */
 	void grow(int x, int z, Column column, double patch, Underground.ColumnSource surface, Reserved reserved, Block[] out) {
-		int alignment = alignment(column);
+		grow(x, z, column, patch, surface, reserved, (tileX, tileY) -> in.evilness[in.index(tileX, tileY)], out);
+	}
+
+	/** @param evilness of a world tile, if it is not as exported */
+	void grow(int x, int z, Column column, double patch, Underground.ColumnSource surface, Reserved reserved, IntBinaryOperator evilness, Block[] out) {
+		int alignment = alignment(column, evilness);
 		if (column.feature() != Column.Feature.LAND) {
 			return;
 		}
@@ -43,7 +50,7 @@ final class StrangePlants {
 				out[ground - DfTerrain.MIN_Y] = Block.MOSS;
 			}
 		}
-		tree(x, z, column, surface, reserved, out);
+		tree(x, z, column, surface, reserved, evilness, out);
 		if (alignment != 0 && soil && !kept && at(out, ground + 1) == Block.AIR) {
 			double roll = places.random(x, z, 7);
 			Block plant = Block.AIR;
@@ -59,7 +66,7 @@ final class StrangePlants {
 		}
 	}
 
-	private void tree(int x, int z, Column here, Underground.ColumnSource surface, Reserved reserved, Block[] out) {
+	private void tree(int x, int z, Column here, Underground.ColumnSource surface, Reserved reserved, IntBinaryOperator evilness, Block[] out) {
 		int cx = Math.floorDiv(x, CELL);
 		int cz = Math.floorDiv(z, CELL);
 		int trunkX = cx * CELL + MARGIN + (int) (places.random(cx, cz, 1) * (CELL - 2 * MARGIN));
@@ -71,7 +78,7 @@ final class StrangePlants {
 			return;
 		}
 		Column base = dx == 0 && dz == 0 ? here : surface.column(trunkX, trunkZ);
-		int alignment = alignment(base);
+		int alignment = alignment(base, evilness);
 		if (alignment == 0 || alignment > 0 && chance > 0.1 || base.feature() != Column.Feature.LAND || !growsTrees(base)
 			|| reserved.at(trunkX, trunkZ)) {
 			return;

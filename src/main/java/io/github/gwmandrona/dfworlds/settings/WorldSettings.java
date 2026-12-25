@@ -36,6 +36,10 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> CAVERN_CREATURES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cavern_creatures"));
 	public static final GameRule<Strength> CAVERN_CREATURE_STRENGTH = strength("cavern_creature_strength");
 
+	/** Whether beasts hunt people on their land, and hungry predators do. */
+	public static final GameRule<Boolean> PROWLERS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("prowlers"));
+	public static final GameRule<Strength> PROWLER_STRENGTH = strength("prowler_strength");
+
 	/** Whether a character who dies is gone, so that the player goes on as someone else. */
 	public static final GameRule<Boolean> FINAL_DEATH = GameRuleBuilder.forBoolean(false).category(GameRuleCategory.PLAYER).buildAndRegister(id("final_death"));
 	/** Whether raiders and patrols come with riders and war dogs. */
@@ -127,9 +131,11 @@ public final class WorldSettings {
 			case DEMONS -> UnderworldModule.DEMONS;
 			case VILLAINS -> HistoryRules.VILLAINS;
 			case CAVERNS -> CAVERN_CREATURES;
+			case PROWLERS -> PROWLERS;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
+			case WILD_LANDS -> HistoryRules.WILD_LANDS;
 			case CARAVANS -> HistoryRules.CARAVANS;
 			case SHORTAGES -> HistoryRules.SHORTAGES;
 			case NOBLES -> HistoryRules.NOBLES;
@@ -153,6 +159,7 @@ public final class WorldSettings {
 			case DEMONS -> DEMON_STRENGTH;
 			case VILLAINS -> VILLAIN_STRENGTH;
 			case CAVERNS -> CAVERN_CREATURE_STRENGTH;
+			case PROWLERS -> PROWLER_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};
 	}

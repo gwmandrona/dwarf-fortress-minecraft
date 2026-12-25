@@ -11,6 +11,7 @@
 		"fabric-gametest": [
 			"io.github.gwmandrona.dfworlds.story.LivingGameTest",
 			"io.github.gwmandrona.dfworlds.story.GrowthGameTest",
+			"io.github.gwmandrona.dfworlds.story.WildsGameTest",
 			"io.github.gwmandrona.dfworlds.story.LegendGameTest",
 			"io.github.gwmandrona.dfworlds.story.FamilyGameTest",
 			"io.github.gwmandrona.dfworlds.story.ScarcityGameTest",
@@ -53,6 +54,7 @@
 		],
 		"fabric-client-gametest": [
 			"io.github.gwmandrona.dfworlds.client.GrowthClientTest",
+			"io.github.gwmandrona.dfworlds.client.WildsClientTest",
 			"io.github.gwmandrona.dfworlds.client.LegendClientTest",
 			"io.github.gwmandrona.dfworlds.client.FamilyClientTest",
 			"io.github.gwmandrona.dfworlds.client.ScarcityClientTest",

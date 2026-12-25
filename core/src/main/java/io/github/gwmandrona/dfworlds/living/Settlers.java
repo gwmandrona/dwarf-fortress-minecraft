@@ -159,9 +159,15 @@ final class Settlers {
 			int x = Math.floorDiv((from.minX() + from.maxX()) / 2 + (int) (Math.cos(angle) * away), 16) * 16 + 8;
 			int z = Math.floorDiv((from.minZ() + from.maxZ()) / 2 + (int) (Math.sin(angle) * away), 16) * 16 + 8;
 			boolean free = others.stream().noneMatch(a -> x > a.minX() - APART && x < a.maxX() + APART && z > a.minZ() - APART && z < a.maxZ() + APART);
-			if (free && land.isGood(x, z)) return new int[] {x, z};
+			if (free && land.isGood(x, z) && isPeaceful(scale.tileAt(x, z))) return new int[] {x, z};
 		}
 		return null;
+	}
+
+	/** Nobody builds a home where a beast hunts, or where the land has turned evil. */
+	private boolean isPeaceful(Coord tile) {
+		return tile.x() < 0 || tile.y() < 0 || tile.x() >= present.scale().widthTiles() || tile.y() >= present.scale().heightTiles()
+			|| present.claimOf(tile) == null && !present.isBlighted(tile);
 	}
 
 	/** Some of those with a name go along. A town keeps at least half of them. */

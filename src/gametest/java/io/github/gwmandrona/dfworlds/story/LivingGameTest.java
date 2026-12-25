@@ -274,7 +274,8 @@ public class LivingGameTest {
 	@GameTest(environment = "dfworlds-test:living_companion", maxTicks = 1200)
 	public void companionsOutliveHistory(GameTestHelper helper) {
 		ServerLevel level = export(helper);
-		level.getDataStorage().set(LivingData.TYPE, new LivingData());
+		// What other tests did would count as news here, and could have killed the companion.
+		startOverWithoutDeeds(level);
 		StoryLevel exported = copy(DfWorldsMod.library().load(ExportLibrary.SAMPLE));
 		LivingWorld living = new LivingWorld(level, exported);
 		StoryLevel.PlacedSite town = exported.places().stream().filter(p -> p.site().type().equals("hamlet")

@@ -16,6 +16,7 @@ public final class CreatureModule {
 
 	public static void init() {
 		CreatureData.init();
+		OldMasters.init();
 		Childhood.init();
 		CavernBodies.init();
 		MobBehavior.init();

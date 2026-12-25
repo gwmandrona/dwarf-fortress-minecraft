@@ -106,7 +106,7 @@ public class RaidGameTest {
 		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(won.data().assault().orElseThrow().hasArrived(), "Nobody came"))
 			.thenExecute(() -> {
 				List<Mob> raiders = won.tagged("dfworlds.raider");
-				check(raiders.size() == won.raid().size(), raiders.size() + " came, not " + won.raid().size());
+				check(raiders.size() == won.raid().size(), raiders.size() + " came, not " + won.raid().size() + ": " + won.data().assault() + " " + raiders);
 				check(!won.tagged("dfworlds.defender").isEmpty(), "Nobody defends the town");
 				check(raiders.stream().allMatch(m -> m.distanceTo(won.player()) > 20), "Raiders appeared next to the player");
 				check(raiders.stream().anyMatch(m -> Inhabitants.figureId(m) == won.raid().leaderId()), "The leader stayed at home");

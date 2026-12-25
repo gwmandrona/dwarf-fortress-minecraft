@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.curse.Moon;
 import io.github.gwmandrona.dfworlds.curse.WereKind;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Society;
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -79,6 +80,18 @@ public class CurseGameTest {
 	private static void forget(ServerLevel level) {
 		CurseData.of(level).setHunt(null);
 		CurseData.of(level).setVampireWait(-1);
+	}
+
+	/** What the change under a full moon depends on, for when it does not come. */
+	private static String whyNot(MoodGameTest.Scene scene, int id) {
+		ServerLevel level = scene.level();
+		LivingWorld living = scene.living();
+		BlockPos at = scene.player().blockPosition();
+		Mob body = scene.body(id);
+		return body + " " + body.entityTags() + ", baby " + body.isBaby() + ", curse " + living.werebeasts().curseOf(id) + ", clock " + level.getDefaultClockTime()
+			+ ", rule " + level.getGameRules().get(HistoryRules.WEREBEASTS) + ", strength " + level.getGameRules().get(WorldSettings.WEREBEAST_STRENGTH)
+			+ ", town " + scene.town().site().id() + ", player at " + at + " in " + living.story().placeAt(at.getX(), at.getZ()).map(p -> p.site().id() + " " + p.plan().fate().kind())
+			+ ", bodies " + scene.people().stream().filter(m -> Inhabitants.figureId(m) == id).count();
 	}
 
 	private static Mob spawn(ServerLevel level, EntityType<? extends Mob> type, BlockPos pos) {
@@ -175,8 +188,11 @@ public class CurseGameTest {
 			.thenExecute(() -> {
 				Mob mask = scene.body(hunt(level).mask());
 				int vampire = Curses.vampireBehind(scene.living().story().world().figure(hunt(level).mask())), standing = Standing.of(player, scene.town().site().ownerId());
-				mask.hurtServer(level, level.damageSources().playerAttack(player), 1);
-				check(scene.body(vampire) instanceof Vindicator, "A blow does not unmask them");
+				String before = "health " + mask.getHealth() + ", safe for " + mask.getInvulnerableTime() + " ticks, removed " + mask.isRemoved();
+				// Whoever was hurt a moment ago, by a fall for example, cannot be hurt again at once.
+				mask.setInvulnerableTime(0);
+				boolean hit = mask.hurtServer(level, level.damageSources().playerAttack(player), 1);
+				check(scene.body(vampire) instanceof Vindicator, "A blow does not unmask them: hit " + hit + ", " + before + ", now " + mask.getHealth() + ", " + scene.body(vampire));
 				check(Standing.of(player, scene.town().site().ownerId()) == standing, "Striking a vampire is a crime");
 				scene.body(vampire).discard();
 				forget(level);
@@ -219,7 +235,7 @@ public class CurseGameTest {
 			Affliction.bite(player, WereKind.WEREBEAR);
 			check(Affliction.title(player).equals("werebear"), "Not cursed");
 			skipTo(level, 13_100, true);
-		}).thenWaitUntil(() -> helper.assertTrue(scene.body(id[0]).getType() == EntityTypes.WOLF, "They stay a villager"))
+		}).thenWaitUntil(() -> helper.assertTrue(scene.body(id[0]).getType() == EntityTypes.WOLF, "They stay a villager: " + whyNot(scene, id[0])))
 			.thenExecute(() -> {
 				Mob wolf = scene.body(id[0]);
 				check(wolf.entityTags().contains(Curses.WERE_TAG) && wolf.getScale() > 1.5, "Just a dog");

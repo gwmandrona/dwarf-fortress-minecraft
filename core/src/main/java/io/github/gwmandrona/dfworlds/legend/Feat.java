@@ -20,6 +20,7 @@ public record Feat(HistoricalEvent event, Kind kind, int worth, boolean dark, in
 		DEFENCE("the Shield"),
 		BATTLE("the Warrior"),
 		SEAL("the Sealer"),
+		CLEANSING("the Cleanser"),
 		FOUNDING("the Founder"),
 		TREASURE("the Finder"),
 		ROAD("the Roadwarden"),

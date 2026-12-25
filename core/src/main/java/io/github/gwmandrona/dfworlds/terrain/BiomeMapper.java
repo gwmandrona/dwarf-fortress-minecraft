@@ -53,6 +53,13 @@ final class BiomeMapper {
 		return "minecraft:" + id;
 	}
 
+	/** The same for land that turned evil after the export, or was healed. Plains and swamps look alike whatever they are, so here they turn pale. */
+	static String changed(Biome biome, int evilness, int savagery) {
+		String usual = land(biome, 50, savagery), now = land(biome, evilness, savagery);
+		BiomeTraits.Kind kind = BiomeTraits.kind(biome);
+		return evilness >= 66 && now.equals(usual) && (kind == BiomeTraits.Kind.PLAIN && biome != Biome.TUNDRA || kind == BiomeTraits.Kind.WETLAND) ? "minecraft:pale_garden" : now;
+	}
+
 	static String mountain(int groundY, Climate climate, int evilness, int savagery) {
 		int snowLine = climate == Climate.COLD ? 120 : climate == Climate.TEMPERATE ? 195 : 235;
 		String id;

@@ -272,6 +272,10 @@ public final class JournalScreen extends StoneScreen {
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		int step = -(int) Math.signum(scrollY);
+		if (tab == Tab.SETTINGS) {
+			settings.scroll(x < left + Look.WIDTH / 2, step);
+			return true;
+		}
 		if (x < left + Look.WIDTH / 2) {
 			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
 				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : 1;

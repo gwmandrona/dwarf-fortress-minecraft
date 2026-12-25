@@ -166,7 +166,7 @@ final class Monuments {
 		statue.setItemSlot(EquipmentSlot.FEET, carved(Items.LEATHER_BOOTS));
 		statue.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(switch (feat) {
 			case FOUNDING -> Items.IRON_PICKAXE;
-			case ROAD, SEAL -> Items.LANTERN;
+			case ROAD, SEAL, CLEANSING -> Items.LANTERN;
 			case VILLAIN, HELP -> Items.BOOK;
 			case TREASURE -> Items.GOLDEN_SWORD;
 			default -> Items.STONE_SWORD;

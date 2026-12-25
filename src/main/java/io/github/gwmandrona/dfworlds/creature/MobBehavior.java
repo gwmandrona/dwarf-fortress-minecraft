@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
 import io.github.gwmandrona.dfworlds.husbandry.Cavalry;
+import io.github.gwmandrona.dfworlds.wilds.Game;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -115,7 +116,7 @@ final class MobBehavior {
 		int group = person.level().getEntitiesOfClass(LivingEntity.class, person.getBoundingBox().inflate(GROUP_RANGE),
 			other -> other.isAlive() && isPerson(other)).size();
 		return Hunting.willAttackPerson(pack, group, person.getHealth() / person.getMaxHealth(),
-			Wildlife.isAgitated(level, person.blockPosition()));
+			Wildlife.isAgitated(level, person.blockPosition()) || Game.isHungry(level, person.blockPosition()));
 	}
 
 	static boolean hasLostNerve(Mob mob) {

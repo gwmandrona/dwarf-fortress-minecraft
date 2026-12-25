@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -12,6 +13,9 @@ public class QuietRoads implements ModInitializer {
 			level.getGameRules().set(HistoryRules.CARAVANS, false, server);
 			level.getGameRules().set(HistoryRules.ARMIES, false, server);
 			level.getGameRules().set(HistoryRules.VILLAINS, false, server);
+			// The land under a test should not change by itself.
+			level.getGameRules().set(HistoryRules.WILD_LANDS, false, server);
+			level.getGameRules().set(WorldSettings.PROWLERS, false, server);
 			level.getGameRules().set(HistoryRules.SHORTAGES, false, server);
 			level.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
 			// Snow on a building site is a change that nobody made.

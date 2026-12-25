@@ -38,6 +38,10 @@ final class DfBiomeSource extends BiomeSource {
 		}
 	}
 
+	Holder<Biome> biome(String id) {
+		return biomes.get(id);
+	}
+
 	@Override
 	protected MapCodec<? extends BiomeSource> codec() {
 		return CODEC;

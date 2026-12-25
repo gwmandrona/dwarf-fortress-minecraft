@@ -71,6 +71,7 @@ public record Legend(String name, List<Feat> feats) {
 				case Events.RECLAIMED -> good(history, e, Feat.Kind.FOUNDING, 6, -1);
 				case Events.OPENED -> new Feat(e, Feat.Kind.BREACH, 5, true, townNear(history, site));
 				case Events.CLOSED -> good(history, e, Feat.Kind.SEAL, 8, site);
+				case Events.LAND_HEALED -> good(history, e, Feat.Kind.CLEANSING, 6, site);
 				case "artifact stored" -> good(history, e, Feat.Kind.TREASURE, 4, site);
 				case Events.CARAVAN_LOST -> new Feat(e, Feat.Kind.ROBBERY, 3, true, townNear(history, site));
 				case Events.CARAVAN_GUARDED -> good(history, e, Feat.Kind.ROAD, History.text(e, "fought").equals("true") ? 3 : 2, site);

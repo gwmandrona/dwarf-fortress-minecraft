@@ -23,7 +23,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, mood, vampire, plot, moon and underworld. */
+/** /df story, quests, journal, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, mood, vampire, plot, wild, moon and underworld. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -69,6 +69,11 @@ final class StoryCommands {
 				.executes(c -> run(c, StoryCommands::vampire)))
 			.then(Commands.literal("plot").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, StoryCommands::plot)))
+			.then(Commands.literal("wild").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(Commands.literal("beast").executes(c -> run(c, (story, player) -> wild(player, "beast"))))
+				.then(Commands.literal("evil").executes(c -> run(c, (story, player) -> wild(player, "evil"))))
+				.then(Commands.literal("heal").executes(c -> run(c, (story, player) -> wild(player, "heal"))))
+				.then(Commands.literal("hunt").executes(c -> run(c, (story, player) -> hunt(player)))))
 			.then(Commands.literal("moon").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, (story, player) -> Journeys.passTime(player.level(), (int) Moon.untilFull(player.level().getDefaultClockTime())))))
 			.then(Commands.literal("underworld").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
@@ -144,6 +149,21 @@ final class StoryCommands {
 	private static void plot(StoryLevel story, ServerPlayer player) {
 		if (!StoryModule.livingOf(player.level()).orElseThrow().intrigues().strikeNear(player)) {
 			player.sendSystemMessage(Component.literal("No villain can strike now. Turn villains on in the settings, end the trail you follow, and stand near a town."));
+		}
+	}
+
+	private static void wild(ServerPlayer player, String how) {
+		boolean changed = StoryModule.livingOf(player.level()).orElseThrow().wilds().shiftHere(player, how);
+		player.sendSystemMessage(Component.literal(changed ? "The land changes. Walk away and come back, or watch it happen." : switch (how) {
+			case "beast" -> "No beast can take this land. One has it already, or this world has none left.";
+			case "evil" -> "This land cannot turn evil. It is evil already, or no necromancer in a tower and no open way to the underworld is left to cause it.";
+			default -> "This land is not evil.";
+		}));
+	}
+
+	private static void hunt(ServerPlayer player) {
+		if (!StoryModule.livingOf(player.level()).orElseThrow().wilds().prowler().set(player)) {
+			player.sendSystemMessage(Component.literal("No beast hunts here, or one is out already. Try /df wild beast first."));
 		}
 	}
 

@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.plot.Crime;
 import io.github.gwmandrona.dfworlds.plot.Plan;
 import io.github.gwmandrona.dfworlds.society.Kin;
+import io.github.gwmandrona.dfworlds.underworld.Demons;
 import java.util.*;
 
 /** Puts exported events into sentences a player would want to read. */
@@ -105,6 +106,13 @@ public final class Teller {
 				+ " built a road from " + history.siteName(History.id(e, "site_id1")) + " to " + history.siteName(History.id(e, "site_id2"));
 			case "hf confronted" -> alone(e, "hfid", " was confronted" + place(e) + (History.text(e, "reason").equals("ageless") ? ", for never growing old" : ""));
 			case "caravan lost" -> caravanLost(e, site);
+			case "land claimed" -> alone(e, "hfid", "").isEmpty() ? "" : history.figure(History.id(e, "hfid")).map(this::named).orElse("")
+				+ (History.text(e, "first").equals("true") ? " took the land around " + site + " for its hunting ground" : " widened its hunting ground around " + site);
+			case "land blighted" -> "the land around " + site + (History.text(e, "first").equals("true") ? " withered and turned evil" : " withered further") + ", because of " + history.figure(History.id(e, "hfid"))
+				.map(f -> Demons.isDemon(f.race()) ? "the way to the underworld that stands open" : "what " + history.figureName(f.id()) + " does there").orElse("something nobody can name");
+			case "land healed" -> History.text(e, "cause").equals("elves") ? "the elves of " + site + " brought evil land near their home back to life"
+				: "the land around " + site + " began to heal" + history.figure(History.id(e, "hfid")).map(f -> !f.isAlive() ? ", for " + history.figureName(f.id()) + " is dead"
+					: Demons.isDemon(f.race()) ? ", for the way to the underworld is closed" : ", for " + history.figureName(f.id()) + " is gone").orElse("");
 			case "competition" -> alone(e, "winner_hfid", " won a contest" + place(e));
 			case "new site leader" -> alone(e, "new_leader_hfid", " was made ruler of " + site);
 			case "insurrection started" -> "the people of " + site + " rose against " + entity(e, "target_civ_id");
@@ -152,6 +160,7 @@ public final class Teller {
 			case "underworld closed" -> player + " sealed the underworld near " + site;
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
 			case "caravan lost" -> player + " robbed " + caravan(e) + " on its way to " + site;
+			case "land healed" -> player + " drove the evil from the land near " + site;
 			case "shortage ended" -> switch (History.text(e, "how")) {
 				case "road" -> player + " drove the bandits off the road to " + site + ", and traders came again";
 				case "mine" -> player + " brought the timber that opened a mine again, and " + site + " had " + ware(e).word();
@@ -490,6 +499,8 @@ public final class Teller {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site", "underworld opened", "underworld closed" -> 10;
 			case "field battle" -> 7;
+			case "land claimed", "land blighted" -> History.text(e, "first").equals("true") ? 7 : 2;
+			case "land healed" -> e.fields().has("player") ? 7 : 4;
 			case "shortage began" -> 6;
 			case "shortage ended" -> e.fields().has("player") ? 7 : 4;
 			case "army turned back" -> History.text(e, "with_defenders").isEmpty() ? 2 : 7;

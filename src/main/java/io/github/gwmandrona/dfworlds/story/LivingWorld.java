@@ -17,10 +17,12 @@ import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.living.Raid;
 import io.github.gwmandrona.dfworlds.living.Shield;
 import io.github.gwmandrona.dfworlds.living.StrangeMood;
+import io.github.gwmandrona.dfworlds.living.Wilderness;
 import io.github.gwmandrona.dfworlds.market.Plenty;
 import io.github.gwmandrona.dfworlds.market.Shortage;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.Artifact;
+import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.plot.Plot;
@@ -65,7 +67,8 @@ final class LivingWorld {
 	/** What the background work gives back. {@code timePassed} is false for the end of a raid. */
 	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
 		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed,
-		Map<Integer, Integer> population, Set<Integer> walled, Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties) {}
+		Map<Integer, Integer> population, Set<Integer> walled, Wilderness wilderness,
+		Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -80,6 +83,7 @@ final class LivingWorld {
 	private final Plots intrigues;
 	private final Monuments monuments;
 	private final Growing growing;
+	private final Wilds wilds;
 	private final Scarcity scarcity;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
@@ -114,6 +118,7 @@ final class LivingWorld {
 		intrigues = new Plots(this, level, PlotData.of(level));
 		monuments = new Monuments(this, level);
 		growing = new Growing(this, level, GrowthData.of(level));
+		wilds = new Wilds(this, level);
 		scarcity = new Scarcity(this, level, ScarcityData.of(level));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
@@ -137,6 +142,7 @@ final class LivingWorld {
 	Forts forts() { return forts; }
 	Caravans caravans() { return caravans; }
 	Growing growing() { return growing; }
+	Wilds wilds() { return wilds; }
 	Scarcity scarcity() { return scarcity; }
 	private boolean hasMarkets() { return level.getGameRules().get(HistoryRules.SHORTAGES); }
 	/** What towns run short of now, by site. */
@@ -194,6 +200,7 @@ final class LivingWorld {
 		if (!level.players().isEmpty()) StoryData.of(level).away.clear();
 		caravans.tick(ticks);
 		growing.tick(ticks);
+		wilds.tick(ticks);
 		armies.tick(ticks);
 		if (next != null) {
 			if (next.isDone()) finish();
@@ -250,10 +257,13 @@ final class LivingWorld {
 		Land land = level.getGameRules().get(HistoryRules.CHANGE_SEEN_TOWNS) ? freeLand() : Land.NONE;
 		List<Campaign.Report> reports = armies.reports();
 		Set<Integer> stage = armies.stage();
+		Set<Coord> beds = wilds.beds();
+		boolean still = !level.getGameRules().get(HistoryRules.WILD_LANDS);
 		start(true, (writer, shield, deeds) -> {
 			List<HistoricalEvent> events = new ArrayList<>(writer.report(reports));
 			writer.drawTo(stage);
 			writer.settleOn(land);
+			writer.spare(beds, still);
 			events.addAll(writer.pass(shield, deeds, danger, schemes));
 			return events;
 		});
@@ -390,6 +400,19 @@ final class LivingWorld {
 		start(false, (writer, shield, deeds) -> writer.guardCaravan(from, to, fought, guard, shield, deeds));
 	}
 
+	/** A player drove the evil out of a world tile. */
+	void cleanse(Coord tile, String player) {
+		if (next != null) finish();
+		start(false, (writer, shield, deeds) -> writer.cleanse(tile, player, shield, deeds));
+	}
+
+	/** For the command, and for tests. See {@link Chronicler#shift}. Waits until that is written down. */
+	void shift(Coord tile, boolean evil) {
+		if (next != null) finish();
+		start(false, (writer, shield, deeds) -> writer.shift(tile, evil, shield, deeds));
+		if (next != null) finish();
+	}
+
 	/** A caravan that nobody guarded reached a town. */
 	void unload(int goal) {
 		if (shortageAt(goal).isPresent()) start(false, (writer, shield, deeds) -> writer.arrive(goal, shield, deeds));
@@ -469,6 +492,7 @@ final class LivingWorld {
 		return new Turn(events, before.after(writer.history(), promised), writer.ambitions(), List.copyOf(writer.present().told()), writer.present().seasons(),
 			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), List.copyOf(writer.present().campaigns()), writer.raid(), timePassed,
 			Map.copyOf(writer.present().population()), Set.copyOf(writer.present().walled()),
+			writer.present().wilderness(),
 			Map.copyOf(writer.present().shortages()), Map.copyOf(writer.present().plenties()));
 	}
 
@@ -520,6 +544,7 @@ final class LivingWorld {
 		plots = turn.plots();
 		population = turn.population();
 		walled = turn.walled();
+		wilds.changed(turn.wilderness());
 		townsChanged();
 		campaigns = turn.campaigns();
 		shortages = turn.shortages();

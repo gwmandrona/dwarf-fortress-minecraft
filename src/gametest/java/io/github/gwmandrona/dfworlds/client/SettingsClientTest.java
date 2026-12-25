@@ -24,10 +24,11 @@ public class SettingsClientTest implements FabricClientGameTest {
 			settings.setAllowCommands(false);
 		}).create()) {
 			EmbarkClientTest.skipWithGuide(context);
-			// The other tests keep traders off the roads and villains quiet.
+			// The other tests keep traders off the roads, and villains and beasts quiet.
 			game.getServer().runOnServer(server -> {
 				WorldSettings.set(server.overworld().getGameRules(), Setting.CARAVANS, 1, server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.VILLAINS, Setting.VILLAINS.usual(), server);
+				WorldSettings.set(server.overworld().getGameRules(), Setting.PROWLERS, Setting.PROWLERS.usual(), server);
 			});
 			context.waitTicks(60);
 			context.getInput().pressKey(InputConstants.KEY_J);
@@ -52,7 +53,12 @@ public class SettingsClientTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			picture(context, "settings-changed");
 			// The page about wounds shows up beside the others.
-			step(context, 0, 9, true);
+			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + 40));
+			for (int i = 0; i < 4; i++) {
+				context.getInput().scroll(-1);
+				context.waitTick();
+			}
+			step(context, 0, 7, true);
 			expect(context, game, Setting.INJURIES, 1);
 			context.waitTicks(30);
 			picture(context, "settings-injuries");

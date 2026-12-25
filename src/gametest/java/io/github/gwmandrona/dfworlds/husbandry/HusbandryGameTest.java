@@ -21,8 +21,10 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -406,6 +408,28 @@ public class HusbandryGameTest {
 		hold(player, Items.WHEAT, 64);
 		teachUntil(player, chick, () -> Animals.trainingOf(chick).stage() == Stage.TAME);
 		List.of(hen, cock, chick).forEach(Mob::discard);
+		helper.succeed();
+	}
+
+	@GameTest(environment = "dfworlds-test:husbandry_war")
+	public void warAnimalsKnowTheirMasterAfterLoading(GameTestHelper helper) {
+		prepare(helper);
+		ServerLevel level = helper.getLevel();
+		Mob soldier = NamedCreatures.spawnSoldier(level, helper.absolutePos(new BlockPos(3, 1, 3)), null, 82, "ELF");
+		Mob dog = Cavalry.bring(level, soldier, 82, Mounts.WAR_DOG);
+		CompoundTag saved = CreatureGameTest.save(dog);
+		Mob loaded = CreatureGameTest.reload(level, dog, saved);
+		check(Cavalry.isWarAnimal(loaded) && !Cavalry.isAbandoned(loaded), "It forgot its master: " + saved.getCompoundOrEmpty("fabric:attachments"));
+		// Older saves have the master under a name that the risen dead used as well.
+		CompoundTag attached = saved.getCompoundOrEmpty("fabric:attachments");
+		attached.remove("dfworlds:war_master");
+		attached.store("dfworlds:master", UUIDUtil.STRING_CODEC, soldier.getUUID());
+		loaded = CreatureGameTest.reload(level, loaded, saved);
+		check(Cavalry.isWarAnimal(loaded) && !Cavalry.isAbandoned(loaded), "One from an older save forgot its master");
+		check(!CreatureGameTest.save(loaded).getCompoundOrEmpty("fabric:attachments").contains("dfworlds:master"), "The old name is still in use");
+		soldier.discard();
+		check(Cavalry.isAbandoned(loaded), "It does not mind that its master is gone");
+		loaded.discard();
 		helper.succeed();
 	}
 

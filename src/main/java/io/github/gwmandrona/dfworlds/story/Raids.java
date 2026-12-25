@@ -207,6 +207,8 @@ final class Raids {
 		for (int i = 0; i < raid.size(); i++) {
 			HistoricalFigure figure = i == 0 ? leader : null;
 			BlockPos pos = i == 0 ? start : around(level, start, 5);
+			// Where the land is not running yet they would stand still, and nobody would see or count them.
+			if (!level.isPositionEntityTicking(pos)) pos = start;
 			Mob raider = raid.isBeast() ? NamedCreatures.spawn(level, pos, figure)
 				: NamedCreatures.spawnSoldier(level, pos, figure, raid.attackerId(), race);
 			if (raider == null) continue;

@@ -30,7 +30,7 @@ public class ScarcityClientTest implements FabricClientGameTest {
 		}).create()) {
 			EmbarkClientTest.skip(context);
 			for (String command : new String[] {"gamerule send_command_feedback false", "gamerule show_advancement_messages false", "time set 2000",
-				"gamerule advance_time false", "gamerule spawn_mobs false", "gamerule dfworlds:raids false", "gamerule dfworlds:strange_moods false"}) {
+				"gamerule advance_time false", "gamerule spawn_mobs false", "gamerule dfworlds:raids false", "gamerule dfworlds:strange_moods false", "gamerule dfworlds:shortages true"}) {
 				game.getServer().runCommand(command);
 			}
 			onServer(game, player -> ScarcityScenes.runShort(player, TOWN, "FOOD"));

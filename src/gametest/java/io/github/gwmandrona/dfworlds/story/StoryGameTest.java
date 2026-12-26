@@ -196,8 +196,12 @@ public class StoryGameTest {
 		BlockPos first = null;
 		Set<BlockPos> steps = new HashSet<>();
 		story.plotsOf(place.site().id()).forEach(plot -> Doorsteps.blocks(story, plot, (pos, state) -> steps.add(pos)));
+		// The town may have grown in another test, and what a new house has outside reaches one block into the street, as with the old ones.
+		List<TownPlan.Plot> lots = Expansion.lots(place.plan(), false);
 		for (int x = place.centerX() - reach; x <= place.centerX() + reach; x++) {
 			for (int z = place.centerZ() - reach; z <= place.centerZ() + reach; z++) {
+				int dx = x - place.centerX(), dz = z - place.centerZ();
+				if (lots.stream().anyMatch(lot -> Math.abs(dx - lot.x()) <= lot.reachX() + 1 && Math.abs(dz - lot.z()) <= lot.reachZ() + 1)) continue;
 				int ground = story.dry().at(x, z);
 				for (int y = ground + 1; y <= ground + 2; y++) {
 					BlockPos pos = new BlockPos(x, y, z);

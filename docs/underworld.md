@@ -30,7 +30,7 @@ Demons find you wherever you go. They are Minecraft's own monsters, with the nam
 | Slag | A magma cube |
 | Flame | A blaze |
 
-A black hall stands 60 to 85 blocks from the ladder. In it waits the master of the place. If your history has a named demon that lives nowhere above, it is that one. Otherwise a new one gets a name and enters history. It fights like the other [named beasts](creatures-and-combat.md), with a health bar and fire. Behind its throne is a chest with netherite scrap, diamonds and more. If it held an artifact, it drops that.
+A black hall stands 60 to 85 blocks from the ladder. In it waits the master of the place. If your history has a named demon that lives nowhere above, it is that one. Otherwise a new one gets a name and enters history. It has [a body and a trick of its own](unique-beasts.md). Behind its throne is a chest with netherite scrap, diamonds and more. If it held an artifact, it drops that.
 
 To leave, climb the ladder.
 

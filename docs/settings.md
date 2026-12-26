@@ -19,6 +19,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Villains** | Nobody schemes, and running plots stand still | Half as often, two thirds as many killers | See [Villains and plots](villains-and-plots.md) | Twice as often, half again as many killers |
 | **Cavern beasts** | Minecraft's own monsters live in the [caverns](caverns.md), and no tribe attacks first | Up to 5 fierce beasts around you, the worst half as often | Up to 8 | Up to 12, the worst twice as often |
 | **Hunting beasts** | Beasts stay in their lairs, and predators never turn on groups | Half as often | See [Wild lands](wild-lands.md) | Twice as often |
+| **Forgotten beasts** | None find you in the caverns, and none come up | Half as often | One finds you after ten minutes in a [cavern](caverns.md) on average, and about every other year [one settles above](unique-beasts.md#where-they-are) | Twice as often |
 
 - **Death is final** is off unless you turn it on. Then your character stays dead, and you go on as someone new. See [Your own legend](legend.md#when-death-is-final).
 - **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
@@ -60,6 +61,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Demons | `dfworlds:demons`, `dfworlds:demon_strength` |
 | Villains | `dfworlds:villains`, `dfworlds:villain_strength` |
 | Hunting beasts | `dfworlds:prowlers`, `dfworlds:prowler_strength` |
+| Forgotten beasts | `dfworlds:forgotten_beasts`, `dfworlds:forgotten_beast_strength` |
 | Lasting injuries | `dfworlds:injuries` |
 | Death is final | `dfworlds:final_death` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |

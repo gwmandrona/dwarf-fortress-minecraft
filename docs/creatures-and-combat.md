@@ -7,7 +7,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 ## Ground rules
 
 1. **Combat stays Minecraft combat.** Same swings, cooldowns, shields, hearts and armor. Lasting wounds are a setting, off by default: see [Lasting injuries](injuries.md).
-2. **Vanilla entities, new minds.** No new models. A mob gets a DF *role*, which changes its targets, courage, group behavior, gear, size (the vanilla `scale` attribute) and name.
+2. **Vanilla entities, new minds.** No new models, but for [beasts that are one of a kind](unique-beasts.md). A mob gets a DF *role*, which changes its targets, courage, group behavior, gear, size (the vanilla `scale` attribute) and name.
 3. **The export decides who is where.** Roles use the region (good, neutral, evil; calm or savage) and the nearest civilization. Named people come from the towns workstream.
 4. **Mobs outside a DF world are untouched.** Behavior applies only in a dimension generated from an export.
 
@@ -34,7 +34,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Cow, sheep, pig, deer-like animals | Grazing wildlife or livestock | Wild ones flee from people. In savage regions, heavy tree cutting makes wildlife *agitated*, so predators attack. **first** |
 | Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. For the other creatures and the peoples down there, see [The caverns](caverns.md). |
 | Blaze, magma cube | Fire imp, magma dweller | Lives by the deep magma. |
-| Ravager | Forgotten beast | Named beasts from the export, met in the caverns. |
+| None, they have [bodies of their own](unique-beasts.md) | Forgotten beast, titan, named demon | Named beasts from the export, met in the caverns, in lairs and in the underworld. |
 | Ender dragon, large iron golem | Dragon, bronze colossus | Named megabeasts in their lairs, with a boss bar. |
 | Creeper, enderman | No good counterpart | Creepers only in caverns. Endermen rare. |
 
@@ -96,18 +96,18 @@ A named beast shows a health bar to players within 40 blocks once it has a clear
 
 | Beast | Body | Power |
 |---|---|---|
-| Dragon, demon | Large ravager | Breathes fire. Fire and lava do not hurt it. |
+| Dragon | Large ravager | Breathes fire. Fire and lava do not hurt it. |
 | Hydra | Large ravager | Bites everyone within 3 blocks at once |
 | Bronze colossus | Large iron golem | Arrows glance off. Fire does not hurt it. |
 | Giant, cyclops, ettin | Vindicator more than twice normal size | None |
-| Titan, forgotten beast | Large ravager | One of fire breath, poison breath or arrow-proof hide, decided by its id |
+| Titan, forgotten beast, named demon | [Its own](unique-beasts.md) | Its own |
 | Named wolf, dingo or bear | Large wolf or bear | None |
 | Troll, sasquatch, yeti, troglodyte | Vindicator, large or small | None |
 | Any other | Large ravager or spider | None |
 
-A breath attack starts with a second of smoke. The stream reaches 11 blocks and turns slowly, so running sideways, a wall or a shield helps. It never sets blocks on fire. `BeastKind` holds the numbers, which are guesses until someone plays them.
+A breath attack starts with a second of smoke. The stream reaches 11 blocks and turns slowly, so running sideways, a wall or a shield helps. It never sets blocks on fire. `BeastKind` holds the numbers for the old bodies and `BeastTricks` those for the new ones, which are guesses until someone plays them.
 
-The export says which cavern a forgotten beast was last seen in. If it does not, its id decides the layer. A player who spends time in a cavern, ten minutes on average, is found by one from that layer that nobody has met yet. Those last seen below that very land come first. A world whose export names none has none.
+The export says which cavern a forgotten beast was last seen in. If it does not, its id decides the layer. A player who spends time in a cavern, ten minutes on average, is found by one from that layer that nobody has met yet. Those last seen below that very land come first. A world whose export names none has none. About every other year, one leaves the caverns for good and [settles above](unique-beasts.md#where-they-are).
 
 ## Mummies
 
@@ -182,7 +182,7 @@ Effects grow evenly from zero to Legendary and then stop. A new character plays 
 4. Done: crime, standing and surrender.
 5. Done: kobold thieves, necromancers, bogeymen and mummies.
 6. Done: soldiers, and companions who follow, fight, shoot and build their own skills.
-7. Done: health bars and powers for named beasts. Forgotten beasts wait in the caverns.
+7. Done: health bars and powers for named beasts. Forgotten beasts wait in the caverns, each with [its own body](unique-beasts.md).
 8. Done: the demons of [the underworld](underworld.md).
 
 ## References

@@ -2,7 +2,6 @@ package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
-import io.github.gwmandrona.dfworlds.creature.BeastKind;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
@@ -101,7 +100,7 @@ final class Wilds {
 		Map<Coord, Look.Marks> hunted = new HashMap<>();
 		now.claims().forEach((tile, claim) -> {
 			HistoricalFigure beast = living.story().world().figure(claim.beast());
-			if (beast != null) hunted.put(tile, Look.Marks.of(BeastKind.of(beast.race(), beast.id())));
+			if (beast != null) hunted.put(tile, Look.Marks.of(living.story().world(), beast));
 		});
 		Landscape.show(level, new Look(now.evil(), hunted));
 	}

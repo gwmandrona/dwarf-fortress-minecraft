@@ -1,12 +1,11 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import java.util.EnumSet;
+import java.util.function.Consumer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -30,14 +29,21 @@ final class BreathGoal extends Goal {
 	private static final double WIDTH = 0.966;
 
 	private final PathfinderMob beast;
-	private final boolean fire;
+	private final ParticleOptions stream;
+	private final Consumer<LivingEntity> harm;
 	private Vec3 aim;
 	private int age;
 	private long restUntil;
 
-	BreathGoal(PathfinderMob beast, boolean fire) {
+	static BreathGoal ofFire(PathfinderMob beast) {
+		return new BreathGoal(beast, ParticleTypes.FLAME, victim -> victim.igniteForSeconds(4));
+	}
+
+	/** @param harm what it does to whoever it hits, on top of the damage */
+	BreathGoal(PathfinderMob beast, ParticleOptions stream, Consumer<LivingEntity> harm) {
 		this.beast = beast;
-		this.fire = fire;
+		this.stream = stream;
+		this.harm = harm;
 		setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
 	}
 
@@ -66,6 +72,9 @@ final class BreathGoal extends Goal {
 		age = 0;
 		aim = toTarget(beast.getTarget());
 		beast.getNavigation().stop();
+		if (beast instanceof Behemoth behemoth) {
+			behemoth.rear(TOTAL_TICKS);
+		}
 		beast.playSound(SoundEvents.ENDER_DRAGON_GROWL, 1.5F, 1.2F);
 	}
 
@@ -88,11 +97,10 @@ final class BreathGoal extends Goal {
 			level.sendParticles(ParticleTypes.LARGE_SMOKE, mouth.x, mouth.y, mouth.z, 3, 0.2, 0.2, 0.2, 0.01);
 			return;
 		}
-		ParticleOptions particle = fire ? ParticleTypes.FLAME : ParticleTypes.SNEEZE;
 		for (double reach = 0; reach < FARTHEST; reach += 1) {
 			Vec3 at = mouth.add(aim.scale(reach));
 			double spread = 0.1 + reach * 0.1;
-			level.sendParticles(particle, at.x, at.y, at.z, 3, spread, spread, spread, 0.02);
+			level.sendParticles(stream, at.x, at.y, at.z, 3, spread, spread, spread, 0.02);
 		}
 		if (age % HIT_TICKS == 0) {
 			burn(level, mouth);
@@ -105,11 +113,7 @@ final class BreathGoal extends Goal {
 			Vec3 way = victim.getBoundingBox().getCenter().subtract(mouth);
 			if (way.length() < FARTHEST && way.normalize().dot(aim) > WIDTH
 					&& victim.hurtServer(level, beast.damageSources().mobAttack(beast), DAMAGE)) {
-				if (fire) {
-					victim.igniteForSeconds(4);
-				} else {
-					victim.addEffect(new MobEffectInstance(MobEffects.POISON, 100), beast);
-				}
+				harm.accept(victim);
 			}
 		}
 	}

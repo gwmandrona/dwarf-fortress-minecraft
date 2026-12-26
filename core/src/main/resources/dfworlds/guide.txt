@@ -256,7 +256,7 @@ A beast with a name and a health bar has a history. Ask about it before you go.
 
 Smoke means that a breath of fire or poison is coming. Run sideways, or get behind a wall or a shield.
 
-Arrows do not bother all of them.
+Some are one of a kind. See Forgotten beasts, under Secrets.
 
 Bring company and food, and know your way out.
 
@@ -400,6 +400,15 @@ You learn things about whoever did it, never the name. Talk to people about thei
 
 Those who get caught were paid by someone in another town. Follow the money, sleep behind a door, and decide what you do at the end of it.
 
+== Forgotten beasts
+Some beasts are one of a kind: forgotten beasts, titans and demons. They wait in the caverns, and now and then one takes a lair above ground.
+
+The chat tells you what you see. "Beware its" names its one trick. It rears up before it uses that, so step aside.
+
+What it is made of matters. A pickaxe breaks stone and salt, a mace metal and glass, fire melts ice, and water puts out flames.
+
+People who tell you of one know what helps.
+
 == Curses
 Bites, blood and angry gods can leave you changed. The page You in your journal says what you are.
 
@@ -500,7 +509,7 @@ From then on, you run it like a place you founded.
 = Settings | comparator
 
 == Set how harsh it is
-Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts, demons and cavern beasts off, or down, or up. All dangers changes them together.
+Press {journal} and open the page World settings, the one with the comparator. There you turn raids, ambushes, night hunters, vampires, werebeasts, demons, cavern beasts and forgotten beasts off, or down, or up. All dangers changes them together.
 
 Point at a setting to read what it does. You need no cheats, and changes count at once.
 

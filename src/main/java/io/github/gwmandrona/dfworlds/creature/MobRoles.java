@@ -23,6 +23,7 @@ public final class MobRoles {
 		Map.entry(EntityTypes.PILLAGER, Role.GOBLIN),
 		Map.entry(EntityTypes.VINDICATOR, Role.GOBLIN),
 		Map.entry(EntityTypes.RAVAGER, Role.TROLL),
+		Map.entry(Behemoth.TYPE, Role.BEAST),
 		Map.entry(EntityTypes.ZOMBIE, Role.UNDEAD),
 		Map.entry(EntityTypes.ZOMBIE_VILLAGER, Role.UNDEAD),
 		Map.entry(EntityTypes.HUSK, Role.UNDEAD),

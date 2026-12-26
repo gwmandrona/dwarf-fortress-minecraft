@@ -1,0 +1,28 @@
+{
+	"variants": {
+		"axis=x,turning=false": {
+			"model": "dfworlds:block/axle",
+			"x": 90,
+			"y": 90
+		},
+		"axis=y,turning=false": {
+			"model": "dfworlds:block/axle"
+		},
+		"axis=z,turning=false": {
+			"model": "dfworlds:block/axle",
+			"x": 90
+		},
+		"axis=x,turning=true": {
+			"model": "dfworlds:block/axle_turning",
+			"x": 90,
+			"y": 90
+		},
+		"axis=y,turning=true": {
+			"model": "dfworlds:block/axle_turning"
+		},
+		"axis=z,turning=true": {
+			"model": "dfworlds:block/axle_turning",
+			"x": 90
+		}
+	}
+}

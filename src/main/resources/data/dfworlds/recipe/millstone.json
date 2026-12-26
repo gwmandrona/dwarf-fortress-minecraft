@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "minecraft:smooth_stone",
+		"A": "dfworlds:axle",
+		"M": "dfworlds:mechanism"
+	},
+	"pattern": [
+		" A ",
+		"###",
+		"#M#"
+	],
+	"result": {
+		"id": "dfworlds:millstone",
+		"count": 1
+	}
+}

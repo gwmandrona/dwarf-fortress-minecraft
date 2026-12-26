@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"loaded=false": {
+			"model": "dfworlds:block/trap_empty"
+		},
+		"loaded=true": {
+			"model": "dfworlds:block/weapon_trap"
+		}
+	}
+}

@@ -35,7 +35,9 @@ import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -333,6 +335,20 @@ public class FortressGameTest {
 				check(scene.stored(Items.STONE_BRICKS) >= 8 && !at.get(2).stuck, "The mason made nothing: " + at.get(2).note);
 				check(at.get(3).note.equals("The workshop is taken"), "Two masons at one stonecutter: " + at.get(3).note);
 				check(at.get(4).stuck && at.get(4).note.startsWith("Needs "), "A smith without a smithy: " + at.get(4).note);
+
+				// The smith makes mechanisms instead, once there is iron.
+				scene.living().forts().assign(scene.player(), people.get(4), Job.MECHANIC);
+				Item mechanism = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "mechanism"));
+				scene.shifts(1);
+				check(at.get(4).stuck && at.get(4).note.startsWith("No "), "Mechanisms from nothing: " + at.get(4).note);
+				scene.container(5, 0, -9).setItem(2, new ItemStack(Items.IRON_INGOT, 1));
+				scene.container(5, 0, -9).setItem(3, new ItemStack(Items.COBBLESTONE, 32));
+				scene.shifts(1);
+				check(scene.stored(mechanism) == 4 && scene.stored(Items.IRON_INGOT) == 0, "The mechanic made " + scene.stored(mechanism) + ": " + at.get(4).note);
+				scene.set(2, 0, 4, BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "stone_fall_trap")).defaultBlockState());
+				scene.shifts(1);
+				check(scene.container(2, 0, 4).countItem(Items.COBBLESTONE) == 5, "The mechanic does not load the trap: " + at.get(4).note);
+				scene.set(2, 0, 4, Blocks.AIR.defaultBlockState());
 
 				// The rest of the day. The smith takes up another trade.
 				scene.living().forts().assign(scene.player(), people.get(4), Job.TRAINER);
@@ -697,6 +713,7 @@ public class FortressGameTest {
 		Scene scene = prepare(helper);
 		build(scene);
 		LivingData[] data = {LivingData.of(scene.level())};
+		BlockState alarm = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, "siege_alarm")).defaultBlockState();
 		helper.startSequence()
 			.thenWaitUntil(() -> helper.assertTrue(Forts.beds(scene.level(), scene.bell(), 32) == 5, "The beds are not found"))
 			.thenExecute(() -> check(Founding.found(scene.player(), scene.bell(), "Wallhold"), "Not founded"))
@@ -709,6 +726,7 @@ public class FortressGameTest {
 				chest.setItem(3, new ItemStack(Items.GOLD_INGOT, 30));
 				List<Integer> people = List.copyOf(scene.fort().settlers.keySet());
 				people.forEach(id -> scene.living().forts().assign(scene.player(), id, Job.NONE));
+				scene.set(-3, 0, 5, alarm);
 				scene.living().forts().assign(scene.player(), people.getFirst(), Job.GUARD);
 				scene.shifts(1);
 				Villager guard = scene.body(people.getFirst());
@@ -736,6 +754,7 @@ public class FortressGameTest {
 			.thenWaitUntil(() -> helper.assertTrue(data[0].assault().orElseThrow().hasArrived(), "They do not come"))
 			.thenIdle(40)
 			.thenExecute(() -> {
+				check(scene.level().getSignal(scene.bell().offset(-3, 0, 5), Direction.NORTH) > 0, "The alarm is silent");
 				List<Mob> raiders = scene.living().raids().raiders();
 				check(!raiders.isEmpty() && raiders.stream().allMatch(r -> r.blockPosition().distSqr(scene.bell()) > 30 * 30), "Raiders came out of nowhere");
 				check(scene.mobs().stream().noneMatch(m -> m.entityTags().contains("dfworlds.defender")), "Defenders came out of nowhere");
@@ -747,6 +766,7 @@ public class FortressGameTest {
 				|| data[0].assault().filter(a -> a.fallen() > 0).isPresent(), "No guard hits anyone"))
 			.thenExecute(() -> scene.living().raids().raiders().forEach(r -> r.hurtServer(scene.level(), scene.level().damageSources().playerAttack(scene.player()), 10_000)))
 			.thenWaitUntil(() -> helper.assertTrue(data[0].assault().isEmpty() && scene.living().isIdle(), "The siege goes on without raiders"))
+			.thenWaitUntil(() -> helper.assertTrue(scene.level().getBlockState(scene.bell().offset(-3, 0, 5)).equals(alarm), "The alarm does not stop"))
 			.thenExecute(() -> {
 				check(scene.stored(Items.GOLD_INGOT) == 30, "They lost and took the gold");
 				check(scene.living().since().stream().anyMatch(e -> History.id(e, History.SITE) == scene.fort().site && History.text(e, "held").equals("true")), "History does not know that it held");

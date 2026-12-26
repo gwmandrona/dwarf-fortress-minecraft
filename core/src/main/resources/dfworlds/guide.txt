@@ -527,7 +527,7 @@ Once five people live there, enemies may come. The more people, the more of them
 
 They make for the bell. Walls and iron doors stop them. Wooden doors do not hold for long.
 
-Make some settlers guards, and keep weapons and armor in the stores for them.
+Make some settlers guards, and keep weapons and armor in the stores for them. For traps and drawbridges, see the chapter Machines.
 
 If you lose, they take a third of your stores, but the place stays yours. Settlers who fall do not come back.
 
@@ -537,6 +537,72 @@ Put six beds in a ruin and ring a bell there.
 People whose forebears built it move in, and it is no longer a ruin. Those people think better of you for it.
 
 From then on, you run it like a place you founded.
+
+= Machines | piston
+
+== Mechanisms
+A mechanism links a lever to a machine that is up to 128 blocks away, through rock and all. Four are made from stone and one iron ingot.
+
+- Hold mechanisms and click a lever, a button, a pressure plate or anything else that gives a signal.
+
+- Then click what it should work. Go on clicking to link more.
+
+It works with doors, pistons, lamps and rails, too. With a mechanism in your hand you see all links. Sneak and click to take them off.
+
+== Power
+Water wheels and windmills give power. Axles carry it straight on, and gear boxes around corners.
+
+- A water wheel gives 90. It needs 3 by 3 blocks of room, and a river or flowing water.
+
+- A windmill gives 20, and 40 high up or in the rain. It needs 7 by 7 blocks and open sky.
+
+- A pump or a millstone takes 10, a gear box 5 and an axle 1.
+
+If there is too little, nothing turns. Click any part with an empty hand to see. A signal takes a gear box out of the line.
+
+== Water and lava
+A screw pump lets its screw down up to 16 blocks, and lifts what it finds there. Sneak and click it to choose:
+
+- Stream: it pours out in front while the pump runs.
+
+- Fill: it fills the basin in front.
+
+- Drain: it empties what is below.
+
+Water does not run out. Lava does.
+
+A millstone grinds stone to gravel and sand, and gets more out of bones, flowers and sugar cane.
+
+== Gates and bridges
+- A floodgate goes above an opening. It lets down a grille of up to 8 blocks that keeps out water, lava and enemies. A signal pulls it up.
+
+- A drawbridge goes at the edge of a moat and reaches up to 8 blocks out, away from you. A signal pulls it up, and it stands as a wall. It throws off enemies.
+
+Put several side by side and they move as one.
+
+== Traps
+Traps know your people. They only harm those who would attack you or your settlers.
+
+- Stone-fall trap: load it with cobblestone, up to five.
+
+- Weapon trap: put up to five weapons in it. They all strike at once. Now and then it jams. Click it to free it.
+
+- Floor spikes come up at a signal.
+
+- A dwarven pressure plate feels enemies, anyone, water or lava. Click it to choose.
+
+- A siege alarm gives a signal while your place is attacked. Link it to your drawbridge.
+
+A settler with the job mechanic loads and frees the traps.
+
+== Hauling
+A hauling stop is a rail for minecarts with chests. The cart stops, is loaded from the chests beside the stop, and goes off by itself, uphill too.
+
+- Click a stop to choose if it loads or unloads.
+
+- Click it with a thing in your hand, and it moves only that.
+
+At the last stop the cart turns around. A signal holds it.
 
 = Settings | comparator
 

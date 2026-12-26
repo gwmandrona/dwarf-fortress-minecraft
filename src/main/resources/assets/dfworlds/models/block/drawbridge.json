@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"up": "dfworlds:block/winch_plain",
+		"down": "dfworlds:block/winch_plain",
+		"north": "dfworlds:block/drawbridge_front",
+		"south": "dfworlds:block/winch_side",
+		"west": "dfworlds:block/winch_side",
+		"east": "dfworlds:block/winch_side",
+		"particle": "dfworlds:block/winch_side"
+	}
+}

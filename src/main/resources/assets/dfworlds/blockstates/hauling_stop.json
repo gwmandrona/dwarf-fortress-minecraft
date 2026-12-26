@@ -1,0 +1,46 @@
+{
+	"variants": {
+		"loads=true,shape=north_south": {
+			"model": "dfworlds:block/hauling_stop_loads"
+		},
+		"loads=true,shape=east_west": {
+			"model": "dfworlds:block/hauling_stop_loads",
+			"y": 90
+		},
+		"loads=true,shape=ascending_north": {
+			"model": "dfworlds:block/hauling_stop_loads_raised_ne"
+		},
+		"loads=true,shape=ascending_east": {
+			"model": "dfworlds:block/hauling_stop_loads_raised_ne",
+			"y": 90
+		},
+		"loads=true,shape=ascending_south": {
+			"model": "dfworlds:block/hauling_stop_loads_raised_sw"
+		},
+		"loads=true,shape=ascending_west": {
+			"model": "dfworlds:block/hauling_stop_loads_raised_sw",
+			"y": 90
+		},
+		"loads=false,shape=north_south": {
+			"model": "dfworlds:block/hauling_stop_unloads"
+		},
+		"loads=false,shape=east_west": {
+			"model": "dfworlds:block/hauling_stop_unloads",
+			"y": 90
+		},
+		"loads=false,shape=ascending_north": {
+			"model": "dfworlds:block/hauling_stop_unloads_raised_ne"
+		},
+		"loads=false,shape=ascending_east": {
+			"model": "dfworlds:block/hauling_stop_unloads_raised_ne",
+			"y": 90
+		},
+		"loads=false,shape=ascending_south": {
+			"model": "dfworlds:block/hauling_stop_unloads_raised_sw"
+		},
+		"loads=false,shape=ascending_west": {
+			"model": "dfworlds:block/hauling_stop_unloads_raised_sw",
+			"y": 90
+		}
+	}
+}

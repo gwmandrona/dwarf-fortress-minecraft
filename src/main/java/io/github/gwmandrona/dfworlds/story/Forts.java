@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.fortress.Work;
 import io.github.gwmandrona.dfworlds.husbandry.Keepers;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Raid;
+import io.github.gwmandrona.dfworlds.machine.Tinkers;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Mood;
@@ -399,6 +400,13 @@ final class Forts {
 			teach(fort, story, stores, figure, settler);
 			return;
 		}
+		if (settler.job == Job.MECHANIC) {
+			story.place(fort.site).ifPresent(place -> {
+				Tinkers.Shift shift = Tinkers.work(level, areaOf(place), stores, stores::takeBest);
+				report(settler, shift.done(), shift.words());
+			});
+			return;
+		}
 		if (placeOf(fort, layout, id, settler.job) == null && settler.job.room() != null) {
 			boolean any = !layout.places(settler.job.room()).isEmpty();
 			settler.fails(any ? "The workshop is taken" : "Needs " + settler.job.room().needs());
@@ -418,11 +426,15 @@ final class Forts {
 		StoryLevel.PlacedSite place = story.place(fort.site).orElse(null);
 		if (place == null || fort.overseer == null) return;
 		Keepers.Shift shift = Keepers.work(level, areaOf(place), fort.overseer, Skill.ANIMAL_TRAINER.bonus(levelOf(figure, settler)), stores::takeBest);
-		if (shift.done()) {
+		report(settler, shift.done(), shift.words());
+	}
+
+	private static void report(FortData.Settler settler, boolean done, String words) {
+		if (done) {
 			settler.practice.merge(settler.job, 1, Integer::sum);
-			settler.did(shift.words());
+			settler.did(words);
 		} else {
-			settler.fails(shift.words());
+			settler.fails(words);
 		}
 	}
 

@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"I": "minecraft:iron_ingot",
+		"M": "dfworlds:mechanism",
+		"P": "minecraft:smooth_stone_slab"
+	},
+	"pattern": [
+		"III",
+		"PMP"
+	],
+	"result": {
+		"id": "dfworlds:floor_spikes",
+		"count": 2
+	}
+}

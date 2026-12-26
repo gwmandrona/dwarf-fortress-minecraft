@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"turning=false": {
+			"model": "dfworlds:block/millstone"
+		},
+		"turning=true": {
+			"model": "dfworlds:block/millstone_turning"
+		}
+	}
+}

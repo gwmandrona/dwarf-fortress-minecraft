@@ -10,6 +10,7 @@ import io.github.gwmandrona.dfworlds.faith.FaithModule;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
 import io.github.gwmandrona.dfworlds.husbandry.HusbandryModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
+import io.github.gwmandrona.dfworlds.machine.MachineModule;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.season.Seasons;
@@ -59,6 +60,7 @@ public class DfWorldsMod implements ModInitializer {
 
 		CavernModule.initBlocks();
 		HusbandryModule.initBlocks();
+		MachineModule.initBlocks();
 		SmithingModule.init();
 		TerrainModule.init();
 		CreatureModule.init();
@@ -78,6 +80,7 @@ public class DfWorldsMod implements ModInitializer {
 		UnderworldModule.init();
 		CavernModule.init();
 		HusbandryModule.init();
+		MachineModule.init();
 		SoundModule.init();
 		WorldSettings.init();
 

@@ -301,6 +301,16 @@ public final class StoryModule {
 		return livingOf(level).filter(living -> living.raids().isAttacked(site)).isPresent();
 	}
 
+	/** True while an army or a beast attacks the town or fortress that this spot belongs to. */
+	public static boolean isUnderAttack(ServerLevel level, BlockPos pos) {
+		return livingOf(level).filter(living -> living.raids().isUnderAttack(pos)).isPresent();
+	}
+
+	/** True for those who came to attack a place, also after they lost. */
+	public static boolean isRaider(LivingEntity entity) {
+		return entity.entityTags().contains(Raids.RAIDER_TAG);
+	}
+
 	/** The people who attack within sight of this player, whether it is a town or another army. */
 	public static Optional<Integer> attackersNear(ServerPlayer player) {
 		return livingOf(player.level()).flatMap(living -> living.raids().attackersNear(player).or(() -> living.armies().attackersNear(player)));

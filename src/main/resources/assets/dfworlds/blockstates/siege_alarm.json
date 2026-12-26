@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"powered=false": {
+			"model": "dfworlds:block/siege_alarm"
+		},
+		"powered=true": {
+			"model": "dfworlds:block/siege_alarm_on"
+		}
+	}
+}

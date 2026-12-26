@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"powered=false,turning=false": {
+			"model": "dfworlds:block/gear_box"
+		},
+		"powered=false,turning=true": {
+			"model": "dfworlds:block/gear_box_turning"
+		},
+		"powered=true,turning=false": {
+			"model": "dfworlds:block/gear_box_off"
+		},
+		"powered=true,turning=true": {
+			"model": "dfworlds:block/gear_box_off"
+		}
+	}
+}

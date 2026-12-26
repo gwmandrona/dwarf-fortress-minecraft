@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "#minecraft:stone_crafting_materials",
+		"M": "dfworlds:mechanism",
+		"P": "#minecraft:planks",
+		"C": "minecraft:iron_chain"
+	},
+	"pattern": [
+		"CMC",
+		"PPP",
+		"###"
+	],
+	"result": {
+		"id": "dfworlds:drawbridge",
+		"count": 1
+	}
+}

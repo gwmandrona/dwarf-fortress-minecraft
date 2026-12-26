@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"I": "minecraft:iron_ingot",
+		"M": "dfworlds:mechanism",
+		"S": "minecraft:stick"
+	},
+	"pattern": [
+		"IMI",
+		"ISI",
+		"I I"
+	],
+	"result": {
+		"id": "dfworlds:hauling_stop",
+		"count": 4
+	}
+}

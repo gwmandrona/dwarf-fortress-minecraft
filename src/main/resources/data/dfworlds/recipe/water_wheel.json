@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "#minecraft:planks",
+		"A": "dfworlds:axle"
+	},
+	"pattern": [
+		"###",
+		"#A#",
+		"###"
+	],
+	"result": {
+		"id": "dfworlds:water_wheel",
+		"count": 1
+	}
+}

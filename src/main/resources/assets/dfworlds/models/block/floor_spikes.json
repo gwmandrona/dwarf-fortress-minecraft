@@ -1,0 +1,72 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"top": "dfworlds:block/floor_spikes",
+		"side": "dfworlds:block/winch_plain",
+		"blade": "dfworlds:block/spikes",
+		"particle": "dfworlds:block/winch_plain"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				2,
+				16
+			],
+			"faces": {
+				"up": {
+					"texture": "#top"
+				},
+				"down": {
+					"texture": "#side",
+					"cullface": "down"
+				},
+				"north": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "east"
+				}
+			}
+		}
+	]
+}

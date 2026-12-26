@@ -1,0 +1,171 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"top": "dfworlds:block/weapon_trap_floor",
+		"side": "dfworlds:block/winch_plain",
+		"blade": "dfworlds:block/trap_blades",
+		"particle": "dfworlds:block/winch_plain"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				2,
+				16
+			],
+			"faces": {
+				"up": {
+					"texture": "#top"
+				},
+				"down": {
+					"texture": "#side",
+					"cullface": "down"
+				},
+				"north": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "east"
+				}
+			}
+		},
+		{
+			"from": [
+				5,
+				2,
+				3
+			],
+			"to": [
+				5,
+				5,
+				13
+			],
+			"shade": false,
+			"faces": {
+				"west": {
+					"texture": "#blade",
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				},
+				"east": {
+					"texture": "#blade",
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				}
+			}
+		},
+		{
+			"from": [
+				8,
+				2,
+				3
+			],
+			"to": [
+				8,
+				5,
+				13
+			],
+			"shade": false,
+			"faces": {
+				"west": {
+					"texture": "#blade",
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				},
+				"east": {
+					"texture": "#blade",
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				}
+			}
+		},
+		{
+			"from": [
+				11,
+				2,
+				3
+			],
+			"to": [
+				11,
+				5,
+				13
+			],
+			"shade": false,
+			"faces": {
+				"west": {
+					"texture": "#blade",
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				},
+				"east": {
+					"texture": "#blade",
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				}
+			}
+		}
+	]
+}

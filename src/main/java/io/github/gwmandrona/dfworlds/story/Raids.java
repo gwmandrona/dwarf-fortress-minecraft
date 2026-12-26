@@ -43,7 +43,7 @@ import net.minecraft.world.phys.AABB;
  * middle. Whoever is left standing decides what history says about it.
  */
 final class Raids {
-	private static final String RAIDER_TAG = "dfworlds.raider";
+	static final String RAIDER_TAG = "dfworlds.raider";
 	private static final String DEFENDER_TAG = "dfworlds.defender";
 	private static final int SECOND = 20, MINUTE = 60 * SECOND;
 	/** The town has held if it stands this long and has beaten half of the raiders. */
@@ -157,6 +157,13 @@ final class Raids {
 	Optional<Integer> attackersNear(ServerPlayer player) {
 		return data.assault().filter(a -> a.hasArrived() && !a.raid().isBeast()).filter(a -> living.story().place(a.raid().siteId()).filter(p -> witnesses(p).contains(player)).isPresent())
 			.map(a -> a.raid().attackerId());
+	}
+
+	/** True while raiders who came for a place are near this spot, or it lies in the place they attack. */
+	boolean isUnderAttack(BlockPos pos) {
+		Assault now = data.assault().filter(Assault::hasArrived).orElse(null);
+		if (now == null) return false;
+		return living.story().place(now.raid().siteId()).filter(p -> p.distance(pos.getX(), pos.getZ()) <= p.plan().radius() + EDGE).isPresent();
 	}
 
 	boolean isFighting(Mob mob) { return isUnderWay() && mob.entityTags().contains(RAIDER_TAG); }

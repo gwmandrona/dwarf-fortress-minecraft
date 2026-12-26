@@ -1,0 +1,66 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"top": "dfworlds:block/plate_anyone",
+		"particle": "dfworlds:block/plate_anyone"
+	},
+	"elements": [
+		{
+			"from": [
+				1,
+				0,
+				1
+			],
+			"to": [
+				15,
+				0.5,
+				15
+			],
+			"faces": {
+				"up": {
+					"texture": "#top"
+				},
+				"down": {
+					"texture": "#top",
+					"cullface": "down"
+				},
+				"north": {
+					"texture": "#top",
+					"uv": [
+						1,
+						1,
+						15,
+						2
+					]
+				},
+				"south": {
+					"texture": "#top",
+					"uv": [
+						1,
+						1,
+						15,
+						2
+					]
+				},
+				"west": {
+					"texture": "#top",
+					"uv": [
+						1,
+						1,
+						15,
+						2
+					]
+				},
+				"east": {
+					"texture": "#top",
+					"uv": [
+						1,
+						1,
+						15,
+						2
+					]
+				}
+			}
+		}
+	]
+}

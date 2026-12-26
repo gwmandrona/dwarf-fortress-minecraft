@@ -22,6 +22,7 @@ final class AnimalScreen extends TalkScreen {
 
 	static void register() {
 		CageRenderer.register();
+		MachineRenderer.register();
 		ClientPlayNetworking.registerGlobalReceiver(AnimalPayloads.Show.TYPE, (show, context) -> {
 			Minecraft client = context.client();
 			if (client.gui.screen() == null || client.gui.screen() instanceof AnimalScreen) {

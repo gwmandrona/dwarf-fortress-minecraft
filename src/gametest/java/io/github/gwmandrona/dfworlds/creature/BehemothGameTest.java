@@ -4,6 +4,7 @@ import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.keepRunning;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.prepare;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.reload;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.save;
+import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.sendAway;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.survivor;
 
 import io.github.gwmandrona.dfworlds.beast.Attack;
@@ -58,10 +59,6 @@ public class BehemothGameTest {
 		return victim;
 	}
 
-	private static void sendAway(GameTestHelper helper) {
-		helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(new BlockPos(0, 0, 0))).inflate(128, 300, 128), mob -> true).forEach(Mob::discard);
-	}
-
 	/** Runs apart from the other tests, because these beasts go for everyone. */
 	@GameTest(environment = "dfworlds-test:beast_tricks", maxTicks = 900)
 	public void eachBeastDoesWhatPeopleSayOfIt(GameTestHelper helper) {
@@ -114,7 +111,7 @@ public class BehemothGameTest {
 		beast.setTarget(climber);
 		double[] highest = {0};
 		helper.onEachTick(() -> highest[0] = Math.max(highest[0], beast.getY() - helper.absolutePos(new BlockPos(0, 61, 0)).getY()));
-		helper.succeedWhen(() -> helper.assertTrue(climber.getHealth() < 1000 && highest[0] > 3, "It never got there. It rose " + highest[0]));
+		helper.succeedWhen(() -> helper.assertTrue(climber.getHealth() < 1000 && highest[0] > 3, "It never got there. It rose " + highest[0] + ", is at " + helper.relativePos(beast.blockPosition()) + " and wants " + beast.getTarget()));
 	}
 
 	private static float blow(GameTestHelper helper, Behemoth beast, ServerPlayer player, Item weapon) {

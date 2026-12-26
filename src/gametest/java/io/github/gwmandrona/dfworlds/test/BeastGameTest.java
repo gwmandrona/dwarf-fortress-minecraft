@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.test;
 
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.prepare;
+import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.sendAway;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.survivor;
 
 import io.github.gwmandrona.dfworlds.creature.Megabeasts;
@@ -19,7 +20,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
 
 /** Checks the named monsters on a real server. */
 public class BeastGameTest {
@@ -59,11 +59,6 @@ public class BeastGameTest {
 	private static void root(Mob mob) {
 		mob.getAttribute(Attributes.MOVEMENT_SPEED).addPermanentModifier(new AttributeModifier(
 			Identifier.fromNamespaceAndPath("dfworlds-test", "rooted"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-	}
-
-	/** For tests that run apart. People from tests that are over still stand about, and a beast would go for them. */
-	private static void sendAway(GameTestHelper helper) {
-		helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(new BlockPos(0, 0, 0))).inflate(128, 256, 128), mob -> true).forEach(Mob::discard);
 	}
 
 	private static ServerPlayer visitor(GameTestHelper helper, int x, int y) {

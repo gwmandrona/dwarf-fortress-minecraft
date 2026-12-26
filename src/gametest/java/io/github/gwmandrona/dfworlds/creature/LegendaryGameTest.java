@@ -4,6 +4,7 @@ import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.keepRunning;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.prepare;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.reload;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.save;
+import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.sendAway;
 import static io.github.gwmandrona.dfworlds.test.CreatureGameTest.survivor;
 
 import io.github.gwmandrona.dfworlds.model.Fields;
@@ -54,10 +55,6 @@ public class LegendaryGameTest {
 		victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 		victim.setHealth(1000);
 		return victim;
-	}
-
-	private static void sendAway(GameTestHelper helper) {
-		helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(new BlockPos(0, 0, 0))).inflate(128, 300, 128), mob -> true).forEach(Mob::discard);
 	}
 
 	private static void put(GameTestHelper helper, Mob mob, int x, int y) {

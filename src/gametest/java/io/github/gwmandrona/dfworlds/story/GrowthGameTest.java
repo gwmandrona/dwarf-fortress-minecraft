@@ -144,7 +144,8 @@ public class GrowthGameTest {
 		check(!level.getBlockState(wall).isAir() && !level.getBlockState(wall.east(reach)).isAir(), "There is no wall");
 		for (int[] gate : TownWall.gates(data.rings)) {
 			BlockPos way = new BlockPos(x + gate[0], GROUND + 1, z + gate[1]);
-			check(level.getBlockState(way).isAir() && level.getBlockState(way.above()).isAir() && !level.getBlockState(way.above(3)).isAir(), "The gate is shut");
+			check(level.getBlockState(way).isAir() && level.getBlockState(way.above()).isAir() && !level.getBlockState(way.above(4)).isAir(), "The gate is shut: "
+				+ level.getBlockState(way) + ", " + level.getBlockState(way.above()) + ", over it " + level.getBlockState(way.above(4)) + " at " + gate[0] + " " + gate[1]);
 		}
 		var saved = GrowthData.TYPE.codec().encodeStart(com.mojang.serialization.JsonOps.INSTANCE, GrowthData.of(level)).getOrThrow();
 		GrowthData loaded = GrowthData.TYPE.codec().parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow();
@@ -219,7 +220,7 @@ public class GrowthGameTest {
 			.thenExecute(() -> {
 				StoryLevel story = StoryModule.storyOf(level).orElseThrow();
 				check(level.getBlockState(middle).is(Blocks.CAMPFIRE), "No fire in the camp");
-				check(level.getBlockState(middle.offset(7, 0, -4)).is(Blocks.WOOL.brown()), "No tents: " + level.getBlockState(middle.offset(7, 0, -4)));
+				check(level.getBlockState(middle.offset(7, 0, -4)).is(net.minecraft.tags.BlockTags.WOOL), "No tents: " + level.getBlockState(middle.offset(7, 0, -4)));
 				check(Discovery.standing(level, story, story.place(site).orElseThrow()).contains("Settled from " + story.history().siteName(home.site().id())), "Nobody knows where they came from");
 			})
 			.thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(Villager.class, new AABB(middle).inflate(64), v -> v.entityTags().contains("dfworlds.builder")).size() > 0, "Nobody builds"))

@@ -3,7 +3,9 @@ package io.github.gwmandrona.dfworlds.fortress;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayDeque;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -60,17 +62,22 @@ class PlanTest {
 	void aHouseIsClosedAndHasADoorAndLight() {
 		Plan house = plan(PlanKind.HOUSE, new Spot(0, 9, 0), Side.UP, new Spot(6, 9, 4), Side.UP, 3);
 		assertEquals(new Spot(0, 10, 0), house.low());
-		assertEquals(new Spot(6, 13, 4), house.high());
+		assertEquals(new Spot(6, 15, 4), house.high());
 		assertEquals(new Spot(3, 10, 4), house.door());
 		assertEquals(1, count(house, Piece.Part.DOOR));
 		assertEquals(1, count(house, Piece.Part.TORCH));
-		assertEquals(20 * 3 - 2 + 35, count(house, Piece.Part.BLOCK));
+		assertEquals(4 * 3, count(house, Piece.Part.POST));
+		assertTrue(count(house, Piece.Part.WINDOW) >= 4);
+		// Two slopes on either side that stick out all round, and the ridge.
+		assertEquals(6 * 9, count(house, Piece.Part.SLOPE));
+		assertEquals(9, count(house, Piece.Part.RIDGE));
+		assertEquals(Side.SOUTH, house.upwards(new Spot(3, 13, 0)));
 		assertEquals(Side.NORTH, house.wallBehind(new Spot(3, 11, 1)));
 		// The upper half comes with the lower.
 		assertEquals(null, at(house, 3, 11, 4));
 		// What the settlers build is a room to them.
 		Set<Spot> solid = new HashSet<>();
-		house.pieces().stream().filter(p -> p.part() == Piece.Part.BLOCK).forEach(p -> solid.add(p.at()));
+		house.pieces().stream().filter(p -> p.part().isLaid()).forEach(p -> solid.add(p.at()));
 		Spot chest = new Spot(1, 10, 1);
 		List<Room> rooms = Survey.of(List.of(chest), (x, y, z) -> {
 			Spot spot = new Spot(x, y, z);
@@ -84,9 +91,43 @@ class PlanTest {
 	void aHouseIsBuiltFromTheGroundUp() {
 		Plan house = plan(PlanKind.HOUSE, new Spot(0, 9, 0), Side.UP, new Spot(5, 9, 5), Side.UP, 2);
 		List<Piece.Part> order = house.pieces().stream().sorted(Comparator.comparingInt(Piece::stage)).map(Piece::part).distinct().toList();
-		assertEquals(List.of(Piece.Part.EMPTY, Piece.Part.BLOCK, Piece.Part.DOOR, Piece.Part.TORCH), order);
-		int wall = at(house, 0, 10, 0).stage(), higher = at(house, 0, 11, 0).stage(), roof = at(house, 2, 12, 2).stage();
+		assertEquals(Piece.Part.EMPTY, order.getFirst());
+		assertEquals(List.of(Piece.Part.DOOR, Piece.Part.TORCH), order.subList(order.size() - 2, order.size()));
+		int wall = at(house, 0, 10, 0).stage(), higher = at(house, 0, 11, 0).stage(), roof = at(house, 2, 14, 2).stage();
 		assertTrue(wall < higher && higher < roof);
+	}
+
+	@Test
+	void everyHouseIsClosed() {
+		for (Side door : new Side[] {Side.NORTH, Side.SOUTH, Side.WEST, Side.EAST}) {
+			for (int width = 4; width <= 16; width++) {
+				for (int depth = 4; depth <= 16; depth += 3) {
+					Plan house = Plan.of(PlanKind.HOUSE, new Plan.Click(new Spot(0, 9, 0), Side.UP), new Plan.Click(new Spot(width - 1, 9, depth - 1), Side.UP), 2 + width % 3, door, "oak_planks");
+					Set<Spot> closed = new HashSet<>();
+					house.pieces().stream().filter(p -> p.part().isLaid()).forEach(p -> closed.add(p.at()));
+					closed.add(house.door());
+					closed.add(house.door().towards(Side.UP));
+					Deque<Spot> open = new ArrayDeque<>(List.of(new Spot(width / 2, 10, depth / 2)));
+					Set<Spot> room = new HashSet<>(open);
+					while (!open.isEmpty()) {
+						Spot spot = open.pop();
+						assertTrue(spot.y() <= house.high().y(), width + " x " + depth + ", door " + door + ": a hole in the roof");
+						for (Side side : Side.values()) {
+							Spot next = spot.towards(side);
+							if (next.y() >= 10 && !closed.contains(next) && room.add(next)) open.push(next);
+						}
+					}
+					assertTrue(room.stream().allMatch(s -> s.x() > 0 && s.x() < house.high().x() && s.z() > 0 && s.z() < house.high().z()), width + " x " + depth + ", door " + door + ": a hole");
+				}
+			}
+		}
+	}
+
+	@Test
+	void ordersFromBeforeKeepTheirFlatRoof() {
+		Plan old = new Plan(PlanKind.HOUSE, new Spot(0, 10, 0), new Spot(6, 13, 4), Side.SOUTH, "stone_bricks");
+		assertEquals(20 * 3 - 2 + 35, count(old, Piece.Part.BLOCK));
+		assertEquals(0, count(old, Piece.Part.SLOPE));
 	}
 
 	@Test

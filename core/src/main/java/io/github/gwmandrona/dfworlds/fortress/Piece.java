@@ -14,6 +14,16 @@ public record Piece(Spot at, Part part, int stage) {
 		TREE,
 		/** A block, unless something solid is there already. */
 		BLOCK,
+		/** The trunk of a tree on end, if there is one in the stores, and otherwise a block. */
+		POST,
+		/** The same, lying across the room. */
+		BEAM,
+		/** A pane of glass, if there is one in the stores, and otherwise a block. */
+		WINDOW,
+		/** A step of a sloping roof. */
+		SLOPE,
+		/** Half a block, on top of a roof. */
+		RIDGE,
 		/** A block, also in place of the ground that is there. */
 		GROUND,
 		/** A stair, also in place of the ground that is there. */
@@ -23,9 +33,17 @@ public record Piece(Spot at, Part part, int stage) {
 		/** A torch on the wall behind it, if there is one in the stores. */
 		TORCH;
 
+		/** True for what goes only where nothing solid is yet. */
+		public boolean isLaid() {
+			return switch (this) {
+				case BLOCK, POST, BEAM, WINDOW, SLOPE, RIDGE -> true;
+				default -> false;
+			};
+		}
+
 		/** True if the ground makes way for it. */
 		public boolean digs() {
-			return this != BLOCK && this != TREE && this != TORCH;
+			return !isLaid() && this != TREE && this != TORCH;
 		}
 
 		/** True if something is put there. */

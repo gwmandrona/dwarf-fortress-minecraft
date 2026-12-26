@@ -319,11 +319,13 @@ public class LivingGameTest {
 		check(living.story().world().figure(friend.id()).isAlive(), "A companion died by chance");
 		// As if history had moved them to another town.
 		LivingData.of(level).embody(friend.id(), town.site().id() + 1);
+		String[] hurt = {"nothing"};
 		for (int delay = 1; delay < 210; delay++) {
+			helper.runAfterDelay(delay, () -> { if (body.getLastDamageSource() != null) hurt[0] = body.getLastDamageSource() + " at " + body.position() + " in " + level.getBlockState(body.blockPosition()) + level.getBlockState(body.blockPosition().above()) + " at " + helper.getTick(); });
 			helper.runAfterDelay(delay, () -> living.upkeep().visit(level, living.story(), living.story().place(town.site().id()).orElseThrow()));
 		}
 		helper.runAfterDelay(220, () -> {
-			check(!body.isRemoved(), "A companion vanished: " + body.getRemovalReason() + ", health " + body.getHealth() + ", hurt by " + body.getLastDamageSource() + " at " + body.blockPosition().toShortString());
+			check(!body.isRemoved(), "A companion vanished: " + body.getRemovalReason() + ", health " + body.getHealth() + ", hurt by " + hurt[0]);
 			body.discard();
 			player.discard();
 			level.getServer().getPlayerList().remove(player);

@@ -14,6 +14,12 @@ public enum Side {
 		this.dz = dz;
 	}
 
+	public int dx() { return dx; }
+
+	public int dy() { return dy; }
+
+	public int dz() { return dz; }
+
 	public Side opposite() {
 		return values()[ordinal() ^ 1];
 	}

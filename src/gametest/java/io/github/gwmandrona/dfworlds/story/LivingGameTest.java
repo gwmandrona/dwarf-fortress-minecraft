@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import net.minecraft.world.level.block.state.BlockState;
+import io.github.gwmandrona.dfworlds.building.Stuff;
+import io.github.gwmandrona.dfworlds.building.Architect;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
@@ -75,6 +78,8 @@ public class LivingGameTest {
 		return new StoryLevel(world, (x, z) -> 200, (x, z) -> 200, (x, z) -> OptionalInt.empty());
 	}
 
+	static Set<Integer> allSites(DfWorld world) { return world.sites().stream().map(s -> s.id()).collect(Collectors.toSet()); }
+
 	public static void raise(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		int reach = place.plan().radius() + 16;
 		for (int cx = place.centerX() - reach >> 4; cx <= place.centerX() + reach >> 4; cx++) {
@@ -122,11 +127,23 @@ public class LivingGameTest {
 
 	@GameTest(maxTicks = 600)
 	public void fallenHallsShowItButKeepWhatPlayersChanged(GameTestHelper helper) {
+		fallenHalls(helper, false);
+	}
+
+	/** The halls of worlds from before every building had a design of its own. */
+	@GameTest(maxTicks = 600)
+	public void theFirstHallsAreDamagedAndRepairedToo(GameTestHelper helper) {
+		fallenHalls(helper, true);
+	}
+
+	private static void fallenHalls(GameTestHelper helper, boolean first) {
 		ServerLevel level = export(helper);
+		DfWorld world = DfWorldsMod.library().load(ExportLibrary.SAMPLE);
 		// A cavern everywhere, 30 blocks below the halls.
-		StoryLevel story = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> 200, (x, z) -> 200, (x, z) -> OptionalInt.of(150));
+		int land = 200;
+		StoryLevel story = new StoryLevel(world, (x, z) -> land, (x, z) -> land, (x, z) -> OptionalInt.of(land - 50), first ? allSites(world) : Set.of());
 		StoryLevel.PlacedSite halls = story.places().stream().filter(p -> p.plan().underground()
-			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).skip(first ? 1 : 0).findFirst().orElseThrow();
 		raise(level, story, halls);
 		DeepStair way = halls.wayDown().orElseThrow();
 		// The tunnel is north or south of the halls, further out than the rest.
@@ -140,7 +157,10 @@ public class LivingGameTest {
 		StoryLevel.PlacedPlot changed = rooms.get(0), plain = rooms.get(1);
 		StoryLevel.PlacedPlot gate = story.plotsOf(halls.site().id()).stream().filter(p -> p.plot().use() == TownPlan.Use.GATE).findFirst().orElseThrow();
 		BlockPos middle = new BlockPos(halls.centerX(), halls.hallY(), halls.centerZ());
-		BlockPos lantern = middle.offset(4, Halls.GREAT_HALL_HEIGHT - 1, 4), torch = middle.offset(8, 1, 8), crossing = middle.offset(-8, 3, -8);
+		check(first == (halls.plan().look() == null), "Not the halls to be tested");
+		int[] lamp = first ? new int[] {4, Halls.GREAT_HALL_HEIGHT - 1, 4} : Architect.find(Drawings.greatHall(halls.plan().look(), false), Stuff.LANTERN).getFirst();
+		int corner = first ? 8 : 24, ceiling = first ? 3 : 4;
+		BlockPos lantern = middle.offset(lamp[0], lamp[1], lamp[2]), torch = middle.offset(corner, 1, corner), crossing = middle.offset(-corner, ceiling, -corner);
 		BlockPos iron = new BlockPos(x - 2, halls.hallY() + 1, z - 3 * way.side());
 		level.setBlockAndUpdate(changed.at(0, 1, 0), Blocks.JUKEBOX.defaultBlockState());
 		level.setBlockAndUpdate(torch, Blocks.TORCH.defaultBlockState());
@@ -153,12 +173,12 @@ public class LivingGameTest {
 		check(level.getBlockState(new BlockPos(halls.centerX() - 1, halls.gateY(), halls.centerZ() - 2)).getBlock() instanceof StairBlock, "The stair is gone");
 		check(level.getBlockState(lantern).isAir(), "The great hall is still lit");
 		check(level.getBlockState(crossing).isAir(), "The passages are still lit");
-		check(level.getBlockState(torch).is(Blocks.TORCH) && level.getBlockState(torch.above(2)).is(Blocks.LANTERN), "A passage a player lit was damaged");
+		check(level.getBlockState(torch).is(Blocks.TORCH) && level.getBlockState(torch.above(ceiling - 1)).is(Blocks.LANTERN), "A passage a player lit was damaged");
 		check(level.getBlockState(iron).isAir() && level.getBlockState(iron.above()).isAir(), "The way to the caverns is shut");
 
 		Stores.chest(level, plain.at(1, 1, -1));
 		// As in halls that were already in ruins when the mod did not mark the great hall yet.
-		level.setBlockAndUpdate(middle.offset(6, 2, 4), Blocks.STONE_BRICKS.defaultBlockState());
+		if (first) level.setBlockAndUpdate(middle.offset(6, 2, 4), Blocks.STONE_BRICKS.defaultBlockState());
 		Aftermath.show(level, story, halls, SiteFate.Kind.RAVAGED, SiteFate.Kind.STANDING);
 		check(level.getBlockState(plain.at(0, 1, plain.plot().depth() / 2)).getBlock() instanceof DoorBlock, "Settlers did not repair the room");
 		check(level.getBlockState(plain.at(1, 1, -1)).is(Blocks.CHEST), "Repairs took the chest");
@@ -179,18 +199,19 @@ public class LivingGameTest {
 		raise(level, story, town);
 		for (boolean old : new boolean[] {false, true}) {
 			for (StoryLevel.PlacedPlot home : story.plotsOf(town.site().id())) {
-				BlockPos door = home.at(0, 1, home.plot().depth() / 2);
+				int hz = home.plot().depth() / 2;
+				BlockPos door = home.at(0, 1, hz);
 				if (old) {
 					// As the land was before: solid up to the slope.
 					for (int away = 1; away <= Doorsteps.REACH; away++) {
 						for (int y = 280; y <= 300; y++) {
-							BlockPos pos = new BlockPos(door.getX(), y, door.getZ() + away);
+							BlockPos pos = home.at(0, 1, hz + away).atY(y);
 							level.setBlock(pos, (y <= slope.at(pos.getX(), pos.getZ()) ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2);
 						}
 					}
 					Doorsteps.repair(level, story, home);
 				}
-				BlockPos front = door.south();
+				BlockPos front = home.at(0, 1, hz + 1);
 				check(level.getBlockState(front).isAir() && level.getBlockState(front.above()).isAir(), "The way to the door is shut at " + front + ", old " + old);
 			}
 		}
@@ -302,7 +323,7 @@ public class LivingGameTest {
 			helper.runAfterDelay(delay, () -> living.upkeep().visit(level, living.story(), living.story().place(town.site().id()).orElseThrow()));
 		}
 		helper.runAfterDelay(220, () -> {
-			check(!body.isRemoved(), "A companion vanished");
+			check(!body.isRemoved(), "A companion vanished: " + body.getRemovalReason() + ", health " + body.getHealth() + ", hurt by " + body.getLastDamageSource() + " at " + body.blockPosition().toShortString());
 			body.discard();
 			player.discard();
 			level.getServer().getPlayerList().remove(player);
@@ -361,7 +382,7 @@ public class LivingGameTest {
 
 	private static long scorched(ServerLevel level, StoryLevel story, int site) {
 		return story.plotsOf(site).stream().filter(p -> !StoryLevel.isCarved(p)).flatMap(p -> BlockPos.betweenClosedStream(
-			p.at(-p.plot().width() / 2, 0, -p.plot().depth() / 2), p.at(p.plot().width() / 2, 12, p.plot().depth() / 2)))
+			p.at(-p.plot().width() / 2, 0, -p.plot().depth() / 2), p.at(p.plot().width() / 2, p.plot().height(), p.plot().depth() / 2)))
 			.filter(pos -> level.getBlockState(pos).is(Blocks.BASALT)).count();
 	}
 
@@ -381,7 +402,10 @@ public class LivingGameTest {
 		check(scorched(level, story, site) > 10, "Nothing shows the plunder");
 		check(level.getBlockState(changed.at(0, 1, changed.plot().depth() / 2)).getBlock() instanceof DoorBlock, "A player's home was robbed");
 		for (StoryLevel.PlacedPlot home : story.plotsOf(site)) {
-			check(level.getBlockState(home.at(0, 3, 0)).equals(Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true)), "A lamp fell down");
+			for (int[] lamp : Architect.find(Drawings.whole(home.plot()), Stuff.LANTERN)) {
+				BlockState now = level.getBlockState(home.at(lamp[0], lamp[1], lamp[2]));
+				check(now.isAir() || now.canSurvive(level, home.at(lamp[0], lamp[1], lamp[2])), "A lamp floats at " + List.of(lamp[0], lamp[1], lamp[2]) + " under " + level.getBlockState(home.at(lamp[0], lamp[1] + 1, lamp[2])) + " in " + home.plot() + now);
+			}
 		}
 		Aftermath.show(level, story, town, SiteFate.Kind.PLUNDERED, SiteFate.Kind.STANDING);
 		check(scorched(level, story, site) == 0, "Nobody repaired the town");
@@ -405,7 +429,7 @@ public class LivingGameTest {
 		raise(level, exported, town);
 		int reach = town.plan().radius() + 30;
 		for (BlockPos pos : BlockPos.betweenClosed(town.centerX() - reach, 200, town.centerZ() - reach, town.centerX() + reach, 200, town.centerZ() + reach)) {
-			if (level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+			if (level.getBlockState(pos).isAir() && !exported.isOnPlot(pos.getX(), pos.getZ())) level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
 		}
 		// People from earlier tests load after the ground, in their own time. Until then, nobody can be counted.
 		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(ChunkPos.containing(new BlockPos(town.centerX(), 0, town.centerZ())), (reach >> 4) + 1)

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Stuff;
 import io.github.gwmandrona.dfworlds.story.TownPlan.*;
 import java.util.*;
 
@@ -102,6 +103,7 @@ public final class Builder {
 
 	/** Blocks the roof rises above the top of the walls. */
 	public static int roofHeight(Plot plot) {
+		if (plot.look() != null) return Math.max(0, Drawings.whole(plot).top() - plot.height());
 		return pitched(plot) ? Math.min(plot.width(), plot.depth()) / 2 : 0;
 	}
 
@@ -134,6 +136,7 @@ public final class Builder {
 	/** Where the barrels of a tavern or market stand. Other buildings have none. */
 	public static List<int[]> barrels(Plot plot) {
 		if (plot.use() != Use.TAVERN && plot.use() != Use.MARKET) return List.of();
+		if (plot.look() != null) return Drawings.find(plot, Stuff.BARREL);
 		List<int[]> places = new ArrayList<>();
 		for (int z = -plot.depth() / 2 + 2; z < plot.depth() / 2 - 1; z += 2) places.add(new int[] {-plot.width() / 2 + 1, 1, z});
 		return places;
@@ -142,6 +145,7 @@ public final class Builder {
 	/** Where the bookcases of a library stand. Other buildings have none. They face east. */
 	public static List<int[]> bookcases(Plot plot) {
 		if (plot.use() != Use.LIBRARY) return List.of();
+		if (plot.look() != null) return Drawings.find(plot, Stuff.BOOKCASE);
 		List<int[]> places = new ArrayList<>();
 		for (int z = -plot.depth() / 2 + 2; z < plot.depth() / 2 - 1; z += 2) places.add(new int[] {-plot.width() / 2 + 1, 2, z});
 		return places;

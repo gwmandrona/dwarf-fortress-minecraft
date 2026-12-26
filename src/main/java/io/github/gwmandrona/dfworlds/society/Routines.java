@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.story.Drawings;
 import io.github.gwmandrona.dfworlds.story.Festivities;
 import io.github.gwmandrona.dfworlds.story.Builder;
 import io.github.gwmandrona.dfworlds.story.Names;
@@ -255,7 +256,10 @@ public final class Routines {
 		int[] altar = Builder.altar(goal.plot());
 		BlockPos focus = switch (need) {
 			case PRAYER -> goal.at(altar[0], altar[1] + 1, altar[2]);
-			case WORK -> goal.at(-goal.plot().width() / 2 + 1, 1, goal.plot().depth() / 2 - 1);
+			case WORK -> {
+				int[] work = Drawings.workplace(goal.plot()).orElse(new int[] {-goal.plot().width() / 2 + 1, 1, goal.plot().depth() / 2 - 1});
+				yield goal.at(work[0], work[1], work[2]);
+			}
 			default -> goal.at(0, 2, 0);
 		};
 		int stay = switch (need) {
@@ -277,8 +281,17 @@ public final class Routines {
 	private static BlockPos spotIn(ServerLevel level, StoryLevel.PlacedPlot room, Need need) {
 		int hx = room.plot().width() / 2 - 1, hz = room.plot().depth() / 2 - 1;
 		for (int tries = 0; tries < 24; tries++) {
-			BlockPos spot = need == Need.WORK && tries < 2 ? room.at(-hx + 1 - tries, 1, hz - tries)
-				: room.at(level.getRandom().nextInt(2 * hx + 1) - hx, 1, level.getRandom().nextInt(2 * hz + 1) - hz);
+			int dx = level.getRandom().nextInt(2 * hx + 1) - hx, dz = level.getRandom().nextInt(2 * hz + 1) - hz;
+			if (need == Need.WORK && tries < 2) {
+				dx = -hx + 1 - tries;
+				dz = hz - tries;
+			}
+			int[] work = need == Need.WORK && tries < 6 ? Drawings.workplace(room.plot()).orElse(null) : null;
+			if (work != null) {
+				dx = work[0] + level.getRandom().nextInt(3) - 1;
+				dz = work[2] + level.getRandom().nextInt(3) - 1;
+			}
+			BlockPos spot = room.at(dx, 1, dz);
 			boolean free = level.isLoaded(spot) && level.getBlockState(spot).isAir() && level.getBlockState(spot.above()).isAir()
 				&& level.getBlockState(spot.below()).isSolid();
 			if (free && OUTINGS.values().stream().noneMatch(o -> o.spot.distanceToSqr(Vec3.atBottomCenterOf(spot)) < 1)) return spot;

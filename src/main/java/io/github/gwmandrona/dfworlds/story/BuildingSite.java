@@ -1,6 +1,10 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
+import io.github.gwmandrona.dfworlds.building.Brick;
+import io.github.gwmandrona.dfworlds.building.Drawing;
+import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.building.Stuff;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -61,7 +65,8 @@ final class BuildingSite {
 		TownPlan.Plot plot = placed.plot();
 		int hx = plot.width() / 2, hz = plot.depth() / 2;
 		Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
-		BlockState foundation = Palette.of(story, placed.place()).foundation().defaultBlockState();
+		Drawing drawing = plot.look() == null ? null : Drawings.whole(plot);
+		BlockState foundation = drawing != null ? Masonry.state(plot.look(), Brick.of(Stuff.BASE)) : Palette.of(story, placed.place()).foundation().defaultBlockState();
 		List<BlockPos> columns = new ArrayList<>();
 		int highest = placed.floorY();
 		for (int dx = -hx; dx <= hx; dx++) {
@@ -70,11 +75,13 @@ final class BuildingSite {
 				columns.add(floor);
 				int ground = story.ground().at(floor.getX(), floor.getZ());
 				highest = Math.max(highest, ground);
-				for (int y = ground + 1; y < floor.getY(); y++) blocks.put(floor.atY(y), foundation);
+				boolean yard = drawing != null && drawing.get(dx, 0, dz) == null;
+				for (int y = ground + 1; y < floor.getY(); y++) blocks.put(floor.atY(y), yard ? Masonry.state(plot.look(), Brick.of(Stuff.EARTH)) : foundation);
+				if (yard && ground < floor.getY()) blocks.put(floor, Masonry.state(plot.look(), Brick.of(Stuff.TURF)));
 			}
 		}
 		TownPlacer.blocks(placed, Palette.of(story, placed.place()), SiteFate.Kind.STANDING, blocks::put);
-		int top = Math.max(highest, placed.floorY() + plot.storeys() * Builder.STOREY + Builder.roofHeight(plot)) + HEADROOM;
+		int top = Math.max(highest, placed.floorY() + plot.height() + Builder.roofHeight(plot)) + HEADROOM;
 		BuildingSite site = new BuildingSite(story, columns, blocks, placed.floorY() + 1, top, MARGIN, placed.at(0, 1, hz + 2));
 		Map<BlockPos, BlockState> way = new LinkedHashMap<>();
 		if (plot.use() == TownPlan.Use.TENT) Doorsteps.blocksAtTent(story, placed, way::put);
@@ -99,6 +106,12 @@ final class BuildingSite {
 		Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
 		Palette palette = Palette.of(story, place);
 		int cx = place.centerX(), cz = place.centerZ();
+		Look look = place.plan().look();
+		if (look != null) {
+			TownWall.build(look, rings, stretch, fallen, (x, z) -> story.ground().at(cx + x, cz + z), (x, z) -> story.dry().at(cx + x, cz + z),
+				(x, y, z, brick) -> blocks.put(new BlockPos(cx + x, y, cz + z), Masonry.state(look, brick)));
+			return blocks;
+		}
 		TownWall.build(rings, stretch, fallen, place.site().id(), (x, z) -> story.ground().at(cx + x, cz + z), (x, z) -> story.dry().at(cx + x, cz + z),
 			(x, y, z, part) -> blocks.put(new BlockPos(cx + x, y, cz + z), palette.state(part)));
 		return blocks;
@@ -118,6 +131,9 @@ final class BuildingSite {
 				if (y > story.ground().at(column.getX(), column.getZ()) || margin > 0) steps.add(new Step(Map.of(column.atY(y), AIR)));
 			}
 		}
+		// Cellars are dug from above.
+		blocks.entrySet().stream().filter(b -> b.getValue().isAir() && b.getKey().getY() < bottom).map(Map.Entry::getKey).sorted(Comparator.comparingInt((BlockPos p) -> -p.getY()).thenComparingLong(BlockPos::asLong))
+			.forEach(pos -> steps.add(new Step(Map.of(pos, AIR))));
 		firstBlock = steps.size();
 		// Then walls rise, and what hangs on them comes last.
 		Comparator<BlockPos> upwards = Comparator.comparingInt((BlockPos p) -> p.getY()).thenComparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX);
@@ -184,6 +200,7 @@ final class BuildingSite {
 			BlockState state = level.getBlockState(pos);
 			boolean full = state.isCollisionShapeFullBlock(level, pos);
 			if (y <= surface) {
+				if (Commons.PAVING.contains(state.getBlock()) && story.isStreet(pos, 0)) continue;
 				if (!full || !Groundwork.isNatural(level, pos, state) || EverydaySkills.isWorked(level, pos)) return false;
 				continue;
 			}

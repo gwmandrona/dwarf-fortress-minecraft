@@ -658,6 +658,9 @@ public final class Present {
 
 	int nextFigure() { return nextFigure; }
 	int nextSite() { return nextSite; }
+
+	/** The highest number that a site has. */
+	public int lastSite() { return nextSite - 1; }
 	int nextArtifact() { return nextArtifact; }
 	Collection<Site> sites() { return sites.values(); }
 	Collection<Artifact> artifacts() { return artifacts.values(); }

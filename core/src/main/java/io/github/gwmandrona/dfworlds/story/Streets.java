@@ -29,14 +29,17 @@ public final class Streets {
 		if (plan.plots().stream().anyMatch(p -> p.use() == Use.FIRE)) return ring <= plan.radius() + margin;
 		if (!wooded && !plan.underground()) {
 			int offX = Math.abs(Math.floorMod(x, CELL) - CELL / 2), offZ = Math.abs(Math.floorMod(z, CELL) - CELL / 2);
-			if (ring <= SQUARE + margin || ring <= plan.radius() + STREET + 2 + margin && Math.min(offX, offZ) <= STREET + margin) return true;
+			boolean large = plan.look() != null && plan.plots().stream().anyMatch(p -> (p.reachX() > CELL / 2 || p.reachZ() > CELL / 2)
+				&& Math.abs(x - p.x()) <= p.reachX() + 1 - margin && Math.abs(z - p.z()) <= p.reachZ() + 1 - margin);
+			if (ring <= SQUARE + margin || !large && ring <= plan.radius() + STREET + 2 + margin && Math.min(offX, offZ) <= STREET + margin) return true;
 		}
 		for (Plot plot : plan.plots()) {
 			// Rooms in the rock have no way on the surface.
 			if (plan.underground() && plot.use() != Use.GATE) continue;
-			// Every door is in the middle of a south wall.
-			int out = z - plot.z() - plot.depth() / 2;
-			if (Math.abs(x - plot.x()) <= PATH + margin && out > -margin && out <= CELL / 2 + STREET - plot.depth() / 2 + margin) return true;
+			// Every door is in the middle of a wall.
+			int half = plot.depth() / 2, out = plot.ownZ(x - plot.x(), z - plot.z()) - half;
+			int far = CELL / 2 + STREET - (half < CELL / 2 ? half : half - CELL / 2);
+			if (Math.abs(plot.ownX(x - plot.x(), z - plot.z())) <= PATH + margin && out > -margin && out <= far + margin) return true;
 		}
 		return false;
 	}

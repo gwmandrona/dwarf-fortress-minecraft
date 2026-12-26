@@ -139,6 +139,7 @@ final class LivingWorld {
 		}
 		chronicler = new Chronicler(exported.world(), data.log(), level.getSeed());
 		population = chronicler.present().population();
+		exported.keepVillages(StoryModule.firstVillages(chronicler.present().lastSite()));
 		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests(), false));
 	}
 

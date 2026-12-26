@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Stuff;
+import io.github.gwmandrona.dfworlds.building.Brick;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
@@ -257,8 +259,8 @@ public class StoryGameTest {
 				BlockPos door = home.at(0, 1, plot.depth() / 2);
 				check(level.getBlockState(door).getBlock() instanceof DoorBlock, "No door at " + door);
 				check(level.getBlockState(door.above()).getBlock() instanceof DoorBlock, "Half a door at " + door);
-				check(level.getBlockState(door.north()).isAir(), "Blocked doorway at " + door);
-				check(level.getBlockState(home.at(plot.width() / 2, 2, 0)).is(Blocks.CHISELED_STONE_BRICKS), "No engraving");
+				check(level.getBlockState(home.at(0, 1, plot.depth() / 2 - 1)).isAir(), "Blocked doorway at " + door);
+				check(level.getBlockState(home.at(plot.width() / 2, 2, 0)).equals(Masonry.state(plot.look(), Brick.of(Stuff.CARVED))), "No engraving");
 			}
 
 			StoryLevel.PlacedSite fortress = story.place(FORTRESS).orElseThrow();

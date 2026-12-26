@@ -25,7 +25,7 @@ class ExpansionTest {
 	}
 
 	private static boolean overlap(TownPlan.Plot a, TownPlan.Plot b) {
-		return Math.abs(a.x() - b.x()) <= (a.width() + b.width()) / 2 + 2 && Math.abs(a.z() - b.z()) <= (a.depth() + b.depth()) / 2 + 2;
+		return Math.abs(a.x() - b.x()) <= a.reachX() + b.reachX() + 2 && Math.abs(a.z() - b.z()) <= a.reachZ() + b.reachZ() + 2;
 	}
 
 	@Test

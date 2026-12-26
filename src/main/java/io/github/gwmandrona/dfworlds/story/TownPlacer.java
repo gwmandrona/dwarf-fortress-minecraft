@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Look;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
@@ -20,33 +21,60 @@ public final class TownPlacer {
 	private TownPlacer() {}
 
 	public static void decorate(ChunkAccess chunk, StoryLevel level) {
+		ChunkWriter land = new ChunkWriter(chunk);
+		Commons.lay(chunk, level, land::set);
+		// All the ground first, because the bank of one house can reach under the roof of the next.
+		for (StoryLevel.PlacedPlot placed : level.plotsIn(chunk.getPos())) {
+			if (isGraded(placed.plot())) Grading.lay(level, placed, land::covers, land::set);
+		}
 		for (StoryLevel.PlacedPlot placed : level.plotsIn(chunk.getPos())) {
 			ChunkWriter out = new ChunkWriter(chunk);
 			place(out, level, placed);
+		}
+		for (StoryLevel.PlacedPlot placed : level.plotsIn(chunk.getPos())) {
+			ChunkWriter out = new ChunkWriter(chunk);
 			Doorsteps.blocks(level, placed, out::set);
 		}
 		// After the gate, because the stair goes through its floor.
 		for (StoryLevel.PlacedSite site : level.hallsIn(chunk.getPos())) {
 			ChunkWriter out = new ChunkWriter(chunk);
 			Palette palette = Palette.of(level, site);
-			halls(site, palette, SiteFate.lookOf(level.history(), site.site()), section -> out::set);
+			ChunkPos pos = chunk.getPos();
+			halls(site, palette, SiteFate.lookOf(level.history(), site.site()), pos.getMinBlockX(), pos.getMinBlockZ(), pos.getMaxBlockX(), pos.getMaxBlockZ(), section -> out::set);
 		}
 	}
 
 	/** Every block of a site's halls in the given state of repair, each handed to the section it belongs to. */
 	static void halls(StoryLevel.PlacedSite site, Palette palette, SiteFate.Kind fate, Function<Halls.Section, BiConsumer<BlockPos, BlockState>> out) {
+		halls(site, palette, fate, Integer.MIN_VALUE / 2, Integer.MIN_VALUE / 2, Integer.MAX_VALUE / 2, Integer.MAX_VALUE / 2, out);
+	}
+
+	/** Only what is within these bounds has to be handed out. */
+	private static void halls(StoryLevel.PlacedSite site, Palette palette, SiteFate.Kind fate, int minX, int minZ, int maxX, int maxZ, Function<Halls.Section, BiConsumer<BlockPos, BlockState>> out) {
 		TownPlan plan = site.plan().shownAs(fate);
 		Function<Halls.Section, Builder.Sink> sinks = section -> {
 			BiConsumer<BlockPos, BlockState> blocks = out.apply(section);
 			return (x, y, z, part) -> put(blocks, palette, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), part);
 		};
-		Halls.carve(plan, site.gateY() - site.hallY(), sinks);
+		if (plan.look() == null) {
+			Halls.carve(plan, site.gateY() - site.hallY(), sinks);
+		} else {
+			Look look = plan.look();
+			Halls.draw(plan, site.gateY() - site.hallY(), minX - site.centerX(), minZ - site.centerZ(), maxX - site.centerX(), maxZ - site.centerZ(), new Halls.Sinks(sinks, section -> {
+				BiConsumer<BlockPos, BlockState> blocks = out.apply(section);
+				return (x, y, z, brick) -> Masonry.put(look, brick, new BlockPos(site.centerX() + x, site.hallY() + y, site.centerZ() + z), blocks);
+			}));
+		}
 		site.wayDown().ifPresent(way -> Halls.descend(plan, way, sinks));
 	}
 
 	/** Every block of one building in the given state of repair, doors and beds complete. */
 	static void blocks(StoryLevel.PlacedPlot placed, Palette palette, SiteFate.Kind fate, BiConsumer<BlockPos, BlockState> out) {
 		TownPlan.Plot plot = placed.plot();
+		if (plot.look() != null) {
+			Masonry.lay(plot.look(), Drawings.of(plot, fate), placed::at, placed.rotation(), out);
+			return;
+		}
 		long seed = placed.place().site().id() * 31L + plot.x() * 1_009L + plot.z();
 		Builder.build(plot, fate, seed, (x, y, z, part) -> put(out, palette, placed.at(x, y, z), part));
 	}
@@ -61,10 +89,12 @@ public final class TownPlacer {
 		out.accept(pos, state);
 	}
 
+	private static boolean isGraded(TownPlan.Plot plot) { return plot.look() != null && plot.look().kind().hasWalls(); }
+
 	private static void place(ChunkWriter out, StoryLevel level, StoryLevel.PlacedPlot placed) {
 		TownPlan.Plot plot = placed.plot();
 		Palette palette = Palette.of(level, placed.place());
-		if (plot.use() != TownPlan.Use.DEN) prepareGround(out, level, placed, palette);
+		if (!isGraded(plot) && plot.use() != TownPlan.Use.DEN) prepareGround(out, level, placed, palette);
 		blocks(placed, palette, SiteFate.lookOf(level.history(), placed.place().site()), out::set);
 	}
 

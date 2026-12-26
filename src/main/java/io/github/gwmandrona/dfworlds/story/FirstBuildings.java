@@ -1,0 +1,132 @@
+package io.github.gwmandrona.dfworlds.story;
+
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.Site;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Properties;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.storage.LevelResource;
+
+/**
+ * Remembers which places of a saved game keep the simple buildings that the mod made at first. Those are the ones that had
+ * land around them when the game was first opened with a mod that builds in another way. Half of a town in each way would
+ * leave broken houses, so each place is all of one kind. The answer is written into the save before any new land is made.
+ */
+final class FirstBuildings {
+	private static final String FILE = "dfworlds_first_buildings.properties", SITES = "sites", VILLAGES = "villages", OLDER = "older";
+	private static final Pattern REGION = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
+	private static final int CHUNKS = 1024, SIDE = 32;
+	/** Blocks from the middle of a place. Halls in the rock and the tunnels below them reach further. */
+	private static final int NEAR = 104, NEAR_HALLS = 152;
+
+	private final Path file, regions;
+	private Properties saved;
+
+	private FirstBuildings(Path file, Path regions) {
+		this.file = file;
+		this.regions = regions;
+	}
+
+	/** For the game that is about to start. */
+	static FirstBuildings of(MinecraftServer server) {
+		Path root = server.getWorldPath(LevelResource.ROOT);
+		return new FirstBuildings(server.getWorldPath(LevelResource.DATA).resolve(FILE), DimensionType.getStorageFolder(Level.OVERWORLD, root).resolve("region"));
+	}
+
+	/** Only for tests. */
+	static FirstBuildings at(Path file, Path regions) { return new FirstBuildings(file, regions); }
+
+	/** The places that keep their first buildings. */
+	synchronized Set<Integer> sites(DfWorld world) {
+		load(world);
+		return Stream.of(saved.getProperty(SITES, "").split(",")).filter(s -> !s.isBlank()).map(Integer::valueOf).collect(Collectors.toUnmodifiableSet());
+	}
+
+	/** Villages that settlers founded before keep theirs too. Gives the highest number of those. */
+	synchronized int villages(int highest) {
+		if (saved == null || !Boolean.parseBoolean(saved.getProperty(OLDER))) return -1;
+		if (saved.getProperty(VILLAGES) == null) {
+			saved.setProperty(VILLAGES, Integer.toString(highest));
+			save();
+		}
+		return Integer.parseInt(saved.getProperty(VILLAGES));
+	}
+
+	private void load(DfWorld world) {
+		if (saved != null) return;
+		Properties found = new Properties();
+		try {
+			if (Files.exists(file)) {
+				try (var in = Files.newInputStream(file)) {
+					found.load(in);
+				}
+				saved = found;
+				return;
+			}
+			Set<Long> chunks = chunks(regions);
+			WorldScale scale = WorldScale.of(world);
+			List<Integer> seen = world.sites().stream().filter(site -> isNear(scale, site, chunks)).map(Site::id).sorted().toList();
+			found.setProperty(SITES, seen.stream().map(String::valueOf).collect(Collectors.joining(",")));
+			found.setProperty(OLDER, Boolean.toString(!chunks.isEmpty()));
+			saved = found;
+			save();
+			if (!chunks.isEmpty()) DfWorldsMod.LOGGER.info("This save is older than the new buildings. {} of its {} places were seen before and keep the buildings they have.", seen.size(), world.sites().size());
+		} catch (IOException e) {
+			// To go on would mean to guess, and a wrong guess breaks towns for good.
+			throw new UncheckedIOException("Could not find out which towns of this save were built before", e);
+		}
+	}
+
+	private void save() {
+		try {
+			Files.createDirectories(file.getParent());
+			try (var out = Files.newOutputStream(file)) {
+				saved.store(out, "Places that keep the first kind of buildings. Do not delete this file.");
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException("Could not save which towns were built before", e);
+		}
+	}
+
+	private static boolean isNear(WorldScale scale, Site site, Set<Long> chunks) {
+		if (chunks.isEmpty()) return false;
+		WorldScale.Area area = scale.areaOf(site);
+		int x = (area.minX() + area.maxX() + 1) / 2, z = (area.minZ() + area.maxZ() + 1) / 2, near = TownPlan.isUnderground(site) ? NEAR_HALLS : NEAR;
+		for (int cx = x - near >> 4; cx <= x + near >> 4; cx++) for (int cz = z - near >> 4; cz <= z + near >> 4; cz++) if (chunks.contains(pack(cx, cz))) return true;
+		return false;
+	}
+
+	private static long pack(int x, int z) { return (long) x << 32 | z & 0xFFFFFFFFL; }
+
+	/** Every chunk that was ever saved. A region file begins with the place of each, which is 0 for those that are not there. */
+	static Set<Long> chunks(Path regions) throws IOException {
+		Set<Long> chunks = new HashSet<>();
+		if (!Files.isDirectory(regions)) return chunks;
+		try (Stream<Path> files = Files.list(regions)) {
+			for (Path region : files.toList()) {
+				Matcher name = REGION.matcher(region.getFileName().toString());
+				if (!name.matches() || Files.size(region) < CHUNKS * 4L) continue;
+				int rx = Integer.parseInt(name.group(1)), rz = Integer.parseInt(name.group(2));
+				try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(region)))) {
+					for (int i = 0; i < CHUNKS; i++) if (in.readInt() != 0) chunks.add(pack(rx * SIDE + i % SIDE, rz * SIDE + i / SIDE));
+				}
+			}
+		}
+		return chunks;
+	}
+}

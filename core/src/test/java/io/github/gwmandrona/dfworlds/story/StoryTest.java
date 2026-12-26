@@ -224,7 +224,7 @@ class StoryTest {
 	void everyUndergroundRoomCanBeReachedFromTheGate() {
 		for (SiteFate.Kind kind : List.of(SiteFate.Kind.STANDING, SiteFate.Kind.RAVAGED, SiteFate.Kind.SACKED, SiteFate.Kind.ABANDONED)) {
 			Site fortress = site(TOWN, "fortress", "deephold", 1, CIV);
-			TownPlan open = TownPlan.of(history, residents, fortress);
+			TownPlan open = TownPlan.first(history, residents, fortress);
 			TownPlan plan = new TownPlan(TOWN, new SiteFate(kind, 1, -1), open.plots(), true, open.radius());
 			for (int drop : new int[] {20, 21, 33, 48}) {
 				Map<List<Integer>, Builder.Part> blocks = new HashMap<>();
@@ -277,7 +277,7 @@ class StoryTest {
 	@Test
 	void aStairLeadsFromTheHallsToDryCavernFloor() {
 		Site fortress = site(TOWN, "fortress", "deephold", 1, CIV);
-		TownPlan plan = TownPlan.of(history, residents, fortress);
+		TownPlan plan = TownPlan.first(history, residents, fortress);
 		int hallY = 70;
 		for (int side : new int[] {1, -1}) {
 			for (int depth = 40; depth < 53; depth++) {
@@ -314,7 +314,7 @@ class StoryTest {
 	/** Walks from the square, only along what is kept clear, to every door. */
 	@Test
 	void streetsLeadToEveryDoor() {
-		TownPlan plan = TownPlan.of(history, residents, site(TOWN, "town", "oakhall", 1, CIV));
+		TownPlan plan = TownPlan.first(history, residents, site(TOWN, "town", "oakhall", 1, CIV));
 		Set<List<Integer>> seen = new HashSet<>();
 		ArrayDeque<List<Integer>> next = new ArrayDeque<>(List.of(List.of(0, 0)));
 		while (!next.isEmpty()) {

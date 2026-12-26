@@ -118,20 +118,22 @@ class GodsTest {
 	void townsWithoutATempleGetAShrine() {
 		List<Entity> groups = List.of(group(CIV, "civilization", List.of(SMITH)));
 		History history = history(site(), groups, SMITH_GOD);
-		TownPlan plan = TownPlan.of(history, new Residents(history), site());
+		TownPlan plan = TownPlan.first(history, new Residents(history), site());
 		TownPlan.Plot shrine = plan.plots().getLast();
 		assertEquals(TownPlan.Use.TEMPLE, shrine.use());
 		assertEquals("Shrine of Name10", shrine.name());
 		assertEquals(SMITH, shrine.ownerId());
 		// Nobody to pray to.
 		History godless = history(site(), groups);
-		TownPlan without = TownPlan.of(godless, new Residents(godless), site());
+		TownPlan without = TownPlan.first(godless, new Residents(godless), site());
 		assertEquals(plan.plots().subList(0, 23), without.plots().subList(0, 23), "the shrine moved other buildings");
 		// All 24 cells of this town are taken, so a house nobody owns made way.
 		assertEquals(24, plan.plots().size());
 		Site hamlet = new Site(SITE, "hamlet", "oakhall", new Coord(0, 0), null, CIV, CIV, List.of(), Fields.EMPTY);
 		History small = history(hamlet, groups, SMITH_GOD);
-		assertEquals(9, TownPlan.of(small, new Residents(small), hamlet).plots().size());
+		assertEquals(9, TownPlan.first(small, new Residents(small), hamlet).plots().size());
+		// The towns of today have one too, wherever it stands.
+		assertEquals(1, TownPlan.of(small, new Residents(small), hamlet).plots().stream().filter(p -> p.name().equals("Shrine of Name10") && p.ownerId() == SMITH).count());
 		// A real temple is enough.
 		Site holy = site(temple(-1, -1, Fields.EMPTY));
 		History devout = history(holy, groups, SMITH_GOD);

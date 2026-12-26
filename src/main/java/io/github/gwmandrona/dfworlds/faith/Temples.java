@@ -44,8 +44,7 @@ public final class Temples {
 	static Optional<StoryLevel.PlacedPlot> around(StoryLevel story, BlockPos pos) {
 		return story.places().stream().filter(place -> place.contains(pos.getX(), pos.getZ()))
 			.flatMap(place -> templesOf(story, place).stream())
-			.filter(temple -> Math.abs(pos.getX() - temple.x()) <= temple.plot().width() / 2 && Math.abs(pos.getZ() - temple.z()) <= temple.plot().depth() / 2
-				&& pos.getY() >= temple.floorY() && pos.getY() <= temple.floorY() + temple.plot().storeys() * Builder.STOREY)
+			.filter(temple -> temple.contains(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))
 			.findFirst();
 	}
 

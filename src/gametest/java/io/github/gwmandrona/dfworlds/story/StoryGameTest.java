@@ -96,7 +96,7 @@ public class StoryGameTest {
 		for (int cx = place.centerX() - reach >> 4; cx <= place.centerX() + reach >> 4; cx++) {
 			for (int cz = place.centerZ() - reach >> 4; cz <= place.centerZ() + reach >> 4; cz++) {
 				level.setChunkForced(cx, cz, true);
-				TownPlacer.decorate(level.getChunk(cx, cz), story);
+				LivingGameTest.decorate(level, story, cx, cz);
 			}
 		}
 		Inhabitants.populate(level, story, place);

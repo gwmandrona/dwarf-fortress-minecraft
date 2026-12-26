@@ -58,7 +58,18 @@ public class BehemothGameTest {
 		return victim;
 	}
 
+	/** What went on, for when it fails among all the other tests. */
+	private static String scene(Behemoth beast, Villager victim) {
+		return " Beast at " + beast.position() + " after " + beast.getTarget() + ", victim at " + victim.position() + " with " + victim.getHealth() + " health, rain "
+			+ victim.level().getRainLevel(1) + ", running " + ((ServerLevel) victim.level()).isPositionEntityTicking(victim.blockPosition());
+	}
+
+	/** Whoever is left over from other tests. Beasts would go for the players among them instead of their victims. */
 	private static void sendAway(GameTestHelper helper) {
+		for (ServerPlayer player : List.copyOf(helper.getLevel().players())) {
+			player.discard();
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
 		helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(new BlockPos(0, 0, 0))).inflate(128, 300, 128), mob -> true).forEach(Mob::discard);
 	}
 
@@ -98,7 +109,7 @@ public class BehemothGameTest {
 		helper.succeedWhen(() -> {
 			Set<Attack> missing = EnumSet.allOf(Attack.class);
 			missing.removeAll(seen);
-			helper.assertTrue(missing.isEmpty(), "Never seen: " + missing);
+			helper.assertTrue(missing.isEmpty(), "Never seen: " + missing + missing.stream().map(a -> scene(beasts.get(a), victims.get(a))).toList());
 			beasts.values().forEach(beast -> helper.assertTrue(beast.getActiveEffects().isEmpty(), "It poisoned itself: " + beast.form()));
 		});
 	}
@@ -114,7 +125,7 @@ public class BehemothGameTest {
 		beast.setTarget(climber);
 		double[] highest = {0};
 		helper.onEachTick(() -> highest[0] = Math.max(highest[0], beast.getY() - helper.absolutePos(new BlockPos(0, 61, 0)).getY()));
-		helper.succeedWhen(() -> helper.assertTrue(climber.getHealth() < 1000 && highest[0] > 3, "It never got there. It rose " + highest[0]));
+		helper.succeedWhen(() -> helper.assertTrue(climber.getHealth() < 1000 && highest[0] > 3, "It never got there. It rose " + highest[0] + scene(beast, climber)));
 	}
 
 	private static float blow(GameTestHelper helper, Behemoth beast, ServerPlayer player, Item weapon) {

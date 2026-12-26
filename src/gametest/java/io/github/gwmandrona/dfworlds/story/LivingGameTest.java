@@ -40,7 +40,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.phys.AABB;
@@ -80,12 +82,21 @@ public class LivingGameTest {
 
 	static Set<Integer> allSites(DfWorld world) { return world.sites().stream().map(s -> s.id()).collect(Collectors.toSet()); }
 
+	/** Builds in the air. The gravel in its streets would come down on the real town below, so it is something else here. */
+	static void decorate(ServerLevel level, StoryLevel story, int cx, int cz) {
+		LevelChunk chunk = level.getChunk(cx, cz);
+		TownPlacer.decorate(chunk, story);
+		for (BlockPos pos : BlockPos.betweenClosed(chunk.getPos().getMinBlockX(), 150, chunk.getPos().getMinBlockZ(), chunk.getPos().getMaxBlockX(), level.getMaxY(), chunk.getPos().getMaxBlockZ())) {
+			if (chunk.getBlockState(pos).is(Blocks.GRAVEL) && chunk.getBlockState(pos.below()).isAir()) level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+	}
+
 	public static void raise(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		int reach = place.plan().radius() + 16;
 		for (int cx = place.centerX() - reach >> 4; cx <= place.centerX() + reach >> 4; cx++) {
 			for (int cz = place.centerZ() - reach >> 4; cz <= place.centerZ() + reach >> 4; cz++) {
 				level.setChunkForced(cx, cz, true);
-				TownPlacer.decorate(level.getChunk(cx, cz), story);
+				decorate(level, story, cx, cz);
 			}
 		}
 	}
@@ -150,7 +161,7 @@ public class LivingGameTest {
 		int x = halls.centerX() + way.x(), z = halls.centerZ() + way.z(halls.plan());
 		for (int cx = x - 8 >> 4; cx <= x + 8 >> 4; cx++) {
 			for (int cz = Math.min(z, halls.centerZ()) - 8 >> 4; cz <= Math.max(z, halls.centerZ()) + 8 >> 4; cz++) {
-				TownPlacer.decorate(level.getChunk(cx, cz), story);
+				decorate(level, story, cx, cz);
 			}
 		}
 		List<StoryLevel.PlacedPlot> rooms = story.plotsOf(halls.site().id()).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).toList();

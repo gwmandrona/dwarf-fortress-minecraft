@@ -23,7 +23,7 @@ It stays quiet while all is well, and speaks up when something needs you.
 | Bottom right | How far a skill is, for a moment after you practice it. |
 | Top | The compass, potion effects with the time they have left, and the name of a place when you first arrive there. |
 
-**H** opens a list where you can hide each part. Without **Slim bars** you get Minecraft's own hearts, food and hotbar back. Your choice counts in all worlds and is kept in `config/dfworlds-client.properties`.
+**H** opens a list where you can hide each part. Without **Slim bars** you get Minecraft's own hearts, food and hotbar back. Your choice counts in all worlds and is kept in `config/dfworlds-client.properties`. **Sounds** at its end opens a second list, for [how loud everything is](sound.md).
 
 ## Compass and mini-map
 

@@ -301,6 +301,11 @@ public final class StoryModule {
 		return livingOf(level).filter(living -> living.raids().isAttacked(site)).isPresent();
 	}
 
+	/** The people who attack within sight of this player, whether it is a town or another army. */
+	public static Optional<Integer> attackersNear(ServerPlayer player) {
+		return livingOf(player.level()).flatMap(living -> living.raids().attackersNear(player).or(() -> living.armies().attackersNear(player)));
+	}
+
 	/** What is wrong with the land where the player stands, or an empty string. */
 	public static String troubleAt(ServerPlayer player) {
 		return livingOf(player.level()).map(living -> living.wilds().troubleAt(player)).orElse("");

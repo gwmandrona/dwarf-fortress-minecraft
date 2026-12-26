@@ -63,6 +63,7 @@ public class DfWorldsClient implements ClientModInitializer {
 		AnimalScreen.register();
 		ClientSeason.init();
 		AdventurerHud.init();
+		Sounds.init();
 		BehemothRenderer.register();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (journalKey.consumeClick()) {

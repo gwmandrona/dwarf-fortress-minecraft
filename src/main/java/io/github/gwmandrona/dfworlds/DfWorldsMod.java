@@ -15,6 +15,7 @@ import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.smithing.SmithingModule;
 import io.github.gwmandrona.dfworlds.society.SocietyModule;
+import io.github.gwmandrona.dfworlds.sound.SoundModule;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
 import io.github.gwmandrona.dfworlds.travel.TravelModule;
@@ -77,6 +78,7 @@ public class DfWorldsMod implements ModInitializer {
 		UnderworldModule.init();
 		CavernModule.init();
 		HusbandryModule.init();
+		SoundModule.init();
 		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

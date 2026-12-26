@@ -114,10 +114,15 @@ public class FortressGameTest {
 			for (int i = 0; i < count; i++) living().forts().tick(SHIFT);
 		}
 
-		void clear() {
+		/** Also the barrel beside the bell, where the provisions of a new place are. */
+		void emptyStores() {
 			for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-20, -2, -20), bell.offset(20, 6, 20))) {
 				if (level.getBlockEntity(pos) instanceof Container container) container.clearContent();
 			}
+		}
+
+		void clear() {
+			emptyStores();
 			for (int x = -REACH; x <= REACH; x++) {
 				for (int z = -REACH; z <= REACH; z++) level.setBlock(new BlockPos(bell.getX() + x, GROUND, bell.getZ() + z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
 			}
@@ -632,7 +637,7 @@ public class FortressGameTest {
 			.thenExecute(() -> {
 				check(scene.stored(Purse.item(deals[0].given())) == before[0] - deals[0].givenCount() && scene.stored(Purse.item(deals[0].gotten())) == before[1] + deals[0].gottenCount(), "Exchanged wrongly: " + deals[0]);
 				Bargains bargains = living.forts().bargains();
-				scene.container(5, 0, -9).clearContent();
+				scene.emptyStores();
 				check(bargains.agree(scene.fort(), guests[0], deals[1]), "No second deal");
 				FortressView view = living.forts().view(scene.player());
 				check(view.deals().size() == 2 && view.deals().get(1).stuck(), "Shown wrongly: " + view.deals());

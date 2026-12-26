@@ -54,7 +54,7 @@ public class RoutinesGameTest {
 		helper.succeedWhen(() -> {
 			helper.assertTrue(helper.getTick() > 40 && !Routines.isOut(villager), "Still out");
 			helper.assertTrue(inside[0], "Never got inside, but to " + villager.blockPosition() + " and not " + tavern.at(0, 1, 0));
-			helper.assertTrue(Society.needOf(level, id, Need.DRINK) < 20, "Still thirsty");
+			helper.assertTrue(Society.needOf(level, id, Need.DRINK) < 20, "Still thirsty, at " + villager.blockPosition() + " in the tavern at " + tavern.at(0, 1, 0) + " with the door " + tavern.at(0, 1, hz));
 			villager.discard();
 		});
 	}

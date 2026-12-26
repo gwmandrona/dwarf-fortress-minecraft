@@ -5,10 +5,11 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 ## What a player sees
 
 - **Towns and ruins** stand at their real map positions, with their real names. A title appears on arrival, with how the place fared.
+- **Every people builds in its own way**, from what the land offers. See [Buildings](buildings.md).
 - **Ruins show their ending.** A sacked town has breached walls, one a beast destroyed is roofless and scorched, and an abandoned one is overgrown.
 - **Dwarf fortresses are underground.** A gate on the surface has a stair down to a great hall, with passages to homes, temples and taverns. Dwarves in hillocks still live above ground.
 - **The halls lead on to the caverns.** One passage runs out to an iron gate, which a button opens from either side. Behind it a long stair winds down to dry floor in the first cavern. In a ruin the gate stands open. A fortress with no cavern near it has no such stair.
-- **Engravings** sit in the east wall of each building. Right-click one to learn something that happened there.
+- **Engravings** sit in the wall of each building, on your right as you come in. Right-click one to learn something that happened there.
 - **Named people** live in the towns, leaders first. Right-click to talk; sneak and right-click to trade. What they sell depends on their job in Dwarf Fortress.
 - **People have lives.** They have family, friends, rivals and moods, and an opinion of you. See [The lives of townspeople](town-life.md).
 - **Rumors** give you somewhere to go. Ask anyone "Have you heard any rumors?" and they tell of a beast, a bandit camp, a ruin or a lost treasure within 12 world tiles, about 3,000 blocks, and mark it on your map. Easier and closer places come first. History leaves a place alone while you have a rumor to follow there.

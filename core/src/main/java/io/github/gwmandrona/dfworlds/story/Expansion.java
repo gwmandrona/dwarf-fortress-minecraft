@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Kind;
 import io.github.gwmandrona.dfworlds.living.Present;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Plot;
@@ -31,6 +32,11 @@ public final class Expansion {
 		return new TownPlan(site.id(), SiteFate.of(history, site), plots, false, 12);
 	}
 
+	/** The same with the looks of its people. */
+	public static TownPlan dressedVillage(History history, Site site) {
+		return TownPlan.dressed(village(history, site), TownPlan.lookOf(history, site));
+	}
+
 	/** True if people live there in houses, and could need more of them. */
 	private static boolean canGrow(TownPlan plan) {
 		return plan.fate().kind() != SiteFate.Kind.WILD && plan.plots().stream().anyMatch(p -> p.use() == Use.HOME);
@@ -50,7 +56,8 @@ public final class Expansion {
 			taken.add(List.of(0, 1));
 			rings = Math.min(MOST_RINGS, (built.radius() - TownPlan.MAX_WIDTH / 2) / CELL);
 		} else if (!village) {
-			built.plots().forEach(p -> taken.add(List.of(p.x() / CELL, p.z() / CELL)));
+			built.plots().forEach(p -> cellsOf(p).forEach(taken::add));
+			built.open().forEach(o -> taken.add(List.of(o.x() / CELL, o.z() / CELL)));
 			rings = Math.min(MOST_RINGS, MORE_RINGS + built.plots().stream().mapToInt(Expansion::ringOf).max().orElse(1));
 		}
 		Random random = new Random(built.siteId() * 0x9E3779B97F4A7C15L ^ 0x5DEECE66DL);
@@ -65,6 +72,10 @@ public final class Expansion {
 			Collections.shuffle(cells, random);
 			for (int[] cell : cells) {
 				boolean tavern = village && lots.size() == TAVERN;
+				if (built.look() != null) {
+					lots.add(lot(built, cell[0] * CELL, cell[1] * CELL, tavern, random));
+					continue;
+				}
 				lots.add(new Plot(tavern ? Use.TAVERN : Use.HOME, tavern ? "Tavern" : "", cell[0] * CELL, cell[1] * CELL,
 					tavern ? 11 : 7 + 2 * random.nextInt(2), tavern ? 11 : 7 + 2 * random.nextInt(3), tavern ? 1 : 1 + random.nextInt(2), -1));
 			}
@@ -72,8 +83,22 @@ public final class Expansion {
 		return lots;
 	}
 
-	/** Which ring of plots around the middle this is in. */
-	public static int ringOf(Plot plot) { return Math.max(Math.abs(plot.x()), Math.abs(plot.z())) / CELL; }
+	private static Plot lot(TownPlan built, int x, int z, boolean tavern, Random random) {
+		if (tavern) return new Plot(Use.TAVERN, "Tavern", x, z, 13, 13, 2, -1, TownPlan.lookOf(built.look(), Kind.TAVERN, x, z), TownPlan.inwards(x, z));
+		return Layout.home(built.look(), "", x, z, -1, Layout.TRADES[random.nextInt(Layout.TRADES.length)], random);
+	}
+
+	/** Every cell of the street plan that this plot takes up. */
+	static List<List<Integer>> cellsOf(Plot plot) {
+		List<List<Integer>> cells = new ArrayList<>();
+		for (int x = Math.floorDiv(plot.x() - plot.reachX(), CELL); x <= Math.floorDiv(plot.x() + plot.reachX(), CELL) + 1; x++) {
+			for (int z = Math.floorDiv(plot.z() - plot.reachZ(), CELL); z <= Math.floorDiv(plot.z() + plot.reachZ(), CELL) + 1; z++) if (plot.reaches(x * CELL, z * CELL)) cells.add(List.of(x, z));
+		}
+		return cells;
+	}
+
+	/** Which ring of plots around the middle this is in, or its outer part if it is in two. */
+	public static int ringOf(Plot plot) { return (Math.max(Math.abs(plot.x()), Math.abs(plot.z())) + CELL / 2) / CELL; }
 
 	/**
 	 * How many homes this many people live in. At the export, that is all of them.

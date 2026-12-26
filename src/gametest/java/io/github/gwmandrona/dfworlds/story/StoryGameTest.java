@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Stuff;
+import io.github.gwmandrona.dfworlds.building.Brick;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
@@ -94,7 +96,7 @@ public class StoryGameTest {
 		for (int cx = place.centerX() - reach >> 4; cx <= place.centerX() + reach >> 4; cx++) {
 			for (int cz = place.centerZ() - reach >> 4; cz <= place.centerZ() + reach >> 4; cz++) {
 				level.setChunkForced(cx, cz, true);
-				TownPlacer.decorate(level.getChunk(cx, cz), story);
+				LivingGameTest.decorate(level, story, cx, cz);
 			}
 		}
 		Inhabitants.populate(level, story, place);
@@ -194,8 +196,12 @@ public class StoryGameTest {
 		BlockPos first = null;
 		Set<BlockPos> steps = new HashSet<>();
 		story.plotsOf(place.site().id()).forEach(plot -> Doorsteps.blocks(story, plot, (pos, state) -> steps.add(pos)));
+		// The town may have grown in another test, and what a new house has outside reaches one block into the street, as with the old ones.
+		List<TownPlan.Plot> lots = Expansion.lots(place.plan(), false);
 		for (int x = place.centerX() - reach; x <= place.centerX() + reach; x++) {
 			for (int z = place.centerZ() - reach; z <= place.centerZ() + reach; z++) {
+				int dx = x - place.centerX(), dz = z - place.centerZ();
+				if (lots.stream().anyMatch(lot -> Math.abs(dx - lot.x()) <= lot.reachX() + 1 && Math.abs(dz - lot.z()) <= lot.reachZ() + 1)) continue;
 				int ground = story.dry().at(x, z);
 				for (int y = ground + 1; y <= ground + 2; y++) {
 					BlockPos pos = new BlockPos(x, y, z);
@@ -257,8 +263,8 @@ public class StoryGameTest {
 				BlockPos door = home.at(0, 1, plot.depth() / 2);
 				check(level.getBlockState(door).getBlock() instanceof DoorBlock, "No door at " + door);
 				check(level.getBlockState(door.above()).getBlock() instanceof DoorBlock, "Half a door at " + door);
-				check(level.getBlockState(door.north()).isAir(), "Blocked doorway at " + door);
-				check(level.getBlockState(home.at(plot.width() / 2, 2, 0)).is(Blocks.CHISELED_STONE_BRICKS), "No engraving");
+				check(level.getBlockState(home.at(0, 1, plot.depth() / 2 - 1)).isAir(), "Blocked doorway at " + door);
+				check(level.getBlockState(home.at(plot.width() / 2, 2, 0)).equals(Masonry.state(plot.look(), Brick.of(Stuff.CARVED))), "No engraving");
 			}
 
 			StoryLevel.PlacedSite fortress = story.place(FORTRESS).orElseThrow();

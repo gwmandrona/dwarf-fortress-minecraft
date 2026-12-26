@@ -49,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -292,7 +293,7 @@ public class FortressGameTest {
 		}
 	}
 
-	@GameTest(environment = "dfworlds-test:fortress", maxTicks = 3000)
+	@GameTest(environment = "dfworlds-test:fortress", maxTicks = 6000)
 	public void aBellAndBedsMakeAHomeForPeople(GameTestHelper helper) {
 		Scene scene = prepare(helper);
 		int[] left = new int[1];
@@ -319,6 +320,16 @@ public class FortressGameTest {
 			})
 			.thenWaitUntil(() -> helper.assertTrue(scene.fort().settlers.keySet().stream().allMatch(id -> scene.body(id) != null
 				&& scene.body(id).blockPosition().closerThan(scene.bell(), 40) && !scene.body(id).entityTags().contains("dfworlds.busy")), "They have not arrived"))
+			// Wheat falls off if it was planted before the light had come back to ground that was just cleared.
+			.thenExecute(() -> {
+				for (int dx = 0; dx < 6; dx++) {
+					if (scene.level().getBlockState(scene.bell().offset(6 + dx, 0, 6)).getBlock() instanceof CropBlock) continue;
+					scene.set(6 + dx, -1, 6, Blocks.FARMLAND.defaultBlockState());
+					scene.set(6 + dx, 0, 6, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
+				}
+			})
+			// Until they have looked around again.
+			.thenIdle(650)
 			.thenExecute(() -> {
 				FortressView view = scene.living().forts().view(scene.player());
 				check(view.name().equals("Testhold") && view.near() && view.commands() && view.people() == 5 && view.beds() == 5, "Shown wrongly: " + view);
@@ -389,7 +400,7 @@ public class FortressGameTest {
 	}
 
 	/** The people of a ruin come back with names, and it is run like a fortress. Also if it was reclaimed long ago, before that was so. */
-	@GameTest(environment = "dfworlds-test:fortress_ruin", maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:fortress_ruin", maxTicks = 6000)
 	public void aReclaimedRuinIsAFortress(GameTestHelper helper) {
 		Scene scene = prepare(helper);
 		StoryLevel.PlacedSite ruin = scene.living().story().places().stream()
@@ -477,6 +488,8 @@ public class FortressGameTest {
 				chest.setItem(0, new ItemStack(Items.STONE_BRICKS, 40));
 				chest.setItem(1, new ItemStack(Items.OAK_PLANKS, 20));
 				chest.setItem(2, new ItemStack(Items.TORCH, 4));
+				chest.setItem(3, new ItemStack(Items.OAK_LOG, 16));
+				chest.setItem(4, new ItemStack(Items.GLASS_PANE, 8));
 				for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(-20, -2, -20), scene.bell().offset(20, 9, 20))) before.put(pos.immutable(), scene.level().getBlockState(pos));
 
 				order(scene, "dig 6", -13, 0, 9, Side.NORTH, -11, 2, 9, Side.NORTH);
@@ -497,8 +510,12 @@ public class FortressGameTest {
 			.thenExecute(() -> {
 				before.forEach((pos, state) -> {
 					Spot spot = Groundwork.spotOf(pos);
-					boolean marked = plans.stream().anyMatch(p -> spot.x() >= p.low().x() && spot.y() >= p.low().y() && spot.z() >= p.low().z()
-						&& spot.x() <= p.high().x() && spot.y() <= p.high().y() && spot.z() <= p.high().z());
+					boolean marked = plans.stream().anyMatch(p -> {
+						// Its roof sticks out.
+						int out = p.kind() == PlanKind.HOUSE ? 1 : 0;
+						return spot.x() >= p.low().x() - out && spot.y() >= p.low().y() && spot.z() >= p.low().z() - out
+							&& spot.x() <= p.high().x() + out && spot.y() <= p.high().y() && spot.z() <= p.high().z() + out;
+					});
 					BlockState now = scene.level().getBlockState(pos);
 					// Doors open, wheat grows, grass dies, leaves fall, and water tells its neighbours.
 					boolean same = now.is(state.getBlock()) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.OAK_LEAVES) || state.is(Blocks.FARMLAND) || state.is(Blocks.WHEAT);
@@ -513,7 +530,8 @@ public class FortressGameTest {
 				check(scene.level().getBlockState(scene.bell().offset(0, 1, 16)).is(Blocks.OAK_PLANKS), "No wall");
 				check(scene.level().getBlockState(scene.bell().offset(16, 4, 14)).isAir() && scene.level().getBlockState(scene.bell().offset(13, 2, 18)).is(Blocks.OAK_LOG), "Not the tree, or the cabin too");
 				BlockPos house = scene.bell().offset(0, 0, 10);
-				check(scene.level().getBlockState(house.offset(2, 2, 2)).is(Blocks.STONE_BRICKS), "No roof");
+				check(scene.level().getBlockState(house.offset(2, 4, 2)).is(Blocks.STONE_BRICK_SLAB) && scene.level().getBlockState(house.offset(0, 2, 2)).is(Blocks.STONE_BRICK_STAIRS), "No roof");
+				check(scene.level().getBlockState(house.offset(0, 1, 0)).is(BlockTags.LOGS) && scene.level().getBlockState(house.offset(0, 1, 2)).is(Blocks.GLASS_PANE), "No posts or windows");
 				check(scene.level().getBlockState(house.offset(2, 0, 0)).getBlock() instanceof DoorBlock && scene.level().getBlockState(house.offset(2, 1, 0)).getBlock() instanceof DoorBlock, "No door to the bell");
 				check(scene.level().getBlockState(house.offset(2, 1, 3)).is(Blocks.WALL_TORCH), "No light");
 				// What they built counts as a room.

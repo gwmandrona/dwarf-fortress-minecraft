@@ -60,7 +60,7 @@ You decide what goes where, and your settlers do the work.
 | --- | --- | --- |
 | **Dig out** | A pit if you click the ground, a tunnel if you click a slope. You choose how deep. | Miners |
 | **Dig stairs down** | Cobblestone stairs from the first corner towards the second, one block down with each step | Miners |
-| **House** | Walls, a flat roof, a door and a torch: a room as soon as you put furniture in it | Masons or carpenters |
+| **House** | Walls, a pitched roof that sticks out by one block, a door and a torch: a room as soon as you put furniture in it. Logs in your stores become posts and beams, and glass becomes windows | Masons or carpenters |
 | **Walls** | Around the area, or one straight wall | Masons or carpenters |
 | **Floor** | In place of the ground. It also makes a bridge. | Masons or carpenters |
 | **Fill up** | A solid block | Masons or carpenters |

@@ -174,7 +174,7 @@ public class FaithGameTest {
 	public void bloodshedInATempleIsASin(GameTestHelper helper) {
 		Visit visit = visit(helper, TOWN);
 		for (boolean inside : new boolean[] {false, true}) {
-			Villager victim = EntityTypes.VILLAGER.create(visit.level(), null, visit.altar().south(3).above(inside ? 0 : 30),
+			Villager victim = EntityTypes.VILLAGER.create(visit.level(), null, visit.temple().at(0, inside ? 1 : 81, 0),
 				net.minecraft.world.entity.EntitySpawnReason.EVENT, false, false);
 			MobRoles.joinCivilization(victim, 1, "HUMAN");
 			visit.level().addFreshEntity(victim);

@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.building.Rampart;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,6 +71,13 @@ public final class TownWall {
 			// Teeth along the top, for those who stand guard.
 			if (!isGate(along) && !post && !fallen && Math.floorMod(along, 2) == 0) sink.set(x, top + 1, z, Builder.Part.FOUNDATION);
 		}
+	}
+
+	/** The same for a people that builds in the way of today. */
+	public static void build(Look look, int rings, int stretch, boolean fallen, SurfaceHeight ground, SurfaceHeight dry, Rampart.Sink sink) {
+		int reach = reach(rings), side = stretch / perSide(rings), first = -reach + stretch % perSide(rings) * STRETCH;
+		int last = Math.min(first + STRETCH - 1, side < 2 ? reach : reach - 1);
+		if (first <= last) Rampart.build(look, side, first, last, reach, CELL / 2, GATE, fallen, ground, dry, sink);
 	}
 
 	private static int xOf(int side, int along, int reach) { return switch (side) { case 0, 1 -> along; case 2 -> -reach; default -> reach; }; }

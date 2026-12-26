@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import net.minecraft.world.level.block.BedBlock;
+import io.github.gwmandrona.dfworlds.building.Stuff;
+import io.github.gwmandrona.dfworlds.building.Architect;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.living.Events;
@@ -125,7 +128,8 @@ public class GrowthGameTest {
 		for (StoryLevel.PlacedPlot home : plots.subList(before, plots.size())) {
 			check(hasDoor(level, home) && level.getBlockState(home.at(0, 1, home.plot().depth() / 2 + 1)).isAir(), "Nobody can get into the new house");
 			check(!level.getBlockState(home.at(0, home.plot().storeys() * Builder.STOREY, 0)).isAir(), "The new house has no roof");
-			check(level.getBlockState(home.at(0, 3, 0)).is(Blocks.LANTERN) && level.getBlockState(home.at(0, 1, 0)).isAir(), "The new house is not furnished");
+			int[] bed = Architect.find(Drawings.whole(home.plot()), Stuff.BED).getFirst();
+			check(level.getBlockState(home.at(bed[0], bed[1], bed[2])).getBlock() instanceof BedBlock && level.getBlockState(home.at(0, 1, 0)).isAir(), "The new house is not furnished");
 			check(grown.story().isBuilt(home.at(0, 1, 0)), "The new house does not count as one");
 		}
 		check(Discovery.standing(level, grown.story(), grown.story().place(site).orElseThrow()).endsWith("more come to stay."), "Nobody can tell that it grows");
@@ -140,7 +144,8 @@ public class GrowthGameTest {
 		check(!level.getBlockState(wall).isAir() && !level.getBlockState(wall.east(reach)).isAir(), "There is no wall");
 		for (int[] gate : TownWall.gates(data.rings)) {
 			BlockPos way = new BlockPos(x + gate[0], GROUND + 1, z + gate[1]);
-			check(level.getBlockState(way).isAir() && level.getBlockState(way.above()).isAir() && !level.getBlockState(way.above(3)).isAir(), "The gate is shut");
+			check(level.getBlockState(way).isAir() && level.getBlockState(way.above()).isAir() && !level.getBlockState(way.above(4)).isAir(), "The gate is shut: "
+				+ level.getBlockState(way) + ", " + level.getBlockState(way.above()) + ", over it " + level.getBlockState(way.above(4)) + " at " + gate[0] + " " + gate[1]);
 		}
 		var saved = GrowthData.TYPE.codec().encodeStart(com.mojang.serialization.JsonOps.INSTANCE, GrowthData.of(level)).getOrThrow();
 		GrowthData loaded = GrowthData.TYPE.codec().parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow();
@@ -215,7 +220,7 @@ public class GrowthGameTest {
 			.thenExecute(() -> {
 				StoryLevel story = StoryModule.storyOf(level).orElseThrow();
 				check(level.getBlockState(middle).is(Blocks.CAMPFIRE), "No fire in the camp");
-				check(level.getBlockState(middle.offset(7, 0, -4)).is(Blocks.WOOL.brown()), "No tents: " + level.getBlockState(middle.offset(7, 0, -4)));
+				check(level.getBlockState(middle.offset(7, 0, -4)).is(net.minecraft.tags.BlockTags.WOOL), "No tents: " + level.getBlockState(middle.offset(7, 0, -4)));
 				check(Discovery.standing(level, story, story.place(site).orElseThrow()).contains("Settled from " + story.history().siteName(home.site().id())), "Nobody knows where they came from");
 			})
 			.thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(Villager.class, new AABB(middle).inflate(64), v -> v.entityTags().contains("dfworlds.builder")).size() > 0, "Nobody builds"))

@@ -94,8 +94,7 @@ final class Taverns {
 	}
 
 	private static boolean isInside(StoryLevel.PlacedPlot tavern, Entity someone) {
-		return Math.abs(someone.getX() - tavern.x() - 0.5) <= tavern.plot().width() / 2.0 && Math.abs(someone.getZ() - tavern.z() - 0.5) <= tavern.plot().depth() / 2.0
-			&& someone.getY() >= tavern.floorY() && someone.getY() <= tavern.floorY() + tavern.plot().storeys() * Builder.STOREY;
+		return tavern.contains(someone.getX(), someone.getY(), someone.getZ());
 	}
 
 	/** Before the back wall, where everybody can see them. */

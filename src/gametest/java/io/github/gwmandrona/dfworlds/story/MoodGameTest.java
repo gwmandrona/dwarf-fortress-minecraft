@@ -139,6 +139,7 @@ public class MoodGameTest {
 		// People only count once the chunk around them is running.
 		helper.startSequence().thenIdle(20).thenWaitUntil(() -> helper.assertTrue(scene.data().struggle().isPresent() || scene.living().moods().strike(scene.town()), "Nobody to strike"))
 			.thenIdle(20)
+			.thenWaitUntil(() -> helper.assertTrue(scene.body(scene.maker().id()) != null && scene.body(scene.maker().id()).entityTags().contains(Listening.ABSORBED_TAG), "They go on with their day"))
 			.thenExecute(() -> {
 				HistoricalFigure maker = scene.maker();
 				ids[0] = maker.id();

@@ -79,7 +79,7 @@ final class OrderScreen extends StoneScreen {
 	private void change() {
 		plan = Plan.of(kind, marked.first(), marked.second(), size, door, kind.isBuilt() ? marked.materials().get(material).item() : "");
 		problem = plan.problem().orElse("");
-		blocks = !problem.isEmpty() || !kind.isBuilt() ? 0 : (int) plan.pieces().stream().filter(p -> p.part() == Piece.Part.BLOCK || p.part() == Piece.Part.GROUND).count();
+		blocks = !problem.isEmpty() || !kind.isBuilt() ? 0 : (int) plan.pieces().stream().filter(p -> p.part().isLaid() || p.part() == Piece.Part.GROUND).count();
 	}
 
 	@Override

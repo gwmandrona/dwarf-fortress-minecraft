@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Brick;
+import io.github.gwmandrona.dfworlds.building.Drawing;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -106,10 +108,16 @@ final class Aftermath {
 			BlockState actual = level.getBlockState(pos);
 			// Doors open and close, so only the kind of block counts.
 			if (actual.is(block.getValue().getBlock()) || actual.is(alsoFine.getOrDefault(pos, block.getValue()).getBlock())) continue;
+			if (isGround(actual) && isGround(block.getValue())) continue;
 			boolean nature = block.getValue().isAir() && (actual.canBeReplaced() || growsWild(actual));
 			if (!nature && (placed == null || !isStore(placed, pos, actual))) return false;
 		}
 		return true;
+	}
+
+	/** Grass spreads and withers by itself, and feet turn a field to earth. */
+	private static boolean isGround(BlockState state) {
+		return state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.MYCELIUM) || state.is(Blocks.PODZOL);
 	}
 
 	/** What grows into buildings and stairwells while the land is made. Leaves that a player puts somewhere are marked to stay. */
@@ -123,6 +131,13 @@ final class Aftermath {
 		// Libraries used to have plain bookshelves, and halls a table.
 		if (actual.is(Blocks.CHISELED_BOOKSHELF) || actual.is(Blocks.BOOKSHELF)) return Builder.bookcases(placed.plot()).stream().anyMatch(at -> pos.equals(placed.at(at[0], at[1], at[2])));
 		if (actual.is(Blocks.LECTERN) || actual.is(Blocks.CRAFTING_TABLE)) return Builder.lectern(placed.plot()).filter(at -> pos.equals(placed.at(at[0], at[1], at[2]))).isPresent();
+		if (placed.plot().look() != null && actual.hasBlockEntity() && !actual.is(Blocks.CHEST)) {
+			// Whatever holds things stays behind when a house falls.
+			int east = pos.getX() - placed.x(), south = pos.getZ() - placed.z();
+			Drawing whole = StoryLevel.isCarved(placed) ? Drawings.room(placed.plot()) : Drawings.whole(placed.plot());
+			Brick brick = whole.get(placed.plot().ownX(east, south), pos.getY() - placed.floorY(), placed.plot().ownZ(east, south));
+			return brick != null && actual.is(Masonry.state(placed.plot().look(), brick).getBlock());
+		}
 		if (actual.is(Blocks.CHEST)) return pos.equals(placed.at(1, 1, -1)) || pos.equals(placed.at(-1, 1, -1));
 		return actual.is(Blocks.BARREL) && Builder.barrels(placed.plot()).stream().anyMatch(at -> pos.equals(placed.at(at[0], at[1], at[2])));
 	}

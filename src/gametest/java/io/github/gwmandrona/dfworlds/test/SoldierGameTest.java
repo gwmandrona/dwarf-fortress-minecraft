@@ -15,7 +15,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 
 /** Checks the fighters that take part in raids. */
 public class SoldierGameTest {
@@ -53,6 +55,9 @@ public class SoldierGameTest {
 	@GameTest(environment = "dfworlds-test:soldiers_war", maxTicks = 300)
 	public void soldiersFightTheirWarAndNobodyElse(GameTestHelper helper) {
 		prepare(helper);
+		// Mobs and players from tests that are over still stand about, and a goblin would go for them instead.
+		helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(128, 300, 128), mob -> true).forEach(Mob::discard);
+		helper.getLevel().players().forEach(player -> player.setGameMode(GameType.SPECTATOR));
 		Mob soldier = soldier(helper, 1, 1, civilization("DWARF"), "DWARF");
 		Villager human = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, 4, 1, 4);
 		MobRoles.joinCivilization(human, civilization("HUMAN"), "HUMAN");
@@ -70,10 +75,12 @@ public class SoldierGameTest {
 			seen[0] |= goblin[0] != null && soldier.getTarget() == goblin[0];
 			seen[1] |= goblin[0] != null && goblin[0].getTarget() == soldier;
 		});
-		helper.succeedWhen(() -> helper.assertTrue(seen[0] && seen[1], "The two armies do not fight"));
+		helper.succeedWhen(() -> helper.assertTrue(seen[0] && seen[1], "The two armies do not fight, but the soldier goes for " + soldier.getTarget() + " and the goblin for "
+			+ (goblin[0] == null ? null : goblin[0].getTarget())));
 	}
 
-	@GameTest(maxTicks = 600)
+	/** Takes long when few tests run, because time flies then, and the ground on the way is still being made. */
+	@GameTest(maxTicks = 6000)
 	public void soldiersMarchWhereTheyAreSent(GameTestHelper helper) {
 		prepare(helper);
 		// A long bridge above the other tests, farther than one path reaches.

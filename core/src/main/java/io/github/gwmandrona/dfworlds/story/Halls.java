@@ -1,5 +1,11 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Brick;
+import io.github.gwmandrona.dfworlds.building.Decay;
+import io.github.gwmandrona.dfworlds.building.Depths;
+import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.building.Rampart;
+import io.github.gwmandrona.dfworlds.building.Stuff;
 import io.github.gwmandrona.dfworlds.story.Builder.Part;
 import io.github.gwmandrona.dfworlds.story.Builder.Sink;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Plot;
@@ -71,13 +77,54 @@ public final class Halls {
 		for (Plot plot : plan.plots()) {
 			if (plot.use() != Use.GATE) room(plot, plan, sinks.apply(Section.of(plot)));
 		}
-		stair(drop, ruined, sink);
+		stair(drop, ruined, GREAT_HALL_HEIGHT, sink);
+	}
+
+	/** What a {@link Sink} is for parts, for halls that are drawn. */
+	public record Sinks(Function<Section, Sink> parts, Function<Section, Rampart.Sink> bricks) {}
+
+	/** From the floor to the ceiling of the great hall. */
+	public static int highest(TownPlan plan) { return plan.look() == null ? GREAT_HALL_HEIGHT : Depths.HIGH; }
+
+	/**
+	 * The same for halls with a {@link TownPlan#look}. Only what is within these bounds is drawn.
+	 */
+	public static void draw(TownPlan plan, int drop, int minX, int minZ, int maxX, int maxZ, Sinks sinks) {
+		Look look = plan.look();
+		Decay decay = Drawings.decay(plan.fate().kind());
+		boolean ruined = plan.fate().kind().ruined();
+		int reach = reach(plan);
+		for (int x = Math.max(minX, -reach); x <= Math.min(maxX, reach); x++) {
+			for (int z = Math.max(minZ, -reach); z <= Math.min(maxZ, reach); z++) {
+				int offX = Math.abs(Math.floorMod(x, CELL) - CELL / 2), offZ = Math.abs(Math.floorMod(z, CELL) - CELL / 2);
+				int nearest = Math.min(offX, offZ), ring = Math.max(Math.abs(x), Math.abs(z));
+				if (nearest > 2 || ring < Depths.HALL) continue;
+				Depths.passage(look, x, z, offX, offZ, nearest <= 1 && ring < reach, ruined, sinks.bricks().apply(Section.passage(x, z)));
+			}
+		}
+		if (minX <= Depths.HALL && maxX >= -Depths.HALL && minZ <= Depths.HALL && maxZ >= -Depths.HALL) {
+			Rampart.Sink sink = sinks.bricks().apply(Section.GREAT_HALL);
+			Drawings.greatHall(look, ruined).each(sink::set);
+			stair(drop, ruined, Depths.HIGH, sinks.parts().apply(Section.GREAT_HALL));
+		}
+		for (Plot plot : plan.plots()) {
+			int hx = plot.width() / 2, hz = CELL / 2;
+			if (plot.use() == Use.GATE || plot.x() + hx < minX || plot.x() - hx > maxX || plot.z() + hz < minZ || plot.z() - hz > maxZ) continue;
+			Rampart.Sink sink = sinks.bricks().apply(Section.of(plot));
+			Drawings.room(plot, decay).each((x, y, z, brick) -> sink.set(plot.x() + x, y, plot.z() + z, brick));
+			// A short way from the door to the passage.
+			for (int z = plot.depth() / 2 + 1; z < CELL / 2 - 1; z++) {
+				for (int x = -1; x <= 1; x++) {
+					for (int y = 0; y <= 3; y++) sink.set(plot.x() + x, y, plot.z() + z, Brick.of(y == 0 ? Stuff.FLOOR : x == 0 && y < 3 ? Stuff.AIR : Stuff.TRIM));
+				}
+			}
+		}
 	}
 
 	/** True for everything {@link #carve} and {@link #descend} make, except the platform in the cavern. */
 	public static boolean contains(TownPlan plan, int drop, Optional<DeepStair> wayDown, int x, int y, int z) {
 		int ring = Math.max(Math.abs(x), Math.abs(z)), reach = reach(plan);
-		if (y >= 0 && (ring <= reach && y <= GREAT_HALL_HEIGHT || ring <= 3 && y <= drop + 1)) return true;
+		if (y >= 0 && (ring <= reach && y <= highest(plan) || ring <= 3 && y <= drop + 1)) return true;
 		if (wayDown.isEmpty() || y > PASSAGE_HEIGHT) return false;
 		DeepStair way = wayDown.get();
 		int out = z * way.side() - reach;
@@ -253,12 +300,12 @@ public final class Halls {
 	 * A stair winding down around a pillar, from the gate's floor to the floor of the great hall.
 	 * Each side of the square has three steps, and each corner is a landing.
 	 */
-	private static void stair(int drop, boolean ruined, Sink sink) {
+	private static void stair(int drop, boolean ruined, int hall, Sink sink) {
 		for (int x = -3; x <= 3; x++) {
 			for (int z = -3; z <= 3; z++) {
 				int ring = Math.max(Math.abs(x), Math.abs(z));
 				if (ring == 3) {
-					for (int y = GREAT_HALL_HEIGHT; y < drop; y++) sink.set(x, y, z, Part.WALL);
+					for (int y = hall; y < drop; y++) sink.set(x, y, z, Part.WALL);
 				} else if (ring == 2) {
 					for (int y = 1; y <= drop; y++) sink.set(x, y, z, Part.AIR);
 				} else {

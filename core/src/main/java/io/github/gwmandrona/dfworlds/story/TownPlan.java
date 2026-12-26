@@ -1,6 +1,13 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.building.Culture;
+import io.github.gwmandrona.dfworlds.building.Depths;
+import io.github.gwmandrona.dfworlds.building.Kind;
+import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.building.Region;
+import io.github.gwmandrona.dfworlds.building.Yard;
+import io.github.gwmandrona.dfworlds.fortress.Side;
 import java.util.*;
 
 /**
@@ -23,10 +30,120 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 	 * Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up.
 	 *
 	 * @param ownerId the figure who lives there or, for a temple, who is worshipped there. Otherwise -1.
+	 * @param look    how it is drawn, or null in a town that was first seen before buildings had looks
+	 * @param facing  where its door is
 	 */
-	public record Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId) {}
+	public record Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId, Look look, Side facing) {
+		public Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId) { this(use, name, x, z, width, depth, storeys, ownerId, null, Side.SOUTH); }
+
+		/** Blocks from its floor to the ceiling of its highest room. */
+		public int height() { return storeys == Layout.ROOM ? Depths.ROOM : storeys * Builder.STOREY; }
+
+		/** Half its size from west to east, however it is turned. */
+		public int reachX() { return (facing.dx() == 0 ? width : depth) / 2; }
+
+		/** The same from north to south. */
+		public int reachZ() { return (facing.dx() == 0 ? depth : width) / 2; }
+
+		/** From its own coordinates, in which the door is in the south, to those of the site. */
+		public int turnX(int dx, int dz) { return switch (facing) { case NORTH -> -dx; case WEST -> -dz; case EAST -> dz; default -> dx; }; }
+
+		public int turnZ(int dx, int dz) { return switch (facing) { case NORTH -> -dz; case WEST -> dx; case EAST -> -dx; default -> dz; }; }
+
+		/** The other way around: from steps east and south of its middle to its own coordinates. */
+		public int ownX(int east, int south) { return switch (facing) { case NORTH -> -east; case WEST -> south; case EAST -> -south; default -> east; }; }
+
+		/** True if it takes up the cell around this point. */
+		boolean reaches(int cellX, int cellZ) { return Math.abs(cellX - x) <= reachX() && Math.abs(cellZ - z) <= reachZ(); }
+
+		public int ownZ(int east, int south) { return switch (facing) { case NORTH -> -south; case WEST -> -east; case EAST -> east; default -> south; }; }
+	}
+
+	/** What lies in a cell where nobody built a house. */
+	public record Open(Yard yard, int x, int z) {}
+
+	/** How the buildings of this place are drawn, or null if it keeps those of the first kind. */
+	public Look look() { return plots.isEmpty() ? null : plots.getFirst().look(); }
+
+	/** The people that built a site, or the likely one if the export does not say. */
+	public static Culture cultureOf(History history, Site site) {
+		String race = history.entity(site.civId()).map(Entity::race).orElse("").toUpperCase(Locale.ROOT);
+		return switch (race) {
+			case "DWARF" -> Culture.DWARF;
+			case "ELF" -> Culture.ELF;
+			case "GOBLIN" -> Culture.GOBLIN;
+			case "HUMAN" -> Culture.HUMAN;
+			default -> switch (site.type().toLowerCase(Locale.ROOT)) {
+				case "fortress", "mountain halls", "hillocks" -> Culture.DWARF;
+				case "forest retreat" -> Culture.ELF;
+				case "dark fortress", "dark pits" -> Culture.GOBLIN;
+				default -> Culture.HUMAN;
+			};
+		};
+	}
+
+	static Look lookOf(History history, Site site) {
+		WorldTile tile = history.world().tile(site.coord().x(), site.coord().y());
+		int wealth = switch (site.type().toLowerCase(Locale.ROOT)) {
+			case "town", "city", "dark fortress", "castle", "fortress", "mountain halls", "tower" -> 2;
+			case "hamlet", "camp" -> 0;
+			default -> 1;
+		};
+		return new Look(cultureOf(history, site), tile == null ? Region.OAK : Region.of(tile.biome()), Kind.HOME, wealth, site.id() * 7919);
+	}
+
+	/** Draws a new house for this plot. */
+	public static Look lookOf(Look town, Kind kind, int x, int z) { return new Look(town.culture(), town.region(), kind, town.wealth(), town.taste() + x * 1_009 + z * 31); }
+
+	/** The door looks to the middle of the place. */
+	static Side inwards(int x, int z) { return x == 0 && z == 0 ? Side.SOUTH : Side.towards(-x, -z); }
 
 	public static TownPlan of(History history, Residents residents, Site site) {
+		Look town = lookOf(history, site);
+		SiteFate fate = SiteFate.of(history, site);
+		if (fate.kind() == SiteFate.Kind.WILD) {
+			String type = site.type().toLowerCase(Locale.ROOT);
+			Kind kind = SiteFate.isMysterious(site) || type.equals("shrine") ? Kind.LOST_HALL : type.equals("tomb") || type.equals("vault") ? Kind.BARROW : type.equals("labyrinth") ? Kind.MAZE : Kind.LAIR;
+			int size = switch (kind) {
+				case LOST_HALL -> type.endsWith("palace") ? 29 : type.endsWith("dungeon") ? 23 : 17;
+				case BARROW -> 21;
+				case MAZE -> 25;
+				default -> 11;
+			};
+			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, size, size, 1, -1, lookOf(town, kind, 0, 0), Side.SOUTH)), false, size / 2 + 1);
+		}
+		if (Outlaws.isCamp(site) || Outlaws.isRefuge(site)) return dressed(camp(history, residents, site, fate), town);
+		return new Layout(history, residents, site, fate, town).plan();
+	}
+
+	/** The same plan with tents that have a look. */
+	static TownPlan dressed(TownPlan plan, Look town) {
+		return new TownPlan(plan.siteId, plan.fate, plan.plots.stream().map(p -> new Plot(p.use(), p.name(), p.x(), p.z(), p.width(), p.depth(), p.storeys(), p.ownerId(),
+			lookOf(town, p.use() == Use.FIRE ? Kind.FIRE : Kind.TENT, p.x(), p.z()), Side.SOUTH)).toList(), plan.underground, plan.radius);
+	}
+
+	/** Fields, gardens and the like in some of the cells that are free. They never move when a town grows. */
+	public List<Open> open() {
+		Look town = look();
+		if (town == null || underground || plots.stream().anyMatch(p -> p.use() == Use.DEN)) return List.of();
+		if (plots.stream().anyMatch(p -> p.use() == Use.FIRE)) {
+			return radius < 12 || plots.size() < 4 ? List.of() : List.of(new Open(Yard.SUPPLIES, -7, 8), new Open(Yard.WOODPILE, 7, 8));
+		}
+		List<Open> open = new ArrayList<>();
+		int rings = plots.stream().mapToInt(Expansion::ringOf).max().orElse(0);
+		for (int x = -rings; x <= rings; x++) {
+			for (int z = -rings; z <= rings; z++) {
+				int cx = x * CELL, cz = z * CELL;
+				Look here = lookOf(town, Kind.HOME, cx, cz);
+				if (x == 0 && z == 0 || here.pick(410, 5) > 1 || plots.stream().anyMatch(p -> p.reaches(cx, cz))) continue;
+				open.add(new Open(Yard.of(here), cx, cz));
+			}
+		}
+		return open;
+	}
+
+	/** A town as it was laid out before buildings had looks. Those that players have seen stay this way. */
+	public static TownPlan first(History history, Residents residents, Site site) {
 		SiteFate fate = SiteFate.of(history, site);
 		Random random = new Random(site.id() * 0x9E3779B97F4A7C15L);
 		if (fate.kind() == SiteFate.Kind.WILD) {
@@ -104,14 +221,14 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 	}
 
 	/** How many rings of plots fit in the site's own bounds. Small sites still get two, to look like a place. */
-	private static int rings(Site site) {
+	static int rings(Site site) {
 		if (site.bounds() == null) return 2;
 		int chunks = 1 + Math.min(site.bounds().maxX() - site.bounds().minX(), site.bounds().maxY() - site.bounds().minY());
 		return Math.clamp((chunks * 16 / 2 - MAX_WIDTH / 2) / CELL, 2, 4);
 	}
 
 	/** Free cells around an open square at the centre, nearest first, with neighbours at equal distance shuffled. */
-	private static List<int[]> cells(Random random, int rings) {
+	static List<int[]> cells(Random random, int rings) {
 		List<int[]> cells = new ArrayList<>();
 		for (int ring = 1; ring <= rings; ring++) {
 			List<int[]> thisRing = new ArrayList<>();
@@ -126,7 +243,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		return cells;
 	}
 
-	private static int homes(String type) {
+	static int homes(String type) {
 		return switch (type.toLowerCase(Locale.ROOT)) {
 			case "town", "city", "dark fortress" -> 28;
 			case "fortress", "mountain halls", "forest retreat" -> 16;
@@ -135,7 +252,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		};
 	}
 
-	private static Use use(String type) {
+	static Use use(String type) {
 		String t = type == null ? "" : type.toLowerCase(Locale.ROOT).replace('_', ' ');
 		if (t.contains("temple") || t.contains("shrine")) return Use.TEMPLE;
 		if (t.contains("tavern") || t.contains("inn")) return Use.TAVERN;

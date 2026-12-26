@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Brick;
+import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.building.Stuff;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
@@ -32,11 +35,12 @@ final class Doorsteps {
 
 	/** @param south 1 for the south side, -1 for the north side */
 	private static void blocks(StoryLevel story, StoryLevel.PlacedPlot placed, int south, BiConsumer<BlockPos, BlockState> out) {
-		BlockState step = Palette.of(story, placed.place()).foundation().defaultBlockState();
+		Look look = placed.plot().look();
+		BlockState step = look != null ? Masonry.state(look, Brick.of(Stuff.BASE)) : Palette.of(story, placed.place()).foundation().defaultBlockState();
 		for (int away = 1; away <= REACH; away++) {
 			for (int side = -1; side <= 1; side++) {
 				BlockPos floor = placed.at(side, 0, south * (placed.plot().depth() / 2 + away));
-				if (story.isBuilt(floor.above())) continue;
+				if (look == null ? story.isBuilt(floor.above()) : story.isOnPlot(floor.getX(), floor.getZ())) continue;
 				int ground = story.dry().at(floor.getX(), floor.getZ());
 				// One block up or down for each block away from the door.
 				int highest = floor.getY() + away - 1, lowest = floor.getY() - away;

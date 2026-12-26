@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
@@ -50,12 +52,12 @@ final class Groundwork {
 	}
 
 	/** What the stores have for a plan. Counting it once is enough for one look at all of it. */
-	record Supplies(boolean block, boolean step, boolean door, boolean torch) {
+	record Supplies(boolean block, boolean step, boolean door, boolean torch, boolean log, boolean glass) {
 		static Supplies of(Plan plan, Stock stores) {
 			String material = plan.material();
 			return new Supplies(!material.isEmpty() && stores.count(material) > 0,
 				stores.count("cobblestone_stairs") > 0 || stores.count("cobblestone") > 0,
-				doorFrom(stores).isPresent(), stores.count("torch") > 0);
+				doorFrom(stores).isPresent(), stores.count("torch") > 0, logFrom(plan, stores).isPresent(), glassFrom(stores).isPresent());
 		}
 	}
 
@@ -92,6 +94,43 @@ final class Groundwork {
 		return WOODS.stream().map(wood -> wood + "_planks").filter(planks -> stores.count(planks) >= PLANKS_FOR_A_DOOR).findFirst();
 	}
 
+	/** The trunks for posts and beams: of the same wood as the walls, or else of any. */
+	private static Optional<String> logFrom(Plan plan, Stock stores) {
+		return Stream.concat(WOODS.stream().filter(wood -> plan.material().startsWith(wood + "_")), WOODS.stream()).map(wood -> wood + "_log")
+			.filter(log -> stores.count(log) > 0).findFirst();
+	}
+
+	private static Optional<String> glassFrom(Stock stores) {
+		return Stream.of("glass_pane", "glass").filter(glass -> stores.count(glass) > 0).findFirst();
+	}
+
+	/** The item that this piece is made of. */
+	static String itemFor(Plan plan, Piece piece, Stock stores) {
+		return switch (piece.part()) {
+			case POST, BEAM -> logFrom(plan, stores).orElse(plan.material());
+			case WINDOW -> glassFrom(stores).orElse(plan.material());
+			default -> plan.material();
+		};
+	}
+
+	/** What becomes of that item there. */
+	static BlockState shape(Plan plan, Piece piece, String item) {
+		BlockState whole = block(item).defaultBlockState();
+		return switch (piece.part()) {
+			case SLOPE -> cut(item, "_stairs").filter(b -> b instanceof StairBlock)
+				.map(b -> b.defaultBlockState().setValue(StairBlock.FACING, directionOf(plan.upwards(piece.at())))).orElse(whole);
+			case RIDGE -> cut(item, "_slab").map(Block::defaultBlockState).orElse(whole);
+			case BEAM -> whole.trySetValue(BlockStateProperties.AXIS, directionOf(plan.upwards(piece.at())).getAxis());
+			default -> whole;
+		};
+	}
+
+	/** The stairs or slabs that masons and carpenters cut from this. */
+	private static Optional<Block> cut(String item, String into) {
+		return Stream.of(item, item.replaceFirst("_(planks|log|wood|stem|hyphae|block)$", ""), item.replaceFirst("s$", "")).map(name -> Identifier.withDefaultNamespace(name + into))
+			.filter(BuiltInRegistries.BLOCK::containsKey).map(BuiltInRegistries.BLOCK::getValue).findFirst();
+	}
+
 	// --- What may be done --------------------------------------------------------------------------------------------
 
 	static State judge(ServerLevel level, Plan plan, Piece piece, Supplies supplies) {
@@ -100,7 +139,9 @@ final class Groundwork {
 		return switch (piece.part()) {
 			case EMPTY -> isOpen(state) ? State.DONE : canDig(level, pos, state) ? State.TODO : State.KEPT;
 			case TREE -> isTrunk(level, pos, state) ? State.TODO : State.DONE;
-			case BLOCK -> !isFree(state) ? State.DONE : supplies.block() ? State.TODO : State.LACKING;
+			case BLOCK, SLOPE, RIDGE -> !isFree(state) ? State.DONE : supplies.block() ? State.TODO : State.LACKING;
+			case POST, BEAM -> !isFree(state) ? State.DONE : supplies.log() || supplies.block() ? State.TODO : State.LACKING;
+			case WINDOW -> !isFree(state) ? State.DONE : supplies.glass() || supplies.block() ? State.TODO : State.LACKING;
 			// What was there makes way for something just as solid, so nothing falls or floods.
 			case GROUND -> state.is(block(plan.material())) || !isFree(state) && !isNatural(level, pos, state) ? State.DONE : supplies.block() ? State.TODO : State.LACKING;
 			case STEP -> state.getBlock() instanceof StairBlock ? State.DONE : !isFree(state) && !isNatural(level, pos, state) ? State.KEPT : supplies.step() ? State.TODO : State.LACKING;
@@ -176,7 +217,7 @@ final class Groundwork {
 
 	/** True if someone digs there, and does not only put something down. */
 	static boolean isDigging(ServerLevel level, Piece piece) {
-		return piece.part() != Piece.Part.BLOCK && !isFree(level.getBlockState(posOf(piece.at())));
+		return !piece.part().isLaid() && !isFree(level.getBlockState(posOf(piece.at())));
 	}
 
 	/** Call it only for what is {@link State#TODO} at this moment. */
@@ -188,6 +229,12 @@ final class Groundwork {
 				if (piece.part() == Piece.Part.GROUND) keepDrops(level, pos, stores, worker);
 				stores.take(plan.material(), 1);
 				place(level, pos, block(plan.material()).defaultBlockState());
+			}
+			case POST, BEAM, WINDOW, SLOPE, RIDGE -> {
+				String item = itemFor(plan, piece, stores);
+				stores.take(item, 1);
+				// Panes and the corners of roofs go by what is beside them.
+				place(level, pos, Block.updateFromNeighbourShapes(shape(plan, piece, item), level, pos));
 			}
 			case STEP -> {
 				keepDrops(level, pos, stores, worker);

@@ -9,7 +9,19 @@ import java.util.random.RandomGenerator;
 /** What a tribe has built, block by block: a fire, huts around it, a post with their sign, and their stores. */
 public record Camp(List<Piece> pieces, List<Spot> homes, Spot stores) {
 	/** What a block is for. The Minecraft side knows what it looks like for each people. */
-	public enum Part { FIRE, FOOTING, WALL, ROOF, MAT, DOORWAY, POST, SIGN, LAMP, STORES }
+	public enum Part {
+		FIRE, FOOTING, WALL, ROOF, MAT, DOORWAY, POST, SIGN, LAMP, STORES,
+		/** The posts that the walls of a hut are woven between. */
+		FRAME,
+		/** The edge and the tip of a roof, half as thick as the rest. */
+		THATCH,
+		/** A gap in the wall to look out of. */
+		GAP,
+		/** Hangs from the roof. */
+		HANGING_LAMP, BEDDING, JAR,
+		/** A log to sit on. */
+		SEAT
+	}
 
 	public record Spot(int x, int y, int z) {}
 
@@ -41,10 +53,18 @@ public record Camp(List<Piece> pieces, List<Spot> homes, Spot stores) {
 			add(pieces, post.x, post.y + y, post.z, Part.POST);
 		}
 		add(pieces, post.x, post.y + 3, post.z, Part.SIGN);
+		// Horns on either side of the sign.
+		for (int side = -1; side <= 1; side += 2) add(pieces, post.x + side, post.y + 2, post.z, Part.POST);
 		Spot stores = ground(tribe, terrain, 5, free + 0.5);
 		pieces.add(new Piece(stores, Part.STORES));
 		Spot lamp = ground(tribe, terrain, 5, free - 0.5);
-		add(pieces, lamp.x, lamp.y, lamp.z, Part.LAMP);
+		add(pieces, lamp.x, lamp.y, lamp.z, Part.POST);
+		add(pieces, lamp.x, lamp.y + 1, lamp.z, Part.LAMP);
+		for (int seat = 0; seat < 3; seat++) {
+			Spot at = ground(tribe, terrain, 3, turn + (seat + 0.5) * Math.PI * 2 / 3);
+			boolean isEmpty = pieces.stream().noneMatch(p -> p.at.x == at.x && p.at.z == at.z);
+			if (isEmpty && at.y == tribe.floor() + 1) pieces.add(new Piece(at, Part.SEAT));
+		}
 		return new Camp(List.copyOf(pieces), List.copyOf(homes), stores);
 	}
 
@@ -79,6 +99,7 @@ public record Camp(List<Piece> pieces, List<Spot> homes, Spot stores) {
 			for (int dx = -2; dx <= 2; dx++) {
 				int far = Math.max(Math.abs(dx), Math.abs(dz));
 				if (Math.abs(dx) == 2 && Math.abs(dz) == 2) {
+					add(pieces, x + dx, floor + 3, z + dz, Part.THATCH);
 					continue;
 				}
 				int ground = terrain.cavernFloor(tribe.layer(), x + dx, z + dz).orElse(floor);
@@ -87,15 +108,23 @@ public record Camp(List<Piece> pieces, List<Spot> homes, Spot stores) {
 				}
 				boolean door = dx == doorX && dz == doorZ;
 				if (far == 2) {
+					// Posts beside every corner, and what is woven between them.
+					boolean post = dx != 0 && dz != 0;
 					for (int y = 1; y <= 2; y++) {
-						add(pieces, x + dx, floor + y, z + dz, door ? Part.DOORWAY : Part.WALL);
+						add(pieces, x + dx, floor + y, z + dz, door ? Part.DOORWAY : post ? Part.FRAME : y == 2 && dx != -doorX && dz != -doorZ ? Part.GAP : Part.WALL);
 					}
 					add(pieces, x + dx, floor + 3, z + dz, Part.ROOF);
 				} else {
-					add(pieces, x + dx, floor + 1, z + dz, Part.MAT);
+					// They sleep at the back, and keep what they have beside it.
+					boolean back = dx * doorX + dz * doorZ < 0, left = dx * doorZ - dz * doorX > 0, middle = dx * doorZ - dz * doorX == 0;
+					add(pieces, x + dx, floor + 1, z + dz, !back || middle ? Part.MAT : left ? Part.BEDDING : Part.JAR);
 					add(pieces, x + dx, floor + 2, z + dz, Part.DOORWAY);
 					add(pieces, x + dx, floor + 3, z + dz, Part.DOORWAY);
 					add(pieces, x + dx, floor + 4, z + dz, Part.ROOF);
+					if (dx == 0 && dz == 0) {
+						add(pieces, x, floor + 5, z, Part.THATCH);
+						add(pieces, x, floor + 3, z, Part.HANGING_LAMP);
+					}
 				}
 			}
 		}

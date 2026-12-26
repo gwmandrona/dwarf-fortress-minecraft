@@ -14,6 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -75,7 +76,7 @@ final class CampBuilder {
 			if (level.getBlockState(pos).is(Blocks.BEDROCK)) {
 				continue;
 			}
-			level.setBlock(pos, state, Block.UPDATE_ALL);
+			level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), Block.UPDATE_ALL);
 		}
 		if (level.getBlockEntity(at(camp.stores())) instanceof BarrelBlockEntity barrel) {
 			RandomGenerator random = tribe.random(3);
@@ -107,6 +108,13 @@ final class CampBuilder {
 			case SIGN -> Blocks.SKELETON_SKULL.defaultBlockState();
 			case LAMP -> (deep ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState();
 			case STORES -> Blocks.BARREL.defaultBlockState();
+			case FRAME -> (deep ? Blocks.STRIPPED_WARPED_STEM : Blocks.STRIPPED_DARK_OAK_LOG).defaultBlockState();
+			case THATCH -> (deep ? Blocks.WARPED_SLAB : Blocks.DARK_OAK_SLAB).defaultBlockState();
+			case GAP -> (deep ? Blocks.WARPED_FENCE : Blocks.DARK_OAK_FENCE).defaultBlockState();
+			case HANGING_LAMP -> (deep ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState().setValue(LanternBlock.HANGING, true);
+			case BEDDING -> Blocks.HAY_BLOCK.defaultBlockState();
+			case JAR -> Blocks.DECORATED_POT.defaultBlockState();
+			case SEAT -> Blocks.DARK_OAK_LOG.defaultBlockState();
 		};
 	}
 

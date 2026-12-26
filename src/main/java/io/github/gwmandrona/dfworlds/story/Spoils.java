@@ -76,7 +76,7 @@ final class Spoils {
 			if (plot.use() == TownPlan.Use.HOME && Math.floorMod(plot.x() * 7 + plot.z(), 3) != 0) continue;
 			// On both sides of the door, because a banner hangs down two blocks.
 			for (int side = -1; side <= 1; side += 2) {
-				out.put(placed.at(side, 3, plot.depth() / 2 + 1), Blocks.WALL_BANNER.pick(color).defaultBlockState().setValue(WallBannerBlock.FACING, Direction.SOUTH));
+				out.put(placed.at(side, 3, plot.depth() / 2 + 1), placed.turn(Blocks.WALL_BANNER.pick(color).defaultBlockState().setValue(WallBannerBlock.FACING, Direction.SOUTH)));
 			}
 		}
 	}
@@ -90,7 +90,7 @@ final class Spoils {
 			for (int side = -1; side <= 1; side += 2) {
 				// Beside the door, never in the way of it.
 				if ((luck + side) % 4 == 0) continue;
-				int x = plot.x() + side * (2 + luck % 2), z = plot.z() + plot.depth() / 2 + 2;
+				int dx = side * (2 + luck % 2), dz = plot.depth() / 2 + 2, x = plot.x() + plot.turnX(dx, dz), z = plot.z() + plot.turnZ(dx, dz);
 				out.putIfAbsent(ground(story, place, x, z), things[Math.floorMod(luck + side, things.length)]);
 			}
 		}

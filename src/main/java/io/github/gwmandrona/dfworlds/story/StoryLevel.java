@@ -6,16 +6,21 @@ import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.ui.Territory;
+import io.github.gwmandrona.dfworlds.building.Yard;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** One exported world as the story code sees it: its history, and where everything stands in blocks. Safe to share between threads. */
@@ -48,8 +53,26 @@ public final class StoryLevel {
 
 	/** A building at its place in the world. {@code floorY} is its ground floor. */
 	public record PlacedPlot(PlacedSite place, TownPlan.Plot plot, int x, int floorY, int z) {
+		/** From steps in the building itself, whose door is in the south, however it is turned. */
 		public BlockPos at(int dx, int dy, int dz) {
-			return new BlockPos(x + dx, floorY + dy, z + dz);
+			return new BlockPos(x + plot.turnX(dx, dz), floorY + dy, z + plot.turnZ(dx, dz));
+		}
+
+		/** A block as it has to be turned to stand in this building. */
+		BlockState turn(BlockState state) { return state.rotate(rotation()); }
+
+		Rotation rotation() {
+			return switch (plot.facing()) {
+				case NORTH -> Rotation.CLOCKWISE_180;
+				case WEST -> Rotation.CLOCKWISE_90;
+				case EAST -> Rotation.COUNTERCLOCKWISE_90;
+				default -> Rotation.NONE;
+			};
+		}
+
+		/** True within its walls, from its floor to its highest ceiling. */
+		public boolean contains(double atX, double atY, double atZ) {
+			return Math.abs(atX - x - 0.5) <= plot.reachX() + 0.5 && Math.abs(atZ - z - 0.5) <= plot.reachZ() + 0.5 && atY >= floorY && atY <= floorY + plot.height();
 		}
 	}
 
@@ -64,10 +87,17 @@ public final class StoryLevel {
 		static final Growth NONE = new Growth(List.of(), Set.of(), 0);
 	}
 
+	/** How far roofs, chimneys and branches reach over the edge of a plot. */
+	static final int EAVES = 3;
+	/** Villages up to this number keep houses of the first kind. */
+	private volatile int firstVillages = -1;
+
 	private final StoryLevel built;
 	/** The same without {@link #growth}. */
 	private final StoryLevel plain;
 	private final Map<Integer, Growth> growth;
+	private final Map<Integer, List<TownPlan.Open>> yards = new ConcurrentHashMap<>();
+	private static final int YARD_HEIGHT = 8;
 	private final DfWorld world;
 	private final SurfaceHeight ground;
 	private final SurfaceHeight dry;
@@ -89,7 +119,10 @@ public final class StoryLevel {
 	 * @param dry    the highest block of ground or water
 	 * @param cavern the floor of the first cavern, where there is one
 	 */
-	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) {
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) { this(world, ground, dry, cavern, Set.of()); }
+
+	/** @param first the sites that players saw before buildings had looks. They stay as they are. */
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first) {
 		built = this;
 		plain = this;
 		growth = Map.of();
@@ -104,7 +137,7 @@ public final class StoryLevel {
 		WorldScale scale = WorldScale.of(world);
 		for (Site site : world.sites()) {
 			WorldScale.Area area = scale.areaOf(site);
-			PlacedSite place = place(site, (area.minX() + area.maxX() + 1) / 2, (area.minZ() + area.maxZ() + 1) / 2);
+			PlacedSite place = place(site, (area.minX() + area.maxX() + 1) / 2, (area.minZ() + area.maxZ() + 1) / 2, first.contains(site.id()));
 			places.add(place);
 			if (place.plan().underground()) {
 				forChunks(place.centerX(), place.centerZ(), place.plan().radius(), place.plan().radius(),
@@ -174,7 +207,7 @@ public final class StoryLevel {
 			Growth grown = growth.getOrDefault(old.site().id(), Growth.NONE);
 			// Halls reach further than the houses above them.
 			int radius = old.plan().underground() ? old.plan().radius() : Math.max(old.plan().radius(), Math.max(grown.wall() == 0 ? 0 : TownWall.reach(grown.wall()),
-				grown.houses().stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) + TownPlan.MAX_WIDTH / 2).max().orElse(0)));
+				grown.houses().stream().mapToInt(p -> Math.max(Math.abs(p.x()) + p.reachX(), Math.abs(p.z()) + p.reachZ())).max().orElse(0)));
 			PlacedSite place = radius == old.plan().radius() ? old : new PlacedSite(old.site(), new TownPlan(old.plan().siteId(), old.plan().fate(), old.plan().plots(),
 				old.plan().underground(), radius), old.centerX(), old.centerZ(), old.hallY(), old.gateY(), old.wayDown());
 			places.add(place);
@@ -183,7 +216,7 @@ public final class StoryLevel {
 			for (TownPlan.Plot house : grown.houses()) {
 				PlacedPlot placed = onSurface(place, house);
 				plots.add(placed);
-				forChunks(placed.x(), placed.z(), house.width() / 2, house.depth() / 2 + Doorsteps.REACH, chunk -> {
+				forChunks(placed.x(), placed.z(), reach(house.reachX()), reach(house.reachZ()), chunk -> {
 					List<PlacedPlot> here = new ArrayList<>(plotsByChunk.getOrDefault(chunk, List.of()));
 					here.add(placed);
 					plotsByChunk.put(chunk, here);
@@ -222,13 +255,28 @@ public final class StoryLevel {
 	/** A building on the ground, also if the site is under it. */
 	PlacedPlot onSurface(PlacedSite place, TownPlan.Plot plot) {
 		int x = place.centerX() + plot.x(), z = place.centerZ() + plot.z();
-		return new PlacedPlot(place, plot, x, dry.at(x, z), z);
+		return new PlacedPlot(place, plot, x, floor(plot, x, z), z);
 	}
+
+	private static int reach(int half) { return half + Math.max(Doorsteps.REACH, EAVES) + 1; }
+
+	/** The height of most of the ground under a building, so that it is neither buried nor on stilts. */
+	private int floor(TownPlan.Plot plot, int x, int z) {
+		if (plot.look() == null || plot.use() == TownPlan.Use.GATE || !plot.look().kind().hasWalls()) return dry.at(x, z);
+		int[] heights = new int[9];
+		int next = 0;
+		for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) heights[next++] = dry.at(x + dx * plot.reachX(), z + dz * plot.reachZ());
+		Arrays.sort(heights);
+		return heights[4];
+	}
+
+	/** Call it before the first {@link #after}. */
+	void keepVillages(int last) { firstVillages = last; }
 
 	/** A village that settlers founded. It begins as a camp. */
 	private PlacedSite village(History history, Site site) {
 		int x = site.fields().getInt("x"), z = site.fields().getInt("z"), y = dry.at(x, z);
-		return new PlacedSite(site, Expansion.village(history, site), x, z, y, y, Optional.empty());
+		return new PlacedSite(site, site.id() <= built.firstVillages ? Expansion.village(history, site) : Expansion.dressedVillage(history, site), x, z, y, y, Optional.empty());
 	}
 
 	/** True for what settlers founded since the export, and not a player. */
@@ -258,8 +306,8 @@ public final class StoryLevel {
 		if (!here.contains(place)) here.add(place);
 	}
 
-	private PlacedSite place(Site site, int x, int z) {
-		TownPlan plan = TownPlan.of(history, residents, site);
+	private PlacedSite place(Site site, int x, int z, boolean first) {
+		TownPlan plan = first ? TownPlan.first(history, residents, site) : TownPlan.of(history, residents, site);
 		int gate = dry.at(x, z);
 		if (!plan.underground()) return new PlacedSite(site, plan, x, z, gate, gate, Optional.empty());
 		int lowest = gate;
@@ -267,7 +315,7 @@ public final class StoryLevel {
 			for (int dz = -plan.radius(); dz <= plan.radius(); dz += 8) lowest = Math.min(lowest, ground.at(x + dx, z + dz));
 		}
 		// On a steep mountainside, some rooms may show on the slope. The alternative is a stair nobody wants to climb.
-		int hall = Math.max(lowest - Halls.DEPTH - 8, gate - LONGEST_STAIR);
+		int hall = Math.max(lowest - Halls.DEPTH - Halls.highest(plan), gate - LONGEST_STAIR);
 		return new PlacedSite(site, plan, x, z, hall, gate, DeepStair.find(plan, x, z, hall, ground, cavern));
 	}
 
@@ -276,10 +324,10 @@ public final class StoryLevel {
 		boolean spare = plot.use() == TownPlan.Use.HOME && plot.ownerId() < 0;
 		if (spare && !carved(place, plot) && dry.at(x, z) > ground.at(x, z)) return;
 		// Buildings that history needs stand on piers when they would be in water.
-		PlacedPlot placed = new PlacedPlot(place, plot, x, carved(place, plot) ? place.hallY() : dry.at(x, z), z);
+		PlacedPlot placed = new PlacedPlot(place, plot, x, carved(place, plot) ? place.hallY() : floor(plot, x, z), z);
 		plotsBySite.computeIfAbsent(place.site().id(), k -> new ArrayList<>()).add(placed);
 		if (carved(place, plot)) return;
-		forChunks(x, z, plot.width() / 2, plot.depth() / 2 + Doorsteps.REACH,
+		forChunks(x, z, reach(plot.reachX()), reach(plot.reachZ()),
 			chunk -> plotsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>()).add(placed));
 	}
 
@@ -329,8 +377,16 @@ public final class StoryLevel {
 		for (PlacedPlot placed : plotsIn(chunk)) {
 			TownPlan.Plot plot = placed.plot();
 			int above = pos.getY() - placed.floorY();
+			if (plot.look() != null) {
+				if (covers(placed, pos.getX(), pos.getZ()) && above >= -1 && above <= plot.height() || drawn(placed, pos)) return true;
+				continue;
+			}
 			if (plot.use() != TownPlan.Use.DEN && above >= -1 && above <= plot.storeys() * Builder.STOREY + Builder.roofHeight(plot)
 				&& Math.abs(pos.getX() - placed.x()) <= plot.width() / 2 && Math.abs(pos.getZ() - placed.z()) <= plot.depth() / 2) return true;
+		}
+		if (yardAt(pos.getX(), pos.getZ()).isPresent()) {
+			int above = pos.getY() - dry.at(pos.getX(), pos.getZ());
+			if (above >= 0 && above <= YARD_HEIGHT) return true;
 		}
 		for (PlacedSite place : hallsIn(chunk)) {
 			if (Halls.contains(place.plan(), place.gateY() - place.hallY(), place.wayDown(),
@@ -338,6 +394,34 @@ public final class StoryLevel {
 		}
 		return false;
 	}
+
+	private static boolean covers(PlacedPlot placed, int x, int z) { return Math.abs(x - placed.x()) <= placed.plot().reachX() && Math.abs(z - placed.z()) <= placed.plot().reachZ(); }
+
+	/** True for a block of the building itself, also where it reaches over its plot. */
+	private static boolean drawn(PlacedPlot placed, BlockPos pos) {
+		TownPlan.Plot plot = placed.plot();
+		int east = pos.getX() - placed.x(), south = pos.getZ() - placed.z(), above = pos.getY() - placed.floorY();
+		return Math.abs(east) <= plot.reachX() + EAVES && Math.abs(south) <= plot.reachZ() + EAVES && above >= -8 && Drawings.whole(plot).get(plot.ownX(east, south), above, plot.ownZ(east, south)) != null;
+	}
+
+	/** Buildings above ground whose plot has this column. */
+	boolean isOnPlot(int x, int z) { return plotsIn(new ChunkPos(x >> 4, z >> 4)).stream().anyMatch(p -> covers(p, x, z)); }
+
+	/** The field or garden that this column is in. */
+	Optional<TownPlan.Open> yardAt(int x, int z) {
+		for (PlacedSite place : streetsByChunk.getOrDefault(ChunkPos.pack(x >> 4, z >> 4), List.of())) {
+			for (TownPlan.Open open : yards(place)) {
+				if (Math.abs(x - place.centerX() - open.x()) <= Yard.REACH && Math.abs(z - place.centerZ() - open.z()) <= Yard.REACH) return Optional.of(open);
+			}
+		}
+		return Optional.empty();
+	}
+
+	/** Worked out once for each site, from how it was laid out. */
+	List<TownPlan.Open> yards(PlacedSite place) { return built.yards.computeIfAbsent(place.site().id(), id -> place.plan().open()); }
+
+	/** Places whose streets reach into this chunk. */
+	List<PlacedSite> streetsIn(ChunkPos chunk) { return streetsByChunk.getOrDefault(chunk.pack(), List.of()); }
 
 	/** True in the space that people need to walk along a street. */
 	public boolean isOverStreet(BlockPos pos) {
@@ -348,10 +432,10 @@ public final class StoryLevel {
 
 	/** True on the surface where a tree would stand in a street. */
 	public boolean isByStreet(BlockPos pos) {
-		return isStreet(pos, TRUNK) && pos.getY() >= dry.at(pos.getX(), pos.getZ());
+		return (isStreet(pos, TRUNK) || yardAt(pos.getX(), pos.getZ()).isPresent()) && pos.getY() >= dry.at(pos.getX(), pos.getZ());
 	}
 
-	private boolean isStreet(BlockPos pos, int margin) {
+	boolean isStreet(BlockPos pos, int margin) {
 		for (PlacedSite place : streetsByChunk.getOrDefault(ChunkPos.containing(pos).pack(), List.of())) {
 			boolean wooded = place.site().type().equalsIgnoreCase("forest retreat");
 			if (Streets.covers(place.plan(), wooded, pos.getX() - place.centerX(), pos.getZ() - place.centerZ(), margin)) return true;

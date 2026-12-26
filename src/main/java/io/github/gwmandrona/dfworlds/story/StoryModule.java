@@ -29,12 +29,14 @@ import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -64,11 +66,18 @@ public final class StoryModule {
 	/** Shared by the world generation threads and the levels, so both see the same towns. */
 	private static final Map<DfWorld, StoryLevel> STORIES = new ConcurrentHashMap<>();
 	private static Function<ServerLevel, Optional<StoryLevel>> source = EXPORTS;
+	/** Of the save that is open. */
+	private static volatile FirstBuildings first;
 
 	private StoryModule() {
 	}
 
 	public static void init() {
+		// Saves of the same export can differ in which towns were built before.
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+			STORIES.clear();
+			first = FirstBuildings.of(server);
+		});
 		Smiths.init();
 		Legends.init();
 		StoryCommands.init();
@@ -164,8 +173,11 @@ public final class StoryModule {
 	}
 
 	private static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
-		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor));
+		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w)));
 	}
+
+	/** Villages up to this number were founded before buildings had looks. */
+	static int firstVillages(int highest) { return first == null ? -1 : first.villages(highest); }
 
 	/** Answers what a player said to someone. Ignores anyone who is not a named person within reach. */
 	public static void reply(ServerPlayer player, Entity speaker, String reply) {

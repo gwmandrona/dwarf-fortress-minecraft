@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.season.Climate;
 import io.github.gwmandrona.dfworlds.story.*;
 import java.nio.file.Path;
 import java.util.*;
@@ -72,7 +73,7 @@ class MarketsTest {
 		}
 		System.out.printf("Causes %s, ends %s, others %s. On average %.1f%% of towns are short, at most %.0f%%%n", causes, ends, others, 100 * sum / seasons, 100 * most);
 		for (Cause cause : Cause.values()) assertTrue(causes.getOrDefault(cause.name(), 0) > 0, "Never by " + cause + ": " + causes);
-		for (String how : List.of("harvest", "mine", "traders", "spoils")) assertTrue(ends.getOrDefault(how, 0) > 0, "Never ends by " + how + ": " + ends);
+		for (String how : List.of("harvest", "mine", "traders", "spoils", "thaw")) assertTrue(ends.getOrDefault(how, 0) > 0, "Never ends by " + how + ": " + ends);
 		for (String what : List.of("plenty of FOOD", "plenty of METAL", "war for food", "left hungry")) assertTrue(others.getOrDefault(what, 0) > 0, "Never " + what + ": " + others);
 		assertTrue(sum / seasons > 0.02 && sum / seasons < 0.15, "Too rare or too common");
 	}
@@ -139,6 +140,24 @@ class MarketsTest {
 		for (int season = 0; season < 100; season++) {
 			assertTrue(chronicler.pass(Shield.NONE, List.of()).stream().noneMatch(e -> e.isType(Events.SHORTAGE) || e.isType(Events.PLENTY)));
 			assertTrue(chronicler.present().shortages().isEmpty() && chronicler.present().plenties().isEmpty());
+		}
+	}
+
+	@Test
+	void hardWintersEndInSpring() {
+		Chronicler chronicler = new Chronicler(sample, List.of(), 3);
+		Shortage frozen = run(chronicler, s -> s.cause() == Cause.WINTER);
+		Coord at = chronicler.present().site(frozen.siteId()).coord();
+		assertTrue(Climate.isHard(3, chronicler.present().year(), at.x(), at.y()));
+		assertEquals(3, chronicler.present().season());
+		chronicler.pass(Shield.NONE, List.of());
+		assertNull(shortageAt(chronicler, frozen.siteId()));
+
+		Chronicler mild = new Chronicler(sample, List.of(), 3);
+		mild.winters(false);
+		for (int season = 0; season < 400; season++) {
+			mild.pass(Shield.NONE, List.of());
+			assertTrue(mild.present().shortages().values().stream().noneMatch(s -> s.cause() == Cause.WINTER));
 		}
 	}
 

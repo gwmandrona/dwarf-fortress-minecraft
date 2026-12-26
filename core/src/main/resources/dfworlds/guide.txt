@@ -339,6 +339,20 @@ Some towns run short of food or metal, and it costs double there. Look for a sig
 
 They pay for food or metal bars, for logs to prop up a mine, and if you kill the leader of the bandits on their road. If nobody helps, people leave or go to war.
 
+== Seasons
+The year turns as you play: blossoms in spring, red leaves in autumn, and snow in winter that melts again.
+
+Open fields rest under the snow. Crops grow on under any roof, even glass. They grow faster in spring, and ripe ones may give more in autumn.
+
+Some winters are hard. The snow lies deep, wolves come closer, and towns can run out of food.
+
+== Festivals
+Every town that has enough to eat celebrates once in each season. Ask for rumors to hear of one nearby.
+
+- Hop or crouch beside the pole to dance.
+
+- Ask anyone there what they celebrate. They have food for you, and tell you about the race and the throwing contest.
+
 == Crime and trial
 Taking from a town's barrels or shelves, striking people and breaking altars are crimes, if anyone sees it.
 

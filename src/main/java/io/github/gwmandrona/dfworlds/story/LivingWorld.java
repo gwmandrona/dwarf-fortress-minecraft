@@ -27,6 +27,9 @@ import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.plot.Plot;
+import io.github.gwmandrona.dfworlds.season.Calendar;
+import io.github.gwmandrona.dfworlds.season.Moment;
+import io.github.gwmandrona.dfworlds.season.Season;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.society.Kin;
@@ -86,6 +89,7 @@ final class LivingWorld {
 	private final Growing growing;
 	private final Wilds wilds;
 	private final Scarcity scarcity;
+	private final Festivities festivities;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -121,6 +125,7 @@ final class LivingWorld {
 		growing = new Growing(this, level, GrowthData.of(level));
 		wilds = new Wilds(this, level);
 		scarcity = new Scarcity(this, level, ScarcityData.of(level));
+		festivities = new Festivities(this, level, FestivalData.of(level), new Calendar(exported.world()));
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -145,6 +150,7 @@ final class LivingWorld {
 	Growing growing() { return growing; }
 	Wilds wilds() { return wilds; }
 	Scarcity scarcity() { return scarcity; }
+	Festivities festivities() { return festivities; }
 	private boolean hasMarkets() { return level.getGameRules().get(HistoryRules.SHORTAGES); }
 	/** What towns run short of now, by site. */
 	Map<Integer, Shortage> shortages() { return hasMarkets() ? shortages : Map.of(); }
@@ -228,7 +234,16 @@ final class LivingWorld {
 		if (next == null && data.addTicks(ticks) >= seasonTicks() && !raids.isUnderWay()) begin();
 	}
 
-	private int seasonTicks() { return level.getGameRules().get(HistoryRules.SEASON_MINUTES) * 1200; }
+	/** Where history stands in the year. */
+	Moment moment() {
+		return new Moment(story.year(), Season.of(seasons), seasonTicks() == 0 ? 0 : Math.min(1, data.ticks() / (double) seasonTicks()));
+	}
+
+	/** Ticks since this season began. */
+	int seasonAge() { return data.ticks(); }
+
+	/** Length of a season, or 0 if history stands still. */
+	int seasonTicks() { return level.getGameRules().get(HistoryRules.SEASON_MINUTES) * 1200; }
 
 	/** Time that went by all at once. If that ends the season, it does so at the next tick. */
 	void skip(int ticks) {
@@ -269,11 +284,13 @@ final class LivingWorld {
 		Set<Coord> beds = wilds.beds();
 		Strength beasts = level.getGameRules().get(WorldSettings.FORGOTTEN_BEASTS) ? level.getGameRules().get(WorldSettings.FORGOTTEN_BEAST_STRENGTH) : null;
 		boolean still = !level.getGameRules().get(HistoryRules.WILD_LANDS);
+		boolean winters = level.getGameRules().get(HistoryRules.SEASONS);
 		start(true, (writer, shield, deeds) -> {
 			List<HistoricalEvent> events = new ArrayList<>(writer.report(reports));
 			writer.drawTo(stage);
 			writer.stir(beasts);
 			writer.settleOn(land);
+			writer.winters(winters);
 			writer.spare(beds, still);
 			events.addAll(writer.pass(shield, deeds, danger, schemes));
 			return events;

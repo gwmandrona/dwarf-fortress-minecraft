@@ -185,6 +185,7 @@ public final class Teller {
 				: lack + ", because the mine of " + history.siteName(culprit) + " had fallen in";
 			case FIRE -> lack + " after its stores had burned";
 			case WAR -> lack + " after " + history.entityName(culprit) + " had plundered it";
+			case WINTER -> "the winter was hard, and " + ware + " ran short in " + site;
 		};
 	}
 
@@ -192,6 +193,7 @@ public final class Teller {
 		String ware = ware(e).word();
 		return switch (History.text(e, "how")) {
 			case "harvest" -> "a better harvest filled the barns of " + site + " again";
+			case "thaw" -> "the snow melted, and " + site + " had enough to eat again";
 			case "road" -> "the road to " + site + " was free again, and traders brought " + ware;
 			case "mine" -> "the way to the mine was clear again, and " + site + " had " + ware;
 			case "spoils" -> "soldiers brought home to " + site + " the food they had taken from others";

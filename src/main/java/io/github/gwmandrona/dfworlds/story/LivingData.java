@@ -142,6 +142,9 @@ final class LivingData extends SavedData {
 	Map<String, Quest> quests() { return Collections.unmodifiableMap(quests); }
 	Set<Integer> treasures() { return Collections.unmodifiableSet(treasures); }
 
+	/** What this season has had so far. */
+	int ticks() { return ticks; }
+
 	/** Counts time played, and gives the ticks this season has had. */
 	int addTicks(int passed) {
 		ticks += passed;

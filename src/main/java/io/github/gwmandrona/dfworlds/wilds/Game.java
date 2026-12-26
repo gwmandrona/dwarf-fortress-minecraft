@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Quarry;
 import io.github.gwmandrona.dfworlds.creature.Wildlife;
 import io.github.gwmandrona.dfworlds.model.Coord;
+import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.story.HistoryRules;
 import java.util.HashMap;
@@ -83,9 +84,9 @@ public final class Game {
 		return pressure > 0 && level.getRandom().nextDouble() < Quarry.emptiness(pressure);
 	}
 
-	/** True where predators find so little that they turn on people. */
+	/** True where predators find so little that they turn on people, as in a hard winter. */
 	public static boolean isHungry(ServerLevel level, BlockPos pos) {
-		return level.getGameRules().get(WorldSettings.PROWLERS) && pressureAt(level, pos) >= Quarry.GONE;
+		return level.getGameRules().get(WorldSettings.PROWLERS) && (pressureAt(level, pos) >= Quarry.GONE || Seasons.isHardWinter(level, pos.getX(), pos.getZ()));
 	}
 
 	/** Lets all land recover at once. For tests. */

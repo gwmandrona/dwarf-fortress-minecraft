@@ -350,6 +350,8 @@ public final class Routines {
 				if (now == null || !now.getTarget().currentBlockPosition().equals(next)) {
 					villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(next, SPEED, 1));
 				}
+				// Whoever has climbed on a table finds no path from there, so they go straight ahead until they are down again.
+				if (outing.entered && villager.getNavigation().isDone()) villager.getMoveControl().setWantedPosition(outing.spot.x, outing.spot.y, outing.spot.z, SPEED);
 			}
 			return;
 		}
@@ -363,7 +365,8 @@ public final class Routines {
 	/** False if there is a wall between them and what they came for. */
 	private static boolean isThere(Villager villager, Outing outing) {
 		if (outing.need == null) return true;
-		if (outing.room != null) return outing.room.test(villager.position());
+		// Whoever came in by the door may stop on a chair, which is not a spot on the floor.
+		if (outing.room != null) return outing.entered || outing.room.test(villager.position());
 		return villager.level().clip(new ClipContext(villager.getEyePosition(), outing.focus, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, villager)).getType() == HitResult.Type.MISS;
 	}
 

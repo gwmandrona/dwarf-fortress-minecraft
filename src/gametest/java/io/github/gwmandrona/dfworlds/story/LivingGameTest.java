@@ -150,11 +150,11 @@ public class LivingGameTest {
 	private static void fallenHalls(GameTestHelper helper, boolean first) {
 		ServerLevel level = export(helper);
 		DfWorld world = DfWorldsMod.library().load(ExportLibrary.SAMPLE);
-		// A cavern everywhere, 30 blocks below the halls.
-		int land = 200;
+		// A cavern everywhere, 30 blocks below the halls. The first halls go above the others, because dwarves in other tests come from the next place.
+		int land = first ? 280 : 200;
 		StoryLevel story = new StoryLevel(world, (x, z) -> land, (x, z) -> land, (x, z) -> OptionalInt.of(land - 50), first ? allSites(world) : Set.of());
 		StoryLevel.PlacedSite halls = story.places().stream().filter(p -> p.plan().underground()
-			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).skip(first ? 1 : 0).findFirst().orElseThrow();
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).findFirst().orElseThrow();
 		raise(level, story, halls);
 		DeepStair way = halls.wayDown().orElseThrow();
 		// The tunnel is north or south of the halls, further out than the rest.
@@ -324,6 +324,8 @@ public class LivingGameTest {
 		body.addTag(Inhabitants.HOME_TAG + town.site().id());
 		body.setNoGravity(true);
 		body.setNoAi(true);
+		// Goblins may hold the town by then, and they would kill someone who only stands there. This is about vanishing.
+		body.setPermanentlyInvulnerable(true);
 		Standing.change(player, MobRoles.civilizationOf(body), 50);
 		check(Companions.ask(player, body, friend, false) == Fellowship.Answer.JOINS, friend.name() + " will not come along");
 		living.passNow(400);

@@ -1,71 +1,46 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.monster.Breed;
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * What a named monster is like in a fight.
  *
  * @param title what the health bar calls it, such as "dragon"
  */
-public record BeastKind(String title, Body body, double scale, double health, double damage, Set<Power> powers) {
+public record BeastKind(String title, Body body, double scale, double health, double damage) {
 	/** The shape it takes. */
-	public enum Body { BRUTE, GIANT, SPIDER, STATUE, WOLF, BEAR }
-
-	public enum Power {
-		FIRE_BREATH,
-		/** Fire and lava do nothing to it. */
-		FIREPROOF,
-		/** Arrows glance off. */
-		ARROWPROOF,
-		/** Bites everyone around it at once. */
-		MANY_HEADS
-	}
+	public enum Body { BRUTE, GIANT, SPIDER, WOLF, BEAR }
 
 	/**
-	 * Of forgotten beasts, titans and demons this only knows the title. No two of them are alike, see {@code beast.Forms}.
+	 * Of forgotten beasts, titans and demons this only knows the title, because no two of them are alike: see {@code beast.Forms}.
+	 * The same goes for those that have a {@link Breed}.
 	 *
 	 * @param race creature id from the export, such as DRAGON. Procedural ones carry a number, such as FORGOTTEN_BEAST_12.
 	 */
 	public static BeastKind of(String race) {
 		String id = race.toUpperCase(Locale.ROOT);
-		if (id.equals("DRAGON")) {
-			return new BeastKind("dragon", Body.BRUTE, 1.6, 250, 14, Set.of(Power.FIRE_BREATH, Power.FIREPROOF));
-		}
-		if (id.equals("HYDRA")) {
-			return new BeastKind("hydra", Body.BRUTE, 1.5, 220, 12, Set.of(Power.MANY_HEADS));
-		}
-		if (id.equals("COLOSSUS_BRONZE")) {
-			return new BeastKind("bronze colossus", Body.STATUE, 2, 300, 18, Set.of(Power.FIREPROOF, Power.ARROWPROOF));
-		}
-		if (id.equals("GIANT") || id.equals("CYCLOPS") || id.equals("ETTIN")) {
-			return new BeastKind(id.toLowerCase(Locale.ROOT), Body.GIANT, 2.2, 160, 12, Set.of());
-		}
-		String title = id.replaceAll("_\\d+$", "").replace('_', ' ').toLowerCase(Locale.ROOT);
+		String title = Breed.of(id).map(Breed::title).orElse(id.replaceAll("_\\d+$", "").replace('_', ' ').toLowerCase(Locale.ROOT));
 		if (id.startsWith("WERE")) {
-			return id.contains("WOLF") ? new BeastKind(title, Body.WOLF, 1.9, 60, 8, Set.of())
-				: id.contains("BEAR") ? new BeastKind(title, Body.BEAR, 1.25, 70, 9, Set.of())
-				: new BeastKind(title, Body.BRUTE, 0.7, 70, 9, Set.of());
+			return id.contains("WOLF") ? new BeastKind(title, Body.WOLF, 1.9, 60, 8)
+				: id.contains("BEAR") ? new BeastKind(title, Body.BEAR, 1.25, 70, 9)
+				: new BeastKind(title, Body.BRUTE, 0.7, 70, 9);
 		}
 		if (id.contains("SPIDER")) {
-			return new BeastKind(title, Body.SPIDER, 1.8, 100, 8, Set.of());
+			return new BeastKind(title, Body.SPIDER, 1.8, 100, 8);
 		}
 		if (id.contains("WOLF") || id.contains("DINGO")) {
-			return new BeastKind(title, Body.WOLF, 1.9, 60, 8, Set.of());
+			return new BeastKind(title, Body.WOLF, 1.9, 60, 8);
 		}
 		if (id.contains("BEAR")) {
-			return new BeastKind(title, Body.BEAR, id.contains("GIANT") ? 1.5 : 1.1, id.contains("GIANT") ? 90 : 50, 9, Set.of());
+			return new BeastKind(title, Body.BEAR, id.contains("GIANT") ? 1.5 : 1.1, id.contains("GIANT") ? 90 : 50, 9);
 		}
 		if (id.equals("TROLL") || id.equals("SASQUATCH") || id.equals("YETI")) {
-			return new BeastKind(title, Body.GIANT, 1.5, 90, 10, Set.of());
+			return new BeastKind(title, Body.GIANT, 1.5, 90, 10);
 		}
 		if (id.equals("TROGLODYTE")) {
-			return new BeastKind(title, Body.GIANT, 0.9, 30, 5, Set.of());
+			return new BeastKind(title, Body.GIANT, 0.9, 30, 5);
 		}
-		return new BeastKind(title, Body.BRUTE, 1.4, 200, 14, Set.of());
-	}
-
-	public boolean has(Power power) {
-		return powers.contains(power);
+		return new BeastKind(title, Body.BRUTE, 1.4, 200, 14);
 	}
 }

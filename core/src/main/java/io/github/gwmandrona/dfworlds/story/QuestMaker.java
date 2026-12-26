@@ -1,6 +1,5 @@
 package io.github.gwmandrona.dfworlds.story;
 
-import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.beast.Telling;
 import io.github.gwmandrona.dfworlds.living.Ages;
 import io.github.gwmandrona.dfworlds.model.*;
@@ -56,7 +55,7 @@ public final class QuestMaker {
 			String where = siteId(beast) < 0 ? "It was last seen in " + Caverns.describe(history, beast, g.siteId()) + "." : where(siteId(beast));
 			return new Quest(Quest.Kind.SLAY_BEAST, beast.id(), siteId(beast), g.figure().id(), g.siteId(),
 					50 + 5 * Math.min(kills.size(), 20), "Slay the " + race + " " + name,
-					Names.sentences(loss + " " + where + Forms.of(history.world(), beast).map(form -> " " + Telling.rumor(form)).orElse("") + " Will you end this?"));
+					Names.sentences(loss + " " + where + Telling.advice(history.world(), beast) + " Will you end this?"));
 		});
 	}
 

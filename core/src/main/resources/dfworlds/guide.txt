@@ -267,7 +267,7 @@ A beast with a name and a health bar has a history. Ask about it before you go.
 
 Smoke means that a breath of fire or poison is coming. Run sideways, or get behind a wall or a shield.
 
-Some are one of a kind. See Forgotten beasts, under Secrets.
+Each kind fights in its own way. See Legendary monsters and Forgotten beasts, under Secrets.
 
 Bring company and food, and know your way out.
 
@@ -431,6 +431,21 @@ Ask everyone in that town what they know. The journal keeps it on the page The t
 You learn things about whoever did it, never the name. Talk to people about their work, their gods and what they like, until everything fits one of them.
 
 Those who get caught were paid by someone in another town. Follow the money, sleep behind a door, and decide what you do at the end of it.
+
+== Legendary monsters
+Dragons, hydras, rocs, giants and their like show what they are about to do. Watch them, then move.
+
+- Dragon: run sideways from its fire, and stay clear of its tail.
+
+- Hydra: it heals when you rest.
+
+- Roc: a shield keeps its claws off.
+
+- Bronze colossus: bring a mace, and jump when it strikes the ground.
+
+- Cyclops: it has only one eye.
+
+- Minotaur: stand before a wall, and step aside.
 
 == Forgotten beasts
 Some beasts are one of a kind: forgotten beasts, titans and demons. They wait in the caverns, and now and then one takes a lair above ground.

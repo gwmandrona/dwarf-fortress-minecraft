@@ -7,7 +7,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 ## Ground rules
 
 1. **Combat stays Minecraft combat.** Same swings, cooldowns, shields, hearts and armor. Lasting wounds are a setting, off by default: see [Lasting injuries](injuries.md).
-2. **Vanilla entities, new minds.** No new models, but for [beasts that are one of a kind](unique-beasts.md). A mob gets a DF *role*, which changes its targets, courage, group behavior, gear, size (the vanilla `scale` attribute) and name.
+2. **Vanilla entities, new minds.** No new models, but for [beasts that are one of a kind](unique-beasts.md) and [legendary monsters](legendary-monsters.md). A mob gets a DF *role*, which changes its targets, courage, group behavior, gear, size (the vanilla `scale` attribute) and name.
 3. **The export decides who is where.** Roles use the region (good, neutral, evil; calm or savage) and the nearest civilization. Named people come from the towns workstream.
 4. **Mobs outside a DF world are untouched.** Behavior applies only in a dimension generated from an export.
 
@@ -35,7 +35,7 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. For the other creatures and the peoples down there, see [The caverns](caverns.md). |
 | Blaze, magma cube | Fire imp, magma dweller | Lives by the deep magma. |
 | None, they have [bodies of their own](unique-beasts.md) | Forgotten beast, titan, named demon | Named beasts from the export, met in the caverns, in lairs and in the underworld. |
-| Ender dragon, large iron golem | Dragon, bronze colossus | Named megabeasts in their lairs, with a boss bar. |
+| None, they have [bodies of their own](legendary-monsters.md) | Dragon, hydra, roc, bronze colossus, giant, cyclops, ettin, minotaur | Named megabeasts in their lairs, with a health bar. |
 | Creeper, enderman | No good counterpart | Creepers only in caverns. Endermen rare. |
 
 This mapping is a design choice, not something Dwarf Fortress defines.
@@ -96,10 +96,7 @@ A named beast shows a health bar to players within 40 blocks once it has a clear
 
 | Beast | Body | Power |
 |---|---|---|
-| Dragon | Large ravager | Breathes fire. Fire and lava do not hurt it. |
-| Hydra | Large ravager | Bites everyone within 3 blocks at once |
-| Bronze colossus | Large iron golem | Arrows glance off. Fire does not hurt it. |
-| Giant, cyclops, ettin | Vindicator more than twice normal size | None |
+| Dragon, hydra, roc, bronze colossus, giant, cyclops, ettin, minotaur | [Their own](legendary-monsters.md) | Their own |
 | Titan, forgotten beast, named demon | [Its own](unique-beasts.md) | Its own |
 | Named wolf, dingo or bear | Large wolf or bear | None |
 | Troll, sasquatch, yeti, troglodyte | Vindicator, large or small | None |

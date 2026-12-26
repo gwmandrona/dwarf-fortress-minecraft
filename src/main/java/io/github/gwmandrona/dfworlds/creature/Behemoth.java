@@ -65,7 +65,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** A forgotten beast, titan or demon. Its {@link Form} decides on everything: body, strength, weakness and tricks. */
-public final class Behemoth extends Monster {
+public final class Behemoth extends Monster implements Marvel {
 	private static final ResourceKey<EntityType<?>> KEY = ResourceKey.create(Registries.ENTITY_TYPE, CreatureData.id("behemoth"));
 	public static final EntityType<Behemoth> TYPE = EntityType.Builder.<Behemoth>of(Behemoth::new, MobCategory.MONSTER).sized(2, 2)
 		.clientTrackingRange(10).notInPeaceful().noLootTable().build(KEY);
@@ -319,7 +319,8 @@ public final class Behemoth extends Monster {
 	}
 
 	/** Tells a player what they see, the first time they see it. */
-	void showTo(ServerPlayer player) {
+	@Override
+	public void showTo(ServerPlayer player) {
 		if (form == null || !witnesses.add(player.getUUID())) return;
 		player.sendSystemMessage(Component.literal(Telling.describe(form)).withStyle(ChatFormatting.GOLD));
 	}

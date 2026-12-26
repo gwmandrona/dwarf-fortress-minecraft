@@ -139,11 +139,4 @@ public class BeastGameTest {
 		helper.assertTrue(colossus.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 10), "The sword did not");
 		helper.succeed();
 	}
-
-	@GameTest
-	public void giantsAreGiant(GameTestHelper helper) {
-		Mob giant = beast(helper, 9005, "GIANT", 130);
-		helper.assertTrue(giant.getType() == EntityTypes.VINDICATOR && giant.getScale() > 2, "The giant has the wrong body");
-		helper.succeed();
-	}
 }

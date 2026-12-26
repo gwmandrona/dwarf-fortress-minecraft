@@ -178,7 +178,7 @@ public class CreatureGameTest {
 		helper.assertTrue(dwarf instanceof Villager && dwarf.getScale() < 1, "The dwarf has the wrong body");
 		helper.assertValueEqual(7, MobRoles.civilizationOf(dwarf), "civilization");
 		helper.assertTrue(dwarf.entityTags().contains("dfworlds.figure.41"), "The figure tag is missing");
-		helper.assertTrue(beast.getScale() > 1 && beast.getHealth() == beast.getMaxHealth(), "The beast has the wrong body");
+		helper.assertTrue(beast.getBbHeight() > 3 && beast.getHealth() == beast.getMaxHealth(), "The beast has the wrong body");
 		helper.succeedWhen(() -> helper.assertTrue(beast.getTarget() == dwarf || !dwarf.isAlive(), "The beast ignores the dwarf"));
 	}
 

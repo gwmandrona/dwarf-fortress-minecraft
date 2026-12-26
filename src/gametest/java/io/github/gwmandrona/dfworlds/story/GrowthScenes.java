@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.living.Events;
 import java.util.Comparator;
 import java.util.Set;
@@ -29,7 +30,9 @@ public final class GrowthScenes {
 			living.passNow(1);
 			int year = living.story().year();
 			for (StoryLevel.PlacedSite place : living.story().places()) {
-				if (living.story().isVillage(place.site()) && living.since().stream().anyMatch(e -> e.isType(Events.FOUNDED) && e.year() == year && History.id(e, History.SITE) == place.site().id())) return place.site().id();
+				if (living.story().isVillage(place.site()) && living.since().stream().anyMatch(e -> e.isType(Events.FOUNDED) && e.year() == year && History.id(e, History.SITE) == place.site().id())
+					// Goblins do not build by hand, so there would be nobody to look at.
+					&& living.story().residents().of(place.site().id()).stream().anyMatch(NamedCreatures::isCitizen)) return place.site().id();
 			}
 		}
 		throw new IllegalStateException("Nobody founds a village");

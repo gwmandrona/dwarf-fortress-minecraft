@@ -59,6 +59,7 @@
 		],
 		"fabric-client-gametest": [
 			"io.github.gwmandrona.dfworlds.client.BuildingClientTest",
+			"io.github.gwmandrona.dfworlds.client.TownClientTest",
 			"io.github.gwmandrona.dfworlds.client.BeastClientTest",
 			"io.github.gwmandrona.dfworlds.client.GrowthClientTest",
 			"io.github.gwmandrona.dfworlds.client.WildsClientTest",

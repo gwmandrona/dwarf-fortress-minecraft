@@ -6,12 +6,19 @@ import io.github.gwmandrona.dfworlds.building.Drawing;
 import io.github.gwmandrona.dfworlds.building.Kind;
 import io.github.gwmandrona.dfworlds.building.Look;
 import io.github.gwmandrona.dfworlds.building.Region;
+import io.github.gwmandrona.dfworlds.fortress.Plan;
+import io.github.gwmandrona.dfworlds.fortress.PlanKind;
+import io.github.gwmandrona.dfworlds.fortress.Side;
+import io.github.gwmandrona.dfworlds.fortress.Spot;
+import io.github.gwmandrona.dfworlds.fortress.Stock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -48,6 +55,37 @@ public final class BuildingScenes {
 			}
 			row++;
 		}
+		settlers(level, views, new BlockPos(-140, ground + 1, 60));
+		tents(level, views, new BlockPos(0, ground + 1, 60));
 		return views;
+	}
+
+	/** Houses as settlers build them in a fortress of the player's. */
+	private static void settlers(ServerLevel level, List<View> views, BlockPos at) {
+		Stock stores = new Stock() {
+			@Override
+			public int count(String item) { return item.equals("spruce_log") || item.equals("glass_pane") ? 64 : 0; }
+
+			@Override
+			public void take(String item, int count) {}
+
+			@Override
+			public int put(String item, int count) { return 0; }
+		};
+		int x = 0;
+		for (Object[] house : new Object[][] {{7, 7, 3, "stone_bricks"}, {13, 8, 4, "spruce_planks"}, {6, 10, 3, "cobblestone"}, {14, 14, 4, "bricks"}}) {
+			Spot low = Groundwork.spotOf(at.offset(x, -1, -(int) house[1])), high = Groundwork.spotOf(at.offset(x + (int) house[0] - 1, -1, -1));
+			Plan plan = Plan.of(PlanKind.HOUSE, new Plan.Click(low, Side.UP), new Plan.Click(high, Side.UP), (int) house[2], Side.SOUTH, (String) house[3]);
+			plan.pieces().stream().filter(p -> p.part().isLaid()).forEach(p -> level.setBlockAndUpdate(Groundwork.posOf(p.at()), Groundwork.shape(plan, p, Groundwork.itemFor(plan, p, stores))));
+			x += (int) house[0] + 4;
+		}
+		views.add(new View("settlers", at.getX() + 26.5, at.getY() + 8, at.getZ() + 15, 180, 20, 100));
+		views.add(new View("settlers-side", at.getX() - 9, at.getY() + 6, at.getZ() + 8, -130, 15, 40));
+	}
+
+	private static void tents(ServerLevel level, List<View> views, BlockPos at) {
+		Camps.longTent(at, Direction.NORTH, DyeColor.RED).forEach(level::setBlockAndUpdate);
+		Camps.pavilion(at.east(12), Direction.NORTH, DyeColor.RED).forEach(level::setBlockAndUpdate);
+		views.add(new View("tents", at.getX() + 6.5, at.getY() + 3, at.getZ() + 11, 180, 10, 100));
 	}
 }

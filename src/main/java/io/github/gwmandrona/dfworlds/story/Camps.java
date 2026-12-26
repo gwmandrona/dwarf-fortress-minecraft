@@ -23,6 +23,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class Camps {
 	/** How far the tents stand from the fire. */
 	private static final int AROUND = 8;
+	/** Where else a large tent may stand if the ground there is not level: to the side, and further out. */
+	private static final int[][] ELSEWHERE = {{0, 0}, {0, 2}, {2, 0}, {-2, 0}, {4, 1}, {-4, 1}, {0, 4}};
 	/** Nobody sees a camp vanish from this far away. */
 	private static final int UNSEEN = 64;
 	private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
@@ -36,12 +38,13 @@ final class Camps {
 		for (Direction side : Direction.Plane.HORIZONTAL) {
 			seat(level, data, army, middle, side);
 			BlockPos foot = ground(level, middle.relative(side, AROUND));
-			if (side == Direction.from2DDataValue(Math.floorMod(army.id, 4))) {
-				if (put(level, data, army, pavilion(foot, side, color))) continue;
-				put(level, data, army, Map.of(foot, Blocks.BANNER.pick(color).defaultBlockState()));
-			} else if (!put(level, data, army, longTent(foot, side, color))) {
-				put(level, data, army, tent(foot, side, color));
+			boolean general = side == Direction.from2DDataValue(Math.floorMod(army.id, 4));
+			boolean stands = false;
+			for (int i = 0; i < ELSEWHERE.length && !stands; i++) {
+				BlockPos at = ground(level, middle.relative(side, AROUND + ELSEWHERE[i][1]).relative(side.getClockWise(), ELSEWHERE[i][0]));
+				stands = put(level, data, army, general ? pavilion(at, side, color) : longTent(at, side, color));
 			}
+			if (!stands) put(level, data, army, general ? Map.of(foot, Blocks.BANNER.pick(color).defaultBlockState()) : tent(foot, side, color));
 		}
 		return middle;
 	}
@@ -81,7 +84,7 @@ final class Camps {
 	}
 
 	/** Room for six on their bedrolls, with a pole in front, striped canvas, and a lantern under the ridge. */
-	private static Map<BlockPos, BlockState> longTent(BlockPos foot, Direction out, DyeColor color) {
+	static Map<BlockPos, BlockState> longTent(BlockPos foot, Direction out, DyeColor color) {
 		BlockState cloth = Blocks.WOOL.pick(color).defaultBlockState(), plain = Blocks.WOOL.pick(DyeColor.WHITE).defaultBlockState();
 		Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
 		Direction aside = out.getClockWise();
@@ -108,7 +111,7 @@ final class Camps {
 	}
 
 	/** Where the general sleeps: posts, hangings in two colors, a pointed roof and a banner on either side of the way in. */
-	private static Map<BlockPos, BlockState> pavilion(BlockPos foot, Direction out, DyeColor color) {
+	static Map<BlockPos, BlockState> pavilion(BlockPos foot, Direction out, DyeColor color) {
 		BlockState cloth = Blocks.WOOL.pick(color).defaultBlockState(), plain = Blocks.WOOL.pick(DyeColor.WHITE).defaultBlockState();
 		BlockState post = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState();
 		Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();

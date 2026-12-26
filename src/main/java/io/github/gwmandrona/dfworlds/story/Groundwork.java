@@ -105,7 +105,7 @@ final class Groundwork {
 	}
 
 	/** The item that this piece is made of. */
-	private static String itemFor(Plan plan, Piece piece, Stock stores) {
+	static String itemFor(Plan plan, Piece piece, Stock stores) {
 		return switch (piece.part()) {
 			case POST, BEAM -> logFrom(plan, stores).orElse(plan.material());
 			case WINDOW -> glassFrom(stores).orElse(plan.material());
@@ -114,7 +114,7 @@ final class Groundwork {
 	}
 
 	/** What becomes of that item there. */
-	private static BlockState shape(Plan plan, Piece piece, String item) {
+	static BlockState shape(Plan plan, Piece piece, String item) {
 		BlockState whole = block(item).defaultBlockState();
 		return switch (piece.part()) {
 			case SLOPE -> cut(item, "_stairs").filter(b -> b instanceof StairBlock)

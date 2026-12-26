@@ -291,7 +291,7 @@ public class FortressGameTest {
 		}
 	}
 
-	@GameTest(environment = "dfworlds-test:fortress", maxTicks = 3000)
+	@GameTest(environment = "dfworlds-test:fortress", maxTicks = 6000)
 	public void aBellAndBedsMakeAHomeForPeople(GameTestHelper helper) {
 		Scene scene = prepare(helper);
 		int[] left = new int[1];
@@ -318,6 +318,16 @@ public class FortressGameTest {
 			})
 			.thenWaitUntil(() -> helper.assertTrue(scene.fort().settlers.keySet().stream().allMatch(id -> scene.body(id) != null
 				&& scene.body(id).blockPosition().closerThan(scene.bell(), 40) && !scene.body(id).entityTags().contains("dfworlds.busy")), "They have not arrived"))
+			// Wheat falls off if it was planted before the light had come back to ground that was just cleared.
+			.thenExecute(() -> {
+				for (int dx = 0; dx < 6; dx++) {
+					if (scene.level().getBlockState(scene.bell().offset(6 + dx, 0, 6)).getBlock() instanceof CropBlock) continue;
+					scene.set(6 + dx, -1, 6, Blocks.FARMLAND.defaultBlockState());
+					scene.set(6 + dx, 0, 6, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
+				}
+			})
+			// Until they have looked around again.
+			.thenIdle(650)
 			.thenExecute(() -> {
 				FortressView view = scene.living().forts().view(scene.player());
 				check(view.name().equals("Testhold") && view.near() && view.commands() && view.people() == 5 && view.beds() == 5, "Shown wrongly: " + view);

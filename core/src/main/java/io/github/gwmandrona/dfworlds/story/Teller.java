@@ -1,6 +1,9 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.faith.Creed;
 import io.github.gwmandrona.dfworlds.legend.Legend;
+import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.living.Faiths;
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
@@ -25,6 +28,7 @@ public final class Teller {
 			Map.entry("exec burned alive", "was burned alive"), Map.entry("exec crucified", "was crucified"),
 			Map.entry("exec buried alive", "was buried alive"), Map.entry("exec beheaded", "was beheaded"),
 			Map.entry("exec fed to beasts", "was fed to beasts"), Map.entry("exec generic", "was put to death"),
+			Map.entry("martyred", "was put to death for what they preached"), Map.entry("sacrificed", "was taken in the night, and found dead on a cold stone outside the town"),
 			Map.entry("suicide leaping", "leapt to their death"), Map.entry("suicide drowned", "drowned themself"));
 
 	/** Kinds of goods that go by what they are made of. */
@@ -129,7 +133,8 @@ public final class Teller {
 			case "peace accepted" -> peace(e);
 			case "add hf entity link" -> office(e);
 			case "add hf hf link" -> History.text(e, "link_type").equals("spouse") ? between(e, "hfid", " married ", "hfid_target", place(e)) : "";
-			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + (history.figure(History.id(e, "hfid")).filter(Caverns::isBelow).isPresent() ? " climbed out of the caverns and made its lair in " : " made its lair in ") + site : "";
+			case "change hf state" -> !History.text(e, "mood").isEmpty() ? struck(e) : History.text(e, "reason").equals("preaching") ? alone(e, "hfid", " came to " + site + ", and preached on the square")
+				: History.text(e, "reason").equals("persecution") ? alone(e, "hfid", " fled to " + site + ", to be free to pray as they like") : History.text(e, "reason").equals("lair") ? "the " + race(e) + " " + figure(e, "hfid") + (history.figure(History.id(e, "hfid")).filter(Caverns::isBelow).isPresent() ? " climbed out of the caverns and made its lair in " : " made its lair in ") + site : "";
 			case "came of age" -> alone(e, "hfid", " came of age and became " + profession(e)
 				+ (e.fields().getInt("teacher_hfid") < 0 ? "" : ", like " + relative(e, "hfid", "teacher_hfid")));
 			case "trade passed on" -> History.text(e, "died").equals("true")
@@ -139,6 +144,16 @@ public final class Teller {
 				History.text(e, "slain").equals("true") ? " for the death of " + relative(e, "hfid", "teacher_hfid") : ", like " + relative(e, "hfid", "teacher_hfid") + ", before");
 			case "heir born" -> birth(e);
 			case "hero retired" -> alone(e, "hfid", " laid down their arms and settled" + place(e));
+			case Events.PROPHET -> alone(e, "hfid", " heard " + Creed.whom(history, e.fields().getInt("god_hfid")) + place(e) + calling(e) + ", and began to preach " + creed(e, Events.CREED));
+			case Events.TURNED -> "most people in " + site + " turned to " + creed(e, Events.CREED) + ", and gave it their temple"
+				+ (e.fields().getInt("before") == -1 ? "" : ", which had belonged to " + creed(e, "before"));
+			case Events.RULER_TURNED -> alone(e, "hfid", ", who rules " + entity(e, "civ_id") + ", took up " + creed(e, Events.CREED));
+			case Events.SEATED -> alone(e, "hfid", " settled in " + site + ", and those who follow " + creed(e, Events.CREED) + " call the town holy");
+			case Events.SILENT -> alone(e, "hfid", " fell silent" + place(e) + ", for nobody would listen to " + creed(e, Events.CREED));
+			case Events.FAITH_DIED -> "the last who still followed " + creed(e, Events.CREED) + " gave it up";
+			case Events.PERSECUTED -> alone(e, "hfid", " drove those who follow " + creed(e, Events.CREED) + " out of " + site);
+			case Events.CULT_FOUND -> History.text(e, "won").equals("true") ? creed(e, Events.CREED) + " came out into the open" + place(e) + ". They feed " + patron(e) + ", and nobody there dares to say a word"
+				: "it came out that some people" + place(e) + " fed " + patron(e) + " in secret. They called themselves " + creed(e, Events.CREED) + ", and " + figure(e, "hfid") + " led them";
 			case "statue raised" -> "the people of " + site + " put up a statue of " + History.text(e, "hero") + deed(e.fields().getInt("feat"), History.text(e, "hero"));
 			default -> "";
 		};
@@ -199,9 +214,29 @@ public final class Teller {
 			case "peace accepted" -> player + " made peace with " + entity(e, "source") + " for " + entity(e, "destination");
 			case "peace offered" -> entity(e, "source") + " sent envoys to " + player + ", and asked for peace";
 			case "peace refused" -> entity(e, "source") + " would not hear of peace with " + player;
+			case Events.FAITH_FOUNDED -> player + " founded " + creed(e, Events.CREED) + place(e) + ", in the name of " + Creed.whom(history, e.fields().getInt("god_hfid"));
+			case Events.TURNED -> player + " won most people in " + site + " for " + creed(e, Events.CREED) + ", and it got the temple";
+			case Events.FAITH_TAKEN -> History.text(e, "secret").equals("true") ? "" : player + " took up " + creed(e, Events.CREED);
+			case Events.FAITH_LEFT -> History.text(e, "secret").equals("true") ? "" : player + " turned away from " + creed(e, Events.CREED);
+			case Events.SPARED -> player + " spoke up for those in " + site + " who believe something else, and " + entity(e, "civ_id") + " promised to leave them in peace";
+			case Events.CULT_FOUND -> player + " found out that some people" + place(e) + " fed " + patron(e) + " in secret. They called themselves " + creed(e, Events.CREED);
 			case "caravan guarded" -> player + " brought " + caravan(e) + " safely to " + site
 					+ (History.text(e, "fought").equals("true") ? ", and fought off those who wanted to rob it" : "");
 			default -> "";
+		};
+	}
+
+	private String creed(HistoricalEvent e, String key) { return Creed.name(history, e.fields().getInt(key)); }
+	private String patron(HistoricalEvent e) { return Creed.whom(history, e.fields().getInt("god_hfid")); }
+
+	/** What made somebody listen to a god. */
+	private String calling(HistoricalEvent e) {
+		return switch (History.text(e, "cause")) {
+			case "hunger" -> " while people went hungry";
+			case "beast" -> " after a beast had come";
+			case "war" -> " after soldiers had come";
+			case "schism" -> " otherwise than the priests did";
+			default -> " in a dream";
 		};
 	}
 
@@ -394,6 +429,13 @@ public final class Teller {
 			case "HUNGER" -> ", because there was no bread left in " + history.siteName(target);
 			case "CONQUER" -> ", wanting " + history.siteName(target) + " for themselves";
 			case "USURPER" -> ", because they would not bow to " + History.text(e, "monarch");
+			case "FAITH" -> " in the name of " + creed(e, Events.CREED) + switch (Faiths.Reason.valueOf(History.text(e, "cause"))) {
+				case MARTYR -> ", because they had put " + history.figureName(target) + " to death";
+				case DRIVEN_OUT -> ", because they had driven the faithful out of " + history.siteName(target);
+				case HOLY_TOWN -> ", because they hold the holy town " + history.siteName(target);
+				case ZEAL -> ", because they follow " + Creed.name(history, target);
+				case ALLY -> ", at the side of " + history.entityName(target);
+			};
 			case "WISH" -> ", because " + History.text(e, "player") + " wanted it";
 			default -> "";
 		};
@@ -552,13 +594,18 @@ public final class Teller {
 			case "created site", "reclaim site", "site died", "site abandoned", "war declared", "peace accepted" -> 8;
 			case "hf abducted", "artifact created", "went mad", "vampire unmasked", "vampire fled", "artifact lost", "hf attacked site", "treasury robbed", "stores burned", "villain exposed", "artifact stolen", "changed creature type", "insurrection started", "hf learns secret",
 				"hero retired", "statue raised" -> 7;
-			case "site shrank", "site walled", "site taken over", "attacked site", "change hf state", "hf freed", "hf revived", "hf does interaction" -> 6;
+			case "site shrank", "site walled", "site taken over", "attacked site", "hf freed", "hf revived", "hf does interaction" -> 6;
 			case "heir born", "grudge inherited" -> 4;
 			case "trade passed on" -> 3;
+			case "faith founded", "cult exposed" -> 8;
+			case "prophet arose", "faith persecuted", "ruler converted" -> 7;
+			case "town converted" -> e.fields().has("player") ? 8 : 7;
+			case "holy town chosen", "faith spared" -> 6;
+			case "change hf state" -> History.text(e, "reason").equals("preaching") ? 4 : 6;
 			case "came of age" -> e.fields().getInt("teacher_hfid") < 0 ? 1 : 3;
 			case "new site leader", "add hf entity link", "razed structure", "hf profaned structure" -> 5;
 			// Of murders that a villain ordered, everyone talks.
-			case "hf died" -> e.fields().has(Crime.VILLAIN) || e.fields().has("hero") ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
+			case "hf died" -> e.fields().has(Crime.VILLAIN) || e.fields().has("hero") || History.text(e, "cause").equals(Events.MARTYRED) || History.text(e, "cause").equals(Events.SACRIFICED) ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "site grew", "caravan lost", "caravan guarded" -> 4;
 			case "hf performed horrible experiments", "entity persecuted" -> 6;

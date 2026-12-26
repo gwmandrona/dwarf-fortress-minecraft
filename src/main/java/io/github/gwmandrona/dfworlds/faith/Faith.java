@@ -133,7 +133,7 @@ public final class Faith {
 	}
 
 	static Domain domainOf(HistoricalFigure god) {
-		return Domain.of(god.spheres());
+		return Domain.of(god);
 	}
 
 	private static Holder<MobEffect> effect(String id) {

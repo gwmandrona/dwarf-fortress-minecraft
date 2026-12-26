@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.faith;
 
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -63,6 +64,9 @@ public enum Domain {
 		this.liked = liked;
 		this.spheres = Set.of(spheres);
 	}
+
+	/** What the one worshipped stands for. A beast or a demon who is prayed to has nothing to give but fear. */
+	public static Domain of(HistoricalFigure god) { return god.deity() || god.force() || !god.spheres().isEmpty() ? of(god.spheres()) : DARKNESS; }
 
 	/** The domain of most of a god's spheres, or of the earlier ones if there are as many. Gods without any known sphere are merciful. */
 	public static Domain of(List<String> spheres) {

@@ -202,6 +202,41 @@ public final class Events {
 	public static final String PEACE_OFFERED = "peace offered";
 	public static final String PEACE_REFUSED = "peace refused";
 
+	/** On whatever is about a faith: its {@link io.github.gwmandrona.dfworlds.faith.Creed}. */
+	public static final String CREED = "creed";
+	/** So many percent of a town, "by", take up a faith, or leave it if that is negative. Has {@link #PLAYER} if one of them talked them into it. */
+	static final String BELIEF = HIDDEN + "belief";
+	/**
+	 * Someone hears a god, "god_hfid", and begins to preach a new faith. Holds its "name", its "tenet", the people it begins among, how many
+	 * follow at once as "by", and what made them listen as {@link #CAUSE}.
+	 */
+	public static final String PROPHET = "prophet arose";
+	/** A player founds a faith. Holds the same. */
+	public static final String FAITH_FOUNDED = "faith founded";
+	/** The temple of a town goes to another faith, because most people follow it now. "before" is the one that had it. Has {@link #PLAYER} if they brought it about. */
+	public static final String TURNED = "town converted";
+	/** The ruler of "civ_id" takes up a faith. */
+	public static final String RULER_TURNED = "ruler converted";
+	/** A prophet has seen enough roads, and settles in the town that is holy to their faith from now on. */
+	public static final String SEATED = "holy town chosen";
+	/** A prophet gives up, because nobody listens. */
+	public static final String SILENT = "prophet fell silent";
+	/** Nobody follows a faith any more. */
+	public static final String FAITH_DIED = "faith died out";
+	/** The ruler "hfid" of "civ_id" drives those who follow a faith out of a town. */
+	public static final String PERSECUTED = "faith persecuted";
+	/** On {@link #DIED}: how a prophet dies whom the ruler of "civ_id" fears, and how someone dies whom a cult gives to a beast. */
+	public static final String MARTYRED = "martyred", SACRIFICED = "sacrificed";
+	/** On {@link #WAR}, as the reason: it is about a faith. Its {@link Faiths.Reason} is the {@link #CAUSE}. */
+	static final String FAITH = "FAITH";
+	/** Some people of a town begin to feed a beast, "god_hfid", in secret. */
+	static final String CULT = HIDDEN + "cult";
+	/** Everyone knows of a cult now. "won" is true if so many belong to it that nobody can stop them. Has {@link #PLAYER} if they found it out. */
+	public static final String CULT_FOUND = "cult exposed";
+	public static final String FAITH_TAKEN = "faith taken", FAITH_LEFT = "faith left";
+	/** A player had a ruler promise to leave the faithful of a town in peace, for as many "seasons". */
+	public static final String SPARED = "faith spared";
+
 	private Events() {
 	}
 

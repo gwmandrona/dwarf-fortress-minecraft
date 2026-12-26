@@ -28,6 +28,7 @@ public record Feat(HistoricalEvent event, Kind kind, int worth, boolean dark, in
 		THRONE("the Crowned"),
 		LAND("the Landed"),
 		PEACE("the Peacemaker"),
+		FAITH("the Prophet"),
 		TYRANNY("the Tyrant"),
 		MURDER("the Cruel"),
 		ROBBERY("the Robber"),

@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
@@ -55,6 +56,11 @@ public final class BookScenes {
 		StoryLevel.PlacedPlot hall = plot(player, tower ? TOWER : LIBRARY_TOWN, tower ? TownPlan.Use.TOWER : TownPlan.Use.HALL);
 		int[] at = Builder.lectern(hall.plot()).orElseThrow();
 		move(player, hall.at(at[0], at[1], at[2] + 2), 180, 30);
+	}
+
+	/** Those who live in the tower may stand in front of the lectern. */
+	public static void clearTheWay(ServerPlayer player) {
+		player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(8)).forEach(Mob::discard);
 	}
 
 	public static void trade(ServerPlayer player) {

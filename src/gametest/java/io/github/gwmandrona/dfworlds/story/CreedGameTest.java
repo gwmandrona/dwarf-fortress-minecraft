@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.living.Faiths;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.society.Routines;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.Borders;
 import io.github.gwmandrona.dfworlds.ui.RealmPayloads;
 import io.github.gwmandrona.dfworlds.ui.RealmView;
@@ -112,11 +113,15 @@ public class CreedGameTest {
 			say(scene, speaker, "take:" + prophet.creed());
 			check(creeds.faiths().of(Legends.nameOf(player)).filter(c -> c.id() == prophet.creed()).isPresent(), "They did not take it");
 			check(player.getInventory().hasAnyMatching(s -> s.getHoverName().getString().startsWith("Banner of")), "No banner");
-			// Talks to everyone in town.
+			// Talks to everyone in town. Friends are more likely to listen, and one of them has to.
+			int left = creeds.faiths().known(town).of(prophet.creed());
 			for (HistoricalFigure someone : scene.living().story().residents().of(town).stream().limit(24).toList()) {
-				if (scene.living().story().history().gods().faithOf(someone) != prophet.creed() && offers(creeds.faith(player, someone, town), "word")) say(scene, someone, "word");
+				if (scene.living().story().history().gods().faithOf(someone) != prophet.creed() && offers(creeds.faith(player, someone, town), "word")) {
+					Society.befriend(player, someone.id(), 90, "A friend.");
+					say(scene, someone, "word");
+				}
 			}
-			check(creeds.faiths().known(town).of(prophet.creed()) > before, "Nobody listened to the player");
+			check(creeds.faiths().known(town).of(prophet.creed()) > left, "Nobody listened to the player");
 			check(!creeds.describe(town).isEmpty(), "The journal knows nothing");
 
 			// A god lets them found their own.

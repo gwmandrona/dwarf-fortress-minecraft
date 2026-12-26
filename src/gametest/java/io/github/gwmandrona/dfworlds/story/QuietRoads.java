@@ -1,14 +1,18 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.world.level.gamerules.GameRules;
 
-/** Keeps traders, armies, villains, shortages, winters, festivals, prophets and cults away from tests that have nothing to do with them, and monsters that come out at night away from all tests. The weather stays fair. */
+/** Keeps traders, armies, villains, shortages, winters, festivals, prophets and cults away from tests that have nothing to do with them, and monsters that come out at night away from all tests. The weather stays fair, and new worlds are made from the sample. */
 public class QuietRoads implements ModInitializer {
 	@Override
 	public void onInitialize() {
+		// Small, quick to load, and the same for as long as the mod exists.
+		DfWorldsMod.startIn(ExportLibrary.SAMPLE);
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> server.getAllLevels().forEach(level -> {
 			level.getGameRules().set(HistoryRules.CARAVANS, false, server);
 			level.getGameRules().set(HistoryRules.ARMIES, false, server);

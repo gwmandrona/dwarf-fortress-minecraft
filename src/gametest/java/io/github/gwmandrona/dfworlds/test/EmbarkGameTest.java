@@ -133,6 +133,18 @@ public class EmbarkGameTest {
 	}
 
 	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
+	public void friendsDoNotArriveInsideEachOther(GameTestHelper helper) {
+		ServerPlayer first = newcomer(helper), second = newcomer(helper);
+		int town = home(first, "HUMAN");
+		helper.assertTrue(EmbarkModule.setOut(first, town, Loadout.EMPTY) && EmbarkModule.setOut(second, town, Loadout.EMPTY), "The choice was refused");
+		double apart = first.position().distanceTo(second.position());
+		helper.assertTrue(apart > 1 && apart < 16, "They start " + apart + " blocks apart");
+		helper.assertTrue(second.level().noCollision(second), "The second player is stuck in something");
+		first.level().getServer().getPlayerList().remove(first);
+		leave(helper, second);
+	}
+
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
 	public void firstStepsTickOffAsTheyAreDone(GameTestHelper helper) {
 		ServerPlayer player = newcomer(helper);
 		StoryLevel story = StoryModule.storyOf(player.level()).orElseThrow();

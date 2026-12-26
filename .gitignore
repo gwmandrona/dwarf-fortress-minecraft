@@ -6,5 +6,5 @@ out/
 *.iml
 .vscode/
 .DS_Store
-# Exports of real Dwarf Fortress worlds are large, so they stay out of the repo
+# Exports that someone plays with. Those that come with the mod are in core/src/main/resources/dfworlds/worlds
 /dfworlds/

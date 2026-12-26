@@ -26,8 +26,6 @@ import io.github.gwmandrona.dfworlds.season.Occasion;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -51,10 +49,6 @@ import java.util.stream.Collectors;
 final class ExportReader implements LegendsXml.Handler {
 	private static final String SPEAKS = "has_any_intelligent_speaks";
 	private static final Pattern DATE = Pattern.compile("-(\\d{5,})-\\d{2}-\\d{2}$");
-
-	interface Source {
-		InputStream open() throws IOException;
-	}
 
 	private final DfWorld.Builder world = new DfWorld.Builder();
 	private final Map<String, Map<Integer, Node>> plus = new HashMap<>();
@@ -85,21 +79,13 @@ final class ExportReader implements LegendsXml.Handler {
 	}
 
 	static DfWorld read(ExportFiles files) throws IOException {
-		List<String> missing = new ArrayList<>();
-		if (files.legends() == null) {
-			missing.add(files.prefix() + ExportFiles.LEGENDS);
+		if (!files.missing().isEmpty()) {
+			throw new IOException("missing " + files.missing().stream()
+				.map(name -> name.endsWith(ExportFiles.WORLD_MAP) ? name + " (needs DFHack 53.16-r2 or newer)" : name)
+				.collect(Collectors.joining(" and ")));
 		}
-		if (files.legendsPlus() == null) {
-			missing.add(files.prefix() + ExportFiles.LEGENDS_PLUS);
-		}
-		if (files.worldMap() == null) {
-			missing.add(files.prefix() + ExportFiles.WORLD_MAP + " (needs DFHack 53.16-r2 or newer)");
-		}
-		if (!missing.isEmpty()) {
-			throw new IOException("missing " + String.join(" and ", missing));
-		}
-		return new ExportReader().read(files.prefix(), source(files.legends()), source(files.legendsPlus()), source(files.worldMap()),
-			files.geology() == null ? null : source(files.geology()), files.beasts() == null ? null : source(files.beasts()));
+		return new ExportReader().read(files.prefix(), files.file(ExportFiles.LEGENDS), files.file(ExportFiles.LEGENDS_PLUS),
+			files.file(ExportFiles.WORLD_MAP), files.file(ExportFiles.GEOLOGY), files.file(ExportFiles.BEASTS));
 	}
 
 	static DfWorld readSample() throws IOException {
@@ -108,11 +94,7 @@ final class ExportReader implements LegendsXml.Handler {
 			resource(prefix + ExportFiles.LEGENDS_PLUS), resource(prefix + ExportFiles.WORLD_MAP), null, null);
 	}
 
-	private static Source source(Path file) {
-		return () -> Files.newInputStream(file);
-	}
-
-	private static Source resource(String name) {
+	private static ExportFiles.Source resource(String name) {
 		return () -> {
 			InputStream stream = ExportReader.class.getResourceAsStream("/dfworlds/sample/" + name);
 			if (stream == null) {
@@ -122,7 +104,7 @@ final class ExportReader implements LegendsXml.Handler {
 		};
 	}
 
-	private DfWorld read(String prefix, Source legends, Source legendsPlus, Source worldMap, Source geology, Source beasts) throws IOException {
+	private DfWorld read(String prefix, ExportFiles.Source legends, ExportFiles.Source legendsPlus, ExportFiles.Source worldMap, ExportFiles.Source geology, ExportFiles.Source beasts) throws IOException {
 		try (InputStream in = worldMap.open()) {
 			WorldMapCsv map = WorldMapCsv.read(in);
 			world.width = map.width();

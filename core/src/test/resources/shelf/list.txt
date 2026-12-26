@@ -1,0 +1,3 @@
+# A shelf for ExportLibraryTest
+first | First | The sample again, with rock layers.
+sample | The Realm of Beginnings | Small.

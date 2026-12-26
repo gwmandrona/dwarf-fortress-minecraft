@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import java.io.UncheckedIOException;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
@@ -46,7 +48,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 public final class DfChunkGenerator extends ChunkGenerator {
 	/**
 	 * The export's name is saved with the world, so a save keeps its land when newer exports appear. The world preset
-	 * leaves it out, which picks the newest export at that moment. Whether the export had rock layers then is saved too, so
+	 * leaves it out, which picks the newest export at that moment, or a world of the mod if there is none. Whether the export had rock layers then is saved too, so
 	 * that adding them later does not change the rock in half of the world.
 	 */
 	static final MapCodec<DfChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -79,8 +81,12 @@ public final class DfChunkGenerator extends ChunkGenerator {
 		if (!exportName.isEmpty()) {
 			return new DfChunkGenerator(biomes, exportName, realRock);
 		}
-		String newest = DfWorldsMod.library().defaultName();
-		return new DfChunkGenerator(biomes, newest, DfWorldsMod.library().hasGeology(newest));
+		return of(biomes, DfWorldsMod.startingWorld());
+	}
+
+	/** The land of this export, for a new world. */
+	public static DfChunkGenerator of(HolderGetter<Biome> biomes, String exportName) {
+		return new DfChunkGenerator(biomes, exportName, DfWorldsMod.library().hasGeology(exportName));
 	}
 
 	/** Keeps a biome's plants and drops what the terrain already has its own version of: ores, lakes and springs. */
@@ -115,6 +121,23 @@ public final class DfChunkGenerator extends ChunkGenerator {
 
 	public String exportName() {
 		return exportName;
+	}
+
+	/** Why this land cannot be made, for the player to read, or an empty string if it can. Loads the export. */
+	public String problem() {
+		if (!DfWorldsMod.library().has(exportName)) {
+			return exportName.startsWith(ExportLibrary.BUILT_IN)
+				? "This world was made from \"" + exportName.substring(ExportLibrary.BUILT_IN.length()) + "\", which comes with a newer version of the mod."
+				: "This world was made from the Dwarf Fortress world \"" + exportName + "\", which is no longer in the folder "
+					+ DfWorldsMod.library().folder() + ". Put it back under the same name to go on playing.";
+		}
+		try {
+			export();
+			return "";
+		} catch (UncheckedIOException | IllegalStateException e) {
+			DfWorldsMod.LOGGER.error("Could not load the land of a saved game", e);
+			return e.getMessage();
+		}
 	}
 
 	@Override

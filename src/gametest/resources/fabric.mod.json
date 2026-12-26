@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "dfworlds-test",
 	"version": "1.0.0",
-	"name": "Dwarf Fortress in Minecraft tests",
+	"name": "Fortress Reimagined: Living Legends tests",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
@@ -62,6 +62,7 @@
 			"io.github.gwmandrona.dfworlds.test.TerrainGameTest"
 		],
 		"fabric-client-gametest": [
+			"io.github.gwmandrona.dfworlds.client.FirstStartClientTest",
 			"io.github.gwmandrona.dfworlds.client.BuildingClientTest",
 			"io.github.gwmandrona.dfworlds.client.TownClientTest",
 			"io.github.gwmandrona.dfworlds.client.BeastClientTest",

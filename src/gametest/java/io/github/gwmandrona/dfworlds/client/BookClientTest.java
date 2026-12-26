@@ -65,8 +65,6 @@ public class BookClientTest implements FabricClientGameTest {
 			server(game, player -> BookScenes.enterHall(player, true));
 			context.waitTicks(120);
 			picture(context, "book-tower");
-			server(game, BookScenes::clearTheWay);
-			context.waitTicks(5);
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitForScreen(LecternScreen.class);
 			context.waitTicks(5);

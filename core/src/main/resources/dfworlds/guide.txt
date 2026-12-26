@@ -334,6 +334,13 @@ Bring it, and they pay you and think better of you.
 
 If it was for the town and nobody brings it, someone gets the blame. For a few days, you can still speak or pay for them.
 
+== Rise to power
+Earn a people's respect, then tell their ruler that you want to serve them. With more respect and some fame, ask for land.
+
+Your towns pay taxes each season. See {journal}, You, Realm. If you ask too much, they drive you out.
+
+For the throne, win over the leaders of other towns, or have the ruler name you their heir. Goblins follow whoever slays their ruler.
+
 == Shortages
 Some towns run short of food or metal, and it costs double there. Look for a sign in the square, and ask anyone what happened.
 

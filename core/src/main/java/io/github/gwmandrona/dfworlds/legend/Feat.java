@@ -25,6 +25,10 @@ public record Feat(HistoricalEvent event, Kind kind, int worth, boolean dark, in
 		TREASURE("the Finder"),
 		ROAD("the Roadwarden"),
 		HELP("the Helpful"),
+		THRONE("the Crowned"),
+		LAND("the Landed"),
+		PEACE("the Peacemaker"),
+		TYRANNY("the Tyrant"),
 		MURDER("the Cruel"),
 		ROBBERY("the Robber"),
 		BREACH("the Reckless");

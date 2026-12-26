@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.archive;
 
 import io.github.gwmandrona.dfworlds.archive.Leaf.Fact;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.living.Present;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.society.Kin;
 import io.github.gwmandrona.dfworlds.story.Beasts;
@@ -248,6 +249,8 @@ final class Dossier {
 
 	private void group(Entity group, Facts facts) {
 		facts.some("Part of", group.links().stream().filter(l -> l.type().equals("PARENT")).map(l -> new Ref(Ref.Kind.GROUP, l.targetId())).toList());
+		String crowned = group.fields().get(Present.CROWN);
+		if (crowned != null) facts.say("Ruler", crowned);
 		List<Office> all = group.assignments().stream().map(a -> offices.get(a.figureId())).filter(o -> o != null && o.group().id() == group.id()).distinct()
 			.filter(o -> !facts.reader.buried(o.holder().id()) && facts.reader.knows(new Ref(Ref.Kind.FIGURE, o.holder().id()))).toList();
 		facts.say("Offices", some(all.stream().map(o -> o.title() + " " + history.figureName(o.holder().id())).toList()));

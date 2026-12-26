@@ -28,5 +28,5 @@ public record Campaign(int id, int attackerId, int defenderId, int originId, int
 	/** Which share of the army is left. */
 	public double share() { return (double) size / Math.max(1, mustered); }
 
-	boolean isBetween(int a, int b) { return attackerId == a && defenderId == b || attackerId == b && defenderId == a; }
+	public boolean isBetween(int a, int b) { return attackerId == a && defenderId == b || attackerId == b && defenderId == a; }
 }

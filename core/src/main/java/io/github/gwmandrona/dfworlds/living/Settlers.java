@@ -67,9 +67,17 @@ final class Settlers {
 
 	private boolean isCrowded(Site town, double share) { return present.people(town.id()) >= present.roomIn(town.id()) * share; }
 
+	/** For how many more people a town builds houses at once. */
+	static int step(Site town) { return Present.capacity(town) / (2 * STEPS); }
+
+	/** Some leave for one of these places because of what they have to pay. */
+	void flee(Site town, List<Site> to) {
+		if (!writer.isSafe(town) && present.people(town.id()) >= Present.capacity(town) / 4) goTo(town, to, "taxes", -1);
+	}
+
 	/** Growing harms nobody, so it may also happen while a player is there to watch. */
 	private void grow(Site town) {
-		int step = Present.capacity(town) / (2 * STEPS);
+		int step = step(town);
 		if (seasonsSinceTrouble(town) < CALM || !isCrowded(town, 0.7) || present.roomIn(town.id()) + step > Present.capacity(town) * 3 / 2
 			|| !writer.chance(hasFood(town) ? 2 * GROWS : GROWS)) return;
 		happen(GREW, "site_id", town.id(), "room", step, "came", step * 3 / 4);

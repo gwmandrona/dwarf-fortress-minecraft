@@ -28,6 +28,8 @@
 	"gamerule.dfworlds.season_minutes.description": "How fast history moves on. 0 stops it.",
 	"gamerule.dfworlds.armies": "Armies can be met on the roads",
 	"gamerule.dfworlds.armies.description": "Without them, wars are decided out of sight. Needs raids to be on, too.",
+	"gamerule.dfworlds.unrest": "People rise against bad rulers",
+	"gamerule.dfworlds.unrest.description": "Players who hold land or a throne and tax too much lose it.",
 	"gamerule.dfworlds.shortages": "Towns run short of things",
 	"gamerule.dfworlds.shortages.description": "Bad harvests, blocked roads and lost mines make food or metal dear.",
 	"gamerule.dfworlds.seasons": "Seasons",

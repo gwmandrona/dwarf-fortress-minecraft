@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.embark.Peoples;
 import io.github.gwmandrona.dfworlds.model.Entity;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -28,6 +29,7 @@ public final class Kin {
 	}
 
 	private static boolean spares(Role role, int civ, ServerPlayer player) {
+		if (StoryModule.serves(player, civ)) return !Standing.isEnemy(player, civ);
 		return Origins.of(player).filter(origin -> !Standing.isEnemy(player, civ) && !Soldiers.holdsGrudge(player, civ)
 			&& !Allegiance.areEnemies(new Allegiance.Member(role, civ), new Allegiance.Member(Peoples.roleOf(origin.race()), origin.civId()),
 				ExportedWorld.of(player.level()).relations())).isPresent();

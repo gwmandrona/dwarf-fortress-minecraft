@@ -54,6 +54,10 @@ public final class HistoryRules {
 	public static final GameRule<Boolean> NOBLES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("nobles"));
 
+	/** Whether people leave and rise against players who rule them badly. */
+	public static final GameRule<Boolean> UNREST = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("unrest"));
+
 	/** Whether beasts take land, evil spreads and recedes, and hunting makes animals scarce. What a player built is never touched. */
 	public static final GameRule<Boolean> WILD_LANDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("wild_lands"));

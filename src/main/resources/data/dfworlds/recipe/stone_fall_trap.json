@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "#minecraft:stone_crafting_materials",
+		"M": "dfworlds:mechanism",
+		"P": "minecraft:smooth_stone_slab"
+	},
+	"pattern": [
+		"#M#",
+		"PPP"
+	],
+	"result": {
+		"id": "dfworlds:stone_fall_trap",
+		"count": 2
+	}
+}

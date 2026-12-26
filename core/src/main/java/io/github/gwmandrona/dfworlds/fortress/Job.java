@@ -17,6 +17,7 @@ public enum Job {
 	MASON("Mason", RoomUse.MASONRY, Skill.MINER, "Cuts cobblestone into stone bricks."),
 	CARPENTER("Carpenter", RoomUse.CARPENTRY, Skill.WOOD_CUTTER, "Saws logs into planks."),
 	TRAINER("Animal trainer", null, Skill.ANIMAL_TRAINER, "Gives your animals their lessons, with food from your stores."),
+	MECHANIC("Mechanic", null, Skill.METALSMITH, "Loads and frees your traps, and makes mechanisms from cobblestone and iron."),
 	GUARD("Guard", null, null, "Fights whoever attacks, with weapons and armor from your stores.");
 
 	private final String title;
@@ -63,6 +64,7 @@ public enum Job {
 	public static Job of(String profession) {
 		String job = profession == null ? "" : profession.toLowerCase();
 		if (job.contains("animal")) return TRAINER;
+		if (job.contains("mechanic") || job.contains("pump") || job.contains("siege engineer")) return MECHANIC;
 		if (job.contains("brew") || job.contains("tavern")) return BREWER;
 		if (job.contains("carpenter")) return CARPENTER;
 		if (job.contains("miner")) return MINER;

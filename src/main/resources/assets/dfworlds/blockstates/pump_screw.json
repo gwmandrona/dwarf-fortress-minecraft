@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"turning=false": {
+			"model": "dfworlds:block/pump_screw"
+		},
+		"turning=true": {
+			"model": "dfworlds:block/pump_screw_turning"
+		}
+	}
+}

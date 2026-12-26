@@ -129,6 +129,8 @@ Each cavern has its own trees, crops, beasts and animal peoples. Win the peoples
 
 Wild animals can be caught in cage traps, trained, ridden and taught to fight for you. Goblins ride against you on theirs. See [Taming and mounts](animals.md).
 
+Water wheels, pumps, drawbridges, traps and minecarts that haul by themselves are in [Dwarven machines](machines.md).
+
 There is bronze to make, steel to forge and adamantine to find, and smiths who make weapons with a name to order. See [Metals and smithing](metals-and-smithing.md).
 
 Spires of black glass stand at the bottom of the world, with something precious in them. Dig one down to its root and you open the underworld. See [The underworld](underworld.md).

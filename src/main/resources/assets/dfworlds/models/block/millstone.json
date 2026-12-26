@@ -1,0 +1,179 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"top": "dfworlds:block/millstone_top",
+		"side": "dfworlds:block/millstone_side",
+		"under": "dfworlds:block/winch_plain",
+		"particle": "dfworlds:block/millstone_side"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				7,
+				16
+			],
+			"faces": {
+				"north": {
+					"texture": "#side",
+					"uv": [
+						0,
+						9,
+						16,
+						16
+					],
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#side",
+					"uv": [
+						0,
+						9,
+						16,
+						16
+					],
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#side",
+					"uv": [
+						0,
+						9,
+						16,
+						16
+					],
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#side",
+					"uv": [
+						0,
+						9,
+						16,
+						16
+					],
+					"cullface": "east"
+				},
+				"up": {
+					"texture": "#under"
+				},
+				"down": {
+					"texture": "#under",
+					"cullface": "down"
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				7,
+				1
+			],
+			"to": [
+				15,
+				11,
+				15
+			],
+			"faces": {
+				"north": {
+					"texture": "#side",
+					"uv": [
+						1,
+						4,
+						15,
+						8
+					]
+				},
+				"south": {
+					"texture": "#side",
+					"uv": [
+						1,
+						4,
+						15,
+						8
+					]
+				},
+				"west": {
+					"texture": "#side",
+					"uv": [
+						1,
+						4,
+						15,
+						8
+					]
+				},
+				"east": {
+					"texture": "#side",
+					"uv": [
+						1,
+						4,
+						15,
+						8
+					]
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				11.5,
+				1
+			],
+			"to": [
+				15,
+				16,
+				15
+			],
+			"faces": {
+				"north": {
+					"texture": "#side",
+					"uv": [
+						1,
+						0,
+						15,
+						5
+					]
+				},
+				"south": {
+					"texture": "#side",
+					"uv": [
+						1,
+						0,
+						15,
+						5
+					]
+				},
+				"west": {
+					"texture": "#side",
+					"uv": [
+						1,
+						0,
+						15,
+						5
+					]
+				},
+				"east": {
+					"texture": "#side",
+					"uv": [
+						1,
+						0,
+						15,
+						5
+					]
+				},
+				"up": {
+					"texture": "#top",
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#top"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "#minecraft:planks",
+		"W": "#minecraft:wool",
+		"M": "dfworlds:mechanism",
+		"A": "dfworlds:axle"
+	},
+	"pattern": [
+		"W#W",
+		"#M#",
+		"WAW"
+	],
+	"result": {
+		"id": "dfworlds:windmill",
+		"count": 1
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"powered=false": {
+			"model": "dfworlds:block/floor_spikes"
+		},
+		"powered=true": {
+			"model": "dfworlds:block/floor_spikes_up"
+		}
+	}
+}

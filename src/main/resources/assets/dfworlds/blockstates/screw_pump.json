@@ -1,0 +1,64 @@
+{
+	"variants": {
+		"facing=north,powered=false,turning=false": {
+			"model": "dfworlds:block/screw_pump"
+		},
+		"facing=north,powered=false,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning"
+		},
+		"facing=north,powered=true,turning=false": {
+			"model": "dfworlds:block/screw_pump"
+		},
+		"facing=north,powered=true,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning"
+		},
+		"facing=east,powered=false,turning=false": {
+			"model": "dfworlds:block/screw_pump",
+			"y": 90
+		},
+		"facing=east,powered=false,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning",
+			"y": 90
+		},
+		"facing=east,powered=true,turning=false": {
+			"model": "dfworlds:block/screw_pump",
+			"y": 90
+		},
+		"facing=east,powered=true,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning",
+			"y": 90
+		},
+		"facing=south,powered=false,turning=false": {
+			"model": "dfworlds:block/screw_pump",
+			"y": 180
+		},
+		"facing=south,powered=false,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning",
+			"y": 180
+		},
+		"facing=south,powered=true,turning=false": {
+			"model": "dfworlds:block/screw_pump",
+			"y": 180
+		},
+		"facing=south,powered=true,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning",
+			"y": 180
+		},
+		"facing=west,powered=false,turning=false": {
+			"model": "dfworlds:block/screw_pump",
+			"y": 270
+		},
+		"facing=west,powered=false,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning",
+			"y": 270
+		},
+		"facing=west,powered=true,turning=false": {
+			"model": "dfworlds:block/screw_pump",
+			"y": 270
+		},
+		"facing=west,powered=true,turning=true": {
+			"model": "dfworlds:block/screw_pump_turning",
+			"y": 270
+		}
+	}
+}

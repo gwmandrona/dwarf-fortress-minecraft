@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "#minecraft:stone_crafting_materials",
+		"G": "minecraft:gold_ingot",
+		"M": "dfworlds:mechanism"
+	},
+	"pattern": [
+		"#G#",
+		"GMG",
+		"#G#"
+	],
+	"result": {
+		"id": "dfworlds:siege_alarm",
+		"count": 1
+	}
+}

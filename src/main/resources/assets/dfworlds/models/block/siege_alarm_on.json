@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_column",
+	"textures": {
+		"side": "dfworlds:block/siege_alarm_on",
+		"end": "dfworlds:block/winch_plain"
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "#minecraft:planks",
+		"M": "dfworlds:mechanism",
+		"I": "minecraft:iron_ingot"
+	},
+	"pattern": [
+		"#M#",
+		"MIM",
+		"#M#"
+	],
+	"result": {
+		"id": "dfworlds:gear_box",
+		"count": 1
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "dfworlds:block/floodgate"
+		},
+		"facing=east": {
+			"model": "dfworlds:block/floodgate",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "dfworlds:block/floodgate",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "dfworlds:block/floodgate",
+			"y": 270
+		}
+	}
+}

@@ -45,6 +45,7 @@ Everyone works in daylight, about five times a day. The page says what each made
 - **Smiths** make what your guards lack, smelt metal, and make [bronze and steel](metals-and-smithing.md).
 - **Masons and carpenters** make stone bricks and planks for you to build with.
 - **Animal trainers** teach [your animals](animals.md), also wild ones in cages, with food from the stores.
+- **Mechanics** keep [your traps](machines.md#the-mechanic) loaded and make mechanisms.
 - **Guards** take the best weapon and armor from the stores. They give them back when they get other work.
 
 ## Have them dig and build
@@ -85,7 +86,7 @@ While you are away, time stands still for your fortress: nobody eats, works, or 
 
 Your place is part of the world. Enemies of its people know of it, and once five people live there, an army or a beast may come. The more people, the likelier it is and the more of them come: 4 for a hamlet of five, up to 16.
 
-You are warned before they arrive. They come from outside and make for the bell. Wooden doors do not hold for long, but iron ones do, and so do walls. Your guards meet them, and everyone else runs. The more guards and the better their gear, the better your chances.
+You are warned before they arrive. They come from outside and make for the bell. Wooden doors do not hold for long, but iron ones do, and so do walls. Your guards meet them, and everyone else runs. The more guards and the better their gear, the better your chances. [Drawbridges, floodgates and traps](machines.md#gates-and-bridges) hold them up, and a siege alarm can set them off by itself.
 
 If you drive them off, or none of them is near the bell after five minutes, your place has held. If they win, they take a third of what is in the stores. A place you founded is never destroyed or conquered. If you leave while they fight, what counts is how it stands at that moment. If you leave before they arrive, chance decides, and more guards make for better odds.
 

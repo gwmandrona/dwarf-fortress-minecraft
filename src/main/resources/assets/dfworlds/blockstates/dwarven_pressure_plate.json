@@ -1,0 +1,28 @@
+{
+	"variants": {
+		"mode=enemies,powered=false": {
+			"model": "dfworlds:block/plate_enemies"
+		},
+		"mode=enemies,powered=true": {
+			"model": "dfworlds:block/plate_enemies_down"
+		},
+		"mode=anyone,powered=false": {
+			"model": "dfworlds:block/plate_anyone"
+		},
+		"mode=anyone,powered=true": {
+			"model": "dfworlds:block/plate_anyone_down"
+		},
+		"mode=water,powered=false": {
+			"model": "dfworlds:block/plate_water"
+		},
+		"mode=water,powered=true": {
+			"model": "dfworlds:block/plate_water_down"
+		},
+		"mode=lava,powered=false": {
+			"model": "dfworlds:block/plate_lava"
+		},
+		"mode=lava,powered=true": {
+			"model": "dfworlds:block/plate_lava_down"
+		}
+	}
+}

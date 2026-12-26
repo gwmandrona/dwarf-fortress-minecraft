@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"key": {
+		"#": "#minecraft:stone_crafting_materials",
+		"M": "dfworlds:mechanism",
+		"I": "minecraft:iron_bars",
+		"C": "minecraft:iron_chain"
+	},
+	"pattern": [
+		"#M#",
+		"III",
+		"#C#"
+	],
+	"result": {
+		"id": "dfworlds:floodgate",
+		"count": 1
+	}
+}

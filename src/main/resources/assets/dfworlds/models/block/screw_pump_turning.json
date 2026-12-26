@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"up": "dfworlds:block/pump_side_turning",
+		"down": "dfworlds:block/floodgate_bottom",
+		"north": "dfworlds:block/pump_front",
+		"south": "dfworlds:block/pump_side_turning",
+		"west": "dfworlds:block/pump_side_turning",
+		"east": "dfworlds:block/pump_side_turning",
+		"particle": "dfworlds:block/pump_side_turning"
+	}
+}

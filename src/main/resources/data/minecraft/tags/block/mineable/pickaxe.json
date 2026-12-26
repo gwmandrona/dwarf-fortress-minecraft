@@ -6,6 +6,18 @@
 		"dfworlds:bronze_block",
 		"dfworlds:steel_block",
 		"dfworlds:adamantine_block",
-		"dfworlds:cage"
+		"dfworlds:cage",
+		"dfworlds:screw_pump",
+		"dfworlds:millstone",
+		"dfworlds:floodgate",
+		"dfworlds:drawbridge",
+		"dfworlds:stone_fall_trap",
+		"dfworlds:weapon_trap",
+		"dfworlds:floor_spikes",
+		"dfworlds:dwarven_pressure_plate",
+		"dfworlds:siege_alarm",
+		"dfworlds:hauling_stop",
+		"dfworlds:pump_screw",
+		"dfworlds:gate_section"
 	]
 }

@@ -1,0 +1,79 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"side": "dfworlds:block/pump_screw_turning",
+		"particle": "dfworlds:block/pump_screw"
+	},
+	"elements": [
+		{
+			"from": [
+				4,
+				0,
+				4
+			],
+			"to": [
+				12,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"south": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"west": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"east": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"up": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#side",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}

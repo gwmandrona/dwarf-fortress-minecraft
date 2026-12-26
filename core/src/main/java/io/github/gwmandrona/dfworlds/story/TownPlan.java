@@ -102,7 +102,15 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		Look town = lookOf(history, site);
 		SiteFate fate = SiteFate.of(history, site);
 		if (fate.kind() == SiteFate.Kind.WILD) {
-			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, 11, 11, 1, -1, lookOf(town, Kind.LAIR, 0, 0), Side.SOUTH)), false, 6);
+			String type = site.type().toLowerCase(Locale.ROOT);
+			Kind kind = SiteFate.isMysterious(site) || type.equals("shrine") ? Kind.LOST_HALL : type.equals("tomb") || type.equals("vault") ? Kind.BARROW : type.equals("labyrinth") ? Kind.MAZE : Kind.LAIR;
+			int size = switch (kind) {
+				case LOST_HALL -> type.endsWith("palace") ? 29 : type.endsWith("dungeon") ? 23 : 17;
+				case BARROW -> 21;
+				case MAZE -> 25;
+				default -> 11;
+			};
+			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, size, size, 1, -1, lookOf(town, kind, 0, 0), Side.SOUTH)), false, size / 2 + 1);
 		}
 		if (Outlaws.isCamp(site) || Outlaws.isRefuge(site)) return dressed(camp(history, residents, site, fate), town);
 		return new Layout(history, residents, site, fate, town).plan();

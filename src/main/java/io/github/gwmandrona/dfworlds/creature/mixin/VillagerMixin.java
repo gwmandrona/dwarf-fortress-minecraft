@@ -4,13 +4,17 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Guards;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.story.Scarcity;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,6 +36,18 @@ abstract class VillagerMixin {
 	private boolean dfworlds$leaveRoutine(Brain<Villager> brain, ServerLevel level, LivingEntity villager) {
 		Villager self = (Villager) (Object) this;
 		return !Companions.isTravelling(self) && !Guards.isFighting(self);
+	}
+
+	/** The anvils and looms in a town belong to those who live there. History knows who has which trade, so nobody else takes one up because of them. */
+	@Inject(method = "customServerAiStep", at = @At("HEAD"))
+	private void dfworlds$keepTrade(ServerLevel level, CallbackInfo info) {
+		Villager self = (Villager) (Object) this;
+		if (!self.getVillagerData().profession().is(VillagerProfession.NONE) || NamedCreatures.figureId(self) < 0) return;
+		self.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE).filter(site -> site.dimension() == level.dimension()
+			&& StoryModule.storyOf(level).filter(story -> story.isBuilt(site.pos())).isPresent()).ifPresent(site -> {
+			self.releasePoi(MemoryModuleType.POTENTIAL_JOB_SITE);
+			self.getBrain().eraseMemory(MemoryModuleType.POTENTIAL_JOB_SITE);
+		});
 	}
 
 	/** Right after vanilla's own discounts, before the prices are shown. */

@@ -82,4 +82,9 @@ public final class Drawings {
 	public static Optional<int[]> workplace(Plot plot) {
 		return plot.look() == null ? Optional.empty() : Architect.workplace(plot.storeys() == Layout.ROOM ? room(plot) : whole(plot), plot.look().kind());
 	}
+
+	/** Where guests can stand on the ground floor of a building, from its middle, or nothing if it is of the first kind. */
+	public static List<int[]> floor(Plot plot) {
+		return plot.look() == null ? List.of() : Architect.room(plot.storeys() == Layout.ROOM ? room(plot) : whole(plot));
+	}
 }

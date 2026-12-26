@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.stream.Collectors;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.minecraft.ChatFormatting;
@@ -86,19 +88,21 @@ public final class Routines {
 		/** What they look at once there. */
 		final Vec3 focus;
 		/** The room it is in, and the place in front of its door. Null in the open. */
-		final AABB room;
+		final Predicate<Vec3> room;
 		final Vec3 door;
 		final int stay;
 		/** Game time by which they have to be there. */
 		final long giveUp;
 		/** Game time at which they arrived, or -1. */
 		long since = -1;
+		/** True once they have come in by the door, also while they climb over a chair. */
+		boolean entered;
 
 		Outing(Need need, Vec3 spot, Vec3 focus, int stay, long giveUp) {
 			this(need, spot, focus, null, null, stay, giveUp);
 		}
 
-		Outing(Need need, Vec3 spot, Vec3 focus, AABB room, Vec3 door, int stay, long giveUp) {
+		Outing(Need need, Vec3 spot, Vec3 focus, Predicate<Vec3> room, Vec3 door, int stay, long giveUp) {
 			this.room = room;
 			this.door = door;
 			this.need = need;
@@ -267,24 +271,34 @@ public final class Routines {
 			case WORK -> 800;
 			default -> 400;
 		};
-		OUTINGS.put(villager, new Outing(need, Vec3.atBottomCenterOf(spot), Vec3.atCenterOf(focus), insideOf(goal), Vec3.atBottomCenterOf(goal.at(0, 1, goal.plot().depth() / 2 + 1)), stay, giveUp));
+		OUTINGS.put(villager, new Outing(need, Vec3.atBottomCenterOf(spot), Vec3.atCenterOf(focus), insideOf(goal, need), Vec3.atBottomCenterOf(goal.at(0, 1, goal.plot().depth() / 2 + 1)), stay, giveUp));
 		return true;
 	}
 
-	/** The ground floor between the walls. */
-	private static AABB insideOf(StoryLevel.PlacedPlot room) {
+	/** The ground floor between the walls. Buildings with wings have corners outside that are between them too, so those are asked for the room itself. */
+	private static Predicate<Vec3> insideOf(StoryLevel.PlacedPlot room, Need need) {
 		int hx = room.plot().width() / 2 - 1, hz = room.plot().depth() / 2 - 1;
-		return AABB.encapsulatingFullBlocks(room.at(-hx, 1, -hz), room.at(hx, 2, hz));
+		AABB box = AABB.encapsulatingFullBlocks(room.at(-hx, 1, -hz), room.at(hx, 2, hz));
+		List<int[]> floor = Drawings.floor(room.plot());
+		if (floor.isEmpty() || need == Need.WORK) return box::contains;
+		Set<BlockPos> spots = floor.stream().map(at -> room.at(at[0], 1, at[1])).collect(Collectors.toSet());
+		return at -> box.contains(at) && spots.contains(BlockPos.containing(at.x, room.floorY() + 1, at.z));
 	}
 
 	/** Free floor, or null if the room is full or gone. Beside the table for work, anywhere else in the room otherwise. */
 	private static BlockPos spotIn(ServerLevel level, StoryLevel.PlacedPlot room, Need need) {
 		int hx = room.plot().width() / 2 - 1, hz = room.plot().depth() / 2 - 1;
+		List<int[]> floor = Drawings.floor(room.plot());
 		for (int tries = 0; tries < 24; tries++) {
 			int dx = level.getRandom().nextInt(2 * hx + 1) - hx, dz = level.getRandom().nextInt(2 * hz + 1) - hz;
 			if (need == Need.WORK && tries < 2) {
 				dx = -hx + 1 - tries;
 				dz = hz - tries;
+			}
+			if (!floor.isEmpty()) {
+				int[] at = floor.get(level.getRandom().nextInt(floor.size()));
+				dx = at[0];
+				dz = at[1];
 			}
 			int[] work = need == Need.WORK && tries < 6 ? Drawings.workplace(room.plot()).orElse(null) : null;
 			if (work != null) {
@@ -329,7 +343,8 @@ public final class Routines {
 		if (way.horizontalDistance() > arrived || Math.abs(way.y) > 2 || outing.since < 0 && !isThere(villager, outing)) {
 			if (outing.since < 0 || way.horizontalDistance() > arrived + 2) {
 				// By the door. The shortest way to a spot indoors often ends at the wall behind it.
-				boolean atDoor = outing.room == null || outing.room.contains(villager.position()) || villager.position().distanceTo(outing.door) < AT_DOOR;
+				if (outing.room != null && outing.room.test(villager.position())) outing.entered = true;
+				boolean atDoor = outing.room == null || outing.entered || villager.position().distanceTo(outing.door) < AT_DOOR;
 				BlockPos next = BlockPos.containing(atDoor ? outing.spot : outing.door);
 				WalkTarget now = villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
 				if (now == null || !now.getTarget().currentBlockPosition().equals(next)) {
@@ -348,7 +363,7 @@ public final class Routines {
 	/** False if there is a wall between them and what they came for. */
 	private static boolean isThere(Villager villager, Outing outing) {
 		if (outing.need == null) return true;
-		if (outing.room != null) return outing.room.contains(villager.position());
+		if (outing.room != null) return outing.room.test(villager.position());
 		return villager.level().clip(new ClipContext(villager.getEyePosition(), outing.focus, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, villager)).getType() == HitResult.Type.MISS;
 	}
 

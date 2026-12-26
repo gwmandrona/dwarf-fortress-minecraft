@@ -34,6 +34,7 @@
 			"io.github.gwmandrona.dfworlds.test.NecromancerGameTest",
 			"io.github.gwmandrona.dfworlds.society.RoutinesGameTest",
 			"io.github.gwmandrona.dfworlds.story.StoryGameTest",
+			"io.github.gwmandrona.dfworlds.story.OldSaveGameTest",
 			"io.github.gwmandrona.dfworlds.faith.FaithGameTest",
 			"io.github.gwmandrona.dfworlds.civic.CivicGameTest",
 			"io.github.gwmandrona.dfworlds.test.CreatureGameTest",

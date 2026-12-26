@@ -56,6 +56,15 @@ public final class BuildingScenes {
 			row++;
 		}
 		settlers(level, views, new BlockPos(-140, ground + 1, 60));
+		int at = 40;
+		for (Object[] old : new Object[][] {{Kind.LOST_HALL, 14, Region.OAK}, {Kind.LOST_HALL, 8, Region.SAND}, {Kind.BARROW, 10, Region.OAK}, {Kind.MAZE, 12, Region.JUNGLE}, {Kind.LAIR, 5, Region.OAK}}) {
+			int half = (int) old[1];
+			Look look = new Look(Culture.HUMAN, (Region) old[2], (Kind) old[0], 1, at);
+			at += half;
+			put(level, look, Architect.draw(look, 2 * half + 1, 2 * half + 1, 1), new BlockPos(at, ground, 60 - half));
+			views.add(new View(old[0] + "-" + half, at + half + 0.5, ground + 8, 60 + half + 2, 140, 22, 60));
+			at += half + 8;
+		}
 		tents(level, views, new BlockPos(0, ground + 1, 60));
 		return views;
 	}

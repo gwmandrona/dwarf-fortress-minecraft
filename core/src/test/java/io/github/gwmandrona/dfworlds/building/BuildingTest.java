@@ -109,6 +109,9 @@ class BuildingTest {
 				boolean cellar = look.culture() == Culture.DWARF && look.kind().isHome();
 				if (seen.stream().noneMatch(at -> at.get(1) == (cellar ? 1 - Frame.STOREY : y))) wrong.add("No way to floor " + storey + " of " + name);
 			}
+			List<int[]> room = Architect.room(d);
+			if (room.size() < 9) wrong.add("Only room for " + room.size() + " in " + name);
+			for (int[] at : room) if (Math.abs(at[0]) >= hx || Math.abs(at[1]) >= hz || !seen.contains(List.of(at[0], 1, at[1]))) wrong.add("Not in the room: " + at[0] + ", " + at[1] + " of " + name);
 			if (look.kind() == Kind.TOMB && seen.stream().noneMatch(at -> at.get(1) == -5)) wrong.add("No way to the crypt of " + name);
 			// Whatever holds something can be used.
 			for (Stuff stuff : new Stuff[] {Stuff.ALTAR, Stuff.LECTERN, Stuff.BARREL, Stuff.BOOKCASE}) {
@@ -170,6 +173,10 @@ class BuildingTest {
 		});
 		for (Region region : Region.values()) for (Culture culture : Culture.values()) {
 			for (Yard yard : Yard.values()) loose(null, yard.draw(new Look(culture, region, Kind.HOME, 1, 3), true), "yard " + yard, wrong);
+			for (int taste = 0; taste < 4; taste++) for (Kind kind : new Kind[] {Kind.LOST_HALL, Kind.BARROW, Kind.MAZE}) {
+				Drawing drawing = Architect.draw(new Look(culture, region, kind, 1, taste), kind == Kind.MAZE ? 25 : kind == Kind.BARROW ? 21 : 17, 17, 1);
+				loose(null, drawing, kind + " " + culture, wrong);
+			}
 			for (int taste = 0; taste < 4; taste++) for (Kind kind : new Kind[] {Kind.LAIR, Kind.TENT, Kind.FIRE}) loose(null, Architect.draw(new Look(culture, region, kind, 1, taste), 5, 5, 1), kind + " " + culture, wrong);
 		}
 		for (boolean ruined : new boolean[] {false, true}) loose(null, Depths.greatHall(new Look(Culture.DWARF, Region.SPRUCE, Kind.HOME, 2, 1), ruined), "great hall", wrong);
@@ -246,6 +253,29 @@ class BuildingTest {
 					int foot = ground.at(at[0], at[1]) - 70;
 					for (int up = 1; up <= 3; up++) assertEquals(gate, d.isFree(at[0], foot + up, at[1]), "At " + at[0] + ", " + at[1] + ", slope " + steep);
 				}
+			}
+		}
+	}
+
+	@Test
+	void theMiddleOfOldPlacesCanBeReached() {
+		for (Kind kind : new Kind[] {Kind.LOST_HALL, Kind.BARROW, Kind.MAZE, Kind.LAIR}) {
+			for (int taste = 0; taste < 60; taste++) {
+				int half = kind == Kind.MAZE ? 12 : kind == Kind.LAIR ? 5 : kind == Kind.BARROW ? 10 : 8 + taste % 3 * 3;
+				Drawing drawing = Architect.draw(new Look(Culture.HUMAN, Region.OAK, kind, 1, taste), 2 * half + 1, 2 * half + 1, 1);
+				String name = kind + " " + taste;
+				for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 1; y <= 3; y++) assertTrue(drawing.isFree(x, y, z), name + ": something in the middle");
+				Set<List<Integer>> seen = new HashSet<>(Set.of(List.of(0, half)));
+				java.util.ArrayDeque<List<Integer>> open = new java.util.ArrayDeque<>(seen);
+				assertTrue(drawing.isFree(0, 1, half), name + ": the way in is shut");
+				while (!open.isEmpty()) {
+					List<Integer> at = open.pop();
+					for (int[] step : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+						int x = at.get(0) + step[0], z = at.get(1) + step[1];
+						if (Math.max(Math.abs(x), Math.abs(z)) <= half && drawing.isFree(x, 1, z) && drawing.isFree(x, 2, z) && seen.add(List.of(x, z))) open.push(List.of(x, z));
+					}
+				}
+				assertTrue(seen.contains(List.of(0, 0)), name + ": nobody can get to the middle");
 			}
 		}
 	}

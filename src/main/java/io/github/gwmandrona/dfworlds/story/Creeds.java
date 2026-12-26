@@ -141,7 +141,7 @@ public final class Creeds {
 	void witness(ServerPlayer player, Faiths.Cult cult, Villager leader, int people) {
 		if (!first(player, "cult:" + cult.creed(), Long.MAX_VALUE) || isOneOf(player, cult.creed())) return;
 		String who = nameOf(Inhabitants.figureId(leader), "Someone");
-		say(player, Names.sentences((people == 1 ? who + " stands" : who + " and " + (people == 2 ? "someone else" : (people - 1) + " others") + " from " + townName(cult.site()) + " stand") + " around a blue fire and "
+		say(player, Names.sentences((people == 1 ? who + " stands" : who + " and " + (people == 2 ? "someone else" : (people - 1) + " others") + " from " + townName(cult.site()) + " stand") + " at a blue fire and "
 			+ (people == 1 ? "calls" : "call") + " " + Creed.whom(history(), cult.patron()) + ". They leave it something to eat, so that it spares the town. Talk to them about it, or tell their neighbors."), ChatFormatting.DARK_PURPLE);
 		EverydaySkills.heardSomethingNew(player);
 	}

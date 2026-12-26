@@ -19,6 +19,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
 import io.github.gwmandrona.dfworlds.travel.Journeys;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -414,8 +415,11 @@ public class LivingGameTest {
 				before.upkeep().visit(level, before.story(), town);
 			});
 			LivingWorld[] freed = new LivingWorld[1];
-			// Upkeep only clears people away on some ticks.
+			Set<Mob> own = new HashSet<>();
 			helper.onEachTick(() -> {
+				// Townspeople of an earlier test may still stand outside, and walk in after the town has changed hands.
+				if (!own.isEmpty() && freed[0] == null) mobs(level, town).stream().filter(m -> m instanceof Villager && !own.contains(m)).forEach(Mob::discard);
+				// Upkeep only clears people away on some ticks.
 				if (freed[0] != null) freed[0].upkeep().visit(level, freed[0].story(), freed[0].story().place(site).orElseThrow());
 			});
 			helper.runAfterDelay(40, () -> {
@@ -424,6 +428,7 @@ public class LivingGameTest {
 				LivingWorld conquered = new LivingWorld(level, exported);
 				conquered.upkeep().refresh(site);
 				conquered.upkeep().visit(level, conquered.story(), conquered.story().place(site).orElseThrow());
+				own.addAll(mobs(level, town));
 			});
 			StoryLevel.PlacedPlot tavern = exported.plotsOf(site).stream().filter(p -> p.plot().use() != TownPlan.Use.HOME).findFirst().orElseThrow();
 			BlockPos banner = tavern.at(1, 3, tavern.plot().depth() / 2 + 1), pole = new BlockPos(town.centerX() + 4, 203, town.centerZ() + 4);

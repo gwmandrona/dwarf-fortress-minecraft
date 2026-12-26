@@ -44,6 +44,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Animals forget** | On | Whether [trained animals](animals.md#lessons) go wild again without lessons |
 | **Fast travel** | On | Whether you can travel from the map |
 | **Travel anywhere** | Off | Whether fast travel takes you where you have never been |
+| **Open legends** | On | Whether the [legends](legends.md) tell the whole history, or only what your character has come across |
 
 ## The commands behind it
 
@@ -67,6 +68,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Caravans, Shortages, Nobles, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:shortages`, `dfworlds:nobles`, `dfworlds:strange_moods`, `dfworlds:overhear` |
 | War animals, Animals forget | `dfworlds:war_animals`, `dfworlds:training_fades` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |
+| Open legends | `dfworlds:open_legends` |
 
 The strengths are `low`, `usual` and `high`.
 

@@ -30,7 +30,7 @@ public record Guide(List<Chapter> chapters) {
 
 	/** @param point true for an entry of a list */
 	public record Paragraph(String words, boolean point) {
-		/** @param keys gives the name of the key for "journal", "map", "compass" or "hud" */
+		/** @param keys gives the name of the key for "journal", "legends", "map", "compass" or "hud" */
 		public String with(UnaryOperator<String> keys) {
 			return KEY.matcher(words).replaceAll(found -> Matcher.quoteReplacement(keys.apply(found.group(1))));
 		}
@@ -117,6 +117,7 @@ public record Guide(List<Chapter> chapters) {
 	private static String usualKey(String name) {
 		return switch (name) {
 			case "journal" -> "J";
+			case "legends" -> "B";
 			case "map" -> "M";
 			default -> "not set";
 		};

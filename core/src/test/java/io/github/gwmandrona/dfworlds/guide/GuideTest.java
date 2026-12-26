@@ -37,7 +37,7 @@ class GuideTest {
 				assertFalse(topic.paragraphs().isEmpty(), topic.title() + " is empty");
 				for (Guide.Paragraph paragraph : topic.paragraphs()) {
 					paragraph.with(key -> {
-						assertTrue(Set.of("journal", "map", "compass", "hud").contains(key), "unknown key " + key);
+						assertTrue(Set.of("journal", "legends", "map", "compass", "hud").contains(key), "unknown key " + key);
 						return "";
 					});
 				}

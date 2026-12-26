@@ -70,7 +70,7 @@ public final class Teller {
 			case "villain exposed" -> "the plot of " + figure(e, "hfid") + " came to light in " + site + ", who had wanted " + goal(e);
 			case "artifact stolen" -> alone(e, "hist_figure_id", " had " + artifact(e) + " stolen" + (History.id(e, History.SITE) >= 0 ? " from " + site : ""));
 			case "artifact created" -> figure(e, "hist_figure_id", "hist_fig_id", "creator_hfid")
-					+ mood(e) + " made " + artifact(e) + " in " + site + helped(e);
+					+ mood(e) + " made " + artifact(e) + place(e) + helped(e);
 			case "went mad" -> alone(e, "hfid", " was taken by a strange mood" + place(e) + ", could not finish, and " + Madness.valueOf(History.text(e, "madness")).told());
 			case "vampire fled" -> alone(e, "mask_hfid", " vanished from " + site + ", and was the vampire " + figure(e, "hfid"));
 			case "artifact lost" -> artifact(e) + " was lost in " + site;
@@ -350,7 +350,7 @@ public final class Teller {
 		return switch (History.text(e, "reason")) {
 			case "AVENGE" -> ", because " + history.figureName(target) + " had killed their ruler's kin";
 			case "PUNISH" -> " to avenge a town they had lost";
-			case "RECOVER" -> " over " + history.artifact(target).map(a -> Names.within(a.name())).orElse("a stolen treasure");
+			case "RECOVER" -> " over " + history.artifact(target).map(history::artifactName).orElse("a stolen treasure");
 			case "HUNGER" -> ", because there was no bread left in " + history.siteName(target);
 			case "CONQUER" -> ", wanting " + history.siteName(target) + " for themselves";
 			default -> "";
@@ -430,7 +430,7 @@ public final class Teller {
 	private String writing(HistoricalEvent e) {
 		WrittenContent work = history.world().writtenContent(History.id(e, "wc_id"));
 		if (work == null || work.title() == null || work.title().isBlank()) return "";
-		return alone(e, "hist_figure_id", " wrote " + Names.title(work.title()) + place(e));
+		return alone(e, "hist_figure_id", " wrote " + history.titleOf(work) + place(e));
 	}
 
 	private String profaned(HistoricalEvent e, String site) {
@@ -478,7 +478,7 @@ public final class Teller {
 	private String artifact(HistoricalEvent e) {
 		int id = History.id(e, History.ARTIFACT);
 		return history.artifact(id)
-				.map(a -> Names.within(a.name())).filter(n -> !n.isEmpty()).orElse("a nameless treasure");
+				.map(history::artifactName).filter(n -> !n.isEmpty()).orElse("a nameless treasure");
 	}
 
 	/** The best-remembered moments of a place, in order of time. */

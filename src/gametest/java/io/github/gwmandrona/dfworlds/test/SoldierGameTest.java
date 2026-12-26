@@ -79,7 +79,8 @@ public class SoldierGameTest {
 			+ (goblin[0] == null ? null : goblin[0].getTarget())));
 	}
 
-	@GameTest(maxTicks = 600)
+	/** Takes long when few tests run, because time flies then, and the ground on the way is still being made. */
+	@GameTest(maxTicks = 6000)
 	public void soldiersMarchWhereTheyAreSent(GameTestHelper helper) {
 		prepare(helper);
 		// A long bridge above the other tests, farther than one path reaches.

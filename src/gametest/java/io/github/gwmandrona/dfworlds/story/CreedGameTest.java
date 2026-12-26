@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 /** Listens to a prophet, founds a faith and finds a cult in the sample world. Each test has its own environment, because they move history on. */
@@ -130,7 +132,15 @@ public class CreedGameTest {
 			check(creeds.faiths().known(town).temple() == own.id(), "The temple did not turn: " + creeds.faiths().known(town));
 			check(words(creeds.view(player)).contains("It has the temple in"), words(creeds.view(player)));
 			check(!creeds.map(player).realms().isEmpty(), "The map shows nothing");
-
+			var source = level.getServer().createCommandSourceStack().withEntity(player).withPosition(player.position()).withLevel(level);
+			level.getServer().getCommands().performPrefixedCommand(source, "df faith war");
+			check(!creeds.faiths().wars().isEmpty(), "No holy war");
+			check(words(creeds.view(player)).contains(" against "), "The page does not tell of the war");
+		}).thenWaitUntil(() -> {
+			BlockPos altar = Temples.altarsOf(scene.living().story(), scene.town()).getFirst();
+			helper.assertTrue(shown(scene).stream().anyMatch(d -> d.blockPosition().closerThan(altar, 2.5)), "No banner in the temple");
+		}).thenExecute(() -> {
+			Creeds creeds = scene.living().creeds();
 			creeds.act(player, "leave");
 			check(creeds.faiths().of(Legends.nameOf(player)).isEmpty(), "They cannot leave");
 			leave(scene);
@@ -146,6 +156,7 @@ public class CreedGameTest {
 		CurseGameTest.skipTo(level, 15_000, false);
 		helper.onEachTick(scene::keepQuiet);
 		Faiths.Cult[] cult = new Faiths.Cult[1];
+		BlockPos[] fire = new BlockPos[1];
 		helper.startSequence().thenIdle(20).thenExecute(() -> {
 			check(!scene.living().stirFaith(town, true).isEmpty(), "Nobody is afraid");
 			cult[0] = scene.living().creeds().faiths().cultIn(town).orElseThrow(() -> new IllegalStateException("The cult is elsewhere: " + scene.living().creeds().faiths().cults()));
@@ -161,9 +172,13 @@ public class CreedGameTest {
 		}).thenWaitUntil(() -> helper.assertTrue(scene.living().creeds().question(player, scene.living().story().world().figure(cult[0].leader()), new TalkView.Reply("faith", "")).id().endsWith("fire"), "They saw nothing"))
 			.thenExecute(() -> {
 				check(!members(scene).isEmpty(), "They fled from someone far away");
+				Display.BlockDisplay flame = (Display.BlockDisplay) shown(scene).stream().filter(d -> d instanceof Display.BlockDisplay).findFirst().orElseThrow();
+				check(flame.getBlockState().is(Blocks.SOUL_CAMPFIRE) && level.getBlockState(flame.blockPosition()).is(Blocks.LIGHT), "It gives no light: " + flame.getBlockState());
+				fire[0] = flame.blockPosition();
 				Mob member = members(scene).getFirst();
 				player.teleportTo(level, member.getX() + 1, member.getY(), member.getZ(), Set.of(), 90, 0, false);
 			}).thenWaitUntil(() -> helper.assertTrue(members(scene).isEmpty() && shown(scene).isEmpty(), "They do not mind")).thenExecute(() -> {
+				check(level.getBlockState(fire[0]).isAir(), "The light stays");
 				Creeds creeds = scene.living().creeds();
 				HistoricalFigure leader = scene.living().story().world().figure(cult[0].leader());
 				check(offers(say(scene, leader, "fire"), "hush"), "They do not pay");

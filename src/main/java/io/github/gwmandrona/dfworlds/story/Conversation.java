@@ -618,8 +618,9 @@ final class Conversation {
 			boolean forges = Smiths.smithOf(level, story, site).filter(speaker::equals).isPresent();
 			String role = heals ? "healer" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
+			String known = home.isEmpty() ? role : role + " of " + home;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))));
+				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

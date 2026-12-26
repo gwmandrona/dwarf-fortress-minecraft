@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.faith.Creed;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
 
@@ -7,9 +8,14 @@ import java.util.*;
 public final class Residents {
 	private final Map<Integer, List<HistoricalFigure>> bySite = new HashMap<>();
 	private final Set<Integer> leaders = new HashSet<>();
+	private final Set<Integer> officials = new HashSet<>();
 
 	public Residents(History history) {
-		history.world().entities().forEach(e -> e.assignments().forEach(a -> leaders.add(a.figureId())));
+		for (Entity group : history.world().entities()) {
+			group.assignments().forEach(a -> leaders.add(a.figureId()));
+			// A faith that rose since the export has a prophet, whom nobody has to obey.
+			if (!group.fields().has(Creed.TENET)) group.assignments().forEach(a -> officials.add(a.figureId()));
+		}
 		for (HistoricalFigure figure : history.world().figures()) {
 			if (!figure.isAlive() || figure.deity() || figure.force() || Beasts.isBeast(figure)) continue;
 			history.homeOf(figure).filter(s -> SiteFate.of(history, s).kind() == SiteFate.Kind.STANDING)
@@ -22,5 +28,7 @@ public final class Residents {
 	}
 
 	public List<HistoricalFigure> of(int siteId) { return Collections.unmodifiableList(bySite.getOrDefault(siteId, List.of())); }
+	/** True if they can give orders, unlike some who lead others. */
+	public boolean isOfficial(HistoricalFigure figure) { return officials.contains(figure.id()); }
 	public boolean isLeader(HistoricalFigure figure) { return leaders.contains(figure.id()); }
 }

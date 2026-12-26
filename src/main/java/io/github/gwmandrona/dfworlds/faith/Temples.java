@@ -57,7 +57,9 @@ public final class Temples {
 	public static boolean hasChanged(StoryLevel story, int site) {
 		int now = faithIn(story, site);
 		Site before = story.built().world().site(site);
-		return now != -1 && before != null && Gods.beliefs(before).temple() != now && story.built().history().gods().patron(before).map(HistoricalFigure::id).orElse(-1)
+		if (now == -1 || before == null || Gods.beliefs(before).temple() == now) return false;
+		// Some faiths are new, though their god is not.
+		return now >= 0 && !story.built().history().gods().orders().containsKey(now) || story.built().history().gods().patron(before).map(HistoricalFigure::id).orElse(-1)
 			!= story.history().gods().figureOf(now).map(HistoricalFigure::id).orElse(-1);
 	}
 

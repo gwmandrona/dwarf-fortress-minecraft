@@ -41,6 +41,7 @@ The journal has these tabs:
 - **Skills:** every skill with its rank, how far the next rank is, what it gives and how to practice it.
 - **Party:** everyone who travels with you, with their health, gear and skills. Tell them to wait, to follow you, or part ways, as long as they are within 48 blocks. Hover over their gear to see what they give back when you part. For a companion you left behind, it says where you last saw them.
 - **Relationships:** everyone you have talked with, how much they like you and why, their mood while they are near, and what they told you about themselves. See [The lives of townspeople](town-life.md).
+- **Faith:** opened from the page You. What you believe, the prophets and holy wars you have heard of, and the faiths you know. **Faiths on the map** colors the world map by faith instead of by realm. See [Living faiths](living-faiths.md).
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
 - **Places and history:** every place you have seen or heard of, and the stories you know about it. **Legends of this place** opens its page in the [legends](legends.md).
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show your wounds on the screen during play.

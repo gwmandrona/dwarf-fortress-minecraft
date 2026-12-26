@@ -33,6 +33,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -41,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What can be seen of the faiths: prophets who speak on the square, banners in temples that changed hands, and what cults do outside their
- * towns at night. No block is changed for any of it.
+ * towns at night. The only block that is changed for it is the light of their fire, which nobody can see.
  */
 final class Rites {
 	/** On whoever stands at a cult's fire, and on banners and fires that belong to a rite. */
@@ -57,6 +58,8 @@ final class Rites {
 	private static final int AWAKE = 48;
 	/** How far from the last house a cult meets, and how many of them come. */
 	private static final int OUTSIDE = 12, FURTHER = 12, MEMBERS = 5;
+	/** How bright a fire is. */
+	private static final int GLOW = 11;
 	/** Days until a cult picks another place. */
 	private static final int PLACES = 4;
 	/** Ticks that something goes on which was called for by command. */
@@ -149,8 +152,15 @@ final class Rites {
 		sermons.values().forEach(s -> ours.add(s.banner));
 		rites.values().forEach(r -> { ours.add(r.flame); ours.addAll(r.members.keySet()); });
 		flags.values().forEach(f -> ours.add(f.banner));
-		level.getEntities(EntityTypeTest.forClass(Display.class), d -> d.entityTags().contains(SHOW_TAG) && !ours.contains(d)).forEach(Entity::discard);
+		level.getEntities(EntityTypeTest.forClass(Display.class), d -> d.entityTags().contains(SHOW_TAG) && !ours.contains(d)).forEach(this::putOut);
 		level.getEntities(EntityTypeTest.forClass(Villager.class), v -> v.entityTags().contains(RITE_TAG) && !ours.contains(v)).forEach(this::release);
+	}
+
+	/** Takes something away that was shown, and the light around it. */
+	private void putOut(Entity shown) {
+		if (shown == null) return;
+		if (level.isLoaded(shown.blockPosition()) && level.getBlockState(shown.blockPosition()).is(Blocks.LIGHT)) level.setBlockAndUpdate(shown.blockPosition(), Blocks.AIR.defaultBlockState());
+		shown.discard();
 	}
 
 	private static void discard(Entity entity) { if (entity != null) entity.discard(); }
@@ -179,10 +189,10 @@ final class Rites {
 		HistoricalFigure someone = living.story().world().figure(figure);
 		boolean believes = someone != null && living.story().history().gods().faithOf(someone) == prophet.creed();
 		// Some have work to do, not always the same ones.
-		if (!believes && Math.floorMod(figure * 31L + Faith.day(level), 5L) < 2) return Optional.empty();
+		if (!believes && Math.floorMod(figure * 31L + Faith.day(level), 5L) == 0) return Optional.empty();
 		var random = level.getRandom();
 		int edge = place.plan().underground() ? 4 : 6;
-		return living.festivities().spot(place, random.nextInt(2 * edge - 1) - edge + 1, random.nextInt(edge + 1), pulpit.add(0, 1.6, 0), 300);
+		return living.festivities().spot(place, random.nextInt(2 * edge - 1) - edge + 1, random.nextInt(edge + 1), pulpit.add(0, 1.6, 0), 600);
 	}
 
 	private BlockPos pulpit(StoryLevel.PlacedSite place) { return Spoils.ground(living.story(), place, 0, -3); }
@@ -316,7 +326,8 @@ final class Rites {
 			member.addTag(RITE_TAG);
 			member.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		}
-		rite.flame = show("{id:\"minecraft:block_display\",block_state:{Name:\"minecraft:soul_campfire\",Properties:{lit:\"true\"}},brightness:{sky:15,block:15},view_range:2f}", Vec3.atLowerCornerOf(fire));
+		rite.flame = show("{id:\"minecraft:block_display\",block_state:{id:\"minecraft:soul_campfire\",properties:{lit:\"true\"}},brightness:{sky:15,block:15},view_range:2f}", Vec3.atLowerCornerOf(fire));
+		if (rite.flame != null && level.getBlockState(fire).isAir()) level.setBlockAndUpdate(fire, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, GLOW));
 	}
 
 	/** Tells if it is over and everybody is home again. */
@@ -348,7 +359,7 @@ final class Rites {
 		rite.over = true;
 		calledRites.remove(rite.cult.site());
 		rite.members.keySet().forEach(this::release);
-		discard(rite.flame);
+		putOut(rite.flame);
 		particles(ParticleTypes.LARGE_SMOKE, Vec3.atBottomCenterOf(rite.fire).add(0, 0.5, 0), 20, 0.4);
 	}
 

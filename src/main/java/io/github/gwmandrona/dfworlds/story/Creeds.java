@@ -168,7 +168,8 @@ public final class Creeds {
 	List<String> sermon(Faiths.Prophet prophet) {
 		Creed creed = faiths.creeds().get(prophet.creed());
 		String god = Names.sentences(godOf(creed)), town = townName(prophet.site());
-		List<String> lines = new ArrayList<>(List.of("Come closer, people of " + town + ". I have walked far to say this.", calling(prophet.figure())));
+		List<String> lines = new ArrayList<>(List.of(prophet.since() == prophet.begun() ? "You all know me, people of " + town + ". Today I ask you to listen."
+			: "Come closer, people of " + town + ". I have walked far to say this.", calling(prophet.figure())));
 		lines.addAll(switch (creed.tenet()) {
 			case SWORD -> List.of("Whoever only prays has done half of it. " + god + " gave you two hands.", "What was holy is in the hands of others. How long will you look on?");
 			case BREAD -> List.of("If your neighbor goes to bed hungry, do not tell me that you have prayed.", god + " does not count your candles. " + god + " counts the plates on your table.");
@@ -214,7 +215,7 @@ public final class Creeds {
 	TalkView.Reply question(ServerPlayer player, HistoricalFigure speaker, TalkView.Reply usual) {
 		if (faiths.prophet(speaker.id()).isPresent()) return new TalkView.Reply(ASK, "What do you preach?");
 		return secretOf(player, speaker).map(cult -> isMember(speaker, cult) ? new TalkView.Reply(FIRE, "I saw you at the fire.")
-			: new TalkView.Reply(TELL, "There is something you should know about your neighbors.")).orElse(usual);
+			: new TalkView.Reply(TELL, "Your neighbors go out at night.")).orElse(usual);
 	}
 
 	/** The cult in this person's town, if the player has seen it. */
@@ -231,9 +232,9 @@ public final class Creeds {
 		if (largest != -1 && largest != own) words.append(" Most people here keep to ").append(nameOf(largest)).append('.');
 		List<TalkView.Reply> replies = new ArrayList<>();
 		Creed mine = of(player).orElse(null);
-		if (mine != null && !mine.secret() && mine.id() != own && living.canGoOn()) replies.add(new TalkView.Reply(WORD, "Let me tell you about " + nameOf(mine.id()) + "."));
+		if (mine != null && !mine.secret() && mine.id() != own && living.canGoOn()) replies.add(new TalkView.Reply(WORD, "Let me tell you what I believe."));
 		if (own != -1 && (mine == null || mine.id() != own) && living.canGoOn()) replies.add(new TalkView.Reply(TAKE + own, "I want to pray as you do."));
-		if (troubled(home, speaker) != -1) replies.add(new TalkView.Reply(SPARE, "Leave those in peace who believe something else."));
+		if (troubled(home, speaker) != -1) replies.add(new TalkView.Reply(SPARE, "Let people believe what they want."));
 		if (replies.isEmpty()) return new Answer(words.toString(), null);
 		replies.add(NEVER_MIND);
 		return new Answer(words.toString(), replies);
@@ -259,7 +260,7 @@ public final class Creeds {
 		List<TalkView.Reply> replies = new ArrayList<>();
 		if (!follows) replies.add(new TalkView.Reply(TAKE + creed.id(), "I will follow you."));
 		if (!id.equals(ROAD)) replies.add(new TalkView.Reply(ROAD, "Where does your road lead?"));
-		if (!follows && !id.equals(DISPUTE)) replies.add(new TalkView.Reply(DISPUTE, "You are wrong, and everyone should hear why."));
+		if (!follows && !id.equals(DISPUTE)) replies.add(new TalkView.Reply(DISPUTE, "You are wrong, and I can say why."));
 		replies.add(NEVER_MIND);
 		return switch (id) {
 			case DISPUTE -> follows ? null : dispute(player, speaker, prophet, creed, replies);
@@ -415,7 +416,7 @@ public final class Creeds {
 	private Answer warn(ServerPlayer player, HistoricalFigure speaker, Faiths.Cult cult, String id) {
 		String beast = Creed.whom(history(), cult.patron());
 		if (!id.equals(TOLD)) {
-			return new Answer("What about them? You look as if you had seen a ghost.", List.of(new TalkView.Reply(TOLD, "Some of them feed " + beast + " at night. " + nameOf(cult.leader(), "Someone") + " leads them."), NEVER_MIND));
+			return new Answer("What about them? You look as if you had seen a ghost.", List.of(new TalkView.Reply(TOLD, "They feed a beast, so that it spares you."), NEVER_MIND));
 		}
 		String town = townName(cult.site());
 		int holder = civilizationOf(cult.site());
@@ -569,6 +570,9 @@ public final class Creeds {
 		if (!call(player, Calling.found(god, town, tenet)).isEmpty()) of(player).ifPresent(creed -> give(player, creed));
 	}
 
+	/** Such as "prophet of the order of ash". Empty for anyone else. */
+	Optional<String> calling(HistoricalFigure speaker) { return faiths.prophet(speaker.id()).map(p -> "prophet of " + nameOf(p.creed())); }
+
 	private boolean mayFound(ServerPlayer player) { return faiths.creeds().values().stream().noneMatch(c -> c.hero().equals(Legends.nameOf(player))); }
 
 	/** The town that the player is in, or -1 if nobody there would listen. */
@@ -578,6 +582,7 @@ public final class Creeds {
 
 	RealmView view(ServerPlayer player) {
 		List<Row> rows = new ArrayList<>(), world = new ArrayList<>();
+		if (living.canGoOn() && mayFound(player)) founding(player, rows);
 		rows.add(Row.of(Look.HEADING, "Your faith"));
 		if (!living.canGoOn()) {
 			rows.add(Row.of(Look.PLAIN, "This export does not say who holds each town, so faiths do not change here."));
@@ -585,9 +590,8 @@ public final class Creeds {
 		}
 		of(player).ifPresentOrElse(creed -> mine(player, creed, rows), () -> {
 			rows.add(Row.of(Look.PLAIN, "You follow no faith."));
-			rows.add(Row.of(Look.FAINT, "Ask people who they pray to, or listen to a prophet, and say that you want to follow. Then you can tell others about it, and win whole towns."));
+			rows.add(Row.of(Look.FAINT, "Ask people who they pray to, or listen to a prophet, and say that you want to follow. Or bring offerings to an altar, until its god lets you found a faith."));
 		});
-		if (mayFound(player)) founding(player, rows);
 		living.story().placeAt(player.getBlockX(), player.getBlockZ()).ifPresent(place -> {
 			Following here = faiths.known(place.site().id());
 			if (here.shares().isEmpty()) return;
@@ -603,7 +607,7 @@ public final class Creeds {
 
 	private void mine(ServerPlayer player, Creed creed, List<Row> rows) {
 		rows.add(Row.of(Look.PLAIN, Names.sentences(nameOf(creed.id()) + (creed.hero().equals(Legends.nameOf(player)) ? ", which you founded" : ""))));
-		rows.add(Row.of(Look.FAINT, "It worships " + godOf(creed) + ", and goes the way of " + creed.tenet().word() + ". " + creed.tenet().law()));
+		rows.add(Row.of(Look.FAINT, "The way of " + creed.tenet().word() + ", for " + godOf(creed) + ". " + creed.tenet().law()));
 		if (creed.secret()) rows.add(Row.of(Look.BAD, "Nobody may know."));
 		else {
 			List<Integer> held = faiths.held(creed.id());
@@ -615,17 +619,14 @@ public final class Creeds {
 	}
 
 	private void founding(ServerPlayer player, List<Row> rows) {
-		rows.add(Row.of(Look.HEADING, "A faith of your own"));
 		List<HistoricalFigure> gods = Faith.choosing(player, living.story());
-		if (gods.isEmpty()) {
-			rows.add(Row.of(Look.FAINT, "A god that has chosen you will let you found one in its name. Pray and bring offerings at its altar until then."));
-			return;
-		}
+		if (gods.isEmpty()) return;
+		rows.add(Row.of(Look.HEADING, "A faith of your own"));
 		boolean here = townToFoundIn(player) != -1;
 		for (HistoricalFigure god : gods.subList(0, Math.min(2, gods.size()))) {
 			List<Button> ways = Arrays.stream(Tenet.values()).filter(t -> t != Tenet.VEIL).map(t -> new Button(Names.title(t.word()), FOUND + god.id() + ":" + t.name(),
 				here ? t.law() : "Go to a town where people live first.", here, true)).toList();
-			rows.add(new Row(Look.PLAIN, Names.title(god.name()) + " has chosen you. Found a faith in this name, on the way of", ways));
+			rows.add(new Row(Look.PLAIN, Names.title(god.name()) + " has chosen you. Found a faith on the way of", ways));
 		}
 	}
 

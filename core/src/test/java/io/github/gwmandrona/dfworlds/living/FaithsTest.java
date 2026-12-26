@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.living;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.gwmandrona.dfworlds.archive.*;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.*;
 import io.github.gwmandrona.dfworlds.legend.Legend;
@@ -130,6 +131,14 @@ class FaithsTest {
 		assertTrue(c.present().residents(town).stream().anyMatch(f -> c.history().gods().faithOf(f) == creed), "Nobody prays as they say");
 		Legend legend = Legend.of(c.history(), c.present().told(), "Urist");
 		assertEquals("the Prophet", legend.byname());
+		assertTrue(about(c, new Ref(Ref.Kind.SITE, town), "Faith").contains(new Ref(Ref.Kind.GROUP, creed)));
+		assertTrue(about(c, new Ref(Ref.Kind.GROUP, creed), "Has the temple in").contains(new Ref(Ref.Kind.SITE, town)));
+	}
+
+	/** What the legends link to from its page, under this label. */
+	private static List<Ref> about(Chronicler c, Ref ref, String label) {
+		return new Archive(c.history()).read(ref, 0, false, new Reader(true, Set.of(), Set.of(), List.of())).facts().stream().filter(f -> f.label().equals(label))
+			.flatMap(f -> Ref.parse(f.text()).stream()).map(Ref.Span::to).toList();
 	}
 
 	@Test

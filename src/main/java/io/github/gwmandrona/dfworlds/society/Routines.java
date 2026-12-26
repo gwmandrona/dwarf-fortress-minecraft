@@ -158,6 +158,8 @@ public final class Routines {
 			return;
 		}
 		boolean festive = StoryModule.festivalAt(level, place.site().id()).isPresent() || StoryModule.isPreachedAt(level, place.site().id());
+		// Whoever preaches lets everything else wait.
+		StoryModule.preacherAt(level, place.site().id()).filter(id -> people.containsKey(id) && isFree(people.get(id))).ifPresent(id -> celebrate(level, people.get(id), place.site().id(), id));
 		List<Integer> free = new ArrayList<>(people.keySet());
 		free.removeIf(id -> !isFree(people.get(id)));
 		meet(level, people, free);

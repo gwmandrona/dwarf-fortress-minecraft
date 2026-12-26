@@ -10,6 +10,7 @@ import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.living.Faiths;
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
@@ -220,6 +221,11 @@ public final class StoryModule {
 	 */
 	public static Optional<Vec3[]> spotFor(ServerLevel level, int site, int figure, Need need) {
 		return livingOf(level).flatMap(living -> living.forts().spotFor(site, figure, need));
+	}
+
+	/** The figure who preaches on the square of this town right now. */
+	public static Optional<Integer> preacherAt(ServerLevel level, int site) {
+		return livingOf(level).flatMap(living -> living.creeds().rites().preacher(site)).map(Faiths.Prophet::figure);
 	}
 
 	/** Where someone in this town goes to celebrate, or to hear a prophet. Empty if there is nothing of that, or nothing for them to do right now. */

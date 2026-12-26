@@ -6,7 +6,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 
 ## Dangers
 
-**All dangers** changes the first nine together.
+**All dangers** changes everything in this table together.
 
 | Setting | Off | Low | Usual | High |
 |---|---|---|---|---|
@@ -20,8 +20,10 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Cavern beasts** | Minecraft's own monsters live in the [caverns](caverns.md), and no tribe attacks first | Up to 5 fierce beasts around you, the worst half as often | Up to 8 | Up to 12, the worst twice as often |
 | **Hunting beasts** | Beasts stay in their lairs, and predators never turn on groups | Half as often | See [Wild lands](wild-lands.md) | Twice as often |
 | **Forgotten beasts** | None find you in the caverns, and none come up | Half as often | One finds you after ten minutes in a [cavern](caverns.md) on average, and about every other year [one settles above](unique-beasts.md#where-they-are) | Twice as often |
+| **Cults** | None begin | Half as often | See [Living faiths](living-faiths.md) | Twice as often |
 
 - **Death is final** is off unless you turn it on. Then your character stays dead, and you go on as someone new. See [Your own legend](legend.md#when-death-is-final).
+- **Cults** also need Living faiths, which is under The world.
 - **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
 - A lone beast that raids a town stays a lone beast. On High it only comes more often.
 - How often armies march is up to history. The strength only decides how many soldiers you see.
@@ -40,6 +42,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Shortages** | On | Whether towns can [run short](shortages.md) of food or metal |
 | **Seasons** | On | Whether the [land and the fields follow the seasons](seasons-and-festivals.md), and some winters are hard |
 | **Festivals** | On | Whether towns [celebrate](seasons-and-festivals.md#festivals) |
+| **Living faiths** | On | Whether [faiths rise, spread and fight](living-faiths.md), or everybody keeps the gods they have |
 | **Nobles** | On | Whether a noble moves into [your own fortress](fortress.md#nobles) and makes demands |
 | **Unrest** | On | Whether people [rise against you](ruling.md#loyalty) when you rule them badly |
 | **Strange moods** | On | Whether people near you can be struck |
@@ -65,13 +68,14 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Villains | `dfworlds:villains`, `dfworlds:villain_strength` |
 | Hunting beasts | `dfworlds:prowlers`, `dfworlds:prowler_strength` |
 | Forgotten beasts | `dfworlds:forgotten_beasts`, `dfworlds:forgotten_beast_strength` |
+| Cults | `dfworlds:cults`, `dfworlds:cult_strength` |
 | Lasting injuries | `dfworlds:injuries` |
 | Death is final | `dfworlds:final_death` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
 | Towns change | `dfworlds:change_seen_towns` |
 | Wild lands change | `dfworlds:wild_lands` |
 | Caravans, Shortages, Nobles, Unrest, Strange moods, Overheard talk | `dfworlds:caravans`, `dfworlds:shortages`, `dfworlds:nobles`, `dfworlds:unrest`, `dfworlds:strange_moods`, `dfworlds:overhear` |
-| Seasons, Festivals | `dfworlds:seasons`, `dfworlds:festivals` |
+| Seasons, Festivals, Living faiths | `dfworlds:seasons`, `dfworlds:festivals`, `dfworlds:faiths` |
 | War animals, Animals forget | `dfworlds:war_animals`, `dfworlds:training_fades` |
 | Fast travel, Travel anywhere | `dfworlds:fast_travel`, `dfworlds:travel_unseen` |
 | Open legends | `dfworlds:open_legends` |

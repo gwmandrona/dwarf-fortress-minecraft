@@ -20,6 +20,8 @@ Right-click the altar, a block of white quartz between candles. The bar under th
 
 A day is a Minecraft day, and nights you sleep through count.
 
+A town can give its temple to another faith. Its altar then belongs to the god of that faith, and a banner hangs beside it. See [Living faiths](living-faiths.md).
+
 ## Blessings and curses
 
 | Gods of | Blessing | Curse | Gift |
@@ -43,6 +45,7 @@ Most gods have several of these. The blessing follows what most of them have in 
 - `core/.../faith/Gods` works out who worships whom. Exports often leave this out, so it tries, in order, the temple's own god, the religion that runs it, the gods most residents pray to, those of the town's rulers and civilization, those of its religions, and last a god of the same race.
 - `TownPlan` keeps the god of a temple as the owner of the plot. It adds a small shrine last, so no other building moves. If a town has no free spot, the shrine takes a house nobody owns.
 - `Domain` sorts Dwarf Fortress's spheres into the nine rows above. `Devotion` holds the rules for favor, and `Offering` what things are worth.
+- What people have come to believe since the export is up to [Living faiths](living-faiths.md). `Gods` reads it from the site and the person, and falls back on the export.
 - On the server, `Shrine` is one visit to an altar, `Faith` saves what the gods think of each player, and `Temples` finds altars.
 
 Towns are built as their land is first seen, so shrines and candles only appear in towns you have not been to yet. Temples you have already found work as they are.

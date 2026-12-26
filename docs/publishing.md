@@ -1,23 +1,29 @@
 # Publishing on CurseForge
 
-You don't need this to play. The mod's `.jar` file is the whole mod, so you can keep it, back it up or give it to a friend. Publishing puts it on CurseForge for everyone to find.
+Once the mod is on CurseForge, anyone can install it from the app and play. Fabric API comes along by itself, and the mod has a ready-made world inside. The text for the page is in [curseforge-page.md](curseforge-page.md), and the logo is [images/logo.png](images/logo.png).
 
-## Decide first
+## The first time
 
-- **A name.** CurseForge asks for names without the game's name in them, so "Dwarf Fortress in Minecraft" would probably need to change. A name of its own also avoids looking like an official product.
-- **A license.** It says what others may do with the mod. The project doesn't have one yet, and it belongs in the GitHub repository too.
-- **A logo.** It must be 400 x 400 pixels and not use other people's artwork, including art from either game.
+1. Make the GitHub repository public, so that people can report problems and read the code: **Settings**, **General**, **Danger Zone**, **Change visibility**.
+2. Sign in to the CurseForge website with the account you want to publish under, and [create a project](https://support.curseforge.com/en/support/solutions/articles/9000197241) for Minecraft in the class **Mods**.
+3. Fill in the name, a one-line summary, the description, the license, a category such as World Gen or Adventure and RPG, and the logo. Add the pictures under **Images**.
+4. Under the project's relations, add **Fabric API** as a **required** dependency. This is what makes the app install it.
+5. Under **Files**, upload `dfworlds-<version>.jar`. It has to be the `.jar` itself and not a zip. Choose Minecraft **26.4** and **26.4.1**, **Fabric**, and Java 25, for client and server.
+6. Set the type to **Release**. The app only offers beta files to people who asked for them, so a beta would not reach most players. The page says that it is an early version.
+7. Wait for the moderators. They can approve the project, reject it or ask for changes.
 
-The built-in sample world is made up, so the mod contains no files from Dwarf Fortress. Its [sounds and music](sound.md) are made in code, so they need no license from anyone. Don't upload anyone's exports without asking them.
+## Each update
 
-## Upload it
+1. Raise `version` in `gradle.properties` and build.
+2. Try an old save with the new version.
+3. Upload the new `.jar` with a list of what changed. CurseForge asks for that list.
 
-1. Sign in on the CurseForge website, [create a project](https://support.curseforge.com/en/support/solutions/articles/9000197241-creating-and-submitting-a-project) for Minecraft, and choose mods as its class.
-2. Fill in the name, summary, description, license, category and logo. The description must be in English and explain what the mod does. Say that it is an unofficial fan project.
-3. In the project's **Files** tab, upload the `.jar`. Mark it for Minecraft 26.4 and 26.4.1, Fabric and Java 25, and add **Fabric API** as a required dependency.
-4. Choose a release type. CurseForge says a project appears in the app only once it has at least one file marked **Release**.
-5. Wait for its moderators to review it. They can approve it, reject it or ask for changes.
+Never change or remove a world that came with a release, because saved games are made from it. Adding one is fine: put the zip of the export in `core/src/main/resources/dfworlds/worlds`, name it in `list.txt` there, and add a world preset of the same name for servers.
 
-For each update, raise `version` in `gradle.properties`, build, and upload the new file with a list of what changed.
+## What the rules say
 
-See also CurseForge's [moderation rules](https://support.curseforge.com/support/solutions/articles/9000197279).
+Looked up in December 2026:
+
+- [CurseForge](https://support.curseforge.com/en/support/solutions/articles/9000197279) wants names without a game's name in them, a logo of 400 x 400 pixels without other people's artwork, and permission for anything made by others. The [logo](../tools/make_logo.py) and [sounds](sound.md) are made in code.
+- [Minecraft's guidelines](https://www.minecraft.net/en-us/usage-guidelines) want a clear line that this is no official product. The page ends with one.
+- For Dwarf Fortress, we found no published rule on sharing exported worlds or on using the name in a description. The [older license](https://metadata.ftp-master.debian.org/changelogs/non-free/d/dwarf-fortress/stable_copyright) keeps all rights that it does not give away, and does not mention exports. The mod contains none of the game's files, only a world that it generated. Asking Bay 12 Games or Kitfox Games first is the safe way.

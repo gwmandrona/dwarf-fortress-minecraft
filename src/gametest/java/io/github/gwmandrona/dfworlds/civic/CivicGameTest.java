@@ -41,6 +41,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
 
 /** Drinks, steals, stands trial and serves rulers in the sample world, on a real server. */
@@ -193,14 +194,15 @@ public class CivicGameTest {
 		visit.leave(helper);
 	}
 
-	@GameTest(environment = CELLS, maxTicks = 1200)
+	@GameTest(environment = CELLS, maxTicks = 4000)
 	public void guardsArrestInsteadOfKilling(GameTestHelper helper) {
 		Visit visit = visit(helper);
 		ServerPlayer player = visit.player();
 		ServerLevel level = visit.town().level();
 		int civ = visit.town().civ();
-		// Nobody can be found in a town whose land is still loading.
-		helper.runAfterDelay(40, () -> arrest(helper, visit, player, level, civ));
+		// Nobody can be found in a town whose land is still loading, not even by those who call off the guard. On a slow machine that takes many ticks.
+		helper.startSequence().thenIdle(40).thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(ChunkPos.containing(player.blockPosition()), 3)
+			.allMatch(chunk -> level.areEntitiesLoaded(chunk.pack())), "The town has not loaded")).thenExecute(() -> arrest(helper, visit, player, level, civ));
 	}
 
 	private static void arrest(GameTestHelper helper, Visit visit, ServerPlayer player, ServerLevel level, int civ) {
@@ -224,7 +226,7 @@ public class CivicGameTest {
 			helper.assertFalse(Standing.isEnemy(player, civ), "Still an enemy");
 			helper.assertValueEqual(0, player.getInventory().countItem(Items.EMERALD), "emeralds left");
 			helper.assertTrue(player.isAlive() && visit.town().place().contains(player.getBlockX(), player.getBlockZ()), "Not let go in town");
-			helper.assertTrue(guard.getTarget() == null, "The guard is not done");
+			helper.assertTrue(guard.getTarget() == null, "The guard is not done, but after " + guard.getTarget());
 			// Without charges, a guard's blow is as deadly as ever.
 			player.hurtServer(level, level.damageSources().mobAttack(guard), 1000);
 			helper.assertFalse(player.isAlive(), "Spared for no reason");

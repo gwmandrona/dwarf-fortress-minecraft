@@ -19,6 +19,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 class ExportLibraryTest {
 	private static final String SAMPLE = "sample-00125-01-01";
@@ -36,9 +38,9 @@ class ExportLibraryTest {
 	}
 
 	@Test
-	void usesTheSampleWhenThereIsNoExport() {
+	void usesTheFirstWorldOfTheModWhenThereIsNoExport() {
 		ExportLibrary library = new ExportLibrary(folder.resolve("missing"));
-		assertEquals(List.of("sample"), library.names());
+		assertEquals(List.of("built-in/realms_of_soul", "sample"), library.names());
 		assertTrue(library.load(library.defaultName()).width() > 0);
 	}
 
@@ -47,12 +49,76 @@ class ExportLibraryTest {
 		copySample(folder, "region1-00200-01-01", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
 		copySample(folder.resolve("My World"), "region2-00090-01-01", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
 		ExportLibrary library = new ExportLibrary(folder);
-		assertEquals(3, library.names().size());
+		assertEquals(4, library.names().size());
 		assertEquals("sample", library.names().getLast());
 		assertEquals(200, library.load("region1-00200-01-01").currentYear());
 		DfWorld named = library.load("My World");
 		assertEquals(90, named.currentYear());
 		assertSame(named, library.load("My World"));
+	}
+
+	/** @param inside the folder within the zip, with a slash at the end, or an empty string */
+	private void zipSample(Path zip, String prefix, String inside, String... endings) throws IOException {
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+			for (String ending : endings) {
+				out.putNextEntry(new ZipEntry(inside + prefix + ending));
+				try (InputStream in = getClass().getResourceAsStream("/dfworlds/sample/" + SAMPLE + ending)) {
+					in.transferTo(out);
+				}
+				out.closeEntry();
+			}
+		}
+	}
+
+	@Test
+	void readsZipsAsTheyAre() throws IOException {
+		zipSample(folder.resolve("Shared.zip"), "region3-00150-01-01", "", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
+		zipSample(folder.resolve("Packed folder.ZIP"), "region4-00160-01-01", "some/where/", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
+		Files.writeString(folder.resolve("broken.zip"), "This is no zip.");
+		ExportLibrary library = new ExportLibrary(folder);
+		assertEquals(List.of("Packed folder", "Shared"), library.names().stream().filter(name -> !name.equals("sample") && !name.startsWith("built-in/")).sorted().toList());
+		assertEquals(150, library.load("Shared").currentYear());
+		assertEquals(160, library.load("Packed folder").currentYear());
+	}
+
+	@Test
+	void aFolderComesBeforeTheZipItWasUnpackedFrom() throws IOException {
+		zipSample(folder.resolve("Shared.zip"), "region3-00150-01-01", "", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
+		copySample(folder.resolve("Shared"), "region3-00200-01-01", "-legends.xml", "-legends_plus.xml", "-world_map.csv");
+		ExportLibrary library = new ExportLibrary(folder);
+		assertEquals(List.of("Shared", "built-in/realms_of_soul", "sample"), library.names());
+		assertEquals(200, library.load("Shared").currentYear());
+	}
+
+	@Test
+	void anExportWithFilesMissingDoesNotStartAGame() throws IOException {
+		copySample(folder, "region1-00200-01-01", "-legends.xml", "-legends_plus.xml");
+		ExportLibrary library = new ExportLibrary(folder);
+		assertEquals("region1-00200-01-01", library.defaultName());
+		assertEquals("built-in/realms_of_soul", library.playableName());
+	}
+
+	/** Opens every world of the mod, so that no release goes out with a broken one. */
+	@Test
+	void everyBuiltInWorldLoads() {
+		ExportLibrary library = new ExportLibrary(folder);
+		for (ExportLibrary.Listing world : library.listings()) {
+			assertTrue(world.isBuiltIn() && !world.about().isEmpty(), world.name());
+			DfWorld read = library.peek(world.name());
+			assertEquals(read.englishName(), world.title());
+			assertTrue(read.currentYear() > 0 && !read.sites().isEmpty(), world.name());
+		}
+	}
+
+	@Test
+	void readsReadyMadeWorldsFromTheirShelf() {
+		ExportLibrary library = new ExportLibrary(folder, "/shelf/");
+		assertEquals(List.of("built-in/first", "sample"), library.names());
+		assertEquals("built-in/first", library.playableName());
+		assertTrue(library.hasGeology("built-in/first"));
+		assertTrue(library.load("built-in/first").geology().isPresent());
+		assertFalse(library.has("built-in/second"));
+		assertThrows(UncheckedIOException.class, () -> library.load("built-in/second"));
 	}
 
 	@Test
@@ -124,7 +190,7 @@ class ExportLibraryTest {
 	@Test
 	void rockLayersAloneAreNoExport() throws IOException {
 		addGeology("region1-00200-01-01");
-		assertEquals(List.of("sample"), new ExportLibrary(folder).names());
+		assertEquals(List.of("built-in/realms_of_soul", "sample"), new ExportLibrary(folder).names());
 	}
 
 	@Test

@@ -107,7 +107,8 @@ public class LegendClientTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_J);
 		context.waitForScreen(JournalScreen.class);
 		context.waitTicks(5);
-		click(context, 270, 184);
+		// "Legend" is right above "Faith".
+		click(context, 270, 166);
 		context.waitTicks(10);
 	}
 

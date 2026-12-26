@@ -70,6 +70,8 @@ public final class Routines {
 	private static final int LONGEST_WALK = 1200;
 	/** Times of day in a player's fortress. */
 	private static final int WORK_BEGINS = 500, WORK_ENDS = 9_000, BEDTIME = 12_000;
+	/** Ticks someone looks for the way to their spot once they are in the room. */
+	private static final int PATIENCE = 400;
 	private static final double ARRIVED = 1.6;
 	private static final double AT_DOOR = 2.5;
 	private static final double TOGETHER = 3.5;
@@ -84,7 +86,7 @@ public final class Routines {
 	/** Where someone is headed, and what for. {@code need} is null for a talk. */
 	private static final class Outing {
 		final Need need;
-		final Vec3 spot;
+		Vec3 spot;
 		/** What they look at once there. */
 		final Vec3 focus;
 		/** The room it is in, and the place in front of its door. Null in the open. */
@@ -97,6 +99,8 @@ public final class Routines {
 		long since = -1;
 		/** True once they have come in by the door, also while they climb over a chair. */
 		boolean entered;
+		/** Ticks since then without getting to their spot. */
+		int searched;
 
 		Outing(Need need, Vec3 spot, Vec3 focus, int stay, long giveUp) {
 			this(need, spot, focus, null, null, stay, giveUp);
@@ -346,6 +350,8 @@ public final class Routines {
 			if (outing.since < 0 || way.horizontalDistance() > arrived + 2) {
 				// By the door. The shortest way to a spot indoors often ends at the wall behind it.
 				if (outing.room != null && outing.room.test(villager.position())) outing.entered = true;
+				// Tables and chairs can be in the way for good. Then the place where they are has to do.
+				if (outing.since < 0 && outing.entered && ++outing.searched > PATIENCE) outing.spot = villager.position();
 				boolean atDoor = outing.room == null || outing.entered || villager.position().distanceTo(outing.door) < AT_DOOR;
 				BlockPos next = BlockPos.containing(atDoor ? outing.spot : outing.door);
 				WalkTarget now = villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
@@ -353,7 +359,9 @@ public final class Routines {
 					villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(next, SPEED, 1));
 				}
 				// Whoever has climbed on a table finds no path from there, so they go straight ahead until they are down again.
-				if (outing.entered && villager.getNavigation().isDone()) villager.getMoveControl().setWantedPosition(outing.spot.x, outing.spot.y, outing.spot.z, SPEED);
+				// So does whoever stops in the doorway, because their spot is right behind it.
+				boolean onStep = outing.room != null && atDoor && way.horizontalDistance() <= arrived;
+				if ((outing.entered || onStep) && villager.getNavigation().isDone()) villager.getMoveControl().setWantedPosition(outing.spot.x, outing.spot.y, outing.spot.z, SPEED);
 			}
 			return;
 		}

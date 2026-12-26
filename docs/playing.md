@@ -1,6 +1,6 @@
-# Playing with your own Dwarf Fortress world
+# Playing
 
-You need Minecraft Java Edition, and Dwarf Fortress for making a world. You can skip part 2 at first, because the mod comes with a small made-up world.
+You need Minecraft Java Edition. The mod comes with worlds to play in, so you only need Dwarf Fortress if you want to make your own. To start right away, do part 1 and go on to [part 4](#4-create-the-minecraft-world).
 
 ## 1. Install the mod
 
@@ -26,7 +26,7 @@ If you can't find **Open Folder**, the profile's folder is normally `C:\Users\<y
    - Linux: `~/.minecraft/mods`
 3. Start Minecraft with the Fabric profile.
 
-To check that it worked, open any world and run `/dfworld`. It describes the Dwarf Fortress world the mod is using. Minecraft 26.4 works as well as 26.4.1.
+Minecraft 26.4 works as well as 26.4.1.
 
 ## 2. Make and export a Dwarf Fortress world
 
@@ -84,22 +84,37 @@ The export puts several files in your Dwarf Fortress folder. Their names start w
 | `…-geology.csv` | Optional. Rock layers and ores, from the mod's script |
 | `…-beasts.tsv` | Optional. What the unique beasts look like, from the mod's other script |
 
-1. In the `dfworlds` folder, next to `mods`, make a folder with any name you like, such as `My World`.
-2. Copy the files into it without renaming them. The mod reads the current year from the names.
-3. Restart Minecraft and run `/dfworld` to check it. If a file is missing or incomplete, the command says which one.
+1. In the `dfworlds` folder, next to `mods`, make a folder with any name you like, such as `My World`. **Choose a World...** has a button that opens the `dfworlds` folder.
+2. Copy the files into it without renaming them. The mod reads the current year from the names. A zip of the files works too, and is an easy way to share a world.
+3. Your world now shows up under **Choose a World...** when you create a Minecraft world. If a file is missing or incomplete, that page says which one.
 
-If you have several worlds in the folder, the mod uses the one you exported last.
+If you don't pick one, the mod uses the world you exported last.
 
 ## 4. Create the Minecraft world
 
-1. Choose **Singleplayer**, **Create New World**, and open the **World** tab.
-2. Click **World Type** until it says **Dwarf Fortress**, then create the world.
+1. Choose **Singleplayer** and **Create New World**. The world type is already **Dwarf Fortress**. For a normal Minecraft world, change it on the **World** tab.
+2. To see the worlds you can play in, open the **World** tab and click **Choose a World...** It shows each one's map, age, towns and beasts.
+3. Create the world.
 
 Before you start, you choose your people, your hometown, and the skills and goods you bring. Everything is filled in already, so you can also just press **Set out**. The journal then opens and tells you what to try first. See [Making a character](embark.md).
 
 You also start with **The Adventurer's Guide**, a book that explains everything this mod adds, by topic. If you lose it, craft another from a log and a plank. See [The guide book](guide.md).
 
-`/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder in `dfworlds`. The Minecraft seed does not change the land.
+`/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder or zip in `dfworlds`. If it is gone, the game tells you before it opens the save. Worlds that come with the mod need nothing. The Minecraft seed does not change the land.
+
+### On a server
+
+The mod goes on the server and on every player's computer. Before the server makes its world, set this in `server.properties`:
+
+| `level-type` | World |
+| --- | --- |
+| `dfworlds\:realms_of_soul` | The Realms of Soul, made in Dwarf Fortress |
+| `dfworlds\:realm_of_beginnings` | The Realm of Beginnings, small and made up |
+| `dfworlds\:dwarf_fortress` | The export in the server's own `dfworlds` folder, or the first world above if there is none |
+
+Only the server needs the export. Each player makes a character when they join.
+
+## What there is to do
 
 You can pray to your world's gods at the altar of any temple. See [Gods and shrines](shrines.md).
 

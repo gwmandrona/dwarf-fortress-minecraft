@@ -212,8 +212,8 @@ public class FortressGameTest {
 		int i = 0;
 		for (int id : List.copyOf(scene.fort().settlers.keySet())) living.forts().assign(player, id, jobs[i++ % jobs.length]);
 		Container chest = scene.container(5, 0, -9);
-		chest.setItem(8, new ItemStack(Items.STONE_BRICKS, 64));
-		chest.setItem(9, new ItemStack(Items.STONE_BRICKS, 40));
+		// Enough for a house with its roof.
+		for (int slot : new int[] {8, 9, 12}) chest.setItem(slot, new ItemStack(Items.STONE_BRICKS, 64));
 		chest.setItem(10, new ItemStack(Items.OAK_PLANKS, 64));
 		chest.setItem(11, new ItemStack(Items.TORCH, 8));
 		for (BlockPos pos : BlockPos.betweenClosed(scene.bell().offset(8, 0, 9), scene.bell().offset(17, 4, 17))) {

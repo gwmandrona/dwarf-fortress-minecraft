@@ -54,7 +54,9 @@ public final class BookScenes {
 	public static void enterHall(ServerPlayer player, boolean tower) {
 		StoryLevel.PlacedPlot hall = plot(player, tower ? TOWER : LIBRARY_TOWN, tower ? TownPlan.Use.TOWER : TownPlan.Use.HALL);
 		int[] at = Builder.lectern(hall.plot()).orElseThrow();
-		move(player, hall.at(at[0], at[1], at[2] + 2), 180, 30);
+		// The stairs of a tower run past the front of its lectern, so stand a step to the left.
+		if (tower) move(player, hall.at(at[0] - 1, at[1], at[2] + 2), -154, 30);
+		else move(player, hall.at(at[0], at[1], at[2] + 2), 180, 30);
 	}
 
 	public static void trade(ServerPlayer player) {

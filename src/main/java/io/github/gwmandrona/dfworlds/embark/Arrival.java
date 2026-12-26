@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.travel.SafeGround;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -45,11 +46,33 @@ public final class Arrival {
 		new Teller(story.history()).memories(home.site(), STORIES).forEach(e -> data.journal(player.getUUID()).knownEvents().add(e.id()));
 		data.setDirty();
 
-		BlockPos pos = spotIn(level, story, home);
+		BlockPos pos = freeSpotIn(player, level, story, home);
 		// The middle of town is to the north.
 		player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Set.of(), 180, 0, true);
 		// A bed replaces this, as it would the world's own starting point.
 		player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), pos, 180, 0), true), false);
+	}
+
+	/** Friends who start together in one town should not stand inside each other. */
+	private static BlockPos freeSpotIn(ServerPlayer player, ServerLevel level, StoryLevel story, StoryLevel.PlacedSite home) {
+		BlockPos usual = spotIn(level, story, home);
+		if (isFree(player, level, usual)) {
+			return usual;
+		}
+		for (int distance = 2; distance <= 6; distance += 2) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				BlockPos beside = usual.relative(side, distance);
+				BlockPos spot = SafeGround.near(level, story.ground(), beside.getX(), beside.getZ(), 1).orElse(null);
+				if (spot != null && Math.abs(spot.getY() - usual.getY()) <= 2 && isFree(player, level, spot)) {
+					return spot;
+				}
+			}
+		}
+		return usual;
+	}
+
+	private static boolean isFree(ServerPlayer player, ServerLevel level, BlockPos spot) {
+		return level.players().stream().noneMatch(other -> other != player && other.blockPosition().distSqr(spot) < 2);
 	}
 
 	/** Open ground near the middle of the town, never a roof or water if there is anything better. */

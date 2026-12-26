@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.gwmandrona.dfworlds.faith.Devotion;
 import io.github.gwmandrona.dfworlds.faith.Domain;
 import io.github.gwmandrona.dfworlds.faith.Faith;
-import io.github.gwmandrona.dfworlds.faith.Temples;
+import io.github.gwmandrona.dfworlds.story.Builder;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.story.TownPlan;
@@ -81,11 +81,7 @@ public class ShrineClientTest implements FabricClientGameTest {
 			context.getInput().pressKey(InputConstants.KEY_J);
 			context.waitForScreen(JournalScreen.class);
 			context.waitTicks(20);
-			// The tab for places and history.
-			int left = 1920 / 4 / 2 - Look.WIDTH / 2, top = (1080 / 4 - Look.HEIGHT - Look.TAB + 4) / 2 + Look.TAB - 4;
-			context.getInput().setCursorPos((left + 10 + JournalScreen.Tab.HISTORY.ordinal() * (Look.TAB + 2) + 14) * 4, (top - 10) * 4);
-			context.waitTicks(2);
-			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			InterfaceClientTest.openTab(context, JournalScreen.Tab.HISTORY);
 			context.waitTicks(5);
 			picture(context, "shrine-journal");
 			check(god >= 0, "the shrine belongs to nobody");
@@ -103,10 +99,19 @@ public class ShrineClientTest implements FabricClientGameTest {
 
 	/** Puts the player in front of an altar and returns whose it is. */
 	private static int step(MinecraftServer server, int site, int distance) {
-		BlockPos altar = Temples.altarOf(temple(server, site));
+		StoryLevel.PlacedPlot temple = temple(server, site);
+		int[] altar = Builder.altar(temple.plot());
+		// Between the altar and the door, whichever way the temple faces.
+		BlockPos spot = temple.at(altar[0], altar[1], altar[2] + distance);
+		float yaw = switch (temple.plot().facing()) {
+			case NORTH -> 0;
+			case EAST -> 90;
+			case WEST -> -90;
+			default -> 180;
+		};
 		ServerPlayer player = player(server);
-		player.teleportTo(player.level(), altar.getX() + 0.5, altar.getY(), altar.getZ() + 0.5 + distance, Set.of(), 180, distance < 3 ? 25 : 8, true);
-		return temple(server, site).plot().ownerId();
+		player.teleportTo(player.level(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), yaw, distance < 3 ? 25 : 8, true);
+		return temple.plot().ownerId();
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {

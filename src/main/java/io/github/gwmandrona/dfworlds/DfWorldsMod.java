@@ -39,8 +39,9 @@ public class DfWorldsMod implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	private static ExportLibrary library;
+	private static String startingWorld;
 
-	/** All the exports the player has put in the dfworlds folder, plus the built-in sample. */
+	/** All the exports the player has put in the dfworlds folder, plus the worlds that come with the mod. */
 	public static synchronized ExportLibrary library() {
 		if (library == null) {
 			library = new ExportLibrary(FabricLoader.getInstance().getGameDir().resolve(MOD_ID));
@@ -48,9 +49,19 @@ public class DfWorldsMod implements ModInitializer {
 		return library;
 	}
 
-	/** The world to use when nothing names one: the newest export, or the sample if there is none. */
+	/** The world to use when nothing names one: the newest export, or the first world of the mod if there is none. */
 	public static DfWorld world() {
-		return library().load(library().defaultName());
+		return library().load(startingWorld == null ? library().defaultName() : startingWorld);
+	}
+
+	/** The export that new games are made from unless the player picks another. */
+	public static String startingWorld() {
+		return startingWorld == null ? library().playableName() : startingWorld;
+	}
+
+	/** For tests, which count on the people and places of one world. */
+	public static void startIn(String export) {
+		startingWorld = export;
 	}
 
 	@Override

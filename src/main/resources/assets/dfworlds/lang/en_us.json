@@ -1,5 +1,7 @@
 {
 	"generator.dfworlds.dwarf_fortress": "Dwarf Fortress",
+	"selectWorld.dfworlds.pick": "Choose a World...",
+	"selectWorld.dfworlds.gone.title": "This world's land is missing",
 	"journal.dfworlds.no_world": "This world was not made from a Dwarf Fortress export.",
 	"journal.dfworlds.too_many_markers": "Your map has no room for more markers.",
 	"journal.dfworlds.reminder": "Press %s to open your journal. Its last page tells you what to try first.",

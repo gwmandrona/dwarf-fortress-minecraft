@@ -2,12 +2,15 @@
 	"schemaVersion": 1,
 	"id": "dfworlds",
 	"version": "${version}",
-	"name": "Dwarf Fortress in Minecraft",
-	"description": "Explore an exported Dwarf Fortress world in Minecraft. An unofficial fan project.",
+	"name": "Fortress Reimagined: Living Legends",
+	"description": "Play in worlds made by Dwarf Fortress, with their lands, towns, peoples and history. Comes with ready-made worlds, and takes your own. An unofficial fan project.",
 	"authors": ["gwmandrona"],
 	"contact": {
-		"sources": "https://github.com/gwmandrona/dwarf-fortress-minecraft"
+		"sources": "https://github.com/gwmandrona/dwarf-fortress-minecraft",
+		"issues": "https://github.com/gwmandrona/dwarf-fortress-minecraft/issues"
 	},
+	"license": "MIT",
+	"icon": "assets/dfworlds/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": ["io.github.gwmandrona.dfworlds.DfWorldsMod"],

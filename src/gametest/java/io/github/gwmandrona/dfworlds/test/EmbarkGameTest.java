@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.embark.Arrival;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.embark.EmbarkPayloads;
 import io.github.gwmandrona.dfworlds.embark.FirstSteps;
@@ -24,6 +25,7 @@ import io.github.gwmandrona.dfworlds.story.SiteFate;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
+import io.github.gwmandrona.dfworlds.travel.SafeGround;
 import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -43,6 +45,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -69,6 +72,16 @@ public class EmbarkGameTest {
 	/** Other tests let history pass in this level, so ask who lives where now. */
 	private static int home(ServerPlayer player, String race) {
 		return people(StoryModule.storyOf(player.level()).orElseThrow(), race).homes().getFirst().siteId();
+	}
+
+	/** Takes away what other tests have built in the air above the middle of a town. Newcomers would start on top of it. */
+	private static void clearSky(ServerLevel level, StoryLevel.PlacedSite town) {
+		BlockPos middle = Arrival.meetingPoint(town);
+		for (int x = middle.getX() - 16; x <= middle.getX() + 16; x++) {
+			for (int z = middle.getZ() - 16; z <= middle.getZ() + 16; z++) {
+				for (int y = SafeGround.top(level, x, z).getY(); y > town.gateY() + 60; y--) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+			}
+		}
 	}
 
 	/** Ends the test, and takes the player out of the towns that later tests use. */
@@ -133,6 +146,18 @@ public class EmbarkGameTest {
 	}
 
 	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
+	public void friendsDoNotArriveInsideEachOther(GameTestHelper helper) {
+		ServerPlayer first = newcomer(helper), second = newcomer(helper);
+		int town = home(first, "HUMAN");
+		helper.assertTrue(EmbarkModule.setOut(first, town, Loadout.EMPTY) && EmbarkModule.setOut(second, town, Loadout.EMPTY), "The choice was refused");
+		double apart = first.position().distanceTo(second.position());
+		helper.assertTrue(apart > 1 && apart < 16, "They start " + apart + " blocks apart");
+		helper.assertTrue(second.level().noCollision(second), "The second player is stuck in something");
+		first.level().getServer().getPlayerList().remove(first);
+		leave(helper, second);
+	}
+
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
 	public void firstStepsTickOffAsTheyAreDone(GameTestHelper helper) {
 		ServerPlayer player = newcomer(helper);
 		StoryLevel story = StoryModule.storyOf(player.level()).orElseThrow();
@@ -160,6 +185,7 @@ public class EmbarkGameTest {
 		// Not every dwarven town is inside a mountain, but the oldest ones are.
 		int fortress = dwarves.homes().stream().map(People.Home::siteId).filter(id -> story.place(id).orElseThrow().plan().underground())
 			.findFirst().orElse(dwarves.homes().getFirst().siteId());
+		clearSky(player.level(), story.place(fortress).orElseThrow());
 		helper.assertTrue(EmbarkModule.setOut(player, fortress, Loadout.usual("DWARF")), "The choice was refused");
 		helper.assertTrue(player.level().noCollision(player) && !player.isInWater(), "The player is stuck in something");
 		int gate = story.place(fortress).orElseThrow().gateY();

@@ -1,0 +1,7 @@
+# The worlds that come with the mod, in the order the player sees them. The first one is used unless the player picks another.
+# <name of the zip in this folder, without .zip> | <title> | <what makes it worth playing>
+# Each zip also needs a file of its name in data/dfworlds/worldgen/world_preset, so that servers can choose it.
+# A zip holds the files of one export. Never change or remove one after a release: saved games are made from it.
+# "sample" is no zip, but the small world that tools/make_sample.py makes.
+realms_of_soul | The Realms of Soul | Made in Dwarf Fortress. Elves, goblins and forgotten beasts all around.
+sample | The Realm of Beginnings | Small and made up, for a quick look around.

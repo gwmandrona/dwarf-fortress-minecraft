@@ -76,6 +76,6 @@ Beasts that an older version of the mod gave the body of a ravager get their own
 
 ## Limits
 
-- Dragons, hydras, rocs, giants and colossi are not made up by the game, so they keep their [old bodies](creatures-and-combat.md#megabeasts).
+- Dragons, hydras, rocs, giants and colossi are not made up by the game. They have [bodies of their own](legendary-monsters.md) too, but one for each kind.
 - The body follows from 130 animals that the mod knows. Any other animal gets four legs, and keeps its name.
 - The script for the real descriptions has been tested against a stand-in for the game, but not yet in Dwarf Fortress itself.

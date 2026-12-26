@@ -267,7 +267,7 @@ A beast with a name and a health bar has a history. Ask about it before you go.
 
 Smoke means that a breath of fire or poison is coming. Run sideways, or get behind a wall or a shield.
 
-Some are one of a kind. See Forgotten beasts, under Secrets.
+Each kind fights in its own way. See Legendary monsters and Forgotten beasts, under Secrets.
 
 Bring company and food, and know your way out.
 
@@ -440,6 +440,21 @@ The chat tells you what you see. "Beware its" names its one trick. It rears up b
 What it is made of matters. A pickaxe breaks stone and salt, a mace metal and glass, fire melts ice, and water puts out flames.
 
 People who tell you of one know what helps.
+
+== Legendary monsters
+Dragons, hydras, rocs, giants and their like show what they are about to do. Watch them, then move.
+
+- Dragon: run sideways from its fire, and stay clear of its tail.
+
+- Hydra: it heals when you rest.
+
+- Roc: a shield keeps its claws off.
+
+- Bronze colossus: bring a mace, and jump when it strikes the ground.
+
+- Cyclops: it has only one eye.
+
+- Minotaur: stand before a wall, and step aside.
 
 == Curses
 Bites, blood and angry gods can leave you changed. The page You in your journal says what you are.

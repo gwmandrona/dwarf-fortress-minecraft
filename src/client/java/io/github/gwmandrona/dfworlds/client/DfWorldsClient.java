@@ -65,6 +65,8 @@ public class DfWorldsClient implements ClientModInitializer {
 		AdventurerHud.init();
 		Sounds.init();
 		BehemothRenderer.register();
+		MonsterRenderer.register();
+		BoulderRenderer.register();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (journalKey.consumeClick()) {
 				if (client.player != null) {

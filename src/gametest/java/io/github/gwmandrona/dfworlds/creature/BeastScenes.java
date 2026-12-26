@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /** Sets up forgotten beasts for tests and pictures. */
 public final class BeastScenes {
-	private static final int FLOOR = 250;
+	static final int FLOOR = 250;
 
 	private BeastScenes() {
 	}
@@ -68,7 +68,7 @@ public final class BeastScenes {
 		player.teleportTo(player.level(), 0, FLOOR + 4, -6, Set.of(), 0, 14, true);
 	}
 
-	private static void clear(ServerPlayer player) {
+	static void clear(ServerPlayer player) {
 		player.level().getEntitiesOfClass(Entity.class, player.getBoundingBox().inflate(120), entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
 		for (BlockPos step : BlockPos.betweenClosed(-30, FLOOR, -6, 30, FLOOR + 8, 24)) player.level().setBlockAndUpdate(step, Blocks.AIR.defaultBlockState());
 	}

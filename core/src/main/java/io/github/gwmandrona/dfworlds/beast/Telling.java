@@ -1,6 +1,9 @@
 package io.github.gwmandrona.dfworlds.beast;
 
 import io.github.gwmandrona.dfworlds.beast.Form.*;
+import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.monster.Breed;
 import io.github.gwmandrona.dfworlds.story.Names;
 import java.util.*;
 
@@ -64,6 +67,11 @@ public final class Telling {
 			+ form.attack().advice();
 		if (form.attack().isPoisonous()) words += " Some who got away had " + form.ailment().words() + ".";
 		return words + (counsel(form).isEmpty() ? "" : " " + counsel(form));
+	}
+
+	/** What people add to a story about this beast, with a space before it, or empty if they know no more than its name. */
+	public static String advice(DfWorld world, HistoricalFigure beast) {
+		return Forms.of(world, beast).map(Telling::rumor).or(() -> Breed.of(beast.race()).map(Breed::counsel)).map(words -> " " + words).orElse("");
 	}
 
 	/** Which weapon to bring, or empty if any will do. */

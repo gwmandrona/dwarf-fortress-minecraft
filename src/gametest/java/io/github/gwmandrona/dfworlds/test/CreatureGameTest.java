@@ -59,6 +59,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Checks the behavior on real mobs in a running server. */
@@ -72,6 +73,12 @@ public class CreatureGameTest {
 				helper.getLevel().setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
 			}
 		}
+	}
+
+	/** For tests that run apart. Mobs and players from tests that are over still stand about, and a beast would go for them. */
+	public static void sendAway(GameTestHelper helper) {
+		helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(128, 300, 128), mob -> true).forEach(Mob::discard);
+		helper.getLevel().players().forEach(player -> player.setGameMode(GameType.SPECTATOR));
 	}
 
 	public static void prepare(GameTestHelper helper) {
@@ -179,7 +186,7 @@ public class CreatureGameTest {
 		helper.assertTrue(dwarf instanceof Villager && dwarf.getScale() < 1, "The dwarf has the wrong body");
 		helper.assertValueEqual(7, MobRoles.civilizationOf(dwarf), "civilization");
 		helper.assertTrue(dwarf.entityTags().contains("dfworlds.figure.41"), "The figure tag is missing");
-		helper.assertTrue(beast.getScale() > 1 && beast.getHealth() == beast.getMaxHealth(), "The beast has the wrong body");
+		helper.assertTrue(beast.getBbHeight() > 3 && beast.getHealth() == beast.getMaxHealth(), "The beast has the wrong body");
 		helper.succeedWhen(() -> helper.assertTrue(beast.getTarget() == dwarf || !dwarf.isAlive(), "The beast ignores the dwarf"));
 	}
 

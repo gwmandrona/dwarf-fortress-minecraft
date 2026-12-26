@@ -17,6 +17,8 @@ public final class CreatureModule {
 	public static void init() {
 		CreatureData.init();
 		Behemoth.init();
+		LegendaryBeast.init();
+		Boulder.init();
 		OldMasters.init();
 		Childhood.init();
 		CavernBodies.init();

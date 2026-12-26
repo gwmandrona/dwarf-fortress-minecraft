@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.creature.Behemoth;
+import io.github.gwmandrona.dfworlds.creature.LegendaryBeast;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import java.util.ArrayList;
@@ -184,7 +185,7 @@ public final class Injuries {
 			return Blow.SHARP;
 		}
 		boolean heavy = weapon.is(Items.MACE) || attacker.getType() == EntityTypes.RAVAGER || attacker.getType() == EntityTypes.IRON_GOLEM
-			|| attacker.getType() == EntityTypes.WARDEN || attacker.getType() == EntityTypes.HOGLIN || attacker instanceof Behemoth;
+			|| attacker.getType() == EntityTypes.WARDEN || attacker.getType() == EntityTypes.HOGLIN || attacker instanceof Behemoth || attacker instanceof LegendaryBeast;
 		return heavy ? Blow.HEAVY : Blow.NATURAL;
 	}
 

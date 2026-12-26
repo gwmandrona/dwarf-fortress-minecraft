@@ -72,16 +72,16 @@ final class BehemothRenderer extends MobRenderer<Behemoth, BehemothRenderer.Stat
 			Hide hide = Hide.of(f, bones);
 			int number = made++;
 			List<TextureResources> textures = new ArrayList<>();
-			Identifier skin = texture("beast/" + number, hide, hide.pixels(), textures);
+			Identifier skin = texture("beast/" + number, hide.width(), hide.height(), hide.pixels(), textures);
 			boolean glows = Arrays.stream(hide.glow()).anyMatch(pixel -> pixel >>> 24 != 0);
-			return new Body(new BehemothModel(new BehemothModel.Plan(f, bones, hide)), skin, glows ? texture("beast/" + number + "_glow", hide, hide.glow(), textures) : null, textures);
+			return new Body(new BehemothModel(new BehemothModel.Plan(f, bones, hide)), skin, glows ? texture("beast/" + number + "_glow", hide.width(), hide.height(), hide.glow(), textures) : null, textures);
 		});
 	}
 
-	private static Identifier texture(String name, Hide hide, int[] pixels, List<TextureResources> textures) {
+	static Identifier texture(String name, int width, int height, int[] pixels, List<TextureResources> textures) {
 		Identifier id = Identifier.fromNamespaceAndPath(DfWorldsMod.MOD_ID, name);
-		try (NativeImage image = new NativeImage(hide.width(), hide.height(), false)) {
-			for (int i = 0; i < pixels.length; i++) image.setPixel(i % hide.width(), i / hide.width(), pixels[i]);
+		try (NativeImage image = new NativeImage(width, height, false)) {
+			for (int i = 0; i < pixels.length; i++) image.setPixel(i % width, i / width, pixels[i]);
 			textures.add(TextureResources.from2dImage(() -> "Skin of a beast", image));
 		}
 		Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(textures.getLast()));

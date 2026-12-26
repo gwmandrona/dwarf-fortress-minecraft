@@ -72,6 +72,8 @@
 	"gamerule.dfworlds.forgotten_beast_strength.usual": "Usual",
 	"gamerule.dfworlds.forgotten_beast_strength.high": "High",
 	"entity.dfworlds.behemoth": "Forgotten beast",
+	"entity.dfworlds.boulder": "Boulder",
+	"entity.dfworlds.legendary_beast": "Legendary monster",
 	"gamerule.dfworlds.nobles": "Nobles move into your fortress",
 	"gamerule.dfworlds.nobles.description": "They come once 12 people live there, draw more traders, and make demands.",
 	"gamerule.dfworlds.strange_moods": "Strange moods strike people near you",

@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.curse.WereKind;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.monster.Breed;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.underworld.Fiend;
 import java.util.List;
@@ -100,6 +101,8 @@ public final class NamedCreatures {
 			Megabeasts.setRace(mob, race);
 			if (mob instanceof Behemoth behemoth) {
 				behemoth.setForm(Forms.of(ExportedWorld.of(level).world(), race, figure.id(), figure.spheres()));
+			} else if (mob instanceof LegendaryBeast legend) {
+				legend.setBreed(Breed.of(race).orElseThrow(), twistOf(level, figure));
 			} else {
 				setBase(mob, Attributes.SCALE, body.scale());
 				setBase(mob, Attributes.MAX_HEALTH, body.health());
@@ -266,6 +269,11 @@ public final class NamedCreatures {
 		return CITIZENS.contains(race) || !Beasts.isBeast(figure) && !race.equals("GOBLIN");
 	}
 
+	/** What sets it apart from others of its breed. It follows from history, so it is the same after every load. */
+	static int twistOf(ServerLevel level, HistoricalFigure figure) {
+		return Breed.twist(ExportedWorld.of(level).world().name(), figure.id(), figure.sex() != HistoricalFigure.FEMALE);
+	}
+
 	private static Body bodyFor(String race) {
 		if (CITIZENS.contains(race)) {
 			return CITIZEN;
@@ -278,11 +286,13 @@ public final class NamedCreatures {
 			// Its form decides on the rest.
 			return new Body(Behemoth.TYPE, Role.BEAST, 1, 0, 0);
 		}
+		if (Breed.of(race).isPresent()) {
+			return new Body(LegendaryBeast.TYPE, Role.BEAST, 1, 0, 0);
+		}
 		EntityType<? extends Mob> type = switch (kind.body()) {
 			case BRUTE -> EntityTypes.RAVAGER;
 			case GIANT -> EntityTypes.VINDICATOR;
 			case SPIDER -> EntityTypes.SPIDER;
-			case STATUE -> EntityTypes.IRON_GOLEM;
 			case WOLF -> EntityTypes.WOLF;
 			case BEAR -> EntityTypes.POLAR_BEAR;
 		};

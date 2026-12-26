@@ -311,7 +311,7 @@ final class Growing {
 				// They wait for those who are on their way, but not all day.
 				if (there == 0 && !builders.get(site).isEmpty() && (work.walked += ticks) < LONGEST_WALK) continue;
 				if (there > 0) work.walked = 0;
-				run(place, town, work, Math.max(1, ticks / 20) * Math.max(1, there), false);
+				run(place, town, work, Math.max(1, ticks / 20) * Math.max(1, there) * work.site.pace(), false);
 			}
 		}
 	}

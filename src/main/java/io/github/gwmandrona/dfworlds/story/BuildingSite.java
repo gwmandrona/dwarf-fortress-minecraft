@@ -155,6 +155,9 @@ final class BuildingSite {
 
 	int length() { return steps.size(); }
 
+	/** How many blocks each builder sets in a second. More for a large house, so that a village does not wait for days until it stands. */
+	int pace() { return 1 + (length() - firstBlock) / 500; }
+
 	/** How much there is to do until its walls stand halfway. */
 	int halfway(ServerLevel level) {
 		return (int) IntStream.range(0, (firstBlock + steps.size()) / 2).filter(i -> isOpen(level, i)).count();

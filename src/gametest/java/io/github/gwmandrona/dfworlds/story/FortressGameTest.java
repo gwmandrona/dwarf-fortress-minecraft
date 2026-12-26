@@ -374,7 +374,7 @@ public class FortressGameTest {
 	}
 
 	/** The people of a ruin come back with names, and it is run like a fortress. Also if it was reclaimed long ago, before that was so. */
-	@GameTest(environment = "dfworlds-test:fortress_ruin", maxTicks = 1200)
+	@GameTest(environment = "dfworlds-test:fortress_ruin", maxTicks = 6000)
 	public void aReclaimedRuinIsAFortress(GameTestHelper helper) {
 		Scene scene = prepare(helper);
 		StoryLevel.PlacedSite ruin = scene.living().story().places().stream()

@@ -78,6 +78,7 @@ public final class StoryModule {
 		Marking.init();
 		Wilds.init();
 		Reigns.init();
+		Creeds.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
@@ -102,7 +103,10 @@ public final class StoryModule {
 			if (player instanceof ServerPlayer thrower) livingOf(thrower.level()).ifPresent(living -> living.festivities().contests().threw(thrower, player.getItemInHand(hand)));
 			return InteractionResult.PASS;
 		});
-		ServerTickEvents.END_LEVEL_TICK.register(level -> livingOf(level).ifPresent(living -> living.festivities().tick()));
+		ServerTickEvents.END_LEVEL_TICK.register(level -> livingOf(level).ifPresent(living -> {
+			living.festivities().tick();
+			living.creeds().rites().tick();
+		}));
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % 20 != 0) return;
@@ -218,9 +222,14 @@ public final class StoryModule {
 		return livingOf(level).flatMap(living -> living.forts().spotFor(site, figure, need));
 	}
 
-	/** Where someone in this town goes to celebrate. Empty if there is no festival, or nothing for them to do right now. */
+	/** Where someone in this town goes to celebrate, or to hear a prophet. Empty if there is nothing of that, or nothing for them to do right now. */
 	public static Optional<Festivities.Spot> festivalSpot(ServerLevel level, int site, int figure) {
-		return livingOf(level).flatMap(living -> living.festivities().spotFor(site, figure));
+		return livingOf(level).flatMap(living -> living.festivities().spotFor(site, figure).or(() -> living.creeds().rites().spotFor(site, figure)));
+	}
+
+	/** True while a prophet speaks on the square of this town. */
+	public static boolean isPreachedAt(ServerLevel level, int site) {
+		return livingOf(level).filter(living -> living.creeds().rites().preacher(site).isPresent()).isPresent();
 	}
 
 	/** Where someone goes next who is on the way to a place that may be behind a wall. That is a gateway, or the place itself. */
@@ -271,9 +280,9 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.scarcity().promises(player)).orElse(List.of());
 	}
 
-	/** For the journal: what a town celebrates, and what it lacks if the player knows. */
+	/** For the journal: what a town celebrates and believes, and what it lacks if the player knows. */
 	public static List<String> describeWant(ServerPlayer player, int site) {
-		return livingOf(player.level()).map(living -> Stream.concat(living.festivities().describe(site).stream(), living.scarcity().describe(player, site).stream()).toList()).orElse(List.of());
+		return livingOf(player.level()).map(living -> Stream.concat(living.festivities().describe(site).stream(), Stream.concat(living.scarcity().describe(player, site).stream(), living.creeds().describe(site).stream())).toList()).orElse(List.of());
 	}
 
 	/** What time of the year it is. Empty if no history goes on here. */
@@ -311,9 +320,9 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.wilds().troubleAt(player)).orElse("");
 	}
 
-	/** What a player with land or a throne should know at once. */
+	/** What a player with land or a throne should know at once, and who speaks on the square. */
 	public static List<HudView.Condition> cares(ServerPlayer player) {
-		return livingOf(player.level()).map(living -> living.reigns().cares(player)).orElse(List.of());
+		return livingOf(player.level()).map(living -> Stream.concat(living.reigns().cares(player).stream(), living.creeds().cares(player).stream()).toList()).orElse(List.of());
 	}
 
 	/** What this town is to a player, such as "Your own town", or an empty string. */

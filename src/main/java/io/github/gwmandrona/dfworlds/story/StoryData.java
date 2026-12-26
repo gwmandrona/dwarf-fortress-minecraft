@@ -85,6 +85,8 @@ public final class StoryData extends SavedData {
 	final Set<Integer> away = new HashSet<>();
 	/** Someone whom a player looks for, so they have to be there to be found, or -1. {@link Plots} keeps this up to date, and it is not saved. */
 	int wanted = -1;
+	/** Prophets, and those who meet at night. {@link Creeds} keeps this up to date, and it is not saved. */
+	Set<Integer> devout = Set.of();
 	/** A beast that hunts away from its lair, or -1. {@link Prowler} keeps this up to date, and it is not saved. */
 	int prowling = -1;
 

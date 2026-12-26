@@ -17,6 +17,8 @@ public final class Listening {
 	public static final double TALKING_DISTANCE = 8;
 	/** On someone who has no thought for anything but their work, and stays where they are. */
 	public static final String ABSORBED_TAG = "dfworlds.mood";
+	/** The same for people at a fire that nobody should know of. */
+	public static final String RITE_TAG = "dfworlds.rite";
 	/** How long someone waits for more after speaking in the chat, where nothing tells when the player is done. */
 	private static final int CHAT_TICKS = 200;
 	private static final int ALARM_TICKS = 100;
@@ -67,7 +69,7 @@ public final class Listening {
 
 	/** Called every tick after a mob has decided where to go, and before it moves. */
 	public static void holdStill(Mob mob) {
-		boolean absorbed = mob.entityTags().contains(ABSORBED_TAG);
+		boolean absorbed = mob.entityTags().contains(ABSORBED_TAG) || mob.entityTags().contains(RITE_TAG);
 		if (TALKS.isEmpty() && !absorbed) {
 			return;
 		}

@@ -44,6 +44,10 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> FORGOTTEN_BEASTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("forgotten_beasts"));
 	public static final GameRule<Strength> FORGOTTEN_BEAST_STRENGTH = strength("forgotten_beast_strength");
 
+	/** Whether some people feed beasts in secret, at the cost of others. */
+	public static final GameRule<Boolean> CULTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cults"));
+	public static final GameRule<Strength> CULT_STRENGTH = strength("cult_strength");
+
 	/** Whether a character who dies is gone, so that the player goes on as someone else. */
 	public static final GameRule<Boolean> FINAL_DEATH = GameRuleBuilder.forBoolean(false).category(GameRuleCategory.PLAYER).buildAndRegister(id("final_death"));
 	/** Whether raiders and patrols come with riders and war dogs. */
@@ -140,6 +144,7 @@ public final class WorldSettings {
 			case CAVERNS -> CAVERN_CREATURES;
 			case PROWLERS -> PROWLERS;
 			case FORGOTTEN_BEASTS -> FORGOTTEN_BEASTS;
+			case CULTS -> CULTS;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
@@ -148,6 +153,7 @@ public final class WorldSettings {
 			case SHORTAGES -> HistoryRules.SHORTAGES;
 			case SEASONS -> HistoryRules.SEASONS;
 			case FESTIVALS -> HistoryRules.FESTIVALS;
+			case FAITHS -> HistoryRules.FAITHS;
 			case NOBLES -> HistoryRules.NOBLES;
 			case UNREST -> HistoryRules.UNREST;
 			case STRANGE_MOODS -> HistoryRules.STRANGE_MOODS;
@@ -173,6 +179,7 @@ public final class WorldSettings {
 			case CAVERNS -> CAVERN_CREATURE_STRENGTH;
 			case PROWLERS -> PROWLER_STRENGTH;
 			case FORGOTTEN_BEASTS -> FORGOTTEN_BEAST_STRENGTH;
+			case CULTS -> CULT_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};
 	}

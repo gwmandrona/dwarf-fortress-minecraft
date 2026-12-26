@@ -112,7 +112,8 @@ final class Preachers {
 	private void preach(Faiths.Prophet prophet, List<Site> towns, Set<Integer> still, Set<Integer> stage) {
 		Creed creed = beliefs.creed(prophet.creed());
 		Site town = present.site(prophet.site());
-		boolean held = writer.shield().figures().contains(prophet.figure());
+		HistoricalFigure who = present.figure(prophet.figure());
+		boolean held = who == null || writer.isHeldBack(who);
 		if (town != null && present.holderOf(town) >= 0) {
 			Following here = beliefs.of(town.id());
 			Creed before = beliefs.creed(here.temple());
@@ -124,7 +125,7 @@ final class Preachers {
 			if (!still.contains(town.id())) believe(town.id(), creed.id(), (int) Math.round(gain), prophet.figure());
 			int civ = present.holderOf(town), state = beliefs.stateOf(civ);
 			Creed law = beliefs.creed(state);
-			if (!held && law != null && state != creed.id() && here.of(creed.id()) < SAFE && !writer.isSafe(town) && !beliefs.isSpared(town.id())
+			if (!held && !writer.shield().figures().contains(who.id()) && law != null && state != creed.id() && here.of(creed.id()) < SAFE && !writer.isSafe(town) && !beliefs.isSpared(town.id())
 				&& writer.chance(MARTYRS * law.tenet().intolerance())) {
 				writer.happen(DIED, "hfid", prophet.figure(), "slayer_hfid", -1, "slayer_race", "", "cause", MARTYRED, "site_id", town.id(), "civ_id", civ, CREED, creed.id());
 				return;
@@ -202,7 +203,7 @@ final class Preachers {
 	}
 
 	private List<HistoricalFigure> candidates(Site town) {
-		return writer.grown(town.id()).stream().filter(f -> !Beasts.isBeast(f) && !writer.holdsOffice(f) && !writer.isHeldBack(f) && !present.mad().containsKey(f.id())
+		return present.residents(town.id()).stream().filter(f -> Ages.isGrown(f, present.year()) && !Beasts.isBeast(f) && !writer.holdsOffice(f) && !writer.isHeldBack(f) && !present.mad().containsKey(f.id())
 			&& present.plots().stream().noneMatch(p -> p.involves(f.id())) && beliefs.cults().stream().noneMatch(c -> c.leader() == f.id())).toList();
 	}
 
@@ -276,7 +277,7 @@ final class Preachers {
 				.filter(m -> m.creed() != law.id() && m.share() >= FEARED && m.share() < SAFE && !beliefs.creed(m.creed()).secret())
 				// New words frighten them more than old ones.
 				.max(Comparator.comparing((Minority m) -> m.creed() >= 0).thenComparingInt(Minority::share).thenComparingInt(m -> -m.town().id())).ifPresent(m -> {
-					Optional<HistoricalFigure> exile = writer.any(candidates(m.town()).stream().filter(f -> beliefs.faithOf(f) == m.creed()).toList());
+					Optional<HistoricalFigure> exile = writer.any(candidates(m.town()).stream().filter(f -> !writer.shield().figures().contains(f.id()) && beliefs.faithOf(f) == m.creed()).toList());
 					writer.happen(PERSECUTED, "hfid", ruler.id(), "civ_id", civ, "site_id", m.town().id(), CREED, m.creed());
 					// Those who leave tell others about it, and go where people think as they do.
 					towns().stream().filter(s -> present.holderOf(s) != civ && !present.isPlayersOwn(s.id()) && !still.contains(s.id()) && Ambitions.distance(s, m.town()) <= WALK)
@@ -375,7 +376,7 @@ final class Preachers {
 			}
 			believe(town.id(), cult.creed(), (int) Math.round(roll(1, 4) * Math.sqrt(cults.rate())), -1);
 			if (writer.isSafe(town) || share < 8 || !writer.chance(cults.odds(SACRIFICES))) continue;
-			List<HistoricalFigure> victims = candidates(town);
+			List<HistoricalFigure> victims = candidates(town).stream().filter(f -> !writer.shield().figures().contains(f.id())).toList();
 			if (victims.size() < 3) continue;
 			writer.happen(DIED, "hfid", writer.any(victims).orElseThrow().id(), "slayer_hfid", -1, "slayer_race", "", "cause", SACRIFICED, "site_id", town.id(), "god_hfid", cult.patron());
 		}
@@ -412,7 +413,8 @@ final class Preachers {
 			"site_id", town.id(), "won", won};
 		writer.happen(CULT_FOUND, player.isEmpty() ? fields : Chronicler.and(fields, PLAYER, player));
 		if (won) return;
-		if (!writer.shield().figures().contains(cult.leader()) && present.figure(cult.leader()).isAlive()) {
+		// Whoever a player accuses to their face does not get away.
+		if ((!player.isEmpty() || !writer.shield().figures().contains(cult.leader())) && present.figure(cult.leader()).isAlive()) {
 			writer.happen(DIED, "hfid", cult.leader(), "slayer_hfid", -1, "slayer_race", "", "cause", "executed", "site_id", town.id());
 		}
 		HistoricalFigure patron = present.figure(cult.patron());

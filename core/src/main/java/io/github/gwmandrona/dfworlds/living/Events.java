@@ -19,7 +19,7 @@ public final class Events {
 	/** A new artifact, always followed by the event that tells who made it. */
 	static final String ARTIFACT = HIDDEN + "artifact";
 
-	static final String DIED = "hf died";
+	public static final String DIED = "hf died";
 	/** Two people marry. Dwarf Fortress uses the same type for every tie between two figures. */
 	public static final String LINKED = "add hf hf link";
 	public static final String MOVED = "change hf state";
@@ -249,6 +249,9 @@ public final class Events {
 		}
 		return new Fields(keys, values);
 	}
+
+	/** True for the beginning of a cult, which nobody hears about. */
+	public static boolean isCult(HistoricalEvent event) { return event.type().equals(CULT); }
 
 	public static boolean isHidden(HistoricalEvent event) {
 		return event.type().startsWith(HIDDEN);

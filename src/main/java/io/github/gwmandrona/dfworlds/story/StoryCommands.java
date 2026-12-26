@@ -25,7 +25,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, realm, power, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, moon and underworld. */
+/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, moon and underworld. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -55,6 +55,10 @@ final class StoryCommands {
 			.then(Commands.literal("power").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.literal("land").executes(c -> run(c, (story, player) -> power(player, false))))
 				.then(Commands.literal("throne").executes(c -> run(c, (story, player) -> power(player, true)))))
+			.then(Commands.literal("faith").executes(c -> run(c, (story, player) -> StoryModule.livingOf(player.level()).orElseThrow().creeds().print(player)))
+				.then(faith("prophet")).then(faith("sermon")).then(faith("cult")).then(faith("rite")).then(faith("war"))
+				.then(Commands.argument("action", StringArgument.greedyString()).executes(c -> run(c,
+					(story, player) -> StoryModule.livingOf(player.level()).orElseThrow().creeds().act(player, StringArgument.getString(c, "action"))))))
 			.then(Commands.literal("news").executes(c -> run(c, StoryCommands::news)))
 			.then(Commands.literal("pass").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.argument("seasons", IntegerArgument.integer(1, 400)).executes(c -> run(c,
@@ -164,6 +168,11 @@ final class StoryCommands {
 			.map(f -> Names.sentences("they celebrate " + f.within() + " here for a day. Go to the square, and ask anyone about it.")).orElse(
 				"Nobody can celebrate here. Stand in a town of dwarves, humans or elves that has enough to eat, and turn festivals on in the settings.");
 		player.sendSystemMessage(Component.literal(told));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> faith(String what) {
+		return Commands.literal(what).requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+			.executes(c -> run(c, (story, player) -> player.sendSystemMessage(Component.literal(StoryModule.livingOf(player.level()).orElseThrow().creeds().tryOut(player, what)))));
 	}
 
 	private static void power(ServerPlayer player, boolean throne) {

@@ -71,8 +71,8 @@ public class ReignClientTest implements FabricClientGameTest {
 		context.waitForScreen(JournalScreen.class);
 		InterfaceClientTest.openTab(context, JournalScreen.Tab.CHARACTER);
 		context.waitTicks(5);
-		// The middle one of the three buttons at the bottom of the right page.
-		click(context, Look.WIDTH * 3 / 4, Look.HEIGHT - 24);
+		// The lower left one of the four buttons on the right page.
+		click(context, Look.WIDTH - 117, Look.HEIGHT - 20);
 		context.waitTicks(10);
 	}
 

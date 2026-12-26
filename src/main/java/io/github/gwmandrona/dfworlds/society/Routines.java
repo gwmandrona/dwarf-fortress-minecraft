@@ -157,14 +157,14 @@ public final class Routines {
 		if (StoryModule.isRaided(level)) {
 			return;
 		}
-		boolean festive = StoryModule.festivalAt(level, place.site().id()).isPresent();
+		boolean festive = StoryModule.festivalAt(level, place.site().id()).isPresent() || StoryModule.isPreachedAt(level, place.site().id());
 		List<Integer> free = new ArrayList<>(people.keySet());
 		free.removeIf(id -> !isFree(people.get(id)));
 		meet(level, people, free);
 		for (int id : free) {
 			Villager villager = people.get(id);
 			if (OUTINGS.containsKey(villager)) continue;
-			// Nobody stays at home on a holiday.
+			// Nobody stays at home on a holiday, and few do while a prophet speaks.
 			if (festive && level.getRandom().nextInt(3) > 0 && celebrate(level, villager, place.site().id(), id)) continue;
 			if (level.getRandom().nextInt(REST) == 0) setOut(level, story, place, people, id);
 		}

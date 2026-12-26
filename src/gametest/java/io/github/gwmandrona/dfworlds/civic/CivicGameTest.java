@@ -340,7 +340,8 @@ public class CivicGameTest {
 		helper.assertFalse(events.isEmpty(), "Nothing to sing about");
 		Taverns.reply(player, bard, "civic.play");
 		helper.succeedWhen(() -> {
-			helper.assertTrue(journal.knownEvents().containsAll(events), "Heard only " + journal.knownEvents() + " of " + events);
+			helper.assertTrue(journal.knownEvents().containsAll(events), "Heard only " + journal.knownEvents() + " of " + events + " from " + bard
+				+ ", hurt by " + bard.getLastDamageSource() + ", standing " + Standing.of(player, visit.town().civ()) + ", " + player.distanceTo(bard) + " blocks from " + player);
 			helper.assertTrue(bard.blockPosition().closerThan(tavern.at(0, 1, -2), 3), "The bard walked off");
 			bard.discard();
 			visit.town().level().getServer().getPlayerList().remove(player);

@@ -233,7 +233,7 @@ final class Hosts {
 
 	/** Finds places where a demon can stand. */
 	private static final class Footing {
-		/** A free spot this far from another, sideways, or null. Looks only at loaded land. */
+		/** A free spot this far from another, sideways, or null. Looks only at land that runs. */
 		static BlockPos near(ServerLevel level, BlockPos from, int nearest, int farthest, int height) {
 			RandomSource random = level.getRandom();
 			for (int attempt = 0; attempt < 30; attempt++) {
@@ -241,7 +241,8 @@ final class Hosts {
 				double distance = nearest + random.nextDouble() * (farthest - nearest);
 				int x = from.getX() + (int) (Math.cos(angle) * distance);
 				int z = from.getZ() + (int) (Math.sin(angle) * distance);
-				if (!level.isLoaded(new BlockPos(x, from.getY(), z))) {
+				// Land can be loaded and not run yet. A demon would stand there frozen, and nothing would find it.
+				if (!level.isPositionEntityTicking(new BlockPos(x, from.getY(), z))) {
 					continue;
 				}
 				int top = Underworld.is(level) ? from.getY() + height

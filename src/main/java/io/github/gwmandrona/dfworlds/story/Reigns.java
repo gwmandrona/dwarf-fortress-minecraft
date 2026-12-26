@@ -644,8 +644,10 @@ public final class Reigns {
 	private static String count(int number, String one, String many) { return (number == 0 ? "No" : number) + " " + (number == 1 ? one : many); }
 
 	/** The same in the chat, for players whose game lacks the page. */
-	void print(ServerPlayer player) {
-		RealmView view = view(player);
+	void print(ServerPlayer player) { print(player, view(player), "/df realm "); }
+
+	/** @param start what to put before the action of a button */
+	static void print(ServerPlayer player, RealmView view, String start) {
 		Stream.concat(view.rows().stream(), view.towns().stream()).forEach(row -> {
 			MutableComponent line = Component.literal(row.text()).withStyle(switch (row.look()) {
 				case HEADING -> ChatFormatting.GOLD;
@@ -656,7 +658,7 @@ public final class Reigns {
 			});
 			for (Button button : row.buttons()) {
 				if (!button.enabled()) continue;
-				String command = "/df realm " + button.action();
+				String command = start + button.action();
 				line.append(Component.literal(" [" + button.label() + "]").withStyle(style -> style.withColor(ChatFormatting.AQUA).withHoverEvent(new HoverEvent.ShowText(Component.literal(button.hint())))
 					// What cannot be undone has to be sent by hand.
 					.withClickEvent(button.grave() ? new ClickEvent.SuggestCommand(command) : new ClickEvent.RunCommand(command))));

@@ -74,6 +74,7 @@ public final class Chronicler {
 	private final Families families;
 	private final Markets markets;
 	private final Lords lords;
+	private final Preachers preachers;
 	private Land land;
 
 	private History history;
@@ -107,6 +108,7 @@ public final class Chronicler {
 		families = new Families(this, present, export);
 		markets = new Markets(this, present);
 		lords = new Lords(this, present);
+		preachers = new Preachers(this, present);
 		land = Land.of(export);
 		remember();
 	}
@@ -169,6 +171,7 @@ public final class Chronicler {
 		// Dice of nearly the same seed fall nearly the same at first, so the seed is spread out.
 		rise(new Random((seed * 41 + present.seasons()) * 0x9E3779B97F4A7C15L));
 		wilds.season(new Random(seed * 37 + present.seasons()), stage);
+		preachers.season(stage);
 		// Last, because the year turns with it.
 		happen(SEASON);
 		remember();
@@ -217,6 +220,34 @@ public final class Chronicler {
 
 	/** Whether people rise against players who rule them badly. */
 	public void unrest(boolean on) { lords.unrest(on); }
+
+	/**
+	 * Whether faiths change from now on. If not, everybody keeps the one they have.
+	 *
+	 * @param cults how busy cults are, or null for never
+	 */
+	public void believe(boolean faiths, Strength cults) { preachers.set(faiths, cults); }
+
+	/** A player does something for a faith, or against it. No time passes, and nothing happens if it makes no sense any more. */
+	public List<HistoricalEvent> preach(String hero, Calling calling, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		preachers.act(hero, calling);
+		return close();
+	}
+
+	/** A prophet arises, or a cult begins, in this town or the nearest one where that can be. For trying it out. */
+	public List<HistoricalEvent> stirFaith(int site, boolean cult, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		preachers.test(site, cult);
+		return close();
+	}
+
+	/** A holy war begins somewhere. For trying it out. */
+	public List<HistoricalEvent> holyWar(Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		preachers.testWar();
+		return close();
+	}
 
 	/** What each player with a title can see and do. */
 	public List<Estate> estates() { return lords.survey(); }
@@ -894,7 +925,8 @@ public final class Chronicler {
 		return List.copyOf(events);
 	}
 
-	private void prowl(HistoricalFigure beast, Site town) {
+	void prowl(HistoricalFigure beast, Site town) {
+		if (preachers.feeds(town, beast.id())) return;
 		int holder = present.holderOf(town);
 		happen(BEAST_ATTACKED, "attacker_hfid", beast.id(), "defender_civ_id", holder, "site_civ_id", town.ownerId(), "site_id", town.id(),
 			"lost", 2 + random.nextInt(6));

@@ -19,6 +19,7 @@ Dwarf Fortress's history ends at the export. From there the mod carries it on by
 - **Caravans travel between towns.** Some are robbed on the way, and people talk about it. See [Caravans](caravans.md).
 - **Vampires hide among people.** They kill at night until somebody finds them out. See [Vampires and werebeasts](vampires-and-werebeasts.md).
 - **Villains scheme.** They win over people in other towns, who rob, burn, kidnap and kill for them, until they get what they want or somebody stops them. See [Villains and plots](villains-and-plots.md).
+- **Faiths rise and fight.** Prophets win towns over, rulers convert or drive believers out, and some wars are holy. See [Living faiths](living-faiths.md).
 - **You can rule.** Serve a ruler, hold land, take a throne, and decide about taxes, war and peace. See [Rise to power](ruling.md).
 - **You become part of it.** Your deeds are remembered, and so are you when you retire. See [Your own legend](legend.md).
 - **New quests appear.** A new killing, theft or ruin gives somebody a new reason to ask for help.

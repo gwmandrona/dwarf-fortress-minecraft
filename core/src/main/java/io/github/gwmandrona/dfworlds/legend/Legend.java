@@ -81,6 +81,10 @@ public record Legend(String name, List<Feat> feats) {
 				case Events.LAND_GRANTED -> good(history, e, Feat.Kind.LAND, 4, site);
 				case Events.LAND_LOST, Events.DETHRONED -> History.text(e, Events.CAUSE).equals("revolt") ? new Feat(e, Feat.Kind.TYRANNY, 5, true, townNear(history, site)) : null;
 				case Events.PEACE -> good(history, e, Feat.Kind.PEACE, 4, -1);
+				case Events.FAITH_FOUNDED -> good(history, e, Feat.Kind.FAITH, 6, site);
+				case Events.TURNED -> good(history, e, Feat.Kind.FAITH, 4, site);
+				case Events.SPARED -> good(history, e, Feat.Kind.HELP, 2, site);
+				case Events.CULT_FOUND -> good(history, e, Feat.Kind.VILLAIN, 6, site);
 				case Events.WALLED, Events.GREW -> good(history, e, Feat.Kind.HELP, 2, site);
 				default -> null;
 			});

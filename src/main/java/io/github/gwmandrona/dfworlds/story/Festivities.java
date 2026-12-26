@@ -187,7 +187,8 @@ public final class Festivities {
 		};
 	}
 
-	private Optional<Spot> spot(StoryLevel.PlacedSite place, int dx, int dz, Vec3 focus, int stay) {
+	/** Somewhere on the square, unless something is in the way there. */
+	Optional<Spot> spot(StoryLevel.PlacedSite place, int dx, int dz, Vec3 focus, int stay) {
 		BlockPos at = Spoils.ground(living.story(), place, dx, dz);
 		if (!isFree(at) || !isFree(at.above())) return Optional.empty();
 		return Optional.of(new Spot(Vec3.atBottomCenterOf(at), focus, stay));

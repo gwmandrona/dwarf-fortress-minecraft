@@ -50,6 +50,10 @@ public final class HistoryRules {
 	public static final GameRule<Boolean> SHORTAGES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("shortages"));
 
+	/** Whether people change what they believe, and what comes of it. */
+	public static final GameRule<Boolean> FAITHS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
+		.buildAndRegister(id("faiths"));
+
 	/** Whether nobles move into a player's fortress and make demands there. */
 	public static final GameRule<Boolean> NOBLES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC)
 		.buildAndRegister(id("nobles"));

@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.ui.Borders;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.ui.Payloads;
 import io.github.gwmandrona.dfworlds.ui.TravelView;
+import io.github.gwmandrona.dfworlds.ui.RealmPayloads;
 import io.github.gwmandrona.dfworlds.ui.WorldSketch;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,7 +58,9 @@ public final class JournalScreen extends StoneScreen {
 		/** Opened from the first page, and has no tab of its own. */
 		LEGEND("Your legend", new ItemStack(Items.PLAYER_HEAD)),
 		/** Opened from the first page, like the legend. */
-		REALM("Your realm", new ItemStack(Items.GOLDEN_HELMET));
+		REALM("Your realm", new ItemStack(Items.GOLDEN_HELMET)),
+		/** Opened from the first page, like the legend. */
+		FAITH("Your faith", new ItemStack(Items.ENCHANTED_BOOK));
 
 		private final String title;
 		private final ItemStack icon;
@@ -69,7 +72,7 @@ public final class JournalScreen extends StoneScreen {
 	}
 
 	/** As many as fit on the first page. */
-	private static final int BEST_SKILLS = 8;
+	private static final int BEST_SKILLS = 7;
 	/** As many as fit below the portrait. One fewer fits when the player's origin is there too. */
 	private static final int MOST_CIVILIZATIONS = 5;
 	private static final int MAP = Look.HEIGHT - 2 * MARGIN + 2;
@@ -84,7 +87,8 @@ public final class JournalScreen extends StoneScreen {
 	private final FortressPage fortress = new FortressPage(this);
 	private final SettingsPage settings = new SettingsPage(this);
 	private final LegendPage legend = new LegendPage(this);
-	private final RealmPage realm = new RealmPage(this);
+	private final RealmPage realm = new RealmPage(this, "Your realm", RealmPayloads.Ask::new);
+	private final RealmPage faith = new RealmPage(this, "Your faith", RealmPayloads.AskFaith::new);
 	private WorldSketch sketch;
 	private Tab tab;
 	/** How many rows or paragraphs are scrolled away, on the left and on the right. */
@@ -111,6 +115,10 @@ public final class JournalScreen extends StoneScreen {
 	private SketchTexture texture;
 	/** {@link io.github.gwmandrona.dfworlds.ui.Borders#cells()} of the borders on the map. */
 	private int[] realms = {};
+	/** Which faith has the temple in each town. */
+	private Borders temples = Borders.NONE;
+	/** True while the map shows {@link #temples} instead of who holds the land. */
+	private boolean showsFaiths;
 
 	/** @param sketch the world map, or null if it has not arrived yet */
 	JournalScreen(AdventurerView view, WorldSketch sketch, Tab tab) {
@@ -147,7 +155,27 @@ public final class JournalScreen extends StoneScreen {
 	/** The world map as this screen shows it, or null if it has not arrived yet. */
 	WorldSketch drawnMap() {
 		// Lines thinner than a pixel on the screen would come and go.
-		return sketch == null ? null : sketch.with(view.borders(), Math.max(1, Math.round(sketch.width() / (float) MAP)));
+		return sketch == null ? null : sketch.with(borders(), Math.max(1, Math.round(sketch.width() / (float) MAP)));
+	}
+
+	/** What the map is colored by. */
+	private Borders borders() {
+		return showsFaiths ? temples : view.borders();
+	}
+
+	void setTemples(Borders temples) {
+		if (showsFaiths && !temples.equals(this.temples)) {
+			forgetTexture();
+		}
+		this.temples = temples;
+	}
+
+	private void showFaiths(boolean shown) {
+		if (shown) {
+			faith.refresh();
+		}
+		showsFaiths = shown;
+		forgetTexture();
 	}
 
 	/** What the server knows after a change made here. */
@@ -187,6 +215,10 @@ public final class JournalScreen extends StoneScreen {
 		return realm;
 	}
 
+	RealmPage faith() {
+		return faith;
+	}
+
 	FirstStepsPage firstSteps() {
 		return firstSteps;
 	}
@@ -207,6 +239,8 @@ public final class JournalScreen extends StoneScreen {
 			legend.refresh();
 		} else if (tab == Tab.REALM) {
 			realm.refresh();
+		} else if (tab == Tab.FAITH) {
+			faith.refresh();
 		}
 		if (draft != null) {
 			// The window changed its size.
@@ -246,6 +280,14 @@ public final class JournalScreen extends StoneScreen {
 			case SKILLS -> skills.draw(graphics, view.skills(), left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case LEGEND -> legend.draw(graphics, listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case REALM -> realm.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
+			case FAITH -> {
+				int right = left + Look.WIDTH - MARGIN - PAGE, bottom = top + Look.HEIGHT - MARGIN - 16;
+				faith.draw(graphics, listScroll, textScroll, left + MARGIN, right, top + MARGIN, bottom - 2, PAGE);
+				button(graphics, "Faiths on the map", right, bottom, PAGE, () -> {
+					showFaiths(true);
+					open(Tab.MAP);
+				});
+			}
 			case PARTY -> party(graphics);
 			case RELATIONSHIPS -> relationships.draw(graphics, view.people(), listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PROMISES -> promises(graphics);
@@ -274,6 +316,8 @@ public final class JournalScreen extends StoneScreen {
 			legend.refresh();
 		} else if (next == Tab.REALM) {
 			realm.refresh();
+		} else if (next == Tab.FAITH) {
+			faith.refresh();
 		}
 		listScroll = 0;
 		textScroll = 0;
@@ -300,12 +344,12 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (x < left + Look.WIDTH / 2) {
 			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
-				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : 1;
+				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : tab == Tab.FAITH ? faith.rows() : 1;
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
 			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows()
-				: tab == Tab.REALM ? realm.towns() : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
+				: tab == Tab.REALM ? realm.towns() : tab == Tab.FAITH ? faith.towns() : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
 			textScroll = Math.clamp(textScroll + step, 0, Math.max(0, rows - 1));
 		}
 		return true;
@@ -342,6 +386,7 @@ public final class JournalScreen extends StoneScreen {
 		List<Tab> shown = new ArrayList<>(List.of(Tab.values()));
 		shown.remove(Tab.LEGEND);
 		shown.remove(Tab.REALM);
+		shown.remove(Tab.FAITH);
 		if (!hasWoundsTab()) {
 			shown.remove(Tab.WOUNDS);
 		}
@@ -355,7 +400,7 @@ public final class JournalScreen extends StoneScreen {
 		List<Tab> shown = shownTabs();
 		for (int i = 0; i < shown.size(); i++) {
 			Tab each = shown.get(i);
-			if ((each == (tab == Tab.LEGEND || tab == Tab.REALM ? Tab.CHARACTER : tab)) == selected) {
+			if ((each == (tab == Tab.LEGEND || tab == Tab.REALM || tab == Tab.FAITH ? Tab.CHARACTER : tab)) == selected) {
 				tab(graphics, i, shown.size(), each.title, each.icon, selected, () -> open(each));
 			}
 		}
@@ -414,10 +459,11 @@ public final class JournalScreen extends StoneScreen {
 			SkillsPage.line(this, graphics, skill, view.skills(), x, y, PAGE);
 			y += 18;
 		}
-		int third = (PAGE - 6) / 3, below = top + Look.HEIGHT - MARGIN - 16;
-		button(graphics, "Skills", x, below, third, () -> open(Tab.SKILLS));
-		button(graphics, "Realm", x + (PAGE - third) / 2, below, third, () -> open(Tab.REALM));
-		button(graphics, "Legend", x + PAGE - third, below, third, () -> open(Tab.LEGEND));
+		int half = (PAGE - 3) / 2, right = x + PAGE - half, below = top + Look.HEIGHT - MARGIN - 16;
+		button(graphics, "Skills", x, below - 18, half, () -> open(Tab.SKILLS));
+		button(graphics, "Legend", right, below - 18, half, () -> open(Tab.LEGEND));
+		button(graphics, "Realm", x, below, half, () -> open(Tab.REALM));
+		button(graphics, "Faith", right, below, half, () -> open(Tab.FAITH));
 	}
 
 	void skill(GuiGraphicsExtractor graphics, Skill skill, SkillSheet sheet, int x, int y) {
@@ -682,7 +728,7 @@ public final class JournalScreen extends StoneScreen {
 			return;
 		}
 		if (texture == null) {
-			realms = view.borders().cells();
+			realms = borders().cells();
 			texture = new SketchTexture(drawnMap());
 		}
 		graphics.fill(x - 1, y - 1, x + MAP + 1, y + MAP + 1, Look.INK);
@@ -727,6 +773,11 @@ public final class JournalScreen extends StoneScreen {
 		if (minecraft.player != null) {
 			sprite(graphics, "player", x + mapX(minecraft.player.getBlockX()) - 4, y + mapY(minecraft.player.getBlockZ()) - 4);
 		}
+		String colors = showsFaiths ? "Colors: faiths" : "Colors: realms";
+		int wide = font.width(colors) + 6;
+		graphics.fill(x, y + MAP - 12, x + wide, y + MAP, 0xc0e6d3a3);
+		text(graphics, colors, x + 3, y + MAP - 10, hovered(graphics, x, y + MAP - 12, wide, 12) ? 0xff000000 : 0xff4a3018);
+		clickable(x, y + MAP - 12, wide, 12, () -> showFaiths(!showsFaiths));
 		AdventurerView.Place chosen = view.place(place);
 		int tx = x + MAP + 9;
 		int width = left + Look.WIDTH - MARGIN - tx;
@@ -866,7 +917,7 @@ public final class JournalScreen extends StoneScreen {
 
 	/** Who holds the land at this spot on the map, or an empty string. */
 	private String realmAt(double mapX, double mapY) {
-		Borders borders = view.borders();
+		Borders borders = borders();
 		if (borders.realms().isEmpty() || mapX < 0 || mapY < 0 || mapX >= MAP || mapY >= MAP) {
 			return "";
 		}

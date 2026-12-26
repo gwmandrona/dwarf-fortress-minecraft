@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntFunction;
 
 /**
  * The land around every settlement. Dwarf Fortress does not export borders, so land belongs to the settlement that is
@@ -79,24 +80,30 @@ public final class Territory {
 		return Math.hypot(x - claim.x(), y - claim.y()) / claim.reach();
 	}
 
+	/** One of the colors that stand out on a map. */
+	public static int ink(int index) { return INKS[Math.floorMod(index, INKS.length)]; }
+
 	/**
 	 * The land of the settlements the player knows. The others are left out from the start, because the bite they take
 	 * out of a neighbor's land would show where they are.
 	 */
 	public Borders knownBy(Set<Integer> known) {
+		return drawnBy(known, site -> Optional.of(claims.get(site).holder()).map(holder -> new Borders.Realm(Names.title(holder.name()), inks.get(holder.id()))));
+	}
+
+	/** The same land, with whatever is so in each settlement in place of who holds it. Those without anything are left out. */
+	public Borders drawnBy(Set<Integer> known, IntFunction<Optional<Borders.Realm>> what) {
 		List<Borders.Realm> realms = new ArrayList<>();
-		Map<Integer, Integer> indexes = new HashMap<>();
 		int[] cells = new int[width * height];
 		Arrays.fill(cells, -1);
 		double[] nearest = new double[cells.length];
 		Arrays.fill(nearest, 1);
 		for (int id : known.stream().sorted().toList()) {
 			Claim claim = claims.get(id);
-			if (claim == null) continue;
-			int realm = indexes.computeIfAbsent(claim.holder().id(), holder -> {
-				realms.add(new Borders.Realm(Names.title(claim.holder().name()), inks.get(holder)));
-				return realms.size() - 1;
-			});
+			Borders.Realm drawn = claim == null ? null : what.apply(id).orElse(null);
+			if (drawn == null) continue;
+			if (!realms.contains(drawn)) realms.add(drawn);
+			int realm = realms.indexOf(drawn);
 			for (int y = Math.max(0, (int) (claim.y() - claim.reach())); y < Math.min(height, claim.y() + claim.reach()); y++) {
 				for (int x = Math.max(0, (int) (claim.x() - claim.reach())); x < Math.min(width, claim.x() + claim.reach()); x++) {
 					double distance = share(claim, x + 0.5, y + 0.5);

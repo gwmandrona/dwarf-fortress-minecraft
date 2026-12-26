@@ -12,7 +12,6 @@ import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.embark.FirstSteps;
-import io.github.gwmandrona.dfworlds.faith.Temples;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.injury.Wounds;
@@ -213,6 +212,11 @@ final class Conversation {
 			if (power != null) say(speaker, power.words(), power.replies() == null ? usualReplies() : withFarewell(power.replies()));
 			return;
 		}
+		if (id.startsWith(Creeds.REPLY) || id.equals(FAITH)) {
+			Answer creed = StoryModule.livingOf(level).map(l -> id.equals(FAITH) ? l.creeds().faith(player, speaker, home) : l.creeds().answer(player, speaker, home, id)).orElse(null);
+			if (creed != null) say(speaker, creed.words(), creed.replies() == null ? usualReplies() : withFarewell(creed.replies()));
+			return;
+		}
 		if (id.startsWith(ACCEPT)) {
 			String key = id.substring(ACCEPT.length());
 			Quest quest = story.questMaker().open(data.deeds()).stream()
@@ -249,8 +253,6 @@ final class Conversation {
 			say(speaker, whoHeals(home));
 		} else if (id.equals(OLD_THINGS)) {
 			say(speaker, Legends.handOver(player, speaker.id()));
-		} else if (id.equals(FAITH)) {
-			say(speaker, Temples.tell(player, story, speaker, home));
 		} else if (id.equals(JOIN) && body instanceof Villager villager && !Companions.isTravelling(villager)) {
 			askAlong(speaker, villager);
 		} else if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
@@ -407,10 +409,11 @@ final class Conversation {
 	}
 
 	/** Last before the farewell, whenever there is time for small talk. */
-	private static List<TalkView.Reply> withFaith(List<TalkView.Reply> replies) {
+	private List<TalkView.Reply> withFaith(HistoricalFigure speaker, List<TalkView.Reply> replies) {
 		if (replies.stream().noneMatch(r -> r.id().equals(STORY))) return replies;
 		List<TalkView.Reply> all = new ArrayList<>(replies);
-		all.add(all.size() - 1, new TalkView.Reply(FAITH, "Who do you pray to?"));
+		TalkView.Reply usual = new TalkView.Reply(FAITH, "Who do you pray to?");
+		all.add(all.size() - 1, StoryModule.livingOf(level).filter(LivingWorld::canGoOn).map(l -> l.creeds().question(player, speaker, usual)).orElse(usual));
 		return all;
 	}
 
@@ -490,6 +493,8 @@ final class Conversation {
 		if (want != null) return want;
 		String feast = StoryModule.livingOf(level).flatMap(l -> l.festivities().hearsay(player, home)).orElse(null);
 		if (feast != null) return feast;
+		String prophet = StoryModule.livingOf(level).flatMap(l -> l.creeds().hearsay(player, home)).orElse(null);
+		if (prophet != null) return prophet;
 		Rumors rumors = new Rumors(story.history(), story.questMaker(), data.deeds());
 		Set<Integer> known = new HashSet<>(journal.visitedSites());
 		// Those have a mark already.
@@ -581,7 +586,7 @@ final class Conversation {
 	private String smallTalk(HistoricalFigure speaker, int home) {
 		String gossip = StoryModule.livingOf(level).flatMap(l -> l.moods().gossip(home).or(() -> l.vampires().gossip(home)).or(() -> l.intrigues().gossip(home))
 			.or(() -> l.festivities().gossip(home, speaker)).or(() -> l.scarcity().gossip(home, speaker))
-			.or(() -> l.reigns().gossip(player, speaker, home))).orElse(null);
+			.or(() -> l.reigns().gossip(player, speaker, home)).or(() -> l.creeds().gossip(player, speaker, home))).orElse(null);
 		if (gossip != null) return gossip;
 		String legend = StoryModule.livingOf(level).flatMap(l -> Legends.gossip(player, l, speaker, home)).orElse(null);
 		if (legend != null) return legend;
@@ -613,8 +618,9 @@ final class Conversation {
 			boolean forges = Smiths.smithOf(level, story, site).filter(speaker::equals).isPresent();
 			String role = heals ? "healer" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
+			String known = home.isEmpty() ? role : role + " of " + home;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				home.isEmpty() ? role : role + " of " + home, words, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(withWounds(speaker, withDeaths(speaker, replies)))))))));
+				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

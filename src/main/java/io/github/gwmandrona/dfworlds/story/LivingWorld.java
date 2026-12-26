@@ -9,10 +9,12 @@ import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.living.Ambition;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
+import io.github.gwmandrona.dfworlds.living.Calling;
 import io.github.gwmandrona.dfworlds.living.Campaign;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
 import io.github.gwmandrona.dfworlds.living.Estate;
 import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.living.Faiths;
 import io.github.gwmandrona.dfworlds.living.Land;
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.living.News;
@@ -74,7 +76,7 @@ final class LivingWorld {
 	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
 		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed,
 		Map<Integer, Integer> population, Set<Integer> walled, Wilderness wilderness,
-		Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties, List<Estate> estates, Map<Integer, String> claims) {}
+		Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties, List<Estate> estates, Map<Integer, String> claims, Faiths faiths) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -93,6 +95,7 @@ final class LivingWorld {
 	private final Scarcity scarcity;
 	private final Festivities festivities;
 	private final Reigns reigns;
+	private final Creeds creeds;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -130,6 +133,7 @@ final class LivingWorld {
 		scarcity = new Scarcity(this, level, ScarcityData.of(level));
 		festivities = new Festivities(this, level, FestivalData.of(level), new Calendar(exported.world()));
 		reigns = new Reigns(this, level, ReignData.of(level));
+		creeds = new Creeds(this, level);
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -140,6 +144,7 @@ final class LivingWorld {
 		chronicler = new Chronicler(exported.world(), data.log(), level.getSeed());
 		exported.keepVillages(StoryModule.firstVillages(chronicler.present().lastSite()));
 		population = chronicler.present().population();
+		creeds.changed(chronicler.present().faiths());
 		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests(), false));
 	}
 
@@ -157,6 +162,7 @@ final class LivingWorld {
 	Scarcity scarcity() { return scarcity; }
 	Festivities festivities() { return festivities; }
 	Reigns reigns() { return reigns; }
+	Creeds creeds() { return creeds; }
 	private boolean hasMarkets() { return level.getGameRules().get(HistoryRules.SHORTAGES); }
 	/** What towns run short of now, by site. */
 	Map<Integer, Shortage> shortages() { return hasMarkets() ? shortages : Map.of(); }
@@ -465,17 +471,29 @@ final class LivingWorld {
 	}
 
 	/** A player gives an order as a vassal, a lord or a ruler. Waits until that is written down, and gives what came of it. */
-	List<HistoricalEvent> rule(String hero, Order order) {
+	List<HistoricalEvent> rule(String hero, Order order) { return writeNow((writer, shield, deeds) -> writer.rule(hero, order, shield, deeds)); }
+
+	/** Waits until it is written down, and gives everything that came of it. */
+	private List<HistoricalEvent> writeNow(Chapter chapter) {
 		catchUp();
 		if (chronicler == null) return List.of();
 		List<HistoricalEvent> written = new ArrayList<>();
 		start(false, (writer, shield, deeds) -> {
-			written.addAll(writer.rule(hero, order, shield, deeds));
+			written.addAll(chapter.write(writer, shield, deeds));
 			return written;
 		});
 		finish();
 		return chronicler == null ? List.of() : List.copyOf(written);
 	}
+
+	/** A player does something for a faith, or against it. Waits until that is written down, and gives what came of it. */
+	List<HistoricalEvent> preach(String hero, Calling calling) { return writeNow((writer, shield, deeds) -> writer.preach(hero, calling, shield, deeds)); }
+
+	/** For the command, and for tests. Has a prophet arise or a cult begin, in this town if that can be. */
+	List<HistoricalEvent> stirFaith(int site, boolean cult) { return writeNow((writer, shield, deeds) -> writer.stirFaith(site, cult, shield, deeds)); }
+
+	/** For the command, and for tests. */
+	List<HistoricalEvent> holyWar() { return writeNow((writer, shield, deeds) -> writer.holyWar(shield, deeds)); }
 
 	/** The bandits on a road have lost their leader. {@code player} is who did it, or an empty string. */
 	void clearRoad(int chief, String player) { start(false, (writer, shield, deeds) -> writer.clearRoad(chief, player, shield, deeds)); }
@@ -528,10 +546,12 @@ final class LivingWorld {
 		Map<String, Quest> promised = Map.copyOf(data.quests());
 		Chronicler writer = chronicler;
 		StoryLevel before = story;
-		boolean markets = hasMarkets(), unrest = level.getGameRules().get(HistoryRules.UNREST);
+		boolean markets = hasMarkets(), unrest = level.getGameRules().get(HistoryRules.UNREST), faiths = level.getGameRules().get(HistoryRules.FAITHS);
+		Strength cults = level.getGameRules().get(WorldSettings.CULTS) ? level.getGameRules().get(WorldSettings.CULT_STRENGTH) : null;
 		next = CompletableFuture.supplyAsync(() -> {
 			writer.trade(markets);
 			writer.unrest(unrest);
+			writer.believe(faiths, cults);
 			return turn(writer, before, chapter.write(writer, shield, deeds), promised, timePasses);
 		});
 	}
@@ -541,7 +561,7 @@ final class LivingWorld {
 			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), List.copyOf(writer.present().campaigns()), writer.raid(), timePassed,
 			Map.copyOf(writer.present().population()), Set.copyOf(writer.present().walled()),
 			writer.present().wilderness(),
-			Map.copyOf(writer.present().shortages()), Map.copyOf(writer.present().plenties()), writer.estates(), Map.copyOf(writer.present().claims()));
+			Map.copyOf(writer.present().shortages()), Map.copyOf(writer.present().plenties()), writer.estates(), Map.copyOf(writer.present().claims()), writer.present().faiths());
 	}
 
 	private void finish() {
@@ -564,6 +584,7 @@ final class LivingWorld {
 		show(turn);
 		scarcity.concluded(turn.events());
 		reigns.concluded(turn.events());
+		creeds.concluded(turn.events());
 		if (!turn.timePassed()) {
 			level.players().forEach(player -> report(player, turn.events()));
 			intrigues.concluded(turn.events());
@@ -575,6 +596,8 @@ final class LivingWorld {
 				breached = null;
 				then.accept(e);
 			});
+			// Whoever has something to say is there at once, and whoever was found out is gone.
+			turn.events().stream().filter(e -> e.isType(Events.PROPHET) || e.isType(Events.CULT_FOUND) || Events.isCult(e)).forEach(e -> upkeep.refresh(History.id(e, History.SITE)));
 			// The victors move in at once.
 			turn.events().stream().filter(e -> e.isType(Events.SEIZED)).forEach(e -> upkeep.refresh(History.id(e, History.SITE)));
 			return;
@@ -599,6 +622,7 @@ final class LivingWorld {
 		shortages = turn.shortages();
 		plenties = turn.plenties();
 		reigns.changed(turn.estates(), turn.claims());
+		creeds.changed(turn.faiths());
 		CreatureModule.worldChanged(level, story.world());
 		armies.sync(campaigns);
 	}

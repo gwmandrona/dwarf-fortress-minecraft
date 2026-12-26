@@ -104,6 +104,8 @@ final class Prowler {
 	private boolean isPrey(ServerPlayer player) {
 		if (!level.getGameRules().get(WorldSettings.PROWLERS) || level.getDifficulty() == Difficulty.PEACEFUL || !isOutside(player)) return false;
 		Wilderness.Claim claim = claimAt(player);
+		// Whoever feeds it may pass.
+		if (claim != null && living.creeds().isFedBy(player, claim.beast())) return false;
 		if (claim == null || level.getGameTime() - resting.getOrDefault(claim.beast(), -(long) REST) < REST) return false;
 		StoryLevel.PlacedSite lair = living.story().place(claim.lair()).orElse(null);
 		return lair != null && lair.distance(player.getBlockX(), player.getBlockZ()) > lair.plan().radius() + HOME

@@ -6,9 +6,12 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.ChatFormatting;
@@ -72,6 +75,18 @@ public final class Faith {
 		player.setAttached(FAITH, Map.copyOf(all));
 	}
 
+	/** Someone did what a god asks of its people. */
+	public static void please(ServerPlayer player, int god, int earned) { set(player, god, of(player, god).please(earned)); }
+
+	/** True if a god thinks so well of a player that they can speak for it. */
+	public static boolean isChosen(ServerPlayer player, int god) { return of(player, god).isChosen(day(player.level())); }
+
+	/** The gods that have chosen a player, the kindest first. */
+	public static List<HistoricalFigure> choosing(ServerPlayer player, StoryLevel story) {
+		return player.getAttachedOrElse(FAITH, Map.of()).entrySet().stream().filter(e -> isChosen(player, e.getKey())).sorted(Comparator.comparingInt(e -> -e.getValue().favor()))
+			.map(e -> story.world().figure(e.getKey())).filter(Objects::nonNull).toList();
+	}
+
 	static void bless(ServerPlayer player, Domain domain, boolean greatly) {
 		player.addEffect(new MobEffectInstance(effect(domain.blessing()), greatly ? 2 * DAY : DAY, greatly ? 1 : 0, false, false, true));
 	}
@@ -133,7 +148,7 @@ public final class Faith {
 	}
 
 	static Domain domainOf(HistoricalFigure god) {
-		return Domain.of(god.spheres());
+		return Domain.of(god);
 	}
 
 	private static Holder<MobEffect> effect(String id) {

@@ -86,7 +86,7 @@ public final class Inhabitants {
 			story.history().livingAt(site).stream().filter(f -> Beasts.isBeast(f) || Beasts.isGuardian(f)).limit(MAX_WILD).forEach(all::add);
 		}
 		// Without their body, nobody could find them out, or meet who they once were.
-		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || Legend.isHero(f) || f.id() == data.wanted).forEach(all::add);
+		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || Legend.isHero(f) || f.id() == data.wanted || data.devout.contains(f.id())).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).filter(f -> !data.away.contains(f.id())).toList().forEach(all::add);
 		// It is out hunting, and comes home after that.
 		all.removeIf(f -> f.id() == data.prowling);

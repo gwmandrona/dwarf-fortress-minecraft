@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.archive;
 
 import io.github.gwmandrona.dfworlds.archive.Leaf.Fact;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.faith.Gods;
 import io.github.gwmandrona.dfworlds.living.Present;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.society.Kin;
@@ -39,6 +40,7 @@ final class Dossier {
 	private final Map<Integer, List<Ref>> worshippers = new HashMap<>();
 	private final Map<Integer, List<Ref>> towns = new HashMap<>();
 	private final Map<Integer, List<Ref>> copies = new HashMap<>();
+	private final Map<Integer, List<Ref>> temples = new HashMap<>();
 
 	Dossier(Archive archive, History history) {
 		this.archive = archive;
@@ -65,6 +67,8 @@ final class Dossier {
 		world.writtenContents().stream().filter(w -> w.authorId() >= 0).forEach(w -> file(written, w.authorId(), Ref.Kind.WRITING, w.id()));
 		for (Site site : world.sites()) {
 			if (site.ownerId() < 0) continue;
+			int faith = Gods.beliefs(site).temple();
+			if (faith != -1) file(temples, faith, Ref.Kind.SITE, site.id());
 			file(towns, site.ownerId(), Ref.Kind.SITE, site.id());
 			int realm = Goods.civilizationOf(history, site);
 			if (realm != site.ownerId()) file(towns, realm, Ref.Kind.SITE, site.id());
@@ -227,16 +231,25 @@ final class Dossier {
 		facts.some("Married to", figures(Kin.spouses(world, figure)));
 		facts.some("Children", figures(Kin.children(world, figure)));
 		facts.some("Worships", figure.figureLinks().stream().filter(l -> l.type().equals("deity")).map(l -> new Ref(Ref.Kind.FIGURE, l.figureId())).toList());
+		if (!hiding && figure.isAlive() && !figure.deity() && !figure.force()) faith("Follows", history.gods().faithOf(figure), facts);
 		facts.best("Worshipped by", worshippers.getOrDefault(id, List.of()));
 		facts.best("Slew", history.killsBy(id).stream().filter(e -> facts.reader.knowsEvent(e.id())).map(e -> new Ref(Ref.Kind.FIGURE, History.id(e, "hfid", "victim_hf"))).toList());
 		facts.best("Has", held.getOrDefault(id, List.of()));
 		facts.best("Wrote", written.getOrDefault(id, List.of()));
 	}
 
+	/** A cult has no group in this world, so nobody learns of one here. */
+	private void faith(String label, int faith, Facts facts) {
+		if (faith >= 0 && world.entity(faith) != null) facts.one(label, Ref.Kind.GROUP, faith);
+	}
+
 	private void site(Site site, Facts facts) {
 		int realm = Goods.civilizationOf(history, site);
 		if (site.ownerId() >= 0) facts.some("Held by", Stream.of(site.ownerId(), realm).distinct().map(id -> new Ref(Ref.Kind.GROUP, id)).toList());
 		facts.one("Founded by", Ref.Kind.GROUP, site.civId());
+		int temple = Gods.beliefs(site).temple();
+		faith("Faith", temple, facts);
+		if (temple != -1) facts.one("Prays to", Ref.Kind.FIGURE, history.gods().figureOf(temple).map(HistoricalFigure::id).orElse(-1));
 		facts.best("Lives here", figures(history.livingAt(site.id()).stream().filter(f -> !facts.reader.buried(f.id())).toList()));
 		facts.best("Kept here", kept.getOrDefault(site.id(), List.of()));
 		facts.say("Buildings", some(site.structures().stream().filter(s -> s.name() != null && !s.name().isBlank()).map(s -> Names.within(s.name())).distinct().toList()));
@@ -255,6 +268,7 @@ final class Dossier {
 			.filter(o -> !facts.reader.buried(o.holder().id()) && facts.reader.knows(new Ref(Ref.Kind.FIGURE, o.holder().id()))).toList();
 		facts.say("Offices", some(all.stream().map(o -> o.title() + " " + history.figureName(o.holder().id())).toList()));
 		facts.best("Holds", towns.getOrDefault(group.id(), List.of()));
+		facts.best("Has the temple in", temples.getOrDefault(group.id(), List.of()));
 		facts.some("Worships", group.worshipIds().stream().map(god -> new Ref(Ref.Kind.FIGURE, god)).toList());
 		facts.some("Wars", collections(c -> c.type().equals("war") && (c.aggressorId() == group.id() || c.defenderId() == group.id())));
 		facts.best("Members", members.getOrDefault(group.id(), List.of()));

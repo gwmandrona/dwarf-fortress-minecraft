@@ -95,6 +95,11 @@ public record Devotion(int favor, long prayed, long offered, int given, long cas
 		return new Prayer(after, after.favor >= CHOSEN ? Answer.GREAT_BLESSING : after.favor >= BLESSED ? Answer.BLESSING : Answer.HEARD);
 	}
 
+	/** The player did something that this god asks for. */
+	public Devotion please(int earned) { return with(favor + earned); }
+
+	public boolean isChosen(long day) { return favor >= CHOSEN && !isCursed(day); }
+
 	/** Favor that offerings have earned today. */
 	public int givenOn(long day) {
 		return offered == day ? given : 0;

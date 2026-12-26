@@ -308,6 +308,7 @@ public final class Legends {
 		Standing.begin(player, Map.of());
 		PlayerSkills.forget(player);
 		Faith.forget(player);
+		Creeds.forget(player);
 		Affliction.forget(player);
 		Necromancers.forget(player);
 		EmbarkModule.forget(player);

@@ -3,28 +3,44 @@ package io.github.gwmandrona.dfworlds.client;
 import io.github.gwmandrona.dfworlds.ui.RealmPayloads;
 import io.github.gwmandrona.dfworlds.ui.RealmView;
 import java.util.List;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** The journal's page about the player's land and throne: who they are and how the realm fares on the left, each town on the right. */
+/**
+ * A page of the journal that the server writes. One is about the player's land and throne: who they are and how the realm fares on the
+ * left, each town on the right. The other is about their faith, with what they know of others on the right.
+ */
 final class RealmPage {
 	private static final int GAP = 8;
 
 	private final JournalScreen journal;
+	private final String title;
+	private final Function<String, CustomPacketPayload> ask;
 	/** Null until the server has answered. */
 	private RealmView view;
 	/** What was clicked and needs a second click, or an empty string. */
 	private String sure = "";
 
-	RealmPage(JournalScreen journal) {
+	/** @param ask what to send for the page, or for something that was clicked on it */
+	RealmPage(JournalScreen journal, String title, Function<String, CustomPacketPayload> ask) {
 		this.journal = journal;
+		this.title = title;
+		this.ask = ask;
 	}
 
 	static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(RealmPayloads.Show.TYPE, (show, context) -> {
 			if (context.client().gui.screen() instanceof JournalScreen open) {
 				open.realm().view = show.view();
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(RealmPayloads.ShowFaith.TYPE, (show, context) -> {
+			if (context.client().gui.screen() instanceof JournalScreen open) {
+				open.faith().view = show.view();
+				open.setTemples(show.temples());
 			}
 		});
 	}
@@ -34,9 +50,10 @@ final class RealmPage {
 		send("");
 	}
 
-	private static void send(String action) {
-		if (ClientPlayNetworking.canSend(RealmPayloads.Ask.TYPE)) {
-			ClientPlayNetworking.send(new RealmPayloads.Ask(action));
+	private void send(String action) {
+		CustomPacketPayload message = ask.apply(action);
+		if (ClientPlayNetworking.canSend(message.type())) {
+			ClientPlayNetworking.send(message);
 		}
 	}
 
@@ -51,7 +68,7 @@ final class RealmPage {
 
 	void draw(GuiGraphicsExtractor graphics, int scroll, int townScroll, int left, int right, int top, int bottom, int width) {
 		if (view == null) {
-			journal.heading(graphics, "Your realm", left, top + 1, width);
+			journal.heading(graphics, title, left, top + 1, width);
 			return;
 		}
 		column(graphics, view.rows(), scroll, left, top, bottom, width);

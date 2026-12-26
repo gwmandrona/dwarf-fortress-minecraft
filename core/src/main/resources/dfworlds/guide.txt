@@ -164,6 +164,15 @@ You can also retire there. You settle down in a town, and make someone new in th
 
 Visit who you were, and they hand over your old things. Ring the bell of your old fortress to lead it again.
 
+== Faiths
+Prophets go from town to town and speak on the square. Listen to one, or ask someone who they pray to, and say that you want to follow.
+
+Then tell others about it when you ask about their gods. If enough people in a town believe it, its temple changes hands.
+
+A god that has chosen you lets you found a faith of your own. Open {journal}, then Faith.
+
+Rulers fear new faiths. They drive people out, and some wars are holy. A ruler who trusts you may listen.
+
 = Around the world | filled_map
 
 == Towns
@@ -431,6 +440,11 @@ Ask everyone in that town what they know. The journal keeps it on the page The t
 You learn things about whoever did it, never the name. Talk to people about their work, their gods and what they like, until everything fits one of them.
 
 Those who get caught were paid by someone in another town. Follow the money, sleep behind a door, and decide what you do at the end of it.
+
+== Lights at night
+If neighbors go out at night and nobody says where to, look for a blue light outside the town.
+
+Watch from far away. What you do about what you saw is up to you, and none of it is free.
 
 == Forgotten beasts
 Some beasts are one of a kind: forgotten beasts, titans and demons. They wait in the caverns, and now and then one takes a lair above ground.

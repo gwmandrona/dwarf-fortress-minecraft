@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** What the client and server say to each other about a player's land and throne. */
+/** What the client and server say to each other about a player's land and throne, and about their faith. */
 public final class RealmPayloads {
 	private RealmPayloads() {
 	}
@@ -15,6 +15,8 @@ public final class RealmPayloads {
 	public static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Show.TYPE, Show.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AskFaith.TYPE, AskFaith.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShowFaith.TYPE, ShowFaith.CODEC);
 	}
 
 	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
@@ -35,10 +37,14 @@ public final class RealmPayloads {
 
 	public record Show(RealmView view) implements CustomPacketPayload {
 		public static final Type<Show> TYPE = RealmPayloads.type("realm");
-		public static final StreamCodec<FriendlyByteBuf, Show> CODEC = StreamCodec.of((buffer, show) -> {
-			Payloads.writeList(buffer, show.view.rows(), Show::write);
-			Payloads.writeList(buffer, show.view.towns(), Show::write);
-		}, buffer -> new Show(new RealmView(Payloads.readList(buffer, Show::read), Payloads.readList(buffer, Show::read))));
+		public static final StreamCodec<FriendlyByteBuf, Show> CODEC = StreamCodec.of((buffer, show) -> write(buffer, show.view), buffer -> new Show(readView(buffer)));
+
+		private static void write(FriendlyByteBuf buffer, RealmView view) {
+			Payloads.writeList(buffer, view.rows(), Show::write);
+			Payloads.writeList(buffer, view.towns(), Show::write);
+		}
+
+		private static RealmView readView(FriendlyByteBuf buffer) { return new RealmView(Payloads.readList(buffer, Show::read), Payloads.readList(buffer, Show::read)); }
 
 		private static void write(FriendlyByteBuf buffer, RealmView.Row row) {
 			buffer.writeEnum(row.look());
@@ -59,6 +65,31 @@ public final class RealmPayloads {
 
 		@Override
 		public Type<Show> type() {
+			return TYPE;
+		}
+	}
+
+	/** The same as {@link Ask}, on the page about faith. */
+	public record AskFaith(String action) implements CustomPacketPayload {
+		public static final Type<AskFaith> TYPE = RealmPayloads.type("ask_faith");
+		public static final StreamCodec<FriendlyByteBuf, AskFaith> CODEC = StreamCodec.of((buffer, ask) -> buffer.writeUtf(ask.action, Ask.LONGEST), buffer -> new AskFaith(buffer.readUtf(Ask.LONGEST)));
+
+		@Override
+		public Type<AskFaith> type() {
+			return TYPE;
+		}
+	}
+
+	/** @param temples which faith has the temple in the towns that the player knows, to lay over the map */
+	public record ShowFaith(RealmView view, Borders temples) implements CustomPacketPayload {
+		public static final Type<ShowFaith> TYPE = RealmPayloads.type("faith_page");
+		public static final StreamCodec<FriendlyByteBuf, ShowFaith> CODEC = StreamCodec.of((buffer, show) -> {
+			Show.write(buffer, show.view);
+			Payloads.write(buffer, show.temples);
+		}, buffer -> new ShowFaith(Show.readView(buffer), Payloads.readBorders(buffer)));
+
+		@Override
+		public Type<ShowFaith> type() {
 			return TYPE;
 		}
 	}

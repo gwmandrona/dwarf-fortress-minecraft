@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.living;
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.faith.Creed;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.market.*;
@@ -103,6 +104,8 @@ public final class Present {
 	private final Set<Integer> schemed = new HashSet<>();
 	/** Armies on their way, by id. */
 	private final Map<Integer, Campaign> campaigns = new TreeMap<>();
+	/** Who believes what. */
+	private final Beliefs beliefs;
 	/** Players who hold land or a throne. */
 	private final Crowns crowns = new Crowns(this);
 	private int seasons;
@@ -111,6 +114,7 @@ public final class Present {
 	private int nextArtifact;
 	private int nextSite;
 	private int nextCollection;
+	private int nextEntity;
 
 	public Present(DfWorld export, List<HistoricalEvent> since) {
 		this.export = export;
@@ -124,6 +128,7 @@ public final class Present {
 		nextArtifact = 1 + artifacts.keySet().stream().mapToInt(i -> i).max().orElse(-1);
 		nextSite = 1 + sites.keySet().stream().mapToInt(i -> i).max().orElse(-1);
 		nextCollection = 1 + collections.keySet().stream().mapToInt(i -> i).max().orElse(-1);
+		nextEntity = 1 + entities.keySet().stream().mapToInt(i -> i).max().orElse(-1);
 		History history = new History(export);
 		for (HistoricalFigure figure : figures.values()) {
 			if (!figure.isAlive() || figure.deity() || figure.force()) continue;
@@ -132,6 +137,7 @@ public final class Present {
 		for (Site site : sites.values()) {
 			if (SiteFate.of(history, site).kind() == SiteFate.Kind.STANDING) people.put(site.id(), capacity(site) * 3 / 4);
 		}
+		beliefs = new Beliefs(this, history);
 		since.forEach(this::apply);
 	}
 
@@ -293,10 +299,14 @@ public final class Present {
 				blights.values().removeIf(b -> b.tiles().isEmpty());
 				turn(tile, HEALED);
 			});
+			// Faiths are counted even while they are secret.
+			case CULT -> nextEntity = Math.max(nextEntity, f.getInt(CREED) + 1);
+			case RULER_TURNED -> convert(f.getInt("hfid"), f.getInt(CREED));
 			case WENT_MAD -> mad.put(f.getInt("hfid"), Madness.valueOf(f.get("madness")));
 			default -> { }
 		}
 		crowns.apply(event);
+		beliefs.apply(event);
 		if (Crime.of(event).isPresent()) plots.computeIfPresent(f.getInt(Crime.VILLAIN), (id, plot) -> plot.afterCrime());
 	}
 
@@ -357,7 +367,11 @@ public final class Present {
 			civ < 0 ? List.of() : List.of(new HistoricalFigure.EntityLink("member", civ, 100)), List.of(), family, List.of(),
 			List.copyOf(feelings), List.of(), secrets(f)));
 		settle(id, f.getInt("site_id"));
-		if (f.has(Legend.HERO)) claimKills(f.get(Legend.HERO), id);
+		if (f.has(Legend.HERO)) {
+			claimKills(f.get(Legend.HERO), id);
+			// Whoever founded a faith leads it for the rest of their life.
+			beliefs.creeds().stream().filter(c -> c.hero().equals(f.get(Legend.HERO)) && entities.containsKey(c.id())).forEach(c -> appoint(c.id(), 0, id));
+		}
 	}
 
 	private static List<Integer> ids(Fields f, String key) {
@@ -534,6 +548,38 @@ public final class Present {
 			f.relationships(), List.copyOf(held), f.fields()));
 	}
 
+	/** A faith gets a name, someone to lead it, and a place among the groups of the world. */
+	void addFaith(Creed creed, String name, String race) {
+		nextEntity = Math.max(nextEntity, creed.id() + 1);
+		List<Entity.Link> links = creed.civ() < 0 ? List.of() : List.of(new Entity.Link("PARENT", creed.civ(), 100));
+		entities.put(creed.id(), new Entity(creed.id(), name, race, "religion", links, List.of(new Entity.Position(0, "high priest", "high priest", "high priestess")),
+			List.of(new Entity.Assignment(0, 0, creed.founder(), -1)), List.of(), List.of(), List.of(creed.god()), fields(Creed.TENET, creed.tenet().name())));
+		HistoricalFigure founder = figures.get(creed.founder());
+		if (founder == null) return;
+		List<HistoricalFigure.EntityLink> groups = new ArrayList<>(founder.entityLinks());
+		groups.add(new HistoricalFigure.EntityLink("member", creed.id(), 100));
+		replace(founder, founder.deathYear(), founder.siteLinks(), groups, founder.figureLinks(), founder.heldArtifactIds());
+		convert(founder.id(), creed.id());
+	}
+
+	/** An id for a faith. A cult has one long before anybody hears of it. */
+	int nextEntity() { return nextEntity; }
+
+	private void convert(int figure, int creed) {
+		figures.computeIfPresent(figure, (id, who) -> who.with(who.fields().without(Creed.TAKEN).with(Creed.TAKEN, String.valueOf(creed))));
+	}
+
+	/** Nobody can hold on to a faith that is gone. They believe what others in their town do. */
+	void renounce(int creed) {
+		String gone = String.valueOf(creed);
+		figures.replaceAll((id, who) -> gone.equals(who.fields().get(Creed.TAKEN)) ? who.with(who.fields().without(Creed.TAKEN)) : who);
+	}
+
+	private Site withBeliefs(Site s) {
+		String now = beliefs.written(s.id());
+		return now == null ? s : new Site(s.id(), s.type(), s.name(), s.coord(), s.bounds(), s.civId(), s.ownerId(), s.structures(), s.fields().without(Creed.BELIEFS).with(Creed.BELIEFS, now));
+	}
+
 	private static HistoricalFigure withFields(HistoricalFigure f, Fields fields) {
 		return new HistoricalFigure(f.id(), f.name(), f.race(), f.caste(), f.sex(), f.birthYear(), f.deathYear(), f.associatedType(), f.deity(), f.force(),
 			f.spheres(), f.entityLinks(), f.siteLinks(), f.figureLinks(), f.skills(), f.relationships(), f.heldArtifactIds(), fields);
@@ -581,7 +627,7 @@ public final class Present {
 		w.rivers = export.rivers();
 		w.constructions = List.copyOf(export.constructions());
 		w.creatures = List.copyOf(export.creatures());
-		w.sites = List.copyOf(sites.values());
+		w.sites = sites.values().stream().map(this::withBeliefs).toList();
 		w.entities = List.copyOf(entities.values());
 		w.figures = List.copyOf(figures.values());
 		w.artifacts = List.copyOf(artifacts.values());
@@ -647,6 +693,9 @@ public final class Present {
 	boolean isLord(int figure) { return lords.contains(figure); }
 
 	Crowns crowns() { return crowns; }
+	Beliefs beliefs() { return beliefs; }
+	/** Who believes what, all over the world. */
+	public Faiths faiths() { return beliefs.share(); }
 	/** Players who serve a people, hold land or rule. */
 	public Collection<Reign> reigns() { return crowns.all(); }
 	/** Peoples whose throne a player may take because they slew who sat on it, with that player. */

@@ -112,8 +112,10 @@ class MarketsTest {
 		Shield promised = new Shield(Set.of(blocked.siteId(), blocked.culprit()), Set.of(blocked.chief()), Set.of());
 		for (int season = 0; season < 40; season++) chronicler.pass(promised, List.of());
 		assertEquals(blocked, shortageAt(chronicler, blocked.siteId()));
-		chronicler.pass(promised, List.of(new Deed(Deed.Kind.SLEW, blocked.chief(), blocked.culprit(), chronicler.present().year(), "Urist")));
-		assertNull(shortageAt(chronicler, blocked.siteId()));
+		List<HistoricalEvent> after = chronicler.pass(promised, List.of(new Deed(Deed.Kind.SLEW, blocked.chief(), blocked.culprit(), chronicler.present().year(), "Urist")));
+		assertTrue(after.stream().anyMatch(e -> e.isType(Events.RELIEVED) && History.id(e, History.SITE) == blocked.siteId()));
+		// Something else can befall them in the same season.
+		assertNotEquals(blocked, shortageAt(chronicler, blocked.siteId()));
 	}
 
 	@Test

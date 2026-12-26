@@ -17,7 +17,7 @@ public final class Rulers {
 
 	/** Those who hold an office, among the people who are there. */
 	public static List<HistoricalFigure> among(List<HistoricalFigure> people, Residents residents, int year) {
-		return people.stream().filter(residents::isLeader).filter(f -> isGrownUp(f, year)).toList();
+		return people.stream().filter(residents::isOfficial).filter(f -> isGrownUp(f, year)).toList();
 	}
 
 	/** Who judges crimes: whoever holds an office, or else the most important grown-up. */

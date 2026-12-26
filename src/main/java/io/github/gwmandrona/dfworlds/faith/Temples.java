@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.faith;
 
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.story.Builder;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.story.Names;
@@ -48,14 +49,37 @@ public final class Temples {
 			.findFirst();
 	}
 
+	/** The altars of all temples in a place. */
+	public static List<BlockPos> altarsOf(StoryLevel story, StoryLevel.PlacedSite place) { return templesOf(story, place).stream().map(Temples::altarOf).toList(); }
+
+	/** True if the people of a town gave their temple to another faith since the export. */
+	public static boolean hasChanged(StoryLevel story, int site) {
+		int now = faithIn(story, site);
+		Site before = story.built().world().site(site);
+		if (now == -1 || before == null || Gods.beliefs(before).temple() == now) return false;
+		// Some faiths are new, though their god is not.
+		return now >= 0 && !story.built().history().gods().orders().containsKey(now) || story.built().history().gods().patron(before).map(HistoricalFigure::id).orElse(-1)
+			!= story.history().gods().figureOf(now).map(HistoricalFigure::id).orElse(-1);
+	}
+
+	/** Whose temple it is now, or -1 as long as nothing has changed there. */
+	private static int faithIn(StoryLevel story, int site) { return story.history().site(site).map(s -> Gods.beliefs(s).temple()).orElse(-1); }
+
+	/** True for the one that the whole town prays in. Others belong to a god of their own, whatever happens in town. */
+	private static boolean isTowns(StoryLevel story, StoryLevel.PlacedPlot temple) {
+		Site before = story.built().world().site(temple.place().site().id());
+		return before != null && story.built().history().gods().patron(before).filter(god -> god.id() == temple.plot().ownerId()).isPresent();
+	}
+
 	static Optional<HistoricalFigure> godOf(StoryLevel story, StoryLevel.PlacedPlot temple) {
-		return story.history().figure(temple.plot().ownerId());
+		int now = isTowns(story, temple) ? faithIn(story, temple.place().site().id()) : -1;
+		return now == -1 ? story.history().figure(temple.plot().ownerId()) : story.history().gods().figureOf(now);
 	}
 
 	/** Somewhere to pray to this god: in the given town if it can be done there, else in the nearest place that can. */
 	private static Optional<StoryLevel.PlacedPlot> nearest(ServerPlayer player, StoryLevel story, int god, int town) {
 		return story.places().stream().filter(place -> place.plan().fate().kind() == SiteFate.Kind.STANDING)
-			.flatMap(place -> templesOf(story, place).stream()).filter(temple -> temple.plot().ownerId() == god)
+			.flatMap(place -> templesOf(story, place).stream()).filter(temple -> godOf(story, temple).filter(g -> g.id() == god).isPresent())
 			.filter(temple -> !player.level().isLoaded(altarOf(temple)) || hasAltar(player.level(), altarOf(temple)))
 			.min(Comparator.comparing((StoryLevel.PlacedPlot temple) -> temple.place().site().id() != town)
 				.thenComparingDouble(temple -> altarOf(temple).distSqr(player.blockPosition())));
@@ -72,13 +96,15 @@ public final class Temples {
 		return words + nearest(player, story, god.id(), home).map(temple -> {
 			BlockPos altar = altarOf(temple);
 			int dx = altar.getX() - player.getBlockX(), dz = altar.getZ() - player.getBlockZ();
-			String name = Names.sentences(Names.within(nameOf(temple)));
+			String name = Names.sentences(Names.within(nameOf(story, temple)));
 			return temple.place().site().id() == home ? name + " is " + Compass.nearby(dx, dz) + "."
 				: "The nearest altar is in " + story.history().siteName(temple.place().site().id()) + ", " + Compass.describe(dx, dz) + ".";
 		}).orElse("There is no altar left that I know of.");
 	}
 
-	private static String nameOf(StoryLevel.PlacedPlot temple) {
+	private static String nameOf(StoryLevel story, StoryLevel.PlacedPlot temple) {
+		int site = temple.place().site().id();
+		if (isTowns(story, temple) && hasChanged(story, site)) return "The temple of " + Creed.name(story.history(), faithIn(story, site));
 		return temple.plot().name().isEmpty() ? "The temple" : temple.plot().name();
 	}
 
@@ -90,7 +116,7 @@ public final class Temples {
 		return templesOf(story, place).stream()
 			.filter(temple -> !player.level().isLoaded(altarOf(temple)) || hasAltar(player.level(), altarOf(temple)))
 			.flatMap(temple -> godOf(story, temple).stream().map(god ->
-				Names.sentences(Names.within(nameOf(temple))) + " honors " + Names.title(god.name()) + ", " + Gods.title(god) + ", who "
+				Names.sentences(Names.within(nameOf(story, temple))) + " honors " + Names.title(god.name()) + ", " + Gods.title(god) + ", who "
 					+ Faith.of(player, god.id()).describe(Faith.day(player.level())) + ".")).toList();
 	}
 }

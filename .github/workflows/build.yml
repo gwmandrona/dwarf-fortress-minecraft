@@ -1,13 +1,25 @@
 name: build
+# Starts only by hand, because a private repository has a monthly limit of minutes:
+# Actions tab, "build", "Run workflow". Run the build locally before opening a pull request.
+#
+# Public repositories have no such limit. To check every pull request and every
+# merge automatically again, add these lines under "on:":
+#   push:
+#     branches: [main]
+#   pull_request:
 on:
-  # Other branches are checked once they have a pull request.
-  push:
-    branches: [main, foundation]
-  pull_request:
+  workflow_dispatch:
+
+# A new run on a branch stops the one still going there.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    # A normal run takes 15 to 35 minutes.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
       - uses: gradle/actions/wrapper-validation@v6
@@ -15,6 +27,7 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
+          cache: gradle
       - name: Test the Minecraft-free core
         run: ./gradlew -p core test
       - name: Build the mod and load it in a test server
@@ -23,6 +36,7 @@ jobs:
         if: always()
         with:
           name: dfworlds
+          retention-days: 7
           path: |
             build/libs/
             build/reports/

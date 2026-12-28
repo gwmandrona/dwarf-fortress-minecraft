@@ -39,6 +39,8 @@ You need Java 25.
 
 On Windows, use `gradlew.bat build`. The mod is then in `build/libs`. To run only the tests that don't need Minecraft, use `./gradlew -p core test`.
 
+GitHub doesn't check changes by itself, so run both commands before opening a pull request. You can also start the same check on GitHub: open the **Actions** tab, choose **build**, then **Run workflow**. The top of `.github/workflows/build.yml` says how to make it automatic again.
+
 ## Related work
 
 - [DF2MC](https://github.com/DFHack/df2mc), an older converter that copies a local area into very early Minecraft versions.

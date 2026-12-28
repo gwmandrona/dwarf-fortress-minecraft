@@ -601,7 +601,7 @@ final class Armies {
 		Campaign.Report report = reportOf(clash.invaders);
 		String withInvaders = names(clash.withInvaders), withDefenders = names(clash.withDefenders);
 		disband(loser, "The battle is lost, and you are free of your promise.");
-		tell(clash.invaders, () -> living.fought(report, won, withInvaders, withDefenders));
+		tell(clash.invaders, () -> living.fought(report, won, withInvaders, withDefenders, where));
 	}
 
 	/** Too few are left to go on, because of a player or something else that they met. */
@@ -621,7 +621,7 @@ final class Armies {
 			disband(army, "The army is beaten, and you are free of your promise.");
 			if (invaders == null) return;
 			Campaign.Report report = new Campaign.Report(invaders.orders.campaign(), invaders.size, 1, invaders.edge);
-			tell(invaders, () -> living.fought(report, true, enemies, ""));
+			tell(invaders, () -> living.fought(report, true, enemies, "", where));
 		} else {
 			turnBack(army, enemies);
 		}

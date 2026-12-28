@@ -302,6 +302,7 @@ public final class Masonry {
 			case MUD -> block("packed_mud");
 			case MUSHROOM -> block("red_mushroom_block");
 			case STEM -> block("mushroom_stem");
+			case BRONZE -> block("weathered_copper");
 		};
 	}
 

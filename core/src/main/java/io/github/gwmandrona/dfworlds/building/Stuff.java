@@ -55,7 +55,9 @@ public enum Stuff {
 	LECTERN(false), ALTAR(true), GRAVE(true), POT(false), PLANT(false), HAY(true), CAKE(false), BELL(false),
 	LANTERN(false), SOUL_LANTERN(false), CHAIN(false), CANDLE(false), TORCH(false), CAMPFIRE(false), SOUL_FIRE(false), LADDER(false), BARS(false), COBWEB(false), VINE(false),
 	BANNER(false), SKULL(false), BONE(true), GOLD(true), IRON(true), IRON_DOOR(false), WATER(false), LAVA(false),
-	FARMLAND(true), CROP(false), FLOWER(false), GRASS(false), PUMPKIN(true), SCARECROW(true), MUD(true), MUSHROOM(true), STEM(true);
+	FARMLAND(true), CROP(false), FLOWER(false), GRASS(false), PUMPKIN(true), SCARECROW(true), MUD(true), MUSHROOM(true), STEM(true),
+	/** The metal of a colossus, green with age. */
+	BRONZE(true);
 
 	/** True if a full block of it is a wall that things can lean on. */
 	public final boolean solid;

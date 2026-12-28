@@ -132,6 +132,8 @@ Armies do too, when their peoples are at war. You can fight beside one, scout fo
 
 Press **B** to look up anything in the history of your world, like in Dwarf Fortress's own Legends. See [The legends](legends.md).
 
+Some of it can be seen outside the towns: old battlefields with their graves, and the tracks of beasts. Use a grave with an empty hand to read it. See [Scars of history](scars-of-history.md).
+
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
 
 You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.

@@ -295,6 +295,7 @@ public final class Legends {
 		RumorMarks.forget(player, told.journal(player.getUUID()));
 		told.forget(player.getUUID());
 		living.armies().forget(player);
+		living.bygones().forget(player);
 		Wilds.forget(player);
 		living.caravans().forget(player);
 		living.forts().forget(player);

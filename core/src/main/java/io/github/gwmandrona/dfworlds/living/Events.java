@@ -19,6 +19,8 @@ public final class Events {
 	/** A new artifact, always followed by the event that tells who made it. */
 	static final String ARTIFACT = HIDDEN + "artifact";
 
+	/** A player brought the bones of someone home to their family. */
+	public static final String BROUGHT_HOME = "bones brought home";
 	public static final String DIED = "hf died";
 	/** Two people marry. Dwarf Fortress uses the same type for every tie between two figures. */
 	public static final String LINKED = "add hf hf link";

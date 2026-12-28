@@ -39,7 +39,9 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		/** The same for a way that the player sealed, */
 		SEALED,
 		/** or broke open again. */
-		UNSEALED
+		UNSEALED,
+		/** Subject is a figure who fell long ago, and whose bones the player brought to their family. */
+		BROUGHT_HOME
 	}
 
 	public String tell(History history) {
@@ -47,6 +49,7 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		return "In the year " + year + ", " + switch (kind) {
 			case DIED -> history.figureName(subjectId) + " died" + (siteId >= 0 ? " in " + site : "");
 			case SLEW -> player + " slew " + history.figureName(subjectId) + (siteId >= 0 ? " in " + site : "");
+			case BROUGHT_HOME -> player + " brought the bones of " + history.figureName(subjectId) + " home to " + site;
 			case DRAINED -> history.figureName(subjectId) + " was found drained of blood in " + site;
 			case UNMASKED -> player + " saw through " + history.figureName(subjectId) + " in " + site + ", who was " + vampire(history);
 			case FLED -> history.figureName(subjectId) + " vanished from " + site + ", and was " + vampire(history);

@@ -433,6 +433,8 @@ public class LivingGameTest {
 	@GameTest(environment = "dfworlds-test:living_garrison", maxTicks = 100_000)
 	public void conquerorsHoldTheTownUntilItIsWonBack(GameTestHelper helper) {
 		ServerLevel level = export(helper);
+		// The game looks after a town that a player is near, and in its history nobody has conquered this one.
+		List.copyOf(level.players()).forEach(p -> level.getServer().getPlayerList().remove(p));
 		LivingData data = new LivingData();
 		level.getDataStorage().set(LivingData.TYPE, data);
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());

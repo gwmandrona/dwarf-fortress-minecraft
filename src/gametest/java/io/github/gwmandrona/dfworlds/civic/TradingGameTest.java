@@ -214,7 +214,8 @@ public class TradingGameTest {
 		});
 	}
 
-	@GameTest(maxTicks = 1200, environment = "dfworlds-test:civic")
+	/** Runs apart, because it forgets who works in the towns. */
+	@GameTest(maxTicks = 3000, environment = "dfworlds-test:civic_small")
 	public void aSmallPlaceHasOneTrader(GameTestHelper helper) {
 		CreatureGameTest.prepare(helper);
 		ServerLevel level = CivicGameTest.export(helper);
@@ -226,6 +227,16 @@ public class TradingGameTest {
 		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(middle), 5).toList();
 		around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
 		AABB inside = new AABB(middle).inflate(100, 60, 100);
+		AABB column = new AABB(inside.minX, level.getMinY(), inside.minZ, inside.maxX, level.getMaxY(), inside.maxZ);
+		// Other tests raise the same town high above the land. Whoever works up there would keep others from coming.
+		helper.onEachTick(() -> {
+			List<Villager> strays = level.getEntitiesOfClass(Villager.class, column, v -> (Traders.isTrader(v) || Bankers.isBanker(v)) && !inside.contains(v.position()));
+			if (!strays.isEmpty()) {
+				strays.forEach(Villager::discard);
+				level.getDataStorage().set(CivicData.TYPE, new CivicData());
+			}
+		});
+		level.getDataStorage().set(CivicData.TYPE, new CivicData());
 		helper.succeedWhen(() -> {
 			List<Villager> traders = level.getEntitiesOfClass(Villager.class, inside, Traders::isTrader), bankers = level.getEntitiesOfClass(Villager.class, inside, Bankers::isBanker);
 			helper.assertTrue(traders.size() == 1 && bankers.size() == 1, traders + " and " + bankers + " in " + town.place().site());

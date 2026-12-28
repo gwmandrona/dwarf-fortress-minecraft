@@ -1,11 +1,13 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.building.Stuff;
 import io.github.gwmandrona.dfworlds.building.Brick;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.coin.Prices;
+import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
@@ -245,7 +247,8 @@ public class StoryGameTest {
 		check(level.getBlockState(foot.offset(0, 0, 4)).isSolid(), "No floor at the foot of the stair");
 	}
 
-	@GameTest(maxTicks = 400)
+	/** Runs apart, because a relic from the dragon goes into history, and then all creatures of the level live in this small world. */
+	@GameTest(environment = "dfworlds-test:history_played", maxTicks = 400)
 	public void historyCanBePlayed(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		DfWorld world = world();
@@ -255,6 +258,7 @@ public class StoryGameTest {
 		StoryLevel story = new StoryLevel(world, (x, z) -> ground, (x, z) -> ground, (x, z) -> OptionalInt.empty());
 		// The test world stays on disk between runs, so forget what earlier ones did.
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());
+		level.getDataStorage().set(LivingData.TYPE, new LivingData());
 		StoryModule.setSource(l -> l == level ? Optional.of(story) : StoryModule.EXPORTS.apply(l));
 		for (int site : new int[] {TOWN, LAIR, RUIN, FORTRESS}) raise(level, story, site);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -380,6 +384,8 @@ public class StoryGameTest {
 			check(loaded.deeds().equals(data.deeds()), "Deeds did not survive saving");
 			check(loaded.journal(player.getUUID()).equals(journal), "Journal did not survive saving");
 			StoryModule.setSource(null);
+			level.getDataStorage().set(LivingData.TYPE, new LivingData());
+			CreatureModule.worldChanged(level, DfWorldsMod.world());
 			helper.succeed();
 		});
 	}

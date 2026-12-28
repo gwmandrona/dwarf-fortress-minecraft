@@ -33,7 +33,12 @@ public enum Metal {
 
 	/** The item made of it, as an id. */
 	public String itemOf(Arms arms) {
-		return prefix + "_" + arms.item();
+		return item(arms.item());
+	}
+
+	/** The same for anything else, such as "sword" or "hoe". */
+	public String item(String form) {
+		return prefix + "_" + form;
 	}
 
 	/** Silver a smith asks on top, because it is harder to work. */

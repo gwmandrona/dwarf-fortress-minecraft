@@ -133,7 +133,13 @@ public final class StoryLevel {
 	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) { this(world, ground, dry, cavern, Set.of()); }
 
 	/** @param first the sites that players saw before buildings had looks. They stay as they are. */
-	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first) {
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first) { this(world, ground, dry, cavern, first, first); }
+
+	/**
+	 * @param first     the sites that players saw before buildings had looks. They stay as they are.
+	 * @param hallless  those that players saw before there were trading halls
+	 */
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first, Set<Integer> hallless) {
 		built = this;
 		plain = this;
 		growth = Map.of();
@@ -148,7 +154,7 @@ public final class StoryLevel {
 		WorldScale scale = WorldScale.of(world);
 		for (Site site : world.sites()) {
 			WorldScale.Area area = scale.areaOf(site);
-			PlacedSite place = place(site, (area.minX() + area.maxX() + 1) / 2, (area.minZ() + area.maxZ() + 1) / 2, first.contains(site.id()));
+			PlacedSite place = place(site, (area.minX() + area.maxX() + 1) / 2, (area.minZ() + area.maxZ() + 1) / 2, first.contains(site.id()), !hallless.contains(site.id()));
 			places.add(place);
 			if (place.plan().underground()) {
 				forChunks(place.centerX(), place.centerZ(), place.plan().radius(), place.plan().radius(),
@@ -342,8 +348,8 @@ public final class StoryLevel {
 		if (!here.contains(place)) here.add(place);
 	}
 
-	private PlacedSite place(Site site, int x, int z, boolean first) {
-		TownPlan plan = first ? TownPlan.first(history, residents, site) : TownPlan.of(history, residents, site);
+	private PlacedSite place(Site site, int x, int z, boolean first, boolean trading) {
+		TownPlan plan = first ? TownPlan.first(history, residents, site) : TownPlan.of(history, residents, site, trading);
 		int gate = dry.at(x, z);
 		if (!plan.underground()) return new PlacedSite(site, plan, x, z, gate, gate, Optional.empty());
 		int lowest = gate;

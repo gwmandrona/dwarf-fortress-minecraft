@@ -69,7 +69,7 @@ public final class Stores {
 	/** Deep in the halls if the place has any, else in its first building. */
 	static BlockPos hoardAt(StoryLevel story, StoryLevel.PlacedSite place) {
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
-		return plots.stream().filter(p -> p.plot().use() != TownPlan.Use.GATE).findFirst().orElse(plots.getFirst()).at(-1, 1, -1);
+		return plots.stream().filter(p -> p.plot().use() != TownPlan.Use.GATE && p.plot().use() != TownPlan.Use.TRADE).findFirst().orElse(plots.getFirst()).at(-1, 1, -1);
 	}
 
 	static void shop(ServerLevel level, StoryLevel.PlacedPlot placed, String race, int owner) {

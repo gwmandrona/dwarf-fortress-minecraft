@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
+import io.github.gwmandrona.dfworlds.trade.Stall;
+
 class BuildingTest {
 	private static final Side[] ROUND = {Side.NORTH, Side.EAST, Side.SOUTH, Side.WEST};
 	private static final int[][] HOMES = {{9, 9, 1}, {9, 11, 2}, {11, 9, 2}, {11, 11, 3}, {11, 11, 1}, {9, 9, 3}};
@@ -43,6 +45,7 @@ class BuildingTest {
 			case TAVERN, LIBRARY, MARKET -> List.of(new Size(13, 13, 2), new Size(29, 13, 2));
 			case MEAD_HALL -> List.of(new Size(13, 13, 2), new Size(13, 27, 2));
 			case GUILDHALL -> List.of(new Size(13, 13, 2));
+			case TRADING_HALL -> List.of(new Size(29, 29, 2));
 			case KEEP -> List.of(new Size(13, 13, 2), new Size(13, 13, 3), new Size(29, 29, 3));
 			case TEMPLE -> List.of(new Size(13, 13, 2), new Size(13, 13, 3), new Size(25, 29, 3));
 			default -> List.of(new Size(HOMES[taste][0], HOMES[taste][1], HOMES[taste][2]));
@@ -112,6 +115,7 @@ class BuildingTest {
 			List<int[]> room = Architect.room(d);
 			if (room.size() < 9) wrong.add("Only room for " + room.size() + " in " + name);
 			for (int[] at : room) if (Math.abs(at[0]) >= hx || Math.abs(at[1]) >= hz || !seen.contains(List.of(at[0], 1, at[1]))) wrong.add("Not in the room: " + at[0] + ", " + at[1] + " of " + name);
+			if (look.kind() == Kind.TRADING_HALL) checkTrade(d, seen, name, wrong);
 			if (look.kind() == Kind.TOMB && seen.stream().noneMatch(at -> at.get(1) == -5)) wrong.add("No way to the crypt of " + name);
 			// Whatever holds something can be used.
 			for (Stuff stuff : new Stuff[] {Stuff.ALTAR, Stuff.LECTERN, Stuff.BARREL, Stuff.BOOKCASE}) {
@@ -139,6 +143,20 @@ class BuildingTest {
 			if (look.kind().isHome() && Architect.find(d, Stuff.BED).isEmpty()) wrong.add("No bed: " + name);
 		});
 		assertTrue(wrong.isEmpty(), wrong.size() + " wrong, such as\n" + String.join("\n", wrong));
+	}
+
+	/** Every trader has a place that people can get to, and speaks to customers across a counter. */
+	private static void checkTrade(Drawing d, Set<List<Integer>> seen, String name, List<String> wrong) {
+		for (Stall stall : Stall.values()) {
+			int[] at = TradeFloor.trader(stall);
+			if (!seen.contains(List.of(at[0], 1, at[1]))) wrong.add("Nobody gets to the stall for " + stall + " of " + name);
+			if (!seen.contains(List.of(at[0] < 0 ? -5 : 5, 1, at[1]))) wrong.add("No room in front of " + stall + " of " + name);
+		}
+		int[] banker = TradeFloor.banker();
+		if (!seen.contains(List.of(banker[0], 1, banker[1])) || !seen.contains(List.of(0, 1, banker[1] + 2))) wrong.add("No room at the bank of " + name);
+		List<int[]> notices = TradeFloor.notices(d);
+		if (notices.size() != 12) wrong.add(notices.size() + " notices in " + name);
+		for (int[] at : notices) if (!d.isSolid(at[0], at[1], at[2] - 1) || !seen.contains(List.of(at[0], 1, at[2] + 1))) wrong.add("A notice hangs badly in " + name);
 	}
 
 	@Test
@@ -225,9 +243,16 @@ class BuildingTest {
 			for (Decay decay : Decay.values()) {
 				for (int taste = 0; taste < 5; taste++) {
 					Look look = new Look(Culture.DWARF, Region.SPRUCE, kind, 1, taste);
-					int size = kind.isHome() ? 9 + taste % 2 * 2 : kind == Kind.SHRINE ? 9 : 13, half = size / 2;
+					int size = kind.isHome() ? 9 + taste % 2 * 2 : kind == Kind.SHRINE ? 9 : kind == Kind.TRADING_HALL ? 29 : 13, half = size / 2;
 					Drawing d = Depths.room(look, size, size, decay);
 					Set<List<Integer>> seen = walk(d, 0, 1, half, half, half);
+					if (kind == Kind.TRADING_HALL && decay == Decay.WHOLE) {
+						List<String> wrong = new ArrayList<>();
+						checkTrade(d, seen, "the rock", wrong);
+						Set<String> loose = new java.util.TreeSet<>();
+						loose(null, d, "the rock", loose);
+						assertTrue(wrong.isEmpty() && loose.isEmpty(), wrong + ", " + loose);
+					}
 					for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) assertTrue(seen.contains(List.of(x, 1, z)), () -> decay + " " + look);
 					for (int x = -half; x <= half; x++) for (int z = -half; z <= half; z++) for (int y = 1; y < 5; y++) {
 						boolean door = x == 0 && z == half && y <= 2;

@@ -10,7 +10,7 @@ public final class Depths {
 	/** From the middle of the great hall to its walls, and its height. */
 	public static final int HALL = 22, HIGH = 14;
 	/** Of passages, homes and larger rooms, from floor to ceiling. */
-	public static final int PASSAGE = 5, HOME = 5, ROOM = 7;
+	public static final int PASSAGE = 5, HOME = 5, ROOM = 7, TRADING_HALL = Exchange.HIGH;
 
 	private Depths() {}
 
@@ -147,6 +147,10 @@ public final class Depths {
 	/** One room, with its door in the south wall. */
 	public static Drawing room(Look look, int width, int depth, Decay decay) {
 		Drawing d = new Drawing();
+		if (look.kind() == Kind.TRADING_HALL) {
+			new Exchange(d, look).carve(decay);
+			return d.set(Exchange.HALF, 2, 0, Stuff.CARVED).finish();
+		}
 		int hx = width / 2, hz = depth / 2, high = look.kind().isHome() ? HOME : ROOM;
 		for (int x = -hx; x <= hx; x++) {
 			for (int z = -hz; z <= hz; z++) {

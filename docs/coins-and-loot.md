@@ -12,7 +12,7 @@ When you trade, the coins you need are laid out by themselves, and you get exact
 
 ## Bankers
 
-Every town except those of goblins has a banker, in its hall if there is one, else in the market or the tavern, else on the square. They
+Every town has a banker: in its [trading hall](trading-halls.md) if there is one, else in the hall of its rulers, the market or the tavern, else on the square. Goblins only have one where they have a trading hall. They
 
 - keep coins for you. Any banker pays them out again, and your next character inherits them,
 - buy emeralds for a silver coin each, so nothing from an older save is lost,
@@ -30,6 +30,7 @@ Every town except those of goblins has a banker, in its hall if there is one, el
 | Guarding a caravan | 6 silver, and 1 for each 100 blocks |
 | Selling a load of what you grow, mine or make | 5 copper. The same thing costs a silver coin when you buy it. |
 | Selling a load to a caravan | 7 copper |
+| Selling anything else in a trading hall | A third of what it is worth |
 
 A town that bought a lot from you today asks for more of everything until tomorrow. Together with the difference between what traders pay and what they ask, that keeps a big farm behind a good fight.
 

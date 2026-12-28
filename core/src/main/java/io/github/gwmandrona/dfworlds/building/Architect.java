@@ -80,6 +80,7 @@ public final class Architect {
 			case TAVERN -> hall.tavern();
 			case LIBRARY -> hall.library();
 			case MARKET -> hall.market();
+			case TRADING_HALL -> new Exchange(d, look).build();
 			case KEEP -> hall.keep();
 			case MEAD_HALL -> hall.meadHall();
 			case TEMPLE -> sanctum.temple();

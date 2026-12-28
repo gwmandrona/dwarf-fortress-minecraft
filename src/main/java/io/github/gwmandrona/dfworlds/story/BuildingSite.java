@@ -50,6 +50,8 @@ final class BuildingSite {
 	/** Nobody builds this close to what somebody else built. */
 	private static final int MARGIN = 2;
 	private static final int STEEPEST = 4;
+	/** For buildings that take up this many columns, because hardly any ground is level all the way. */
+	private static final int STEEPEST_LARGE = 8, LARGE = 400;
 	private static final int LARGEST_TREE = 256, WIDEST_TREE = 4;
 
 	private final StoryLevel story;
@@ -193,7 +195,7 @@ final class BuildingSite {
 				if (story.places().stream().anyMatch(p -> p.site().id() != place.site().id() && p.contains(atX, atZ))) return Ground.TAKEN;
 			}
 		}
-		return margin > 0 && highest - lowest > STEEPEST ? Ground.TAKEN : Ground.FREE;
+		return margin > 0 && highest - lowest > (columns.size() < LARGE ? STEEPEST : STEEPEST_LARGE) ? Ground.TAKEN : Ground.FREE;
 	}
 
 	private boolean isAsNatureMadeIt(ServerLevel level, int x, int z, int surface) {

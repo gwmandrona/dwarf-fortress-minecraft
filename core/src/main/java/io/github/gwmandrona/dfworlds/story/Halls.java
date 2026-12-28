@@ -108,11 +108,11 @@ public final class Halls {
 			stair(drop, ruined, Depths.HIGH, sinks.parts().apply(Section.GREAT_HALL));
 		}
 		for (Plot plot : plan.plots()) {
-			int hx = plot.width() / 2, hz = CELL / 2;
+			int hx = plot.width() / 2, hz = Math.max(CELL, plot.depth()) / 2;
 			if (plot.use() == Use.GATE || plot.x() + hx < minX || plot.x() - hx > maxX || plot.z() + hz < minZ || plot.z() - hz > maxZ) continue;
 			Rampart.Sink sink = sinks.bricks().apply(Section.of(plot));
 			Drawings.room(plot, decay).each((x, y, z, brick) -> sink.set(plot.x() + x, y, plot.z() + z, brick));
-			// A short way from the door to the passage.
+			// A short way from the door to the passage. A trading hall reaches as far as the passages around it.
 			for (int z = plot.depth() / 2 + 1; z < CELL / 2 - 1; z++) {
 				for (int x = -1; x <= 1; x++) {
 					for (int y = 0; y <= 3; y++) sink.set(plot.x() + x, y, plot.z() + z, Brick.of(y == 0 ? Stuff.FLOOR : x == 0 && y < 3 ? Stuff.AIR : Stuff.TRIM));
@@ -134,7 +134,7 @@ public final class Halls {
 
 	/** Blocks from the centre to the outer wall of the outermost passage. */
 	static int reach(TownPlan plan) {
-		int rings = plan.plots().stream().mapToInt(p -> Math.max(Math.abs(p.x()), Math.abs(p.z())) / CELL).max().orElse(1);
+		int rings = plan.plots().stream().mapToInt(p -> (Math.max(Math.abs(p.x()) + p.reachX(), Math.abs(p.z()) + p.reachZ()) + CELL / 2) / CELL).max().orElse(1);
 		return rings * CELL + CELL / 2 + 2;
 	}
 

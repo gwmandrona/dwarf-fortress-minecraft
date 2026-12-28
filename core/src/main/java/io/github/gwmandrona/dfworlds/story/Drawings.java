@@ -76,7 +76,10 @@ public final class Drawings {
 	}
 
 	/** Rooms in the rock and buildings keep these at the same places from the door, so both are asked. */
-	static List<int[]> find(Plot plot, Stuff stuff) { return Architect.find(plot.storeys() == Layout.ROOM ? room(plot) : whole(plot), stuff); }
+	static List<int[]> find(Plot plot, Stuff stuff) { return Architect.find(standing(plot), stuff); }
+
+	/** Without damage, whether it stands on the ground or was carved out of the rock. */
+	public static Drawing standing(Plot plot) { return plot.storeys() == Layout.ROOM ? room(plot) : whole(plot); }
 
 	/** Where the people of a house work, from its middle. */
 	public static Optional<int[]> workplace(Plot plot) {

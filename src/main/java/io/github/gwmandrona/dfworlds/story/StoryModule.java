@@ -12,6 +12,7 @@ import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.living.Faiths;
 import io.github.gwmandrona.dfworlds.living.Madness;
+import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -55,6 +56,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** Towns, history and quests. Called once when the mod starts. */
@@ -80,6 +82,7 @@ public final class StoryModule {
 			first = FirstBuildings.of(server);
 		});
 		Smiths.init();
+		TownNotices.init();
 		Legends.init();
 		StoryCommands.init();
 		HistoryRules.init();
@@ -181,7 +184,7 @@ public final class StoryModule {
 	}
 
 	private static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
-		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w)));
+		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w), first == null ? Set.of() : first.withoutHalls(w)));
 	}
 
 	/** Villages up to this number were founded before buildings had looks. */
@@ -203,10 +206,26 @@ public final class StoryModule {
 		new Conversation(player.level(), story, player, speaker).reply(figure, reply);
 	}
 
-	/** True once an accepted quest only needs the player to go back to whoever asked. */
 	/** What a quest pays, in short. */
 	public static String payOf(Quest quest) { return Bounty.inShort(quest); }
 
+	/** True if a town has far too little of something. */
+	public static boolean isShort(ServerLevel level, int site, Ware ware) { return livingOf(level).filter(living -> living.scarcity().isShort(site, ware)).isPresent(); }
+
+	/** True if it has more than it can use. */
+	public static boolean hasPlenty(ServerLevel level, int site, Ware ware) { return livingOf(level).filter(living -> living.scarcity().hasPlenty(site, ware)).isPresent(); }
+
+	/** True for an artifact that history knows. */
+	public static boolean isRelic(ItemStack stack) { return Relics.idOf(stack) >= 0; }
+
+	/** True for an artifact that somebody asks to have back. */
+	public static boolean isWanted(ServerLevel level, ItemStack stack) {
+		int relic = Relics.idOf(stack);
+		return storyOf(level).filter(story -> story.questMaker().open(StoryData.of(level).deeds()).stream()
+			.anyMatch(q -> q.kind() == Quest.Kind.RECOVER_ARTIFACT && q.targetId() == relic)).isPresent();
+	}
+
+	/** True once an accepted quest only needs the player to go back to whoever asked. */
 	public static boolean isFulfilled(ServerPlayer player, StoryLevel story, Quest quest) {
 		return new Conversation(player.level(), story, player).isFulfilled(quest);
 	}

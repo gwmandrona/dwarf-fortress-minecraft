@@ -25,6 +25,7 @@ import io.github.gwmandrona.dfworlds.ui.HudView;
 import io.github.gwmandrona.dfworlds.ui.HudWatch;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -76,7 +77,7 @@ public class CivicGameTest {
 		}
 	}
 
-	private static ServerLevel export(GameTestHelper helper) {
+	static ServerLevel export(GameTestHelper helper) {
 		return helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
 	}
 
@@ -92,11 +93,15 @@ public class CivicGameTest {
 	}
 
 	private static ServerPlayer enter(GameTestHelper helper, Town town) {
-		ServerPlayer player = CreatureGameTest.survivor(helper, 2.5, 2.5);
 		BlockPos spot = Taverns.tavernOf(town.story(), town.id()).map(t -> t.at(1, 1, 1))
 			.orElseGet(() -> new BlockPos(town.place().centerX(), town.place().gateY() + 1, town.place().centerZ()));
-		town.level().getChunkAt(spot);
-		player.teleportTo(town.level(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), 180, 0, true);
+		return enter(helper, town.level(), spot);
+	}
+
+	static ServerPlayer enter(GameTestHelper helper, ServerLevel level, BlockPos spot) {
+		ServerPlayer player = CreatureGameTest.survivor(helper, 2.5, 2.5);
+		level.getChunkAt(spot);
+		player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), 180, 0, true);
 		// Until then nothing can hurt them.
 		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 		player.hasChangedDimension();
@@ -116,7 +121,8 @@ public class CivicGameTest {
 		ServerPlayer player = visit.player();
 		AABB town = new AABB(player.blockPosition()).inflate(200, 100, 200);
 		// On the test server, the ground a few steps from a player does not always run.
-		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(player.blockPosition()), 3).toList();
+		BlockPos bank = Traders.hallOf(visit.town()) == null ? player.blockPosition() : Traders.hallOf(visit.town()).at(0, 1, 0);
+		List<ChunkPos> around = Stream.concat(ChunkPos.rangeClosed(ChunkPos.containing(player.blockPosition()), 3), ChunkPos.rangeClosed(ChunkPos.containing(bank), 2)).distinct().toList();
 		around.forEach(chunk -> visit.town().level().setChunkForced(chunk.x(), chunk.z(), true));
 		// One comes to town, and later ones find that there is one already.
 		helper.succeedWhen(() -> {

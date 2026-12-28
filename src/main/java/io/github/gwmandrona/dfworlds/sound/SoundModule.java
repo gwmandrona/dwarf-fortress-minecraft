@@ -178,6 +178,7 @@ public final class SoundModule {
 		}
 		if (working) {
 			nearest(plots, TownPlan.Use.MARKET, player).ifPresent(at -> spots.add(spot(Ambience.MARKET, at)));
+			nearest(plots, TownPlan.Use.TRADE, player).ifPresent(at -> spots.add(spot(Ambience.MARKET, at)));
 		}
 		if (!goblins && (hour < BELL_RINGS || hour >= DUSK && hour < DUSK + BELL_RINGS)) {
 			nearest(plots, TownPlan.Use.TEMPLE, player).ifPresent(at -> spots.add(spot(Ambience.BELL, at.above(6))));

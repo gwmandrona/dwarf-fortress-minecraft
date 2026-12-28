@@ -82,7 +82,7 @@ final class PurseChip {
 		}
 	}
 
-	private static int face(Coins.Coin coin) {
+	static int face(Coins.Coin coin) {
 		return switch (coin) {
 			case COPPER -> 0xffe08a55;
 			case SILVER -> 0xffe2e8ee;
@@ -90,7 +90,7 @@ final class PurseChip {
 		};
 	}
 
-	private static int rim(Coins.Coin coin) {
+	static int rim(Coins.Coin coin) {
 		return switch (coin) {
 			case COPPER -> 0xff9a4f28;
 			case SILVER -> 0xff8f9aa6;

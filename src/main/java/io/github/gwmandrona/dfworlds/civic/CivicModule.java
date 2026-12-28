@@ -36,6 +36,7 @@ public final class CivicModule {
 	public static void init() {
 		Drinking.init();
 		Justice.init();
+		Traders.init();
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (!(player instanceof ServerPlayer visitor) || hand != InteractionHand.MAIN_HAND || !(entity instanceof Villager villager) || !villager.isAlive()
 				|| StoryModule.storyOf(visitor.level()).isEmpty()) {
@@ -47,6 +48,10 @@ public final class CivicModule {
 			}
 			if (Bankers.isBanker(villager)) {
 				Bankers.approach(visitor, villager);
+				return InteractionResult.SUCCESS;
+			}
+			if (Traders.isTrader(villager)) {
+				Traders.approach(visitor, villager);
 				return InteractionResult.SUCCESS;
 			}
 			Taverns.stock(visitor, villager);
@@ -66,6 +71,7 @@ public final class CivicModule {
 						if (visited.add(town.id())) {
 							Taverns.visit(player, town);
 							Bankers.visit(town);
+							Traders.visit(town);
 						}
 					});
 				}
@@ -74,9 +80,9 @@ public final class CivicModule {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Nobles.forget(handler.player.getUUID()));
 	}
 
-	/** True for those who sing in taverns or keep a bank, and have no small talk. */
+	/** True for those who sing in taverns, trade in halls or keep a bank, and have no small talk. */
 	public static boolean isPerformer(Entity someone) {
-		return Taverns.isPerformer(someone) || Bankers.isBanker(someone);
+		return Taverns.isPerformer(someone) || Bankers.isBanker(someone) || Traders.isTrader(someone);
 	}
 
 	/** What the player can say to this person about matters of their town. At most one reply, so that the usual ones still fit beside it. */

@@ -57,7 +57,9 @@ public enum Stuff {
 	BANNER(false), SKULL(false), BONE(true), GOLD(true), IRON(true), IRON_DOOR(false), WATER(false), LAVA(false),
 	FARMLAND(true), CROP(false), FLOWER(false), GRASS(false), PUMPKIN(true), SCARECROW(true), MUD(true), MUSHROOM(true), STEM(true),
 	/** The metal of a colossus, green with age. */
-	BRONZE(true);
+	BRONZE(true),
+	/** A sheet of paper on a board, which can be written on. */
+	NOTICE(false);
 
 	/** True if a full block of it is a wall that things can lean on. */
 	public final boolean solid;

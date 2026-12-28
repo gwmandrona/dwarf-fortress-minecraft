@@ -303,6 +303,8 @@ public final class Masonry {
 			case MUSHROOM -> block("red_mushroom_block");
 			case STEM -> block("mushroom_stem");
 			case BRONZE -> block("weathered_copper");
+			// The palest wood, so that ink can be read on it.
+			case NOTICE -> facing("pale_oak_wall_sign", side);
 		};
 	}
 

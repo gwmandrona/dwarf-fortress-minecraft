@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Taverns, libraries, markets, guildhalls, mead halls and keeps: large houses where many people come together. */
-final class Hall extends Landmark {
+class Hall extends Landmark {
 	private static final List<Rooms.Piece> GUEST = List.of(Rooms.BED, Rooms.DRESSER, Rooms.PLANT, Rooms.CHAIR);
 
 	Hall(Drawing d, Look look, int width, int depth, int storeys) { super(d, look, width, depth, storeys); }
@@ -152,7 +152,7 @@ final class Hall extends Landmark {
 	}
 
 	/** A small open tower with a bell on top of the roof. */
-	private void turret() {
+	void turret() {
 		int base = storeys * STOREY;
 		for (int y = base + 14; y > base; y--) {
 			if (d.isFree(0, y, 0)) continue;

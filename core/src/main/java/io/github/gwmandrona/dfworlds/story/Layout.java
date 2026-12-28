@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.building.Culture;
 import io.github.gwmandrona.dfworlds.building.Kind;
 import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.building.TradeFloor;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
@@ -49,9 +50,12 @@ final class Layout {
 		for (int[] cell : TownPlan.cells(random, rings)) if (!underground || Math.max(Math.abs(cell[0]), Math.abs(cell[1])) > CELL) free.add(new int[] {cell[0] / CELL, cell[1] / CELL});
 	}
 
-	TownPlan plan() {
+	/** @param trading true if it gets a trading hall */
+	TownPlan plan(boolean trading) {
 		String name = Names.title(site.name());
 		if (underground) plots.add(new Plot(Use.GATE, "The Gate of " + name, 0, 0, 13, 13, 3, -1, TownPlan.lookOf(town, Kind.GATE, 0, 0), Side.SOUTH));
+		// It lies near the square, so it gets its place before the rest.
+		if (trading) spacious(Kind.TRADING_HALL, Use.TRADE, name, -1, TradeFloor.SIZE, TradeFloor.SIZE, underground ? ROOM : 2);
 		boolean temple = false;
 		for (Structure s : site.structures()) {
 			Use use = TownPlan.use(s.type());
@@ -155,7 +159,8 @@ final class Layout {
 				int x = cell[0] * CELL + wide * CELL / 2, z = cell[1] * CELL + deep * CELL / 2;
 				Side facing = across ? z > 0 ? Side.NORTH : Side.SOUTH : x > 0 ? Side.WEST : Side.EAST;
 				taken.addAll(cells);
-				add(use, name, x, z, width, depth, storeys, owner, kind, facing);
+				if (use == Use.TRADE) plots.add(TownPlan.tradingHall(town, site, x, z, storeys, underground ? Side.SOUTH : facing));
+				else add(use, name, x, z, width, depth, storeys, owner, kind, facing);
 				return true;
 			}
 		}

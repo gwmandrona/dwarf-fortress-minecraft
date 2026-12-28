@@ -79,7 +79,14 @@ public final class CivicScenes {
 	/** Goes to where the banker stands. */
 	public static void visitBanker(ServerPlayer player) {
 		BlockPos post = banker(player).getHomePosition();
-		player.teleportTo(player.level(), post.getX() + 0.5, post.getY(), post.getZ() + 2.5, Set.of(), 180, 5, true);
+		StoryLevel.PlacedPlot hall = Traders.hallOf(town(player));
+		if (hall == null) {
+			player.teleportTo(player.level(), post.getX() + 0.5, post.getY(), post.getZ() + 2.5, Set.of(), 180, 5, true);
+			return;
+		}
+		BlockPos before = hall.at(0, 1, -8);
+		player.teleportTo(player.level(), before.getX() + 0.5, before.getY(), before.getZ() + 0.5, Set.of(),
+			(float) Math.toDegrees(Math.atan2(before.getX() - post.getX(), post.getZ() - before.getZ())), 5, true);
 	}
 
 	public static void talkToBanker(ServerPlayer player) {

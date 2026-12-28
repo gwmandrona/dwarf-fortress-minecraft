@@ -31,6 +31,7 @@ public final class Market {
 		).apply(i, Sales::new));
 	}
 
+	private static final AttachmentType<Sales> HALL_SALES = AttachmentRegistry.create(Mint.id("hall_sales"), builder -> builder.persistent(Sales.CODEC).copyOnDeath());
 	private static final AttachmentType<Sales> SALES = AttachmentRegistry.create(Mint.id("sales"), builder -> builder.persistent(Sales.CODEC).copyOnDeath());
 
 	private Market() {
@@ -76,7 +77,7 @@ public final class Market {
 		if (!(player instanceof ServerPlayer seller)) {
 			return;
 		}
-		int sold = salesOf(seller).earned().getOrDefault(placeOf(seller), 0);
+		int sold = salesOf(seller, SALES).earned().getOrDefault(placeOf(seller), 0);
 		for (MerchantOffer offer : offers) {
 			if (Mint.isCoin(offer.getResult())) {
 				offer.addToSpecialPriceDiff(Prices.glut(offer.getBaseCostA().getCount(), sold));
@@ -86,16 +87,29 @@ public final class Market {
 
 	public static void traded(Player player, MerchantOffer offer) {
 		if (player instanceof ServerPlayer seller && Mint.isCoin(offer.getResult())) {
-			Sales today = salesOf(seller);
-			Map<Integer, Integer> earned = new HashMap<>(today.earned());
-			earned.merge(placeOf(seller), Mint.worth(offer.getResult()), Coins::add);
-			seller.setAttached(SALES, new Sales(today.day(), Map.copyOf(earned)));
+			earned(seller, SALES, placeOf(seller), Mint.worth(offer.getResult()));
 		}
 	}
 
-	private static Sales salesOf(ServerPlayer player) {
+	/** Copper that a player got from the traders of a town today. */
+	public static int soldInHall(ServerPlayer player, int site) {
+		return salesOf(player, HALL_SALES).earned().getOrDefault(site, 0);
+	}
+
+	public static void earnedInHall(ServerPlayer player, int site, int copper) {
+		earned(player, HALL_SALES, site, copper);
+	}
+
+	private static void earned(ServerPlayer seller, AttachmentType<Sales> where, int site, int copper) {
+		Sales today = salesOf(seller, where);
+		Map<Integer, Integer> earned = new HashMap<>(today.earned());
+		earned.merge(site, copper, Coins::add);
+		seller.setAttached(where, new Sales(today.day(), Map.copyOf(earned)));
+	}
+
+	private static Sales salesOf(ServerPlayer player, AttachmentType<Sales> where) {
 		long day = Math.floorDiv(player.level().getDefaultClockTime(), (long) DAY);
-		return Optional.ofNullable(player.getAttached(SALES)).filter(sales -> sales.day() == day).orElseGet(() -> new Sales(day, Map.of()));
+		return Optional.ofNullable(player.getAttached(where)).filter(sales -> sales.day() == day).orElseGet(() -> new Sales(day, Map.of()));
 	}
 
 	private static int placeOf(ServerPlayer player) {

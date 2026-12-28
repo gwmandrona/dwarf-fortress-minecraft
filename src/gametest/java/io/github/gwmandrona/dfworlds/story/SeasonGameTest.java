@@ -63,7 +63,8 @@ public class SeasonGameTest {
 
 	private static int grow(ServerLevel level, BlockPos crop) {
 		level.setBlock(crop, Blocks.WHEAT.defaultBlockState(), 2);
-		for (int i = 0; i < 60; i++) level.getBlockState(crop).randomTick(level, crop, level.getRandom());
+		// Wheat grows in one tick of seven here. With only 60 ticks, about one run in 170 came out too short.
+		for (int i = 0; i < 300; i++) level.getBlockState(crop).randomTick(level, crop, level.getRandom());
 		return level.getBlockState(crop).getValue(CropBlock.AGE);
 	}
 

@@ -25,6 +25,7 @@ You don't need Dwarf Fortress, because the mod comes with worlds of its own. If 
 | `src/main/` | The mod itself |
 | `src/gametest/` | Tests that run inside a Minecraft server |
 | `core/src/main/resources/dfworlds/worlds/` | The ready-made worlds, exported from Dwarf Fortress |
+| `tools/check.sh` | The full check, to run before a pull request and after a merge |
 | `tools/make_sample.py` | Makes the small made-up world, which the tests use too |
 | `tools/make_logo.py` | Draws the logo |
 | `tools/make_metals.py` | Draws the metals and writes their recipes and models |
@@ -39,7 +40,15 @@ You need Java 25.
 
 On Windows, use `gradlew.bat build`. The mod is then in `build/libs`. To run only the tests that don't need Minecraft, use `./gradlew -p core test`.
 
-GitHub doesn't check changes by itself, so run both commands before opening a pull request. You can also start the same check on GitHub: open the **Actions** tab, choose **build**, then **Run workflow**. The top of `.github/workflows/build.yml` says how to make it automatic again.
+GitHub doesn't check changes by itself, so run the full check before opening a pull request:
+
+```
+tools/check.sh
+```
+
+It takes your last commit, merges it with the newest `main` in a fresh copy, and runs both commands above there, which takes 10 to 25 minutes. After merging, `tools/check.sh origin/main` checks `main` itself. It needs Linux, or Git Bash on Windows with `JAVA_HOME` set to Java 25.
+
+You can also start a check on GitHub: open the **Actions** tab, choose **build**, then **Run workflow**. The top of `.github/workflows/build.yml` says how to make it automatic again.
 
 ## Related work
 

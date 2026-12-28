@@ -21,6 +21,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
+import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
@@ -212,7 +213,8 @@ public class StoryGameTest {
 					BlockPos pos = new BlockPos(x, y, z);
 					if (!story.isOverStreet(pos) || story.isBuilt(pos) || steps.contains(pos)) continue;
 					walked++;
-					if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
+					// Land that was put away in another test's winter has its snow until the next tick.
+					if (Seasons.withoutWinter(level.getChunkAt(pos), pos, level.getBlockState(pos)).getCollisionShape(level, pos).isEmpty()) continue;
 					blocked++;
 					if (first == null) first = pos;
 				}

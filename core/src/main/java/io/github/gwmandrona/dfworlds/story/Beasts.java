@@ -2,12 +2,13 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.night.Experiment;
 import java.util.*;
 
 /** Tells monsters of legend from people. */
 public final class Beasts {
 	private static final Set<String> RACES = Set.of("dragon", "hydra", "bronze colossus", "roc", "cyclops", "ettin",
-			"giant", "minotaur", "forgotten beast", "titan", "demon", "night creature", "werebeast");
+			"giant", "minotaur", "forgotten beast", "titan", "demon", "night creature", "night troll", "werebeast");
 
 	/** On a figure who is an animal: it cannot speak and belongs to no people. */
 	public static final String WILD = "wild_animal";
@@ -16,6 +17,7 @@ public final class Beasts {
 
 	public static boolean isBeast(HistoricalFigure figure) {
 		if (figure.fields().has(WILD)) return true;
+		if (Experiment.isMonster(figure.race())) return true;
 		String race = Names.race(figure.race());
 		return RACES.contains(race) || race.startsWith("night creature") || race.startsWith("were");
 	}

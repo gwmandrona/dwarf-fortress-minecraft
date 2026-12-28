@@ -118,6 +118,10 @@ public final class Events {
 	/** Everyone knows of the plot now, which ends it. Has {@link #PLAYER} if a player found out. */
 	public static final String EXPOSED = "villain exposed";
 	public static final String ABDUCTED = "hf abducted";
+	/** A night troll made its captive like itself, and they live together from now on. The last "new_race" is its name. */
+	public static final String CHANGED = "changed creature type";
+	/** On {@link #FIGURE}: what its kind is called, if its race does not tell. */
+	static final String RACE_NAME = "race_name";
 	/** Someone who was carried off comes home. */
 	public static final String FREED = "hf freed";
 	static final String STOLEN = "artifact stolen";

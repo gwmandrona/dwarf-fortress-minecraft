@@ -28,8 +28,8 @@ Items marked **first** belong to the first build. All of this is active only in 
 | Zombie villager | Infected ghoul | Animated dead that spreads its condition. |
 | Husk | Mummy | Stays in its tomb until disturbed, then curses the trespasser and attacks. |
 | Evoker | Necromancer | Whoever dies near it gets up again, and its spell calls skeletons in place of vexes. |
-| Witch | Night troll | Solitary, lairs in the wild, hunts at night. |
-| Vex | Bogeyman | In evil regions at night, a pack hunts lone travelers until dawn or until they get indoors. |
+| Witch | Night creature | Solitary, in the wild, hunts at night. Those that Dwarf Fortress wrote down have [bodies of their own](night-creatures.md). |
+| None, they have [bodies of their own](night-creatures.md) | Night troll, bogeyman, experiment | Trolls carry people off, bogeymen hunt lone travelers in evil lands, experiments roam around towers. |
 | Wolf, polar bear | Large predator | Hunts prey animals. Attacks people who are alone or hurt, and avoids groups. **first** |
 | Cow, sheep, pig, deer-like animals | Grazing wildlife or livestock | Wild ones flee from people. In savage regions, heavy tree cutting makes wildlife *agitated*, so predators attack. **first** |
 | Cave spider (scaled up) | Giant cave spider | Rare, deadly cavern hunter that webs its prey. For the other creatures and the peoples down there, see [The caverns](caverns.md). |
@@ -114,7 +114,7 @@ Each building of a tomb holds a mummy that stands still. Opening or breaking a c
 
 - **Kobolds** come to players who are outside at night, away from towns, in lands that are not evil. They take up to eight of one item from the backpack, never from the hotbar or armor. Look at one within 8 blocks and it runs off. Killing it always returns the loot.
 - **Necromancers** are evokers. A person who dies within 24 blocks of one rises two seconds later, players included. Each keeps up to about six servants. A figure from the export who has learned a secret appears as a necromancer only inside a tower, and like anyone else elsewhere.
-- **Bogeymen** are packs of three to five vexes. They hunt a player who is alone outside at night in evil lands, away from towns, at most once a night. They vanish at dawn or once the player is under a roof.
+- **Night trolls, experiments and bogeymen** have [a page of their own](night-creatures.md).
 
 ## Companions
 

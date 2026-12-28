@@ -41,6 +41,9 @@ public final class MobRoles {
 		Map.entry(EntityTypes.PIG, Role.GRAZER),
 		Map.entry(EntityTypes.GOAT, Role.GRAZER));
 
+	/** On someone who is carried off or held in a lair, and on the troll that is about it. No creature strikes at them. */
+	public static final String HELD_TAG = "dfworlds.held";
+
 	private MobRoles() {
 	}
 
@@ -122,6 +125,9 @@ public final class MobRoles {
 
 	/** True if the two attack each other on sight. False if either has no role. */
 	public static boolean areEnemies(LivingEntity a, LivingEntity b) {
+		if (a.entityTags().contains(HELD_TAG) || b.entityTags().contains(HELD_TAG)) {
+			return false;
+		}
 		Role roleA = of(a);
 		Role roleB = of(b);
 		return roleA != null && roleB != null && Allegiance.areEnemies(

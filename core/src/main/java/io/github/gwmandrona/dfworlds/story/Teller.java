@@ -170,6 +170,7 @@ public final class Teller {
 				+ orElse(History.text(e, "crime"), "a crime"));
 			case "created site" -> player + " founded " + site;
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
+			case "hf freed" -> alone(e, "hfid", " came home to " + site + " out of the lair of " + figure(e, "captor_hfid") + ", thanks to " + player);
 			case Events.BROUGHT_HOME -> player + " brought the bones of " + figure(e, "hfid") + " home to " + site;
 			case "artifact given" -> player + " was given " + artifact(e) + place(e);
 			case "underworld opened" -> player + (e.fields().has("again") ? " broke the seal on the underworld near " + site

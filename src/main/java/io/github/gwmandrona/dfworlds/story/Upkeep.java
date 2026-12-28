@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.Artifact;
+import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Needs;
 import java.util.List;
@@ -156,6 +157,11 @@ final class Upkeep {
 		return figure != null && !(mob instanceof Villager) && !Beasts.isBeast(figure) && figure.isAlive() && Needs.isChild(figure, story.year());
 	}
 
+	/** True for someone who is held anywhere but here. */
+	private static boolean isTakenFrom(StoryLevel story, HistoricalFigure figure, int home) {
+		return figure.fields().has(History.CAPTIVE) && Nightfolk.trollHolding(story.world(), figure).flatMap(story.history()::homeOf).filter(s -> s.id() == home).isEmpty();
+	}
+
 	private boolean isGone(StoryLevel story, Mob mob) {
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(mob));
 		// Companions stay with their player, wherever history says they live.
@@ -163,6 +169,6 @@ final class Upkeep {
 		if (isChildInArms(story, mob)) return true;
 		int home = Inhabitants.homeId(mob);
 		// In saves from before vampires hid, one may still go by their true name.
-		return !figure.isAlive() || home >= 0 && (Curses.isHiding(figure) || figure.fields().has(History.CAPTIVE)) || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
+		return !figure.isAlive() || home >= 0 && (Curses.isHiding(figure) || isTakenFrom(story, figure, home)) || home >= 0 && data.bodyOf(figure.id()) >= 0 && data.bodyOf(figure.id()) != home;
 	}
 }

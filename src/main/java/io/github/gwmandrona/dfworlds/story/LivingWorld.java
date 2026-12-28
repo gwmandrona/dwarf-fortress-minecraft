@@ -97,6 +97,7 @@ final class LivingWorld {
 	private final Reigns reigns;
 	private final Creeds creeds;
 	private final Bygones bygones;
+	private final NightHunts nights;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -136,6 +137,7 @@ final class LivingWorld {
 		reigns = new Reigns(this, level, ReignData.of(level));
 		creeds = new Creeds(this, level);
 		bygones = new Bygones(this, level);
+		nights = new NightHunts(this, level);
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -166,6 +168,7 @@ final class LivingWorld {
 	Reigns reigns() { return reigns; }
 	Creeds creeds() { return creeds; }
 	Bygones bygones() { return bygones; }
+	NightHunts nights() { return nights; }
 	private boolean hasMarkets() { return level.getGameRules().get(HistoryRules.SHORTAGES); }
 	/** What towns run short of now, by site. */
 	Map<Integer, Shortage> shortages() { return hasMarkets() ? shortages : Map.of(); }
@@ -239,6 +242,8 @@ final class LivingWorld {
 		if (chronicler != null) caravans.write();
 		if (next == null && chronicler != null) armies.write();
 		if (next != null) return;
+		nights.tick(ticks);
+		if (next != null) return;
 		raids.tick(ticks);
 		if (next == null && chronicler != null && !level.players().isEmpty()) forts.tick(ticks);
 		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
@@ -298,12 +303,14 @@ final class LivingWorld {
 		Set<Integer> stage = armies.stage();
 		Set<Coord> beds = wilds.beds();
 		Strength beasts = level.getGameRules().get(WorldSettings.FORGOTTEN_BEASTS) ? level.getGameRules().get(WorldSettings.FORGOTTEN_BEAST_STRENGTH) : null;
+		Strength nightly = level.getGameRules().get(WorldSettings.NIGHT_CREATURES) ? level.getGameRules().get(WorldSettings.NIGHT_CREATURE_STRENGTH) : null;
 		boolean still = !level.getGameRules().get(HistoryRules.WILD_LANDS);
 		boolean winters = level.getGameRules().get(HistoryRules.SEASONS);
 		start(true, (writer, shield, deeds) -> {
 			List<HistoricalEvent> events = new ArrayList<>(writer.report(reports));
 			writer.drawTo(stage);
 			writer.stir(beasts);
+			writer.haunt(nightly);
 			writer.settleOn(land);
 			writer.winters(winters);
 			writer.spare(beds, still);
@@ -499,6 +506,15 @@ final class LivingWorld {
 
 	/** For the command, and for tests. */
 	List<HistoricalEvent> holyWar() { return writeNow((writer, shield, deeds) -> writer.holyWar(shield, deeds)); }
+
+	/** A night troll got away with someone from this town. */
+	void carryOff(int troll, int victim, int town) { writeNow((writer, shield, deeds) -> writer.carryOff(troll, victim, town, shield, deeds)); }
+
+	/** A player freed someone from a lair. */
+	void rescue(int captive, String player) { writeNow((writer, shield, deeds) -> writer.rescue(captive, player, shield, deeds)); }
+
+	/** For the command, and for tests. A night troll settles near this town. */
+	void lureTroll(int town) { writeNow((writer, shield, deeds) -> writer.lureTroll(town, shield, deeds)); }
 
 	/** The bandits on a road have lost their leader. {@code player} is who did it, or an empty string. */
 	void clearRoad(int chief, String player) { start(false, (writer, shield, deeds) -> writer.clearRoad(chief, player, shield, deeds)); }
@@ -718,6 +734,7 @@ final class LivingWorld {
 		armies.shield(figures, marches);
 		scarcity.shield(sites, figures);
 		intrigues.shield(sites, figures);
+		nights.shield(figures);
 		Smiths.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.
 		vampires.scene().ifPresent(site -> {

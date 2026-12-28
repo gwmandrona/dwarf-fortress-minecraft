@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import io.github.gwmandrona.dfworlds.plot.*;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.History;
@@ -32,8 +33,8 @@ public final class Present {
 	private record Office(int entityId, int assignmentId) {
 	}
 
-	/** Someone whom a villain keeps hidden, and where they belong. */
-	record Captive(int villain, int home) {
+	/** Someone whom a villain or a night troll keeps hidden, where they belong, and how many seasons had passed when they were taken. */
+	record Captive(int villain, int home, int since) {
 	}
 
 	/** A village that nobody but history founded. */
@@ -138,6 +139,7 @@ public final class Present {
 			if (SiteFate.of(history, site).kind() == SiteFate.Kind.STANDING) people.put(site.id(), capacity(site) * 3 / 4);
 		}
 		beliefs = new Beliefs(this, history);
+		imprison();
 		since.forEach(this::apply);
 	}
 
@@ -283,7 +285,8 @@ public final class Present {
 				Agent.Rank.valueOf(f.get("rank")), Agent.Hold.valueOf(f.get("hold")))));
 			case AGENT_LOST -> plots.computeIfPresent(f.getInt("villain_hfid"), (id, plot) -> plot.without(f.getInt("hfid")));
 			case PLOT_OVER, EXPOSED -> plots.remove(f.getInt("hfid"));
-			case ABDUCTED -> hide(f.getInt("target_hfid"), f.getInt(Crime.VILLAIN));
+			case ABDUCTED -> hide(f.getInt("target_hfid"), f.has(Crime.VILLAIN) ? f.getInt(Crime.VILLAIN) : f.getInt("snatcher_hfid"));
+			case CHANGED -> change(f.getInt("changee_hfid"), f.getInt("changer_hfid"), f.all("new_race"));
 			case FREED -> free(f.getInt("hfid"), site);
 			case STOLEN -> give(f.getInt("artifact_id"), f.getInt("hist_figure_id"), -1);
 			case LAND_CLAIMED -> Wilderness.tilesOf(event).forEach(tile -> {
@@ -321,9 +324,31 @@ public final class Present {
 	private void hide(int id, int villain) {
 		HistoricalFigure figure = figures.get(id);
 		if (figure == null || !figure.isAlive()) return;
-		captives.put(id, new Captive(villain, homes.getOrDefault(id, -1)));
+		captives.put(id, new Captive(villain, homes.getOrDefault(id, -1), seasons));
 		settle(id, -1);
 		figures.put(id, withFields(figures.get(id), figure.fields().with(History.CAPTIVE, String.valueOf(villain))));
+	}
+
+	/** Dwarf Fortress writes down who is held in a lair at the end of the export. Only trolls matter, because everyone else holds people in the open. */
+	private void imprison() {
+		for (HistoricalFigure figure : List.copyOf(figures.values())) {
+			if (!figure.isAlive()) continue;
+			figure.figureLinks().stream().filter(l -> l.type().equals("imprisoner")).map(l -> figures.get(l.figureId()))
+				.filter(f -> f != null && f.isAlive() && Nightfolk.isTroll(export, f) && homes.containsKey(f.id())).findFirst().ifPresent(troll -> hide(figure.id(), troll.id()));
+		}
+	}
+
+	/** They forget who they were, and live with whoever made them so. */
+	private void change(int id, int maker, List<String> race) {
+		HistoricalFigure figure = figures.get(id);
+		if (figure == null || !figure.isAlive() || race.isEmpty()) return;
+		captives.remove(id);
+		for (HistoricalFigure.EntityLink link : figure.entityLinks()) vacate(link.entityId(), id);
+		Fields fields = figure.fields().without(History.CAPTIVE).without("race").with("race", race.getFirst()).with("race", race.getLast());
+		figures.put(id, new HistoricalFigure(id, figure.name(), race.getFirst(), figure.caste(), figure.sex(), figure.birthYear(), figure.deathYear(), "standard", false, false, figure.spheres(),
+			List.of(), figure.siteLinks(), figure.figureLinks(), figure.skills(), List.of(), figure.heldArtifactIds(), fields));
+		marry(maker, id);
+		settle(id, homes.getOrDefault(maker, -1));
 	}
 
 	private void free(int id, int site) {
@@ -388,7 +413,8 @@ public final class Present {
 	/** What only the game knows about a newcomer. */
 	private static Fields secrets(Fields of) {
 		List<String> keys = Stream.of(Curses.MASK_OF, Curses.INTERACTION, Curses.HIDDEN, Legend.HERO).filter(of::has).toList();
-		return keys.isEmpty() ? Fields.EMPTY : new Fields(keys, keys.stream().map(of::get).toList());
+		Fields known = keys.isEmpty() ? Fields.EMPTY : new Fields(keys, keys.stream().map(of::get).toList());
+		return of.has(RACE_NAME) ? known.with("race", of.get("race")).with("race", of.get(RACE_NAME)) : known;
 	}
 
 	/** Nobody by that name lives there any more. */

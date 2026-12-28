@@ -50,7 +50,7 @@ final class Remains {
 		return List.of(new ItemStack(left.matter(), left.amount()), trophy(beast, left.trophy(), left.part(), breed.describe(twist)));
 	}
 
-	private static ItemStack trophy(Mob beast, Item item, String part, String words) {
+	static ItemStack trophy(Mob beast, Item item, String part, String words) {
 		ItemStack trophy = new ItemStack(item);
 		trophy.set(DataComponents.CUSTOM_NAME, Component.literal(part + " of " + beast.getName().getString()).withStyle(style -> style.withItalic(false)));
 		trophy.set(DataComponents.RARITY, Rarity.EPIC);

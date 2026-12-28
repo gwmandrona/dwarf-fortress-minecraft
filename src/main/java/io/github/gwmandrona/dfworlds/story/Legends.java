@@ -296,6 +296,7 @@ public final class Legends {
 		told.forget(player.getUUID());
 		living.armies().forget(player);
 		living.bygones().forget(player);
+		living.nights().forget(player);
 		Wilds.forget(player);
 		living.caravans().forget(player);
 		living.forts().forget(player);

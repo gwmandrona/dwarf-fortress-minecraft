@@ -26,11 +26,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
 	/** Vanilla pillagers and their kin attack every villager. This keeps the peace the export describes, except in self-defense.
-	 *  Those who surrendered neither fight nor are fought. */
+	 *  Those who surrendered neither fight nor are fought, and nobody strikes at a troll that holds someone. */
 	@Inject(method = "canAttack", at = @At("RETURN"), cancellable = true)
 	private void dfworlds$keepPeace(LivingEntity target, CallbackInfoReturnable<Boolean> result) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (Childhood.isChild(target) || Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
+		if (Childhood.isChild(target) || target.entityTags().contains(MobRoles.HELD_TAG) || Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
 				// A stray blow turns neither the dead against whoever called them, nor soldiers against whoever fights beside them.
 				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player) || Soldiers.isComrade(self, target)) {
 			result.setReturnValue(false);

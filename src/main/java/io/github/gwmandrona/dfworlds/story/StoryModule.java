@@ -101,12 +101,14 @@ public final class StoryModule {
 				// Snow only lies on top.
 				if (state.is(Blocks.SNOW) || !(ground instanceof DfTerrain terrain)) return false;
 				StoryLevel story = storyOf(world, terrain);
-				return story.isBuilt(pos) || story.isOverStreet(pos) && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, pos).isEmpty();
+				return story.isBuilt(pos) || (story.isOverStreet(pos) || story.isByScar(pos) && pos.getY() <= story.ground().at(pos.getX(), pos.getZ()) + 3) && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, pos).isEmpty();
 			}
 
 			@Override
 			public boolean staysClear(BlockPos pos, DfWorld world, SurfaceHeight ground) {
-				return ground instanceof DfTerrain terrain && storyOf(world, terrain).isByStreet(pos);
+				if (!(ground instanceof DfTerrain terrain)) return false;
+				StoryLevel story = storyOf(world, terrain);
+				return story.isByStreet(pos) || story.isClearing(pos) && pos.getY() >= ground.at(pos.getX(), pos.getZ());
 			}
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> {
@@ -127,6 +129,7 @@ public final class StoryModule {
 			storyOf(level).ifPresent(story -> level.players().forEach(player -> {
 				Inhabitants.wakeNearbySites(level, story, player);
 				discovery.checkArrival(level, story, player);
+				livingOf(level).ifPresent(living -> living.bygones().check(player));
 				Reclaiming.grow(level, story, player);
 			}));
 		});
@@ -166,7 +169,7 @@ public final class StoryModule {
 		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (!(player instanceof ServerPlayer reader) || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()) return InteractionResult.PASS;
-			boolean read = livingOf(reader.level()).filter(living -> living.monuments().read(reader, hit.getBlockPos()) || discovery.read(reader.level(), living.story(), reader, hit.getBlockPos())).isPresent();
+			boolean read = livingOf(reader.level()).filter(living -> living.monuments().read(reader, hit.getBlockPos()) || living.bygones().read(reader, hit.getBlockPos()) || discovery.read(reader.level(), living.story(), reader, hit.getBlockPos())).isPresent();
 			if (!read && level.getBlockState(hit.getBlockPos()).is(Blocks.BELL)) {
 				// The bell still rings as usual.
 				storyOf(reader.level()).ifPresent(s -> {
@@ -293,9 +296,9 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.wilds().on(borders, player)).orElse(borders);
 	}
 
-	/** For the journal: what a player promised to towns that run short of something. */
+	/** For the journal: what a player promised to towns that run short of something, and to those who miss their dead. */
 	public static List<AdventurerView.Promise> helpPromised(ServerPlayer player) {
-		return livingOf(player.level()).map(living -> living.scarcity().promises(player)).orElse(List.of());
+		return livingOf(player.level()).map(living -> Stream.concat(living.scarcity().promises(player).stream(), living.bygones().promises(player).stream()).toList()).orElse(List.of());
 	}
 
 	/** For the journal: what a town celebrates and believes, and what it lacks if the player knows. */

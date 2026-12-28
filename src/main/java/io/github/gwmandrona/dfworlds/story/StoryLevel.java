@@ -4,7 +4,12 @@ import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
+import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.scar.Remembrance;
+import io.github.gwmandrona.dfworlds.scar.Scar;
+import io.github.gwmandrona.dfworlds.scar.ScarPlan;
+import io.github.gwmandrona.dfworlds.scar.Scars;
 import io.github.gwmandrona.dfworlds.ui.Territory;
 import io.github.gwmandrona.dfworlds.building.Yard;
 import java.util.ArrayList;
@@ -113,6 +118,12 @@ public final class StoryLevel {
 	private final Map<Integer, List<PlacedPlot>> plotsBySite = new HashMap<>();
 	/** Worked out when first asked for. */
 	private Territory territory;
+	/** Where battles and beasts left their marks, those before the export first. */
+	private final List<Scar> scars;
+	private final Map<Long, List<Scar>> scarsByChunk;
+	/** By the id of the scar. Shared by all that came from the same export. */
+	private final Map<Integer, Battleground> grounds;
+	private Remembrance remembrance;
 
 	/**
 	 * @param ground the highest solid block, which can be under water
@@ -152,6 +163,24 @@ public final class StoryLevel {
 			int streets = Streets.reach(place.plan());
 			forChunks(place.centerX(), place.centerZ(), streets, streets, chunk -> streetsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>()).add(place));
 		}
+		grounds = new ConcurrentHashMap<>();
+		scars = Scars.exported(history, outskirts(), ground, dry);
+		scarsByChunk = byChunk(scars);
+	}
+
+	/** Where the towns of the export are, which is where nothing else may lie. */
+	private List<Scars.Town> outskirts() { return built.places.stream().map(p -> new Scars.Town(p.site().id(), p.centerX(), p.centerZ(), p.plan().radius())).toList(); }
+
+	private static Map<Long, List<Scar>> byChunk(List<Scar> scars) {
+		Map<Long, List<Scar>> all = new HashMap<>();
+		for (Scar scar : scars) forChunks(scar.x(), scar.z(), Scar.LENGTH + 1, Scar.LENGTH + 1, chunk -> all.computeIfAbsent(chunk, k -> new ArrayList<>()).add(scar));
+		return all;
+	}
+
+	private static List<Scar> all(List<Scar> before, List<Scar> later) {
+		List<Scar> all = new ArrayList<>(before);
+		all.addAll(later);
+		return List.copyOf(all);
 	}
 
 	/** The same places after some of history went by. The towns keep the layout they were built with. */
@@ -184,6 +213,10 @@ public final class StoryLevel {
 			places.add(place);
 			if (!place.plan().plots().isEmpty()) plotsBySite.put(site.id(), place.plan().plots().stream().map(p -> onSurface(place, p)).toList());
 		}
+		grounds = built.grounds;
+		List<HistoricalEvent> since = world.events().stream().filter(e -> built.world.event(e.id()) == null).toList();
+		scars = since.isEmpty() ? built.scars : all(built.scars, Scars.since(history, since, built.scars, outskirts(), ground, dry));
+		scarsByChunk = byChunk(scars);
 	}
 
 	/** The same with what was built or given up since. */
@@ -203,6 +236,9 @@ public final class StoryLevel {
 		hallsByChunk.putAll(plain.hallsByChunk);
 		streetsByChunk.putAll(plain.streetsByChunk);
 		plotsBySite.putAll(plain.plotsBySite);
+		grounds = plain.grounds;
+		scars = plain.scars;
+		scarsByChunk = plain.scarsByChunk;
 		for (PlacedSite old : plain.places) {
 			Growth grown = growth.getOrDefault(old.site().id(), Growth.NONE);
 			// Halls reach further than the houses above them.
@@ -354,6 +390,41 @@ public final class StoryLevel {
 	public Residents residents() { return residents; }
 	public QuestMaker questMaker() { return questMaker; }
 	public List<PlacedSite> places() { return places; }
+
+	/** Where battles and beasts left their marks. */
+	List<Scar> scars() { return scars; }
+
+	/** The marks that reach into this chunk. */
+	List<Scar> scarsIn(int chunkX, int chunkZ) { return scarsByChunk.getOrDefault(ChunkPos.pack(chunkX, chunkZ), List.of()); }
+
+	/** All that stands there. It looks as it did when the world was exported, or if it is younger, when it came about. */
+	Battleground ground(Scar scar) {
+		return grounds.computeIfAbsent(scar.id(), id -> {
+			boolean later = !built.scars.contains(scar);
+			return new Battleground(scar, ScarPlan.of(later ? history : built.history, scar, later ? scar.year() : built.year()), ground, dry);
+		});
+	}
+
+	/** True where trees never came back after a battle, or would stand on a grave. */
+	boolean isClearing(BlockPos pos) {
+		for (Scar scar : built.scarsIn(pos.getX() >> 4, pos.getZ() >> 4)) {
+			int east = pos.getX() - scar.x(), south = pos.getZ() - scar.z();
+			if (Math.hypot(scar.ownX(east, south) / (double) Scar.WIDTH, scar.ownZ(east, south) / (double) Scar.LENGTH) < 0.95) return true;
+		}
+		return isByScar(pos);
+	}
+
+	/** True in and right beside a grave or anything else that a battle left. */
+	boolean isByScar(BlockPos pos) {
+		for (Scar scar : built.scarsIn(pos.getX() >> 4, pos.getZ() >> 4)) if (built.ground(scar).covers(pos.getX(), pos.getZ())) return true;
+		return false;
+	}
+
+	/** What people remember. */
+	synchronized Remembrance remembrance() {
+		if (remembrance == null) remembrance = new Remembrance(history, scars);
+		return remembrance;
+	}
 
 	/** Who holds which land now. */
 	public synchronized Territory territory() {

@@ -96,6 +96,7 @@ final class LivingWorld {
 	private final Festivities festivities;
 	private final Reigns reigns;
 	private final Creeds creeds;
+	private final Bygones bygones;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -134,6 +135,7 @@ final class LivingWorld {
 		festivities = new Festivities(this, level, FestivalData.of(level), new Calendar(exported.world()));
 		reigns = new Reigns(this, level, ReignData.of(level));
 		creeds = new Creeds(this, level);
+		bygones = new Bygones(this, level);
 		story = exported;
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
@@ -163,6 +165,7 @@ final class LivingWorld {
 	Festivities festivities() { return festivities; }
 	Reigns reigns() { return reigns; }
 	Creeds creeds() { return creeds; }
+	Bygones bygones() { return bygones; }
 	private boolean hasMarkets() { return level.getGameRules().get(HistoryRules.SHORTAGES); }
 	/** What towns run short of now, by site. */
 	Map<Integer, Shortage> shortages() { return hasMarkets() ? shortages : Map.of(); }
@@ -320,6 +323,8 @@ final class LivingWorld {
 		});
 		StoryLevel now = story;
 		return (x, z) -> {
+			// Nobody builds on graves.
+			if (now.scars().stream().anyMatch(s -> Math.max(Math.abs(s.x() - x), Math.abs(s.z() - z)) < DOORSTEP)) return false;
 			if (!map.isGood(x, z) || players.stream().anyMatch(p -> Math.max(Math.abs(p.getX() - x), Math.abs(p.getZ() - z)) < DOORSTEP)) return false;
 			int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
 			for (int dx = -VILLAGE; dx <= VILLAGE; dx += 6) {
@@ -343,8 +348,8 @@ final class LivingWorld {
 	void meet(Campaign.Report report) { start(false, (writer, shield, deeds) -> writer.meet(report, shield, deeds)); }
 
 	/** Two armies met before the eyes of a player. See {@link Chronicler#fought}. */
-	void fought(Campaign.Report report, boolean won, String withAttackers, String withDefenders) {
-		start(false, (writer, shield, deeds) -> writer.fought(report, won, withAttackers, withDefenders, shield, deeds));
+	void fought(Campaign.Report report, boolean won, String withAttackers, String withDefenders, BlockPos where) {
+		start(false, (writer, shield, deeds) -> writer.foughtAt(where.getX(), where.getZ(), report, won, withAttackers, withDefenders, shield, deeds));
 	}
 
 	/** An army reached a town that no player is in. */

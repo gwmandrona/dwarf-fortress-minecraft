@@ -93,6 +93,7 @@ final class PersonalTalk {
 		if (isHated(speaker)) return amends(speaker, farewell);
 		List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(TIES, "Who is close to you?"),
 			new TalkView.Reply("wish", "What do you want most?"), new TalkView.Reply(TASTE, "What do you like?")));
+		StoryModule.livingOf(level).ifPresent(living -> replies.addAll(living.bygones().replies(player, speaker)));
 		gift(speaker).ifPresent(replies::add);
 		rivalOf(speaker).filter(r -> Society.regardOf(player, speaker.id()).toldTies()).ifPresent(r -> replies.add(
 			new TalkView.Reply(PEACE, "Make peace with " + story.history().figureName(r) + ".")));

@@ -125,7 +125,8 @@ final class Conversation {
 			say(speaker, made);
 			return;
 		}
-		String thanks = personal.isHated(speaker) ? null : scarcity().flatMap(s -> s.claim(player, speaker, home)).orElse(null);
+		String thanks = personal.isHated(speaker) ? null : scarcity().flatMap(s -> s.claim(player, speaker, home))
+			.or(() -> StoryModule.livingOf(level).flatMap(l -> l.bygones().claim(player, speaker, home))).orElse(null);
 		if (thanks != null) {
 			personal.meet(speaker);
 			say(speaker, thanks);
@@ -215,6 +216,11 @@ final class Conversation {
 		if (id.startsWith(Creeds.REPLY) || id.equals(FAITH)) {
 			Answer creed = StoryModule.livingOf(level).map(l -> id.equals(FAITH) ? l.creeds().faith(player, speaker, home) : l.creeds().answer(player, speaker, home, id)).orElse(null);
 			if (creed != null) say(speaker, creed.words(), creed.replies() == null ? usualReplies() : withFarewell(creed.replies()));
+			return;
+		}
+		String memory = StoryModule.livingOf(level).map(l -> l.bygones().answer(player, speaker, id)).orElse(null);
+		if (memory != null) {
+			say(speaker, memory, personal.replies(speaker, FAREWELL));
 			return;
 		}
 		if (id.startsWith(ACCEPT)) {
@@ -590,6 +596,8 @@ final class Conversation {
 		if (gossip != null) return gossip;
 		String legend = StoryModule.livingOf(level).flatMap(l -> Legends.gossip(player, l, speaker, home)).orElse(null);
 		if (legend != null) return legend;
+		String memory = StoryModule.livingOf(level).flatMap(l -> l.bygones().gossip(player, speaker)).orElse(null);
+		if (memory != null) return memory;
 		var memories = story.history().site(home).map(s -> new Teller(story.history()).memories(s, 12)).orElse(List.of());
 		if (memories.isEmpty()) return "Quiet days, stranger. May they last.";
 		var event = memories.get((int) Math.floorMod(level.getGameTime() / 24_000 + speaker.id(), (long) memories.size()));

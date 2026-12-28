@@ -5,9 +5,12 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.AbstractBannerBlock;
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -22,6 +25,7 @@ public final class TownPlacer {
 
 	public static void decorate(ChunkAccess chunk, StoryLevel level) {
 		ChunkWriter land = new ChunkWriter(chunk);
+		level.built().scarsIn(chunk.getPos().x(), chunk.getPos().z()).forEach(scar -> level.built().ground(scar).lay(chunk.getPos(), land::set));
 		Commons.lay(chunk, level, land::set);
 		// All the ground first, because the bank of one house can reach under the roof of the next.
 		for (StoryLevel.PlacedPlot placed : level.plotsIn(chunk.getPos())) {
@@ -120,7 +124,10 @@ public final class TownPlacer {
 		}
 
 		void set(BlockPos pos, BlockState state) {
-			if (covers(pos.getX(), pos.getZ()) && !chunk.isOutsideBuildHeight(pos)) chunk.setBlockState(pos, state);
+			if (!covers(pos.getX(), pos.getZ()) || chunk.isOutsideBuildHeight(pos)) return;
+			chunk.setBlockState(pos, state);
+			// Clients draw these only if they have data, which new land does not give them by itself.
+			if (state.getBlock() instanceof EntityBlock drawn && (state.getBlock() instanceof AbstractSkullBlock || state.getBlock() instanceof AbstractBannerBlock)) chunk.setBlockEntity(drawn.newBlockEntity(pos, state));
 		}
 	}
 }

@@ -373,6 +373,7 @@ public final class Chronicler {
 				if (site != null) happen(RECLAIMED, "civ_id", site.civId(), "site_id", site.id(), PLAYER, deed.player());
 			}
 			case GIFTED -> happen(GIVEN, "artifact_id", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
+			case BROUGHT_HOME -> happen(BROUGHT_HOME, "hfid", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			case SEALED -> happen(CLOSED, "hfid", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			case UNSEALED -> happen(OPENED, "hfid", deed.subjectId(), "site_id", deed.siteId(), AGAIN, true, PLAYER, deed.player());
 			// Written down when it happened, or known only to the player.
@@ -623,12 +624,17 @@ public final class Chronicler {
 		}
 	}
 
+	/** Where a player saw the armies meet that are written about right now, in blocks, or null. */
+	private int[] seenAt;
+
 	private void fought(Campaign campaign, boolean won, int left, int fieldLeft, String withAttackers, String withDefenders) {
 		// A town does not empty because of one battle. Some come home later.
 		int lost = Math.max(0, campaign.size() - left) / 3, theirs = Math.max(0, campaign.fieldSize() - fieldLeft) / 3;
-		happen(BATTLE, "attacker_civ_id", campaign.attackerId(), "defender_civ_id", campaign.defenderId(), "site_id", campaign.targetId(), ORIGIN, campaign.originId(),
+		List<Object> facts = new ArrayList<>(List.of("attacker_civ_id", campaign.attackerId(), "defender_civ_id", campaign.defenderId(), "site_id", campaign.targetId(), ORIGIN, campaign.originId(),
 			"attacker_general_hfid", campaign.generalId(), "defender_general_hfid", campaign.fieldGeneralId(), CAMPAIGN, campaign.id(), "won", won, "size", left,
-			"attackers_lost", lost, "defenders_lost", theirs, WITH_ATTACKERS, withAttackers, WITH_DEFENDERS, withDefenders);
+			"attackers_lost", lost, "defenders_lost", theirs, WITH_ATTACKERS, withAttackers, WITH_DEFENDERS, withDefenders));
+		if (seenAt != null) facts.addAll(List.of("x", seenAt[0], "z", seenAt[1]));
+		happen(BATTLE, facts.toArray());
 	}
 
 	/** An army falls upon the town it came for. */
@@ -700,6 +706,16 @@ public final class Chronicler {
 		Campaign campaign = present.campaign(report.id());
 		if (campaign != null && campaign.fieldSize() > 0 && hasPoint(campaign)) meet(campaign);
 		return close();
+	}
+
+	/** The same as {@link #fought}, before the eyes of a player who was here. */
+	public List<HistoricalEvent> foughtAt(int x, int z, Campaign.Report report, boolean won, String withAttackers, String withDefenders, Shield shield, List<Deed> deeds) {
+		seenAt = new int[] {x, z};
+		try {
+			return fought(report, won, withAttackers, withDefenders, shield, deeds);
+		} finally {
+			seenAt = null;
+		}
 	}
 
 	/**

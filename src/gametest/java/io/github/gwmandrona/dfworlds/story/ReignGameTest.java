@@ -1,7 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.Answer;
-import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.living.Estate;
 import io.github.gwmandrona.dfworlds.living.Events;
@@ -22,8 +23,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Serves the humans of the sample world until they make the player their ruler. Each test has its own environment, because they move history on. */
 public class ReignGameTest {
@@ -140,10 +139,10 @@ public class ReignGameTest {
 			living.passNow(1);
 			if (estate(scene).reign().fiefs().containsKey(land)) check(reigns.coffers(player) > 0, "Nobody brought the taxes");
 			int coffers = reigns.coffers(player);
-			player.addItem(new ItemStack(Items.EMERALD, 64));
+			Money.give(player, Coins.silver(64));
 			check(!button(scene, "fill").enabled(), "The coffers are here, in a town of somebody else");
 			reigns.act(player, "fill");
-			check(Purse.count(player, Items.EMERALD) == 64, "They went into coffers far away");
+			check(Money.of(player) / 10 == 64, "They went into coffers far away");
 
 			// Another town's leader, who owes the player nothing yet.
 			int other = estate(scene).free().stream().filter(s -> s != home).findFirst().orElseThrow();
@@ -156,7 +155,7 @@ public class ReignGameTest {
 			respect(player, HUMANS, 90);
 			check(offers(say(scene, speaker, other, "back"), "gift"), "They cannot be bought");
 			say(scene, speaker, other, "gift");
-			check(estate(scene).reign().backers().contains(other) && Purse.count(player, Items.EMERALD) == 64 - Favor.GIFT_COST, "They took the emeralds for nothing");
+			check(estate(scene).reign().backers().contains(other) && Money.of(player) / 10 == 64 - Favor.GIFT_COST, "They took the emeralds for nothing");
 			check(leaders(scene, other).isEmpty(), "They can be asked twice");
 
 			// The throne.
@@ -172,8 +171,9 @@ public class ReignGameTest {
 			respect(player, HUMANS, 50);
 
 			// The capital is theirs, so the coffers are here now.
+			Money.take(player, Money.of(player));
 			for (int i = 0; i < 4; i++) {
-				player.addItem(new ItemStack(Items.EMERALD, 16));
+				Money.give(player, Coins.silver(16));
 				click(scene, "fill");
 			}
 			check(reigns.coffers(player) == coffers + 64, "In the coffers: " + reigns.coffers(player));

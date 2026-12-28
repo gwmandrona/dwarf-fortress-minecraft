@@ -10,12 +10,12 @@ public enum Crowd {
 	private static final int DEEDS_THAT_COUNT = 5;
 
 	private final int standing;
-	private final int emeralds;
+	private final int silver;
 	private final String words;
 
-	Crowd(int standing, int emeralds, String words) {
+	Crowd(int standing, int silver, String words) {
 		this.standing = standing;
-		this.emeralds = emeralds;
+		this.silver = silver;
 		this.words = words;
 	}
 
@@ -23,8 +23,8 @@ public enum Crowd {
 		return standing;
 	}
 
-	public int emeralds() {
-		return emeralds;
+	public int silver() {
+		return silver;
 	}
 
 	public String words() {

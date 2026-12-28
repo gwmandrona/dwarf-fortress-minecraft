@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Market;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.lore.Book;
 import io.github.gwmandrona.dfworlds.lore.Library;
@@ -36,7 +39,6 @@ import net.minecraft.world.phys.BlockHitResult;
 /** Books where people keep them: in libraries, on lecterns in halls, in ruins, and in the towers of necromancers. */
 final class Shelves {
 	private static final int PER_SHELF = 6;
-	private static final int PRICE = 4;
 	private static final int COPIES = 3;
 
 	private Shelves() {}
@@ -157,7 +159,7 @@ final class Shelves {
 		keeper.getOffers().removeIf(o -> Books.isOurs(o.getResult()) && now.stream().noneMatch(book -> ItemStack.isSameItemSameComponents(book, o.getResult())));
 		for (ItemStack book : now) {
 			if (keeper.getOffers().stream().anyMatch(o -> ItemStack.isSameItemSameComponents(book, o.getResult()))) continue;
-			keeper.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD, PRICE), Optional.of(new ItemCost(Items.BOOK)), book, COPIES, 2, 0));
+			keeper.getOffers().add(new MerchantOffer(Market.cost(Coins.silver(Prices.BOOK)), Optional.of(new ItemCost(Items.BOOK)), book, COPIES, 2, 0));
 		}
 	}
 }

@@ -3,6 +3,9 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.building.Stuff;
 import io.github.gwmandrona.dfworlds.building.Brick;
 import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
@@ -18,6 +21,7 @@ import io.github.gwmandrona.dfworlds.model.WorldTile;
 import io.github.gwmandrona.dfworlds.ui.MapMarker;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.ui.MapMarkers;
+import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -39,7 +43,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -318,7 +321,19 @@ public class StoryGameTest {
 			check(data.deeds().stream().anyMatch(d -> d.kind() == Deed.Kind.SLEW && d.subjectId() == DRAGON), "Kill was not remembered");
 			talk.talk(heir);
 			check(journal.finished().contains("slay_beast/" + DRAGON), "No thanks for the dragon");
-			check(player.getInventory().contains(new ItemStack(Items.EMERALD)), "No reward");
+			Quest slain = story.quest("slay_beast/" + DRAGON).orElseThrow();
+			check(Money.of(player) >= Coins.silver(Prices.quest(slain.renown())), "No reward");
+			check(journal.owed().isEmpty() && !Bounty.choices(slain.key(), slain.renown()).isEmpty(), "Nothing to choose for a dragon");
+			// With the conversation screen, the player picks. What they do not pick at once is kept for them.
+			check(Bounty.promise(slain).contains("you may pick one"), "They do not say what they pay: " + Bounty.promise(slain));
+			check(Bounty.pay(player, journal, slain) && TOWN == journal.owed().get(slain.key()).site(), "Nothing is owed");
+			check(StoryData.Journal.CODEC.parse(JsonOps.INSTANCE, StoryData.Journal.CODEC.encodeStart(JsonOps.INSTANCE, journal).getOrThrow()).getOrThrow().owed()
+				.equals(journal.owed()), "What is owed is not saved");
+			List<TalkView.Reply> choices = Bounty.replies(journal, Bounty.owedIn(journal, TOWN));
+			check(choices.size() == 3 && Bounty.pick(player, journal, RUIN, choices.get(1).id()) == null, "Picked in the wrong town: " + choices);
+			int things = (int) player.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count();
+			check(Bounty.pick(player, journal, TOWN, choices.get(1).id()) != null && Bounty.pick(player, journal, TOWN, choices.get(0).id()) == null, "Picked nothing, or twice");
+			check(player.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count() == things + 1, "Nothing was handed over");
 			check(Society.friendship(player, HEIR) >= 30, "The heir is not grateful");
 
 			ItemStack crown = ItemStack.EMPTY;

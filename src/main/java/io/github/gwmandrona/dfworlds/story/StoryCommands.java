@@ -3,8 +3,13 @@ package io.github.gwmandrona.dfworlds.story;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Loot;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.curse.Moon;
+import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Want;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -12,10 +17,12 @@ import io.github.gwmandrona.dfworlds.season.Season;
 import io.github.gwmandrona.dfworlds.travel.Journeys;
 import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
@@ -25,7 +32,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, moon and underworld. */
+/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, moon, underworld, coins and loot. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -55,6 +62,10 @@ final class StoryCommands {
 			.then(Commands.literal("power").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.literal("land").executes(c -> run(c, (story, player) -> power(player, false))))
 				.then(Commands.literal("throne").executes(c -> run(c, (story, player) -> power(player, true)))))
+			.then(Commands.literal("coins").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(Commands.argument("silver", IntegerArgument.integer(1, 100_000)).executes(c -> run(c, (story, player) ->
+					Money.give(player, Coins.silver(IntegerArgument.getInteger(c, "silver")))))))
+			.then(loot(Commands.literal("loot").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))))
 			.then(Commands.literal("faith").executes(c -> run(c, (story, player) -> StoryModule.livingOf(player.level()).orElseThrow().creeds().print(player)))
 				.then(faith("prophet")).then(faith("sermon")).then(faith("cult")).then(faith("rite")).then(faith("war"))
 				.then(Commands.argument("action", StringArgument.greedyString()).executes(c -> run(c,
@@ -245,6 +256,11 @@ final class StoryCommands {
 		lines.subList(Math.max(0, lines.size() - 8), lines.size()).forEach(line -> player.sendSystemMessage(Component.literal(line)));
 	}
 
+	private static LiteralArgumentBuilder<CommandSourceStack> loot(LiteralArgumentBuilder<CommandSourceStack> command) {
+		for (Tier tier : Tier.values()) command.then(Commands.literal(tier.name().toLowerCase(Locale.ROOT)).executes(c -> run(c, (story, player) -> Loot.tryOut(player, tier))));
+		return command;
+	}
+
 	private static void quests(StoryLevel story, ServerPlayer player) {
 		List<String> accepted = List.copyOf(StoryData.of(player.level()).journal(player.getUUID()).accepted());
 		if (accepted.isEmpty()) {
@@ -257,7 +273,7 @@ final class StoryCommands {
 			story.quest(key).ifPresent(quest -> {
 				boolean done = deeds.stream().anyMatch(d -> d.subjectId() == quest.targetId() && d.kind() == Deed.Kind.SLEW);
 				String next = done ? "Return to " + story.history().siteName(quest.giverSiteId()) + "." : conversation.direction(quest);
-				player.sendSystemMessage(Component.literal(quest.title() + ". " + next));
+				player.sendSystemMessage(Component.literal(quest.title() + ". " + next + " Pay: " + Coins.silverWords(Prices.quest(quest.renown())) + "."));
 			});
 		}
 	}

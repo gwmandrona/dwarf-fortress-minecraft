@@ -29,8 +29,8 @@ final class ReignData extends SavedData {
 
 	int coffers(String hero) { return coffers.getOrDefault(hero, 0); }
 
-	void add(String hero, int emeralds) {
-		coffers.merge(hero, emeralds, Integer::sum);
+	void add(String hero, int silver) {
+		coffers.merge(hero, silver, Integer::sum);
 		coffers.values().removeIf(left -> left <= 0);
 		setDirty();
 	}

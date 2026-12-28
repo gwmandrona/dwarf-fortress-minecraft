@@ -23,6 +23,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Treasure tells a story.** Lairs, tombs, ruins and camps hold a chest of wealth. The more a beast has killed, the richer it is, and some items belonged to a named victim, with a line on how they died.
 - **Temples and shrines** belong to the gods of your world, who bless those they favor. See [Gods and shrines](shrines.md).
 - **Rulers, judges and performers** make demands, hear your crimes and sing of the town's past. See [Nobles, justice and taverns](civic-life.md).
+- **Bankers** keep your coins safe. See [Coins and rare finds](coins-and-loot.md).
 - **Deeds are remembered.** Kills and returned artifacts join the history, and a finished quest is not offered again.
 
 | Command | What it does |

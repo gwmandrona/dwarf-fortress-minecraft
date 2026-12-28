@@ -118,7 +118,7 @@ class CaravanTest {
 					for (Wares.Lot sold : Wares.sold(seller, seed)) {
 						for (Wares.Lot wanted : Wares.wanted(buyer, seed)) {
 							if (!sold.item().equals(wanted.item())) continue;
-							double cost = (double) sold.emeralds() / sold.count(), gain = (double) wanted.emeralds() / wanted.count();
+							double cost = (double) sold.silver() / sold.count(), gain = (double) wanted.silver() / wanted.count();
 							assertTrue(gain < cost * 0.8, sold + " against " + wanted);
 						}
 					}

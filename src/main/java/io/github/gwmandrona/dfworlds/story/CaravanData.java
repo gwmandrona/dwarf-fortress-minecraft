@@ -32,7 +32,7 @@ final class CaravanData extends SavedData {
 	/**
 	 * A player's promise to guard a caravan until it gets where it is going now.
 	 *
-	 * @param pay    emeralds for walking along the whole way
+	 * @param pay    silver for walking along the whole way
 	 * @param from   how far the caravan had come when the promise was made
 	 * @param walked blocks of the way that the player was there for
 	 * @param fought true if they helped in a fight

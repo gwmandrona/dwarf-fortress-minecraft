@@ -2,6 +2,10 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Mint;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
@@ -44,10 +48,10 @@ public final class Scarcity {
 	private static final String ASK = WANT + "ask", GIVE = WANT + "give", GIVE_NOW = WANT + "give_now:", TIMBER = WANT + "timber", PLEDGE = WANT + "pledge";
 	/** Asks for old stories, as the reply does that {@link #ASK} takes the place of. */
 	static final String PLACE = WANT + "place";
-	/** So much of each is worth an emerald: about what a trader elsewhere asks for it, and half as much again. */
-	private static final int FOOD_PER_EMERALD = 20, METAL_PER_EMERALD = 4, LOGS_PER_EMERALD = 6;
+	/** So much of each is worth a silver coin: about what a trader elsewhere asks for it, and half as much again. */
+	private static final int FOOD_PER_SILVER = 20, METAL_PER_SILVER = 4, LOGS_PER_SILVER = 6;
 	/** For whoever drove the bandits off, on top of what those had with them. */
-	private static final int ROAD_PAY = 16;
+	private static final int ROAD_PAY = Prices.ROAD;
 	/** What a people thinks of whoever ends a shortage. Whoever brings a part of it earns a part. */
 	private static final int THANKS = 12;
 	/** The smallest delivery, as a share of all that is needed. */
@@ -173,7 +177,7 @@ public final class Scarcity {
 				if (isShort(here, sold)) offer.addToSpecialPriceDiff(count);
 				else if (living.festivities().at(here).isPresent()) offer.addToSpecialPriceDiff(-Math.max(count / HOLIDAY, count > 1 ? 1 : 0));
 				else if (hasPlenty(here, sold)) offer.addToSpecialPriceDiff(-count / 3);
-			} else if (bought != null && offer.getResult().is(Items.EMERALD)) {
+			} else if (bought != null && Mint.isCoin(offer.getResult())) {
 				if (isShort(home, bought)) offer.addToSpecialPriceDiff(-count / 2);
 				else if (hasPlenty(home, bought)) offer.addToSpecialPriceDiff(count / 2);
 			}
@@ -256,9 +260,9 @@ public final class Scarcity {
 
 	private static String plea(Shortage s) {
 		if (s.ware() == Ware.FOOD) {
-			return "Bring us anything fit to eat, or wheat and hay. " + loaves(s.left()) + " would see us through, and we pay an emerald for every four.";
+			return "Bring us anything fit to eat, or wheat and hay. " + loaves(s.left()) + " would see us through, and we pay a silver coin for every four.";
 		}
-		return "Bring us bars of iron, copper, tin, bronze or steel. " + bars(s.left()) + " would do, and we pay an emerald for every two." + (s.isOwnMine() ? " Or bring " + Shortage.TIMBER + " logs, and we prop up the mine." : "");
+		return "Bring us bars of iron, copper, tin, bronze or steel. " + bars(s.left()) + " would do, and we pay a silver coin for every two." + (s.isOwnMine() ? " Or bring " + Shortage.TIMBER + " logs, and we prop up the mine." : "");
 	}
 
 	private static String loaves(int points) { return points <= 5 ? "One loaf of bread" : (points + 4) / 5 + " loaves of bread"; }
@@ -331,7 +335,7 @@ public final class Scarcity {
 		return new Load(items, amount);
 	}
 
-	private static int perEmerald(Ware ware) { return ware == Ware.FOOD ? FOOD_PER_EMERALD : METAL_PER_EMERALD; }
+	private static int perSilver(Ware ware) { return ware == Ware.FOOD ? FOOD_PER_SILVER : METAL_PER_SILVER; }
 
 	/** Never takes anything before the player has seen what. */
 	private Answer offer(ServerPlayer player, Shortage shortage) {
@@ -340,14 +344,12 @@ public final class Scarcity {
 		if (load.amount() < least) {
 			return new Answer("That is kind, but it would not go round. Bring at least " + lower(shortage.ware() == Ware.FOOD ? loaves(least) : bars(least)) + ", or as much of something else.", replies(player, shortage));
 		}
-		int pay = load.amount() / perEmerald(shortage.ware());
-		return new Answer("You have " + load.describe() + ". For that we can pay " + emeralds(pay) + ". Will you leave it with us?",
+		int pay = load.amount() / perSilver(shortage.ware());
+		return new Answer("You have " + load.describe() + ". For that we can pay " + Coins.silverWords(pay) + ". Will you leave it with us?",
 			List.of(new TalkView.Reply(GIVE_NOW + load.amount(), "It is yours."), new TalkView.Reply(ASK, "I will keep it for now.")));
 	}
 
 	private static String lower(String words) { return words.substring(0, 1).toLowerCase(Locale.ROOT) + words.substring(1); }
-
-	private static String emeralds(int count) { return count == 1 ? "an emerald" : count + " emeralds"; }
 
 	private Answer take(ServerPlayer player, HistoricalFigure speaker, Shortage shortage, String shown) {
 		Load load = load(player, shortage);
@@ -359,7 +361,7 @@ public final class Scarcity {
 		// So that their next question is not about what just ended.
 		living.catchUp();
 		boolean enough = after == shortage.need();
-		reward(player, speaker, shortage, load.amount() / perEmerald(shortage.ware()), THANKS * after / shortage.need() - THANKS * before / shortage.need(), enough);
+		reward(player, speaker, shortage, load.amount() / perSilver(shortage.ware()), THANKS * after / shortage.need() - THANKS * before / shortage.need(), enough);
 		return new Answer(enough ? shortage.ware() == Ware.FOOD ? "That is enough for everyone. Nobody here goes to bed hungry tonight, and we know whom to thank."
 			: "That will do. Listen, and you will hear the hammers again before the day is over. Thank you."
 			: "Bless you. That helps, but it is not enough yet. " + (shortage.ware() == Ware.FOOD ? loaves(shortage.need() - after) : bars(shortage.need() - after)) + " more, and we are through.", null);
@@ -376,12 +378,12 @@ public final class Scarcity {
 		player.getInventory().clearOrCountMatchingItems(LOGS, false, Shortage.TIMBER, player.inventoryMenu.getCraftSlots());
 		living.prop(shortage.siteId(), Legends.nameOf(player));
 		living.catchUp();
-		reward(player, speaker, shortage, Shortage.TIMBER / LOGS_PER_EMERALD, THANKS, true);
+		reward(player, speaker, shortage, Shortage.TIMBER / LOGS_PER_SILVER, THANKS, true);
 		return new Answer("Good, straight timber. Our miners are on their way down already. We will not forget this.", null);
 	}
 
-	private void reward(ServerPlayer player, HistoricalFigure speaker, Shortage shortage, int emeralds, int thanks, boolean ended) {
-		if (emeralds > 0) Purse.give(player, new ItemStack(Items.EMERALD, emeralds));
+	private void reward(ServerPlayer player, HistoricalFigure speaker, Shortage shortage, int silver, int thanks, boolean ended) {
+		Money.give(player, Coins.silver(silver));
 		if (thanks > 0) Standing.earn(player, rulersOf(shortage.siteId()), thanks);
 		Society.befriend(player, speaker.id(), ended ? 15 : 5, shortage.ware() == Ware.FOOD ? "You brought us food when we had none." : "You helped us when the smithy was cold.");
 		if (!ended) return;
@@ -394,11 +396,11 @@ public final class Scarcity {
 		ScarcityData.Pledge owed = data.pledges().stream().filter(p -> p.player().equals(player.getUUID()) && p.site() == home && p.owed() > 0).findFirst().orElse(null);
 		if (owed == null) return Optional.empty();
 		data.remove(owed);
-		Purse.give(player, new ItemStack(Items.EMERALD, owed.owed()));
+		Money.give(player, Coins.silver(owed.owed()));
 		Standing.earn(player, rulersOf(home), THANKS);
 		Society.befriend(player, speaker.id(), 15, "You drove the bandits off our road.");
 		EverydaySkills.keptPromise(player);
-		return Optional.of("The first cart came through this morning, and the driver told us who cleared the road. We put something together for you. Here, " + emeralds(owed.owed()) + ".");
+		return Optional.of("The first cart came through this morning, and the driver told us who cleared the road. We put something together for you. Here, " + Coins.silverWords(owed.owed()) + ".");
 	}
 
 	private int rulersOf(int site) { return living.story().history().site(site).map(s -> s.ownerId() >= 0 ? s.ownerId() : s.civId()).orElse(-1); }

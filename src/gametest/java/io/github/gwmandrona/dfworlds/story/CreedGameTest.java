@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.Answer;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.*;
 import io.github.gwmandrona.dfworlds.living.Calling;
@@ -27,7 +28,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
@@ -188,7 +188,7 @@ public class CreedGameTest {
 				HistoricalFigure leader = scene.living().story().world().figure(cult[0].leader());
 				check(offers(say(scene, leader, "fire"), "hush"), "They do not pay");
 				say(scene, leader, "hush");
-				check(player.getInventory().countItem(Items.EMERALD) > 0 && !offers(say(scene, leader, "fire"), "hush"), "They pay every time");
+				check(Money.of(player) / 10 > 0 && !offers(say(scene, leader, "fire"), "hush"), "They pay every time");
 				HistoricalFigure other = scene.living().story().residents().of(town).stream().filter(f -> !creeds.isMember(f, cult[0])).findFirst().orElseThrow();
 				int civ = Standing.peopleOf(level, scene.town().site().ownerId()), before = Standing.of(player, civ);
 				check(offers(say(scene, other, "tell"), "told"), "Nobody wants to know");

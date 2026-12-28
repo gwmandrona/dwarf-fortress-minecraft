@@ -11,7 +11,7 @@ In about three weeks out of four, each ruler wants something brought to them. A 
 | **Luxury** | Something for the ruler alone, such as lanterns, a clock or a cake | Nothing |
 | **Mandate** | Something for the town. Dwarves want tools and stone, elves bows and honeycomb, humans bread and wool | Someone in the town is blamed for it |
 
-- Ask the ruler **"What do you demand?"**, and hand the things over when you have them. They pay 4 to 9 emeralds, and their people think better of you.
+- Ask the ruler **"What do you demand?"**, and hand the things over when you have them. They pay 4 to 9 silver, and their people think better of you.
 - You don't have to promise anything. If you do, the promise is in your journal, and breaking it costs you some of their trust.
 - For three days after a mandate was not met, you can ask the ruler what will become of the person who got the blame. You can pay for them to go free, or plead for them once.
 
@@ -30,7 +30,7 @@ Then you choose how to pay for it:
 
 | | |
 |---|---|
-| **A fine** | 3 emeralds for each point the crime weighs, 48 at most. Not for murder. |
+| **A fine** | 3 silver for each point the crime weighs, 48 at most. Not for murder. |
 | **The cells** | One to three days, which go by at once. History moves on as well. Only when you are alone in the game, because the clock belongs to everyone. |
 | **The hammer** | Up to eight blows. It hurts and leaves you slow and weak for a while, but never kills. |
 
@@ -45,10 +45,10 @@ A town with a tavern has a bard, poet or singer, except among goblins. They perf
 Talk to the performer to:
 
 - ask for a song at any time of day,
-- tell a tale of your own once a day. Your deeds in this world, your skill at persuading and being a little merry all help. A good one earns emeralds and trust,
-- buy a round for 5 emeralds. The first one each day earns trust.
+- tell a tale of your own once a day. Your deeds in this world, your skill at persuading and being a little merry all help. A good one earns silver and trust,
+- buy a round for 5 silver. The first one each day earns trust.
 
-The tavern keeper sells the drinks of their people for an emerald each. Every drink does a little good for a short while. Too many in a row make the room turn, and more than that put you on the floor. It wears off by itself, and you never need to drink.
+The tavern keeper sells the drinks of their people for a silver coin each. Every drink does a little good for a short while. Too many in a row make the room turn, and more than that put you on the floor. It wears off by itself, and you never need to drink.
 
 ## How it works
 

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -44,6 +45,10 @@ public final class CivicModule {
 				Taverns.approach(visitor, villager);
 				return InteractionResult.SUCCESS;
 			}
+			if (Bankers.isBanker(villager)) {
+				Bankers.approach(visitor, villager);
+				return InteractionResult.SUCCESS;
+			}
 			Taverns.stock(visitor, villager);
 			return InteractionResult.PASS;
 		});
@@ -60,6 +65,7 @@ public final class CivicModule {
 						Nobles.cry(player, town);
 						if (visited.add(town.id())) {
 							Taverns.visit(player, town);
+							Bankers.visit(town);
 						}
 					});
 				}
@@ -68,9 +74,9 @@ public final class CivicModule {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Nobles.forget(handler.player.getUUID()));
 	}
 
-	/** True for those who sing in taverns. */
+	/** True for those who sing in taverns or keep a bank, and have no small talk. */
 	public static boolean isPerformer(Entity someone) {
-		return Taverns.isPerformer(someone);
+		return Taverns.isPerformer(someone) || Bankers.isBanker(someone);
 	}
 
 	/** What the player can say to this person about matters of their town. At most one reply, so that the usual ones still fit beside it. */
@@ -102,8 +108,12 @@ public final class CivicModule {
 		return justice != null || Standing.isEnemy(player, town.civ()) ? justice : Nobles.answer(player, town, speaker, id);
 	}
 
-	/** Handles what a player says to someone who works in a tavern. False if this is not one of them. */
+	/** Handles what a player says to someone who works in a tavern or a bank. False if this is not one of them. */
 	public static boolean replied(ServerPlayer player, Entity speaker, String id) {
+		if (Bankers.isBanker(speaker)) {
+			Bankers.reply(player, (Villager) speaker, id);
+			return true;
+		}
 		if (!Taverns.isPerformer(speaker)) {
 			return false;
 		}
@@ -135,7 +145,7 @@ public final class CivicModule {
 			int dx = town.place().centerX() - player.getBlockX(), dz = town.place().centerZ() - player.getBlockZ();
 			String things = Purse.describe(demand);
 			promises.add(new AdventurerView.Promise("Bring " + things, story.history().figureName(ruler.id()), Names.title(town.place().site().name()),
-				"I want " + things + " " + demand.timeLeft(Faith.day(player.level())) + ".",
+				"I want " + things + " " + demand.timeLeft(Faith.day(player.level())) + ". I pay " + Coins.silverWords(demand.reward()) + ".",
 				ready ? AdventurerView.State.RETURN : AdventurerView.State.OPEN, town.id(), Compass.describe(dx, dz)));
 		});
 		return promises;

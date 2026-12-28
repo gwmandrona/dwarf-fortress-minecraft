@@ -36,7 +36,7 @@ public enum Metal {
 		return prefix + "_" + arms.item();
 	}
 
-	/** Emeralds a smith asks on top, because it is harder to work. */
+	/** Silver a smith asks on top, because it is harder to work. */
 	int fee() {
 		return fee;
 	}

@@ -195,7 +195,7 @@ public final class AdventurerViews {
 				: StoryModule.isFulfilled(player, story, quest) ? AdventurerView.State.RETURN : AdventurerView.State.OPEN;
 			int place = state == AdventurerView.State.OPEN ? quest.targetSiteId() : quest.giverSiteId();
 			promises.add(new AdventurerView.Promise(quest.title(), history.figureName(quest.giverId()),
-				Names.title(history.siteName(quest.giverSiteId())), quest.plea(), state, place, direction(place)));
+				Names.title(history.siteName(quest.giverSiteId())), kept ? quest.plea() : quest.plea() + "\n" + StoryModule.payOf(quest), state, place, direction(place)));
 		}
 	}
 

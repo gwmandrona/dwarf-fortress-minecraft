@@ -1,8 +1,9 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.Answer;
-import io.github.gwmandrona.dfworlds.civic.Purse;
 import io.github.gwmandrona.dfworlds.civic.Rulers;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
@@ -32,8 +33,6 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * Players who rise to power: what they say to rulers, the page from which they rule, and the news that reaches them there. What comes
@@ -46,7 +45,7 @@ public final class Reigns {
 		DOWN = REPLY + "down", CROWN = REPLY + "crown:", BACK = REPLY + "back", GIFT = REPLY + "gift";
 	/** On the page, besides orders. */
 	private static final String EMPTY = "empty", FILL = "fill";
-	private static final int DEPOSIT = 16;
+	private static final int DEPOSIT = 50, WITHDRAWAL = 100;
 	/** What a people thinks of whoever does this. */
 	private static final int DESERTED = -20, DRIVEN_OUT = -30, ACCLAIMED = 20, ATTACKED = -40, WARMONGER = -5, RECONCILED = 20;
 	/** What the one who had to step down thinks. */
@@ -250,7 +249,7 @@ public final class Reigns {
 		double persuasion = PlayerSkills.of(player).bonus(Skill.PERSUADER) / Skill.PERSUADER.bonus(SkillLevels.LEGENDARY);
 		HistoricalFigure ruler = rulerOf(civ);
 		String name = ruler == null ? "whoever comes next" : Names.title(ruler.name());
-		boolean pays = id.equals(GIFT) && Favor.support(credit, standing, persuasion, true) >= Favor.BACKING && Purse.take(player, Items.EMERALD, Favor.GIFT_COST);
+		boolean pays = id.equals(GIFT) && Favor.support(credit, standing, persuasion, true) >= Favor.BACKING && Money.take(player, Coins.silver(Favor.GIFT_COST));
 		int support = Favor.support(credit, standing, persuasion, pays);
 		if (!id.equals(BACK) && !id.equals(GIFT)) {
 			return new Answer(support >= Favor.BACKING ? "Between us? I have seen better. I have seen you, for one." : "I serve " + name + ", as my people do. Why do you ask?",
@@ -264,8 +263,8 @@ public final class Reigns {
 				: "That makes " + estate.backing() + " of the " + estate.needed() + " towns you will need."), null);
 		}
 		if (Favor.support(credit, standing, persuasion, true) >= Favor.BACKING) {
-			return new Answer((id.equals(GIFT) ? "You do not have that much. " : "") + "That is dangerous talk, and I have a family to feed. " + Favor.GIFT_COST + " emeralds would help me sleep.",
-				List.of(new TalkView.Reply(GIFT, "Here. (" + Favor.GIFT_COST + " emeralds)"), NEVER_MIND));
+			return new Answer((id.equals(GIFT) ? "You do not have that much. " : "") + "That is dangerous talk, and I have a family to feed. " + Coins.silverWords(Favor.GIFT_COST) + " would help me sleep.",
+				List.of(new TalkView.Reply(GIFT, "Here. (" + Coins.silverWords(Favor.GIFT_COST) + ")"), NEVER_MIND));
 		}
 		return new Answer(credit <= 0 ? "Why should I? You have done nothing for " + townName(town) + ". Fight for it, or help it when it is in need." : "Not yet. We are grateful to you, but this could cost us our heads. Do more for my people.",
 			List.of(NEVER_MIND));
@@ -336,7 +335,7 @@ public final class Reigns {
 		}
 		int cost = order.kind().cost(), coffers = coffers(player);
 		if (coffers < cost) {
-			tell(player, "That takes " + cost + " emeralds, and there are " + coffers + " in your coffers.", ChatFormatting.RED);
+			tell(player, "That takes " + Coins.silverWords(cost) + ", and there is " + Coins.silverWords(coffers) + " in your coffers.", ChatFormatting.RED);
 			return;
 		}
 		List<HistoricalEvent> events = carryOut(player, order);
@@ -362,20 +361,23 @@ public final class Reigns {
 		tell(player, "Nobody dares to say a word. You rule " + peopleName(order.target()) + " now.", ChatFormatting.GOLD);
 	}
 
-	/** Moves emeralds between the coffers and the player. */
+	/** Moves money between the coffers and the player. */
 	private void handle(ServerPlayer player, boolean fill) {
 		if (!hasTreasurer(player)) {
 			tell(player, "Your coffers are in your own towns.", ChatFormatting.GRAY);
 			return;
 		}
 		String name = Legends.nameOf(player);
-		int amount = fill ? Math.min(DEPOSIT, Purse.count(player, Items.EMERALD)) : Math.min(Items.EMERALD.getDefaultMaxStackSize(), data.coffers(name));
-		if (amount <= 0 || fill && !Purse.take(player, Items.EMERALD, amount)) return;
+		int amount = fill ? carried(player) : Math.min(WITHDRAWAL, data.coffers(name));
+		if (amount <= 0 || fill && !Money.take(player, Coins.silver(amount))) return;
 		data.add(name, fill ? amount : -amount);
-		if (!fill) Purse.give(player, new ItemStack(Items.EMERALD, amount));
+		if (!fill) Money.give(player, Coins.silver(amount));
 	}
 
-	/** Whoever lost everything finds their emeralds anywhere. */
+	/** As much silver as goes into the coffers at once. */
+	private static int carried(ServerPlayer player) { return Math.min(DEPOSIT, Money.of(player) / Coins.silver(1)); }
+
+	/** Whoever lost everything finds their money anywhere. */
 	private boolean hasTreasurer(ServerPlayer player) {
 		return of(player).map(estate -> living.story().placeAt(player.getBlockX(), player.getBlockZ()).filter(place -> estate.towns().stream().anyMatch(t -> t.site() == place.site().id())).isPresent()
 			|| estate.towns().isEmpty()).orElse(true);
@@ -393,7 +395,7 @@ public final class Reigns {
 				case Events.TAXED -> {
 					int paid = e.fields().getInt("land") + e.fields().getInt("crown");
 					data.add(hero, paid);
-					named(hero).ifPresent(p -> tell(p, "Your tax collectors bring " + (paid == 1 ? "1 emerald" : paid + " emeralds") + ". There are " + data.coffers(hero) + " in your coffers.", ChatFormatting.GREEN));
+					named(hero).ifPresent(p -> tell(p, "Your tax collectors bring " + Coins.silverWords(paid) + ". There is " + Coins.silverWords(data.coffers(hero)) + " in your coffers.", ChatFormatting.GREEN));
 				}
 				case Events.LAND_LOST, Events.DETHRONED, Events.SERVICE_OVER -> {
 					String cause = e.fields().get(Events.CAUSE);
@@ -536,10 +538,10 @@ public final class Reigns {
 		if (coffers == 0 && of(player).isEmpty()) return;
 		boolean here = hasTreasurer(player);
 		String away = "Go to one of your towns.";
-		int carried = Math.min(DEPOSIT, Purse.count(player, Items.EMERALD));
-		rows.add(new Row(Look.PLAIN, "Coffers: " + (coffers == 1 ? "1 emerald" : coffers + " emeralds"), List.of(
-			new Button("Take", EMPTY, here ? "Take up to 64 of them." : away, here && coffers > 0, false),
-			new Button(carried == 0 ? "Put in" : "Put in " + carried, FILL, here ? "From what you carry." : away, here && carried > 0, false))));
+		int carried = carried(player);
+		rows.add(new Row(Look.PLAIN, "Coffers: " + Coins.silverWords(coffers), List.of(
+			new Button("Take", EMPTY, here ? "Take up to " + Coins.silverWords(WITHDRAWAL) + "." : away, here && coffers > 0, false),
+			new Button(carried == 0 ? "Put in" : "Put in " + carried + " silver", FILL, here ? "From your purse." : away, here && carried > 0, false))));
 	}
 
 	private void about(ServerPlayer player, Estate estate, List<Row> rows) {
@@ -548,7 +550,7 @@ public final class Reigns {
 		rows.add(Row.of(Look.FAINT, (reign.crowned() ? "Ruler of " : "In the service of ") + peopleName(reign.civ())));
 		purse(player, rows);
 		int due = estate.landTax() + estate.crownTax();
-		if (!estate.towns().isEmpty()) rows.add(Row.of(Look.FAINT, "Taxes next season: " + due));
+		if (!estate.towns().isEmpty()) rows.add(Row.of(Look.FAINT, "Taxes next season: " + Coins.silverWords(due)));
 	}
 
 	private void hopes(Estate estate, List<Row> rows) {
@@ -580,7 +582,7 @@ public final class Reigns {
 			if (foe.marching()) rows.add(Row.of(Look.PLAIN, march(reign.civ(), foe.civ())));
 			for (int target : foe.targets()) {
 				rows.add(new Row(Look.FAINT, townName(target) + ", " + living.population().getOrDefault(target, 0) + " people", List.of(new Button("March (" + Kind.MARCH.cost() + ")",
-					Order.of(Kind.MARCH, target).write(), "An army sets out against them, for " + Kind.MARCH.cost() + " emeralds. Go with it if you can.", true, false))));
+					Order.of(Kind.MARCH, target).write(), "An army sets out against them, for " + Coins.silverWords(Kind.MARCH.cost()) + ". Go with it if you can.", true, false))));
 			}
 		}
 		for (int civ : estate.others()) {
@@ -637,7 +639,7 @@ public final class Reigns {
 		String problem = town.problems().getOrDefault(kind, "");
 		if (kind == Kind.RELIEF && !problem.isEmpty()) return;
 		boolean poor = problem.isEmpty() && coffers < kind.cost();
-		gifts.add(new Button(label + " (" + kind.cost() + ")", Order.of(kind, town.site()).write(), !problem.isEmpty() ? problem : poor ? "It takes " + kind.cost() + " emeralds from your coffers." : what,
+		gifts.add(new Button(label + " (" + kind.cost() + " silver)", Order.of(kind, town.site()).write(), !problem.isEmpty() ? problem : poor ? "It takes " + Coins.silverWords(kind.cost()) + " from your coffers." : what,
 			problem.isEmpty() && !poor, false));
 	}
 

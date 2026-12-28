@@ -132,6 +132,8 @@ public final class Events {
 	 * it as "attacker_civ_id", and their camp as {@link #CAMP}. With {@link #PLAYER}, a player robbed it.
 	 */
 	public static final String CARAVAN_LOST = "caravan lost";
+	/** A {@link #PLAYER} took an artifact from the enemy who had it. Holds that one as "foe", in words. */
+	public static final String WON = "artifact won";
 	/** A player walked with a caravan until it was safe. "fought" is true if somebody attacked it on the way. */
 	public static final String CARAVAN_GUARDED = "caravan guarded";
 	/** A beast takes a {@link #TILE} for its hunting ground. "site_id" is its lair, and "first" is true if it had none. */

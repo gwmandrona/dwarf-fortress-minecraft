@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.story;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -236,7 +238,7 @@ public class SeasonGameTest {
 		dance.thenExecute(() -> {
 			check(!living.festivities().contests().isBusy(player), "Still running");
 			check(player.getInventory().contains(s -> s.has(DataComponents.CUSTOM_NAME) && s.getHoverName().getString().startsWith("First in the foot race")), "No banner for the winner");
-			check(Purse.count(player, Items.EMERALD) == 8 && Standing.of(player, scene.town().site().ownerId()) > standing[0], "No prize");
+			check(Money.of(player) / 10 == Prices.CONTEST && Standing.of(player, scene.town().site().ownerId()) > standing[0], "No prize");
 			living.festivities().contests().enter(player, today[0], false);
 			check(Purse.count(player, Items.SNOWBALL) == Contests.THROWS, "Nothing to throw");
 			stand(player, Spoils.ground(living.story(), scene.town(), -6, -8));

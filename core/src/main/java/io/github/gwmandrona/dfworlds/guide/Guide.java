@@ -17,7 +17,7 @@ public record Guide(List<Chapter> chapters) {
 	/** The most tabs that fit on the screen. */
 	public static final int MOST_CHAPTERS = 10;
 	/** Of Minecraft's own book. Nobody would find anything in a longer one. */
-	public static final int MOST_PAGES = 130;
+	public static final int MOST_PAGES = 140;
 	/** The most lines of a chapter's list that fit beside a topic. */
 	public static final int MOST_TOPICS = 9;
 	private static final Pattern KEY = Pattern.compile("\\{(\\w+)}");

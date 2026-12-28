@@ -654,14 +654,38 @@ public final class JournalScreen extends StoneScreen {
 			y += 10;
 		}
 		y = lines(graphics, "Asked by " + chosen.giver() + " of " + chosen.giverPlace(), x, y + 3, PAGE, Look.FAINT) + 6;
-		y = lines(graphics, "\"" + chosen.plea() + "\"", x, y, PAGE, Look.INK) + 8;
+		// What it pays stands on a line of its own.
+		String[] words = chosen.plea().split("\n", 2);
 		AdventurerView.Place target = view.place(chosen.placeId());
+		String pay = words.length > 1 ? words[1] : "", way = "";
+		if (chosen.state() != AdventurerView.State.KEPT && target != null) {
+			way = chosen.state() == AdventurerView.State.RETURN ? "It is done. Return to " + target.name() + ", " + chosen.direction() + "."
+				: target.name() + " is " + chosen.direction() + ".";
+		}
+		// A long story gives way to what the player needs to know.
+		int below = 9 * (font.split(Component.literal(pay), PAGE).size() + font.split(Component.literal(way), PAGE).size()) + 14;
+		int most = Math.max(1, (top + Look.HEIGHT - MARGIN - 18 - below - y) / 9);
+		List<FormattedCharSequence> story = font.split(Component.literal("\"" + words[0] + "\""), PAGE);
+		if (story.size() > most && hovered(graphics, x, y, PAGE, most * 9)) {
+			// Whoever points at it can read all of it.
+			lines(graphics, "\"" + words[0] + "\"", x, y, PAGE, Look.INK);
+			return;
+		}
+		for (FormattedCharSequence line : story.subList(0, Math.min(most, story.size()))) {
+			graphics.text(font, line, x, y, Look.INK, true);
+			y += 9;
+		}
+		if (story.size() > most) {
+			graphics.text(font, "...", x + PAGE - font.width("..."), y - 4, Look.FAINT, true);
+		}
+		y += 6;
+		if (!pay.isEmpty()) {
+			y = lines(graphics, pay, x, y, PAGE, Look.GOLD) + 4;
+		}
 		if (chosen.state() == AdventurerView.State.KEPT) {
 			lines(graphics, "You kept this promise.", x, y, PAGE, Look.GOOD);
 		} else if (target != null) {
-			String prefix = chosen.state() == AdventurerView.State.RETURN ? "It is done. Return to " : "";
-			lines(graphics, prefix + target.name() + (prefix.isEmpty() ? " is " + chosen.direction() + "." : ", " + chosen.direction() + "."),
-				x, y, PAGE, Look.INK);
+			lines(graphics, way, x, y, PAGE, Look.INK);
 			button(graphics, "Show on map", x, top + Look.HEIGHT - MARGIN - 16, PAGE, () -> {
 				place = target.id();
 				marker = MapMarker.NEW;

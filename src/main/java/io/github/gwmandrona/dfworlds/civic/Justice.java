@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
@@ -35,7 +37,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
-import net.minecraft.world.item.Items;
 
 /** Charges against a player, their trial, and what comes of it. */
 final class Justice {
@@ -190,7 +191,7 @@ final class Justice {
 		Sentence sentence = Sentence.of(docket);
 		List<TalkView.Reply> replies = new ArrayList<>();
 		if (sentence.fine() > 0) {
-			replies.add(new TalkView.Reply(FINE, "I will pay " + sentence.fine() + " emeralds."));
+			replies.add(new TalkView.Reply(FINE, "I will pay " + Coins.silverWords(sentence.fine()) + "."));
 		}
 		if (canWait(player)) {
 			replies.add(new TalkView.Reply(CELLS, "Lock me up for " + days(sentence.days()) + "."));
@@ -249,14 +250,14 @@ final class Justice {
 			return;
 		}
 		Sentence sentence = Sentence.of(docket.plead(Docket.Plea.DENIED_AND_CONVICTED));
-		int taken = Math.min(sentence.fine(), Purse.count(player, Items.EMERALD));
-		Purse.pay(player, taken);
+		int taken = Math.min(Coins.silver(sentence.fine()), Money.of(player));
+		Money.take(player, taken);
 		StoryLevel.PlacedSite place = StoryModule.storyOf(player.level()).flatMap(story -> story.placeAt(player.getBlockX(), player.getBlockZ())).orElse(null);
 		serve(player, civ);
 		player.clearFire();
 		release(player, place, sentence.days());
 		player.sendSystemMessage(Component.literal("The guards dragged you to the cells for " + docket.describe() + "."
-			+ (taken > 0 ? " They kept " + taken + " emeralds." : "") + " You have paid for it now" + (place == null ? "."
+			+ (taken > 0 ? " They kept " + Coins.words(taken) + "." : "") + " You have paid for it now" + (place == null ? "."
 			: ", and " + Names.within(place.site().name()) + " lets you go.")).withStyle(ChatFormatting.GOLD));
 	}
 

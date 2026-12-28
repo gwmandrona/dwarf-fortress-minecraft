@@ -204,6 +204,9 @@ public final class StoryModule {
 	}
 
 	/** True once an accepted quest only needs the player to go back to whoever asked. */
+	/** What a quest pays, in short. */
+	public static String payOf(Quest quest) { return Bounty.inShort(quest); }
+
 	public static boolean isFulfilled(ServerPlayer player, StoryLevel story, Quest quest) {
 		return new Conversation(player.level(), story, player).isFulfilled(quest);
 	}

@@ -101,6 +101,7 @@ final class AdventurerHud {
 			view = HudView.NOTHING;
 			adventuring = false;
 			Notices.clear();
+			PurseChip.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(AdventurerHud::tick);
 
@@ -116,6 +117,11 @@ final class AdventurerHud {
 			if (isPlaying()) {
 				StatePanel.draw(graphics, view);
 				PlacePanel.draw(graphics, view, showsMap() ? MiniMap.ROOM + 2 : MiniMap.GAP);
+			}
+		});
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id("purse"), graphics -> {
+			if (HudOptions.shows(HudOptions.Part.PURSE) && isPlaying()) {
+				PurseChip.draw(graphics);
 			}
 		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, id("notices"), graphics -> {
@@ -227,6 +233,7 @@ final class AdventurerHud {
 		}
 		if (!client.isPaused()) {
 			Notices.tick();
+			PurseChip.tick(client.player);
 		}
 		if (explored != null && isInWorld(client)) {
 			explored.tick(client.level, client.player);

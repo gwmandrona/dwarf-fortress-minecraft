@@ -11,7 +11,7 @@ import java.util.*;
 public record Order(Kind kind, int target, String word) {
 	public static final String FEMININE = "feminine", MASCULINE = "masculine";
 
-	/** What it is, and how many emeralds it takes. */
+	/** What it is, and how much silver it takes. */
 	public enum Kind {
 		SWEAR(0), RENOUNCE(0), GRANT(0), YIELD(0), HEIR(0), BACK(0), CROWN(0), ABDICATE(0), TAX(0),
 		FEAST(15), WALL(48), RELIEF(24), HOUSES(32), WAR(0), MARCH(20), PEACE(0);

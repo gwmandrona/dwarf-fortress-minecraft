@@ -1,6 +1,9 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
@@ -41,8 +44,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 
@@ -75,7 +76,7 @@ final class Vampires {
 	/** From this friendship on, a player would miss them. */
 	private static final int FRIEND = 40;
 	private static final int INSULTED = -25, SLANDER = -5;
-	private static final int THANKS = 12, THANKS_OF_FAMILY = 35, EXPERIENCE = 150, REWARD = 12;
+	private static final int THANKS = 12, THANKS_OF_FAMILY = 35, EXPERIENCE = 150;
 	private static final float LIFE_STOLEN = 0.5F;
 
 	private final LivingWorld living;
@@ -419,10 +420,9 @@ final class Vampires {
 				Society.befriend(killer, t.other(), THANKS_OF_FAMILY, "You killed the vampire that took " + nameOf(victim) + " from me."));
 		}
 		if (now.victims().isEmpty()) return;
-		ItemStack reward = new ItemStack(Items.EMERALD, REWARD);
-		if (!killer.addItem(reward)) killer.spawnAtLocation(level, reward);
-		killer.sendSystemMessage(Component.literal("The nights in " + Names.within(story.history().siteName(now.site())) + " are quiet again. Its people press " + REWARD
-			+ " emeralds into your hands.").withStyle(ChatFormatting.GREEN));
+		Money.give(killer, Coins.silver(Prices.VAMPIRE));
+		killer.sendSystemMessage(Component.literal("The nights in " + Names.within(story.history().siteName(now.site())) + " are quiet again. Its people press " + Coins.silverWords(Prices.VAMPIRE)
+			+ " into your hands.").withStyle(ChatFormatting.GREEN));
 	}
 
 	private int behind(int mask) {

@@ -1,9 +1,9 @@
 package io.github.gwmandrona.dfworlds.civic;
 
 /**
- * What a court asks for. The player picks one of the three, so nobody is stuck for want of emeralds.
+ * What a court asks for. The player picks one of the three, so nobody is stuck for want of money.
  *
- * @param fine   in emeralds, or 0 where there is blood that money cannot pay for
+ * @param fine   in silver, or 0 where there is blood that money cannot pay for
  * @param days   in the cells
  * @param blows  of the hammer, each a heart of damage
  */

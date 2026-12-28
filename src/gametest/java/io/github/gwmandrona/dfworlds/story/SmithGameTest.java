@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.story;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.smithing.Metals;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
@@ -22,7 +24,6 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 /** Has things made by the smith of a town. */
@@ -52,14 +53,14 @@ public class SmithGameTest {
 			check(OrderData.of(level).all().isEmpty(), "Made for nothing");
 
 			player.addItem(new ItemStack(Metals.item("bronze_ingot"), 3));
-			player.addItem(new ItemStack(Items.EMERALD, 64));
+			Money.give(player, Coins.silver(64));
 			Conversation talk = new Conversation(level, story, player, scene.body(smith.id()));
 			talk.reply(smith, choice);
 			check(OrderData.of(level).all().size() == 1, "The order was not taken");
-			check(Purse.count(player, Metals.item("bronze_ingot")) == 1 && Purse.count(player, Items.EMERALD) < 64, "The price was not taken");
-			int left = Purse.count(player, Items.EMERALD);
+			check(Purse.count(player, Metals.item("bronze_ingot")) == 1 && Money.of(player) / 10 < 64, "The price was not taken");
+			int left = Money.of(player) / 10;
 			talk.reply(smith, choice);
-			check(OrderData.of(level).all().size() == 1 && Purse.count(player, Items.EMERALD) == left, "Paid twice");
+			check(OrderData.of(level).all().size() == 1 && Money.of(player) / 10 == left, "Paid twice");
 			check(AdventurerViews.of(player, story).promises().stream().anyMatch(p -> p.title().equals("Pick up your sword") && p.state() == AdventurerView.State.OPEN), "Not in the journal");
 			Set<Integer> sites = new HashSet<>(), figures = new HashSet<>();
 			Smiths.shield(level, sites, figures);

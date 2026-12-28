@@ -68,6 +68,24 @@ public final class CivicScenes {
 		bring(player, performer(player));
 	}
 
+	private static Villager banker(ServerPlayer player) {
+		return player.level().getEntities(EntityTypes.VILLAGER, Bankers::isBanker).stream().findFirst().orElse(null);
+	}
+
+	public static boolean hasBanker(ServerPlayer player) {
+		return banker(player) != null;
+	}
+
+	/** Goes to where the banker stands. */
+	public static void visitBanker(ServerPlayer player) {
+		BlockPos post = banker(player).getHomePosition();
+		player.teleportTo(player.level(), post.getX() + 0.5, post.getY(), post.getZ() + 2.5, Set.of(), 180, 5, true);
+	}
+
+	public static void talkToBanker(ServerPlayer player) {
+		use(player, banker(player));
+	}
+
 	private static void bring(ServerPlayer player, Villager someone) {
 		someone.teleportTo(player.getX(), player.getY(), player.getZ() - 2.5);
 	}

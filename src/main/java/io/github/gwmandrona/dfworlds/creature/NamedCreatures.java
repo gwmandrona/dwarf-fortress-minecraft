@@ -282,7 +282,7 @@ public final class NamedCreatures {
 			return new Body(EntityTypes.VINDICATOR, Role.GOBLIN, 1, 0, 0);
 		}
 		BeastKind kind = BeastKind.of(race);
-		if (Forms.isUnique(race)) {
+		if (Forms.hasForm(race)) {
 			// Its form decides on the rest.
 			return new Body(Behemoth.TYPE, Role.BEAST, 1, 0, 0);
 		}

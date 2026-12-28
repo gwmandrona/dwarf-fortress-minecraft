@@ -62,6 +62,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Raids and armies | `dfworlds:raids`, `dfworlds:raid_strength`. `dfworlds:armies` turns off only the armies on the roads. |
 | Ambushes | `dfworlds:ambushes`, `dfworlds:ambush_strength` |
 | Night hunters | `dfworlds:night_hunters`, `dfworlds:night_hunter_strength` |
+| Night creatures | `dfworlds:night_creatures`, `dfworlds:night_creature_strength` |
 | Vampires | `dfworlds:vampires`, `dfworlds:vampire_strength` |
 | Werebeasts | `dfworlds:werebeasts`, `dfworlds:werebeast_strength` |
 | Demons | `dfworlds:demons`, `dfworlds:demon_strength` |

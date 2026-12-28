@@ -430,6 +430,8 @@ public class FortressGameTest {
 				check(there.living().forts().ownedBy(there.player()).isEmpty(), "Still run by someone who is gone");
 				check(Legends.takeOver(there.player(), there.bell()) && !Legends.takeOver(there.player(), there.bell()), "Nobody can take over, or twice");
 				check(there.living().forts().view(there.player()).commands(), "Not run by who took over");
+				// Players in tests all have the same name, and the place goes to whoever has the name in the deed.
+				List.copyOf(there.level().players()).stream().filter(p -> p != there.player()).forEach(p -> there.level().getServer().getPlayerList().remove(p));
 				// As in a world saved by an older version.
 				there.level().getDataStorage().set(FortData.TYPE, new FortData());
 				there.level().getDataStorage().set(LivingData.TYPE, new LivingData());

@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.beast.Telling;
 import io.github.gwmandrona.dfworlds.lore.Scribe;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.night.Experiments;
+import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import java.util.*;
 
 /**
@@ -27,6 +29,7 @@ public final class Rumors {
 	public record Rumor(int siteId, Kind kind, String label, String words) {}
 
 	private final History history;
+	private final Set<Integer> slain = new HashSet<>();
 	private final Map<Integer, Rumor> bySite = new LinkedHashMap<>();
 
 	/** @param deeds what players have done, so nobody talks about a beast that is dead */
@@ -39,6 +42,7 @@ public final class Rumors {
 			if (quest.kind() == Quest.Kind.RECOVER_ARTIFACT) treasures.putIfAbsent(quest.targetSiteId(), quest);
 		}
 		Set<Integer> reclaimed = new HashSet<>();
+		deeds.stream().filter(d -> d.kind() == Deed.Kind.SLEW).forEach(d -> slain.add(d.subjectId()));
 		deeds.stream().filter(d -> d.kind() == Deed.Kind.RECLAIMED).forEach(d -> reclaimed.add(d.subjectId()));
 		for (Site site : history.world().sites()) {
 			if (reclaimed.contains(site.id())) continue;
@@ -82,11 +86,15 @@ public final class Rumors {
 			HistoricalFigure figure = history.figure(beast.targetId()).orElseThrow();
 			String race = Names.race(figure), name = Names.within(figure.name());
 			int kills = history.killsBy(figure.id()).size();
+			if (Nightfolk.isTroll(history.world(), figure)) return troll(site, figure);
 			return new Rumor(site.id(), Kind.BEAST, label(race, site), Names.sentences(Names.withArticle(race) + (name.isEmpty() ? "" : " called " + name)
 					+ " lives in " + place + ". It has killed " + (kills == 1 ? "one person" : kills + " people") + " that we know of, so do not go there unprepared."
 					+ Telling.advice(history.world(), figure)
 					+ (treasure == null ? "" : " They say it sits on " + treasure(treasure).replaceAll(",$", "") + ".")));
 		}
+		HistoricalFigure troll = fate.kind() == SiteFate.Kind.STANDING && site.ownerId() >= 0 ? null : history.livingAt(site.id()).stream()
+			.filter(f -> Nightfolk.isTroll(history.world(), f) && !Nightfolk.isYoung(f, history.world().currentYear()) && !slain.contains(f.id())).findFirst().orElse(null);
+		if (troll != null) return troll(site, troll);
 		if (Outlaws.isCamp(site) && fate.kind() == SiteFate.Kind.STANDING) {
 			String chief = Outlaws.chiefOf(history, site).map(f -> " They follow " + Names.within(f.name()) + ".").orElse("");
 			return new Rumor(site.id(), Kind.BANDITS, label("bandits", site), Names.sentences("bandits camp at " + place + "." + chief + robbed(site)
@@ -96,7 +104,8 @@ public final class Rumors {
 		if (necromancer != null) {
 			String name = Names.within(necromancer.name());
 			return new Rumor(site.id(), Kind.NECROMANCER, label("necromancer", site), Names.sentences((name.isEmpty() ? "someone" : name) + " knows the secrets of life and death. The dead walk around "
-					+ place + " and do as they are told. They say it can be learned there, but nobody decent would."));
+					+ place + " and do as they are told. They say it can be learned there, but nobody decent would."
+					+ (Experiments.kindsOf(history.world(), necromancer.id()).isEmpty() ? "" : " Things that went wrong in there crawl around outside at night.")));
 		}
 		if (treasure != null) {
 			return new Rumor(site.id(), Kind.TREASURE, label("treasure", site), Names.sentences(treasure(treasure) + " is said to lie in " + place + "."
@@ -107,6 +116,14 @@ public final class Rumors {
 					+ " There may be something left worth finding."));
 		}
 		return null;
+	}
+
+	/** People know who was taken, and that they can still be saved. */
+	private Rumor troll(Site site, HistoricalFigure troll) {
+		String name = Names.within(troll.name()), taken = Nightfolk.captivesOf(history.world(), troll.id()).stream().map(f -> history.figureName(f.id())).findFirst().orElse("");
+		return new Rumor(site.id(), Kind.BEAST, label(Names.race(troll), site), Names.sentences(Names.withArticle(Names.race(troll)) + (name.isEmpty() ? "" : " called " + name) + " lives in " + history.siteName(site.id()) + ". "
+			+ (taken.isEmpty() ? "It comes into towns at night, and takes people home with it." : "It took " + taken + " there, who may still be alive.")
+			+ " Those it keeps for long become like it."));
 	}
 
 	private String guarded(Site site) {

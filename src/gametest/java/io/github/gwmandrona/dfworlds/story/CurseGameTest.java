@@ -84,6 +84,15 @@ public class CurseGameTest {
 		CurseData.of(level).setVampireWait(-1);
 	}
 
+	/** What a vampire is up to, for when a hunt does not end as it should. */
+	private static String hunting(MoodGameTest.Scene scene) {
+		VampireCase now = CurseData.of(scene.level()).hunt().orElse(null);
+		if (now == null) return "The hunt is over";
+		return now.mask() + " hunts from day " + now.nextNight() + ", loose " + now.loose() + ", victims " + now.victims() + ", clock " + scene.level().getDefaultClockTime() + ", raid " + scene.living().raids().isUnderWay()
+			+ ", history free " + scene.living().canGoOn() + ", players at " + scene.level().players().stream().map(p -> p.blockPosition().toShortString()).toList()
+			+ ", people " + scene.people().stream().map(m -> Inhabitants.figureId(m) + " at " + m.blockPosition().toShortString() + (Inhabitants.figureId(m) == now.mask() ? " " + m.entityTags() : "")).toList();
+	}
+
 	/** What the change under a full moon depends on, for when it does not come. */
 	private static String whyNot(MoodGameTest.Scene scene, int id) {
 		ServerLevel level = scene.level();
@@ -136,7 +145,7 @@ public class CurseGameTest {
 					still.get(i).teleportTo(scene.town().centerX() + 0.5 + 4 * (i % 5 - 2), 261, scene.town().centerZ() + 0.5 + 4 * (i / 5 - 1));
 				}
 			})
-			.thenWaitUntil(() -> helper.assertTrue(hasKilled(level), "Nobody died"))
+			.thenWaitUntil(() -> helper.assertTrue(hasKilled(level), "Nobody died. " + hunting(scene)))
 			.thenExecute(() -> {
 				check(level.getDefaultClockTime() % Moon.DAY < 21_000, "The vampire never got there");
 				VampireCase now = hunt(level);
@@ -213,7 +222,7 @@ public class CurseGameTest {
 					player.teleportTo(level, mask.getX() + 6, 262, mask.getZ(), Set.of(), 90, 0, false);
 				});
 			})
-			.thenWaitUntil(() -> helper.assertTrue(CurseData.of(level).hunt().filter(VampireCase::loose).isPresent(), "Nobody was caught"))
+			.thenWaitUntil(() -> helper.assertTrue(CurseData.of(level).hunt().filter(VampireCase::loose).isPresent(), "Nobody was caught. " + hunting(scene)))
 			.thenExecute(() -> {
 				check(hunt(level).victims().isEmpty(), "The victim died all the same");
 				forget(level);

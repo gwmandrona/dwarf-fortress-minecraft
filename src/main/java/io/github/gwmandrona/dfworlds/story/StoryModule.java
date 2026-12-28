@@ -17,6 +17,7 @@ import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.season.Festival;
 import io.github.gwmandrona.dfworlds.season.Moment;
+import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import io.github.gwmandrona.dfworlds.society.Need;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.ChunkDecorator;
@@ -138,6 +139,7 @@ public final class StoryModule {
 		ServerEntityEvents.ENTITY_LOAD.register(Caravans::loaded);
 		ServerEntityEvents.ENTITY_LOAD.register(Armies::loaded);
 		ServerEntityEvents.ENTITY_LOAD.register(Prowler::loaded);
+		ServerEntityEvents.ENTITY_LOAD.register(NightHunts::loaded);
 		Necromancers.SEEN.register((player, witnesses) -> witnesses.forEach(witness -> {
 			int figure = Inhabitants.figureId(witness);
 			if (figure < 0) return;
@@ -160,6 +162,9 @@ public final class StoryModule {
 			if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)
 				|| livingOf(reader.level()).flatMap(l -> l.madnessOf(figure.id())).filter(m -> m == Madness.BERSERK).isPresent()
 				|| entity instanceof LivingEntity living && Surrender.hasSurrendered(living)) return InteractionResult.PASS;
+			if (Nightfolk.captorOf(figure) >= 0) {
+				return livingOf(reader.level()).filter(l -> l.nights().free(reader, entity, figure)).isPresent() ? InteractionResult.SUCCESS : InteractionResult.PASS;
+			}
 			if (Affliction.isChanged(reader)) {
 				reader.sendOverlayMessage(Component.literal("Only a growl comes out."));
 				return InteractionResult.SUCCESS;
@@ -299,9 +304,9 @@ public final class StoryModule {
 		return livingOf(player.level()).map(living -> living.wilds().on(borders, player)).orElse(borders);
 	}
 
-	/** For the journal: what a player promised to towns that run short of something, and to those who miss their dead. */
+	/** For the journal: what a player promised to towns that run short of something, and to those who miss their dead or whose kin a troll took. */
 	public static List<AdventurerView.Promise> helpPromised(ServerPlayer player) {
-		return livingOf(player.level()).map(living -> Stream.concat(living.scarcity().promises(player).stream(), living.bygones().promises(player).stream()).toList()).orElse(List.of());
+		return livingOf(player.level()).map(living -> Stream.of(living.scarcity().promises(player), living.bygones().promises(player), living.nights().promises(player)).flatMap(List::stream).toList()).orElse(List.of());
 	}
 
 	/** For the journal: what a town celebrates and believes, and what it lacks if the player knows. */
@@ -395,6 +400,7 @@ public final class StoryModule {
 				ServerPlayer slayer = cause.getEntity() instanceof ServerPlayer p ? p : null;
 				living.intrigues().died(entity, slayer);
 				living.wilds().died(entity, slayer);
+				living.nights().died(entity, slayer);
 			});
 		}
 	}

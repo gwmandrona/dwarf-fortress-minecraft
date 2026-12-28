@@ -64,7 +64,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** A forgotten beast, titan or demon. Its {@link Form} decides on everything: body, strength, weakness and tricks. */
+/** A forgotten beast, titan or demon, or something smaller that comes out at night. Its {@link Form} decides on everything: body, strength, weakness and tricks. */
 public final class Behemoth extends Monster implements Marvel {
 	private static final ResourceKey<EntityType<?>> KEY = ResourceKey.create(Registries.ENTITY_TYPE, CreatureData.id("behemoth"));
 	public static final EntityType<Behemoth> TYPE = EntityType.Builder.<Behemoth>of(Behemoth::new, MobCategory.MONSTER).sized(2, 2)
@@ -131,7 +131,10 @@ public final class Behemoth extends Monster implements Marvel {
 		set(Attributes.MAX_HEALTH, form.health());
 		set(Attributes.ATTACK_DAMAGE, form.damage());
 		set(Attributes.MOVEMENT_SPEED, form.pace());
-		set(Attributes.ATTACK_KNOCKBACK, form.attack() == Attack.NONE ? 2.5 : 1.2);
+		boolean great = form.size().isGreat();
+		set(Attributes.ATTACK_KNOCKBACK, !great ? 0.3 : form.attack() == Attack.NONE ? 2.5 : 1.2);
+		set(Attributes.KNOCKBACK_RESISTANCE, great || form.size() == Form.Size.HULKING ? 0.8 : form.size() == Form.Size.LANKY ? 0.5 : 0);
+		if (!great) xpReward = (int) Math.max(3, form.health() / 5);
 		if (form.stuff().weakness() == Stuff.Weakness.WATER) setPathfindingMalus(PathType.WATER, -1);
 		setHealth(isNew ? getMaxHealth() : share * getMaxHealth());
 	}
@@ -241,6 +244,12 @@ public final class Behemoth extends Monster implements Marvel {
 		else super.handleEntityEvent(id);
 	}
 
+	/** Whoever it carries hangs in front of it, low enough for a door. */
+	@Override
+	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+		return new Vec3(0, 0.1, dimensions.width() * 0.8).yRot(-yBodyRot * ((float) Math.PI / 180));
+	}
+
 	// --- What can be done to it ---------------------------------------------------------------------------------------
 
 	@Override
@@ -248,6 +257,14 @@ public final class Behemoth extends Monster implements Marvel {
 
 	@Override
 	public boolean isSensitiveToWater() { return form != null && form.stuff().weakness() == Stuff.Weakness.WATER; }
+
+	/** Bogeymen do not outlast the evening that a player leaves the game. */
+	@Override
+	public boolean shouldBeSaved() { return !entityTags().contains(NightSpawner.BOGEYMAN_TAG) && super.shouldBeSaved(); }
+
+	/** Whoever it carries off has no say in where it goes. */
+	@Override
+	public LivingEntity getControllingPassenger() { return null; }
 
 	@Override
 	public boolean canBreatheUnderwater() { return true; }
@@ -315,7 +332,7 @@ public final class Behemoth extends Monster implements Marvel {
 	@Override
 	protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean byPlayer) {
 		super.dropCustomDeathLoot(level, source, byPlayer);
-		if (form != null) Remains.of(this, form).forEach(item -> spawnAtLocation(level, item));
+		if (form != null) (form.size().isGreat() ? Remains.of(this, form) : NightLoot.of(this, form)).forEach(item -> spawnAtLocation(level, item));
 	}
 
 	/** Tells a player what they see, the first time they see it. */
@@ -339,7 +356,7 @@ public final class Behemoth extends Monster implements Marvel {
 		if (form == null || random.nextInt(3) != 0) return;
 		ParticleOptions haze = switch (form.stuff()) {
 			case FLAME -> ParticleTypes.FLAME;
-			case STEAM -> ParticleTypes.CLOUD;
+			case STEAM -> form.isShadow() ? ParticleTypes.SMOKE : ParticleTypes.CLOUD;
 			case ASH -> ParticleTypes.ASH;
 			case WATER -> ParticleTypes.DRIPPING_WATER;
 			case ICE, SNOW -> ParticleTypes.SNOWFLAKE;
@@ -397,11 +414,11 @@ public final class Behemoth extends Monster implements Marvel {
 	protected void playAttackSound() { playSound(SoundEvents.RAVAGER_ATTACK, 1, getVoicePitch()); }
 
 	@Override
-	protected float getSoundVolume() { return 1.6F; }
+	protected float getSoundVolume() { return form == null || form.size().isGreat() ? 1.6F : 0.8F; }
 
 	@Override
 	public float getVoicePitch() {
 		// Each has a voice of its own.
-		return form == null ? 1 : voiceOf(form.shape()).pitch() * (0.8F + 0.4F * (form.twist() % 100) / 100) + (random.nextFloat() - 0.5F) * 0.05F;
+		return form == null ? 1 : voiceOf(form.shape()).pitch() * (form.size().isGreat() ? 1 : form.size() == Form.Size.SMALL ? 2.4F : 1.5F) * (0.8F + 0.4F * (form.twist() % 100) / 100) + (random.nextFloat() - 0.5F) * 0.05F;
 	}
 }

@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.beast;
 
+import java.util.List;
+
 /**
  * Everything about the body of a beast that there is only one of. What it looks like, what it does and what people say about
  * it all follow from this.
@@ -14,15 +16,27 @@ package io.github.gwmandrona.dfworlds.beast;
 public record Form(Shape shape, String animal, Stuff stuff, String matter, Cover cover, String shade, String texture, Size size, int eyes, Wings wings,
 		int horns, HornStyle hornStyle, Mouth mouth, int tails, Back back, Build build, Habit habit, Attack attack, Ailment ailment, int twist) {
 	public enum Size {
-		GREAT("great", 1.15), HUGE("huge", 1.23), ENORMOUS("enormous", 1.31), TOWERING("towering", 1.4), GIGANTIC("gigantic", 1.5);
+		GREAT("great", 1.15, 230, 0.95), HUGE("huge", 1.23, 250, 1), ENORMOUS("enormous", 1.31, 270, 1.05), TOWERING("towering", 1.4, 290, 1.1), GIGANTIC("gigantic", 1.5, 310, 1.15),
+		/** For what comes out at night. A lanky one is a head taller than people, and no wider than a street. A hulking one has less than 100 health, because every beast with more leaves a rare find. */
+		SMALL("small", 0.42, 22, 0.25), MIDDLING("misshapen", 0.55, 34, 0.35), LANKY("lanky", 0.72, 100, 0.55), HULKING("hulking", 0.95, 90, 0.65);
 
 		private final String word;
 		private final double scale;
+		private final double health;
+		private final double strength;
 
-		Size(String word, double scale) {
+		Size(String word, double scale, double health, double strength) {
 			this.word = word;
 			this.scale = scale;
+			this.health = health;
+			this.strength = strength;
 		}
+
+		/** Those that beasts come in of which there is only one. The dice for each of them count on this order. */
+		public static List<Size> ofBeasts() { return List.of(GREAT, HUGE, ENORMOUS, TOWERING, GIGANTIC); }
+
+		/** True for a beast that a town would remember. */
+		public boolean isGreat() { return ofBeasts().contains(this); }
 
 		public String word() { return word; }
 		public double scale() { return scale; }
@@ -96,6 +110,9 @@ public record Form(Shape shape, String animal, Stuff stuff, String matter, Cover
 		public String words() { return words; }
 	}
 
+	/** True for one that is nothing but darkness. */
+	public boolean isShadow() { return matter.equals("shadow"); }
+
 	public boolean flies() { return wings != Wings.NONE; }
 
 	public boolean isFireproof() { return attack == Attack.FIRE || stuff.isFireproof(); }
@@ -104,9 +121,9 @@ public record Form(Shape shape, String animal, Stuff stuff, String matter, Cover
 	public double width() { return shape.width() * (build == Build.GAUNT ? 0.92 : build == Build.BLOATED ? 1.08 : 1); }
 	public double height() { return shape.height(); }
 
-	public double health() { return Math.round((230 + 20 * size.ordinal()) * stuff.health() * (build == Build.BLOATED ? 1.1 : 1) * (back == Back.SHELL ? 1.1 : 1)); }
+	public double health() { return Math.round(size.health * stuff.health() * (build == Build.BLOATED ? 1.1 : 1) * (back == Back.SHELL ? 1.1 : 1)); }
 	/** A beast without a trick hits harder. */
-	public double damage() { return Math.round((attack == Attack.NONE ? 16 : 12.5) * habit.strength * (0.95 + 0.05 * size.ordinal())); }
+	public double damage() { return Math.round((attack == Attack.NONE ? 16 : 12.5) * habit.strength * size.strength); }
 	/** Minecraft's measure. A player walks at 0.1 and runs at 0.13, but creatures count otherwise: a ravager has 0.3. */
 	public double pace() { return 0.31 * shape.pace() * habit.pace; }
 

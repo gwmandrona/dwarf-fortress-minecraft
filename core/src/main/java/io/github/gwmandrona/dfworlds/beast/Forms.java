@@ -2,6 +2,9 @@ package io.github.gwmandrona.dfworlds.beast;
 
 import io.github.gwmandrona.dfworlds.beast.Form.*;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.night.Experiment;
+import io.github.gwmandrona.dfworlds.night.NightForms;
+import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import java.util.*;
 
 /**
@@ -27,9 +30,12 @@ public final class Forms {
 		return id.startsWith("FORGOTTEN_BEAST") || id.startsWith("TITAN") || id.startsWith("DEMON");
 	}
 
+	/** True for all that have such a body: the unique ones, and what comes out at night, of which there are many of a kind. */
+	public static boolean hasForm(String race) { return isUnique(race) || Nightfolk.isNightCreature(race) || Experiment.isMonster(race); }
+
 	/** Empty for everyone else. */
 	public static Optional<Form> of(DfWorld world, HistoricalFigure figure) {
-		return figure == null || !isUnique(figure.race()) ? Optional.empty() : Optional.of(of(world, figure.race(), figure.id(), figure.spheres()));
+		return figure == null || !hasForm(figure.race()) ? Optional.empty() : Optional.of(of(world, figure.race(), figure.id(), figure.spheres()));
 	}
 
 	/** A beast that no history knows of. */
@@ -39,11 +45,19 @@ public final class Forms {
 	public static Form of(DfWorld world, String race, int figure, List<String> spheres) {
 		String id = race.toUpperCase(Locale.ROOT);
 		Creature kind = world.creature(id);
+		if (!isUnique(race)) return night(world, id, kind, figure);
 		Form form = invent(seed(world.name() + "/" + id + "/" + figure), kind == null ? Set.of() : kind.flags(), id.startsWith("DEMON"), spheres);
 		if (kind == null) return form;
 		if (!kind.description().isBlank()) return Reading.description(kind.description(), form);
 		// "Forgotten beast" and "savanna titan" say nothing about its body.
 		return id.startsWith("DEMON") && kind.singular() != null ? Reading.name(kind.singular(), form) : form;
+	}
+
+	/** All of a kind look alike. */
+	private static Form night(DfWorld world, String id, Creature kind, int figure) {
+		long seed = seed(world.name() + "/" + id);
+		if (Experiment.isRace(id)) return NightForms.experiment(seed, Experiment.sortOf(id), kind == null ? Set.of() : kind.flags());
+		return Nightfolk.isTroll(kind, id) ? NightForms.troll(seed) : NightForms.bogeyman(seed + figure);
 	}
 
 	private static long seed(String text) {
@@ -83,7 +97,7 @@ public final class Forms {
 		Cover odd = pick(dice, List.of(Cover.SCALES, Cover.FEATHERS, Cover.HAIR));
 		Cover cover = covered < 0.25 ? odd : animal.cover();
 		String shade = pick(dice, Shades.names()), texture = pick(dice, cover.textures());
-		Size size = pick(dice, List.of(Size.values()));
+		Size size = pick(dice, Size.ofBeasts());
 
 		int eyes = shape.eyes();
 		double strange = dice.nextDouble();

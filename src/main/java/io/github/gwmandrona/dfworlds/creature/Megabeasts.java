@@ -84,7 +84,8 @@ public final class Megabeasts {
 	static void load(PathfinderMob mob) {
 		int figureId = NamedCreatures.figureId(mob);
 		if (figureId < 0) {
-			if (mob instanceof Marvel) {
+			// There are many of what comes out at night.
+			if (mob instanceof Marvel && !(mob instanceof Behemoth small && small.form() != null && !small.form().size().isGreat())) {
 				// A command made it. It still deserves to be seen for what it is.
 				LOADED.put(mob, barOf(mob, mob.getName().getString()));
 			}
@@ -97,7 +98,7 @@ public final class Megabeasts {
 			// Spawned by an older version of the mod.
 			race = figure == null ? "" : figure.race();
 		}
-		if (figure != null && Forms.isUnique(race)) {
+		if (figure != null && Forms.hasForm(race)) {
 			if (!(mob instanceof Behemoth behemoth)) {
 				OUTDATED.add(mob);
 				return;

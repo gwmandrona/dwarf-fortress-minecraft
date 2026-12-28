@@ -29,6 +29,9 @@ public final class WorldSettings {
 	public static final GameRule<Strength> AMBUSH_STRENGTH = strength("ambush_strength");
 	public static final GameRule<Boolean> NIGHT_HUNTERS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("night_hunters"));
 	public static final GameRule<Strength> NIGHT_HUNTER_STRENGTH = strength("night_hunter_strength");
+	/** Whether night trolls carry people off, and necromancers' experiments get away. */
+	public static final GameRule<Boolean> NIGHT_CREATURES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("night_creatures"));
+	public static final GameRule<Strength> NIGHT_CREATURE_STRENGTH = strength("night_creature_strength");
 	public static final GameRule<Strength> VAMPIRE_STRENGTH = strength("vampire_strength");
 	public static final GameRule<Strength> WEREBEAST_STRENGTH = strength("werebeast_strength");
 	public static final GameRule<Strength> DEMON_STRENGTH = strength("demon_strength");
@@ -137,6 +140,7 @@ public final class WorldSettings {
 			case RAIDS -> HistoryRules.RAIDS;
 			case AMBUSHES -> TravelRules.AMBUSHES;
 			case NIGHT_HUNTERS -> NIGHT_HUNTERS;
+			case NIGHT_CREATURES -> NIGHT_CREATURES;
 			case VAMPIRES -> HistoryRules.VAMPIRES;
 			case WEREBEASTS -> HistoryRules.WEREBEASTS;
 			case DEMONS -> UnderworldModule.DEMONS;
@@ -172,6 +176,7 @@ public final class WorldSettings {
 			case RAIDS -> RAID_STRENGTH;
 			case AMBUSHES -> AMBUSH_STRENGTH;
 			case NIGHT_HUNTERS -> NIGHT_HUNTER_STRENGTH;
+			case NIGHT_CREATURES -> NIGHT_CREATURE_STRENGTH;
 			case VAMPIRES -> VAMPIRE_STRENGTH;
 			case WEREBEASTS -> WEREBEAST_STRENGTH;
 			case DEMONS -> DEMON_STRENGTH;

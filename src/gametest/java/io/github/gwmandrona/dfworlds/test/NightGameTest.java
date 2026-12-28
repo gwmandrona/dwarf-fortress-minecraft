@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.test;
 
+import io.github.gwmandrona.dfworlds.creature.Behemoth;
 import io.github.gwmandrona.dfworlds.creature.Kobolds;
 import io.github.gwmandrona.dfworlds.creature.NightDangers;
 import java.util.List;
@@ -86,7 +87,7 @@ public class NightGameTest {
 		CreatureGameTest.prepare(helper);
 		ServerPlayer player = CreatureGameTest.survivor(helper, 3.5, 3.5);
 		player.setPermanentlyInvulnerable(true);
-		List<Vex> pack = NightDangers.sendBogeymen(player);
+		List<Mob> pack = NightDangers.sendBogeymen(player);
 		helper.assertTrue(pack.size() >= 3, "The pack is too small");
 		NightDangers.check(player, true);
 		helper.assertTrue(pack.stream().allMatch(Mob::isAlive), "They gave up in the open");
@@ -96,5 +97,18 @@ public class NightGameTest {
 			NightDangers.check(player, true);
 			helper.assertTrue(pack.stream().noneMatch(Mob::isAlive), "They followed the player inside");
 		});
+	}
+
+	@GameTest(maxTicks = 600)
+	public void bogeymenCanBeHeardBeforeTheyCome(GameTestHelper helper) {
+		CreatureGameTest.prepare(helper);
+		ServerPlayer player = CreatureGameTest.survivor(helper, 3.5, 3.5);
+		player.setPermanentlyInvulnerable(true);
+		NightDangers.warn(player);
+		helper.setBlock(3, 5, 3, Blocks.STONE);
+		helper.startSequence().thenIdle(40).thenExecute(() -> {
+			NightDangers.check(player, true);
+			helper.assertTrue(helper.getLevel().getEntitiesOfClass(Behemoth.class, player.getBoundingBox().inflate(40)).isEmpty(), "They come at once, or under a roof");
+		}).thenSucceed();
 	}
 }

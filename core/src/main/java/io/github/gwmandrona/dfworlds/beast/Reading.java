@@ -125,7 +125,7 @@ public final class Reading {
 	}
 
 	private static Size sizeIn(String text, Size otherwise) {
-		return Arrays.stream(Size.values()).filter(s -> has(text, s.word())).findFirst().orElse(otherwise);
+		return Size.ofBeasts().stream().filter(s -> has(text, s.word())).findFirst().orElse(otherwise);
 	}
 
 	private static Attack attackIn(String warning) {

@@ -128,7 +128,7 @@ final class Conversation {
 			return;
 		}
 		String thanks = personal.isHated(speaker) ? null : scarcity().flatMap(s -> s.claim(player, speaker, home))
-			.or(() -> StoryModule.livingOf(level).flatMap(l -> l.bygones().claim(player, speaker, home))).orElse(null);
+			.or(() -> StoryModule.livingOf(level).flatMap(l -> l.nights().claim(player, speaker, home).or(() -> l.bygones().claim(player, speaker, home)))).orElse(null);
 		if (thanks != null) {
 			personal.meet(speaker);
 			say(speaker, thanks);
@@ -152,6 +152,11 @@ final class Conversation {
 		}
 		if (body instanceof Villager villager && Companions.isCompanionOf(villager, player)) {
 			say(speaker, Companions.isWaiting(villager) ? "I am still here. Shall we go?" : "What is it?", companionReplies(villager));
+			return;
+		}
+		String plea = StoryModule.livingOf(level).flatMap(l -> l.nights().plea(player, speaker)).orElse(null);
+		if (plea != null) {
+			say(speaker, plea, personal.replies(speaker, FAREWELL));
 			return;
 		}
 		Optional<Quest> offer = story.questMaker().open(data.deeds()).stream()
@@ -231,7 +236,7 @@ final class Conversation {
 			if (creed != null) say(speaker, creed.words(), creed.replies() == null ? usualReplies() : withFarewell(creed.replies()));
 			return;
 		}
-		String memory = StoryModule.livingOf(level).map(l -> l.bygones().answer(player, speaker, id)).orElse(null);
+		String memory = StoryModule.livingOf(level).map(l -> Optional.ofNullable(l.nights().answer(player, speaker, id)).orElseGet(() -> l.bygones().answer(player, speaker, id))).orElse(null);
 		if (memory != null) {
 			say(speaker, memory, personal.replies(speaker, FAREWELL));
 			return;

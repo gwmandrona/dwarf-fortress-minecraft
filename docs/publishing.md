@@ -5,7 +5,7 @@ Once the mod is on CurseForge, anyone can install it from the app and play. Fabr
 ## The first time
 
 1. Sign in to the CurseForge website with the account you want to publish under, and [create a project](https://support.curseforge.com/en/support/solutions/articles/9000197241) for Minecraft in the class **Mods**.
-2. Fill in the name, a one-line summary, the description, the license, a category such as World Gen or Adventure and RPG, and the logo. Add the pictures under **Images**.
+2. Fill in the name, a one-line summary, the description, the license (a custom one, with the text of [LICENSE](../LICENSE)), a category such as World Gen or Adventure and RPG, and the logo. Add the pictures under **Images**.
 3. Under the project's relations, add **Fabric API** as a **required** dependency. This is what makes the app install it.
 4. Under **Files**, upload `dfworlds-<version>.jar`. It has to be the `.jar` itself and not a zip. Choose Minecraft **26.4** and **26.4.1**, **Fabric**, and Java 25, for client and server.
 5. Set the type to **Release**. The app only offers beta files to people who asked for them, so a beta would not reach most players. The page says that it is an early version.

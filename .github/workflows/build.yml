@@ -1,6 +1,6 @@
 name: build
-# Checks every pull request and every merge. GitHub runs this for free only while the repository is
-# public. If it ever becomes private again, leave only "workflow_dispatch:" under "on:".
+# Checks every pull request and every merge while the repository is public, because GitHub runs it
+# for free only then. In a private repository it is skipped, unless someone starts it by hand.
 on:
   push:
     branches: [main]
@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-24.04
     # A normal run takes 15 to 35 minutes.
     timeout-minutes: 60

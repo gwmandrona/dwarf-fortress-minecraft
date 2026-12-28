@@ -9,7 +9,7 @@
 		"sources": "https://github.com/gwmandrona/dwarf-fortress-minecraft",
 		"issues": "https://github.com/gwmandrona/dwarf-fortress-minecraft/issues"
 	},
-	"license": "MIT",
+	"license": "PolyForm-Noncommercial-1.0.0",
 	"icon": "assets/dfworlds/icon.png",
 	"environment": "*",
 	"entrypoints": {

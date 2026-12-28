@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.night.NightForms;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import java.util.ArrayList;
@@ -10,22 +11,22 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What finds a player outside after dark: bogeymen in evil lands, and kobolds elsewhere. Bogeymen hunt only those who are
- * alone, and give up at dawn or once the player is under a roof.
+ * alone. They can be heard a while before they come, they are never far behind, and they give up at dawn or once the player
+ * is under a roof.
  */
 public final class NightDangers {
 	private static final int CHECK_TICKS = 100;
@@ -36,7 +37,14 @@ public final class NightDangers {
 	private static final double COMPANY_RANGE = 24;
 	private static final double TOWN_RANGE = 48;
 
-	private static final Map<ServerPlayer, List<Vex>> PACKS = new WeakHashMap<>();
+	/** Ticks from the first cackling until they are there. */
+	private static final int WARNING = 300;
+	/** Whoever outruns them farther than this finds them right behind again. */
+	private static final double LEFT_BEHIND = 14;
+
+	/** When they come for whoever has heard them. */
+	private static final Map<ServerPlayer, Long> COMING = new WeakHashMap<>();
+	private static final Map<ServerPlayer, List<Mob>> PACKS = new WeakHashMap<>();
 	private static final Map<ServerPlayer, Long> LAST_HUNTED = new WeakHashMap<>();
 
 	private NightDangers() {
@@ -59,7 +67,13 @@ public final class NightDangers {
 		if (PACKS.containsKey(player)) {
 			if (!dark || !outside || !player.isAlive()) {
 				sendAway(player);
+			} else {
+				follow(player);
 			}
+			return;
+		}
+		if (COMING.containsKey(player)) {
+			approach(player, dark && outside);
 			return;
 		}
 		if (!dark || !outside || !player.isAlive() || player.isCreative() || player.isSpectator() || isNearTown(player)
@@ -69,7 +83,7 @@ public final class NightDangers {
 		Strength strength = level.getGameRules().get(WorldSettings.NIGHT_HUNTER_STRENGTH);
 		boolean evil = ExportedWorld.of(level).lookup().tileAt(player.getBlockX(), player.getBlockZ()).isEvil();
 		if (evil && isAlone(player) && !huntedLately(player) && level.getRandom().nextDouble() < strength.odds(BOGEYMEN_ODDS)) {
-			sendBogeymen(player);
+			warn(player);
 		} else if (!evil && level.getRandom().nextDouble() < strength.odds(KOBOLD_ODDS)) {
 			BlockPos pos = groundNear(player, 20);
 			if (pos != null) {
@@ -78,38 +92,87 @@ public final class NightDangers {
 		}
 	}
 
-	/** Sets a pack on the player, whatever the time and place. */
-	public static List<Vex> sendBogeymen(ServerPlayer player) {
+	/** Lets a player hear them. There is time to find a roof, or somebody to walk with. */
+	public static void warn(ServerPlayer player) {
+		COMING.put(player, player.level().getGameTime() + WARNING);
+		player.sendSystemMessage(Component.literal("Something giggles in the dark, and something else answers. Do not be alone out here. Find a roof!"));
+		cackle(player, 14, 0.6F);
+	}
+
+	private static void approach(ServerPlayer player, boolean outside) {
+		boolean hunted = outside && player.isAlive() && !player.isCreative() && !player.isSpectator() && isAlone(player) && !isNearTown(player);
+		if (!hunted) {
+			COMING.remove(player);
+			// They do not try twice in a night.
+			LAST_HUNTED.put(player, player.level().getGameTime());
+			if (player.isAlive()) {
+				player.sendSystemMessage(Component.literal("The giggling moves on."));
+			}
+		} else if (player.level().getGameTime() >= COMING.get(player)) {
+			COMING.remove(player);
+			sendBogeymen(player);
+		} else {
+			cackle(player, 8, 0.9F);
+		}
+	}
+
+	/** From somewhere behind them. */
+	private static void cackle(ServerPlayer player, double distance, float volume) {
+		Vec3 from = player.position().subtract(player.getLookAngle().multiply(1, 0, 1).normalize().scale(distance));
+		player.level().playSound(null, from.x, from.y, from.z, SoundEvents.WITCH_CELEBRATE, SoundSource.HOSTILE, volume, 1.5F + player.getRandom().nextFloat() * 0.3F);
+	}
+
+	/** Sets a pack on the player at once, whatever the time and place. */
+	public static List<Mob> sendBogeymen(ServerPlayer player) {
 		ServerLevel level = player.level();
-		List<Vex> pack = new ArrayList<>();
-		int size = 3 + level.getRandom().nextInt(3);
-		for (int i = 0; i < size; i++) {
-			double angle = Math.PI * 2 * i / size;
-			BlockPos pos = player.blockPosition().offset((int) (Math.cos(angle) * 10), 2, (int) (Math.sin(angle) * 10));
-			Vex bogeyman = EntityTypes.VEX.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
+		COMING.remove(player);
+		List<Mob> pack = new ArrayList<>();
+		int size = level.getGameRules().get(WorldSettings.NIGHT_HUNTER_STRENGTH).crowd(4 + level.getRandom().nextInt(3));
+		for (int i = 0; i < Math.max(3, size); i++) {
+			Mob bogeyman = NightSpawner.spawn(level, spotBy(player, Math.PI * 2 * i / size, 9), NightForms.bogeyman(level.getRandom().nextLong()), "Bogeyman", player, NightSpawner.BOGEYMAN_TAG);
 			if (bogeyman != null) {
-				bogeyman.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-				bogeyman.setCustomName(Component.literal("Bogeyman"));
-				// If the player leaves the game, the pack does not outlive the night by much.
-				bogeyman.setLimitedLife(NIGHT_TICKS / 2);
-				if (level.addFreshEntity(bogeyman)) {
-					bogeyman.setTarget(player);
-					pack.add(bogeyman);
-				}
+				smoke(bogeyman);
+				pack.add(bogeyman);
 			}
 		}
 		PACKS.put(player, pack);
 		LAST_HUNTED.put(player, level.getGameTime());
-		player.sendSystemMessage(Component.literal("You hear cackling all around you. Find shelter!"));
+		player.sendSystemMessage(Component.literal("Cackling, all around you. They are here!"));
+		cackle(player, 4, 1);
 		return pack;
 	}
 
+	/** Behind trees and hills, there may only be room right beside them. */
+	private static BlockPos spotBy(ServerPlayer player, double angle, double distance) {
+		return NightSpawner.ground(player.level(), player.blockPosition(), angle, distance).or(() -> NightSpawner.ground(player.level(), player.blockPosition(), angle, distance / 3)).orElse(player.blockPosition());
+	}
+
+	/** There is no running from them. */
+	private static void follow(ServerPlayer player) {
+		for (Mob bogeyman : PACKS.get(player)) {
+			if (!bogeyman.isAlive()) continue;
+			bogeyman.setTarget(player);
+			if (bogeyman.distanceTo(player) <= LEFT_BEHIND) continue;
+			smoke(bogeyman);
+			BlockPos spot = spotBy(player, player.getRandom().nextDouble() * Math.PI * 2, 6);
+			bogeyman.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+			smoke(bogeyman);
+		}
+	}
+
+	private static void smoke(Mob bogeyman) {
+		if (bogeyman.level() instanceof ServerLevel level) {
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, bogeyman.getX(), bogeyman.getY(0.5), bogeyman.getZ(), 14, 0.25, 0.4, 0.25, 0.02);
+		}
+	}
+
 	private static void sendAway(ServerPlayer player) {
-		List<Vex> pack = PACKS.remove(player);
+		List<Mob> pack = PACKS.remove(player);
 		boolean anyLeft = pack.stream().anyMatch(Mob::isAlive);
-		pack.forEach(Vex::discard);
+		pack.stream().filter(Mob::isAlive).forEach(NightDangers::smoke);
+		pack.forEach(Mob::discard);
 		if (anyLeft && player.isAlive()) {
-			player.sendSystemMessage(Component.literal("The cackling fades away."));
+			player.sendSystemMessage(Component.literal("They scatter like smoke, and the cackling fades away."));
 		}
 	}
 

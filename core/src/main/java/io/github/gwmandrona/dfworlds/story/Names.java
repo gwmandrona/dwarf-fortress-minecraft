@@ -50,7 +50,7 @@ public final class Names {
 		return switch (race) {
 			case "colossus bronze" -> "bronze colossus";
 			case "bird roc" -> "roc";
-			default -> race;
+			default -> race.startsWith("hfexp") ? "experiment" : race;
 		};
 	}
 

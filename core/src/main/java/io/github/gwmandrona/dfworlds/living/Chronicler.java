@@ -11,6 +11,7 @@ import io.github.gwmandrona.dfworlds.legend.Feat;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.market.*;
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.story.Deed;
@@ -75,6 +76,7 @@ public final class Chronicler {
 	private final Markets markets;
 	private final Lords lords;
 	private final Preachers preachers;
+	private final Trolls trolls;
 	private Land land;
 
 	private History history;
@@ -98,7 +100,7 @@ public final class Chronicler {
 		names = new NameMaker(export);
 		Present start = new Present(export, List.of());
 		start.inhabited().forEach(site -> namedAtExport.put(site, start.residents(site).size()));
-		List<HistoricalFigure> beasts = export.figures().stream().filter(f -> f.isAlive() && isLoneBeast(start, f)).toList();
+		List<HistoricalFigure> beasts = export.figures().stream().filter(f -> f.isAlive() && isLoneBeast(start, f) && !Nightfolk.isTroll(export, f)).toList();
 		beastRaces = beasts.stream().map(HistoricalFigure::race).toList();
 		beastsAtExport = beasts.size();
 		present = since.isEmpty() ? start : new Present(export, since);
@@ -109,6 +111,7 @@ public final class Chronicler {
 		markets = new Markets(this, present);
 		lords = new Lords(this, present);
 		preachers = new Preachers(this, present);
+		trolls = new Trolls(this, present, (int) export.figures().stream().filter(f -> f.isAlive() && Nightfolk.isTroll(export, f)).count());
 		land = Land.of(export);
 		remember();
 	}
@@ -127,6 +130,7 @@ public final class Chronicler {
 	Markets markets() { return markets; }
 	long seed() { return seed; }
 	Settlers settlers() { return settlers; }
+	Trolls trolls() { return trolls; }
 
 	/**
 	 * Lets one season go by.
@@ -172,6 +176,7 @@ public final class Chronicler {
 		rise(new Random((seed * 41 + present.seasons()) * 0x9E3779B97F4A7C15L));
 		wilds.season(new Random(seed * 37 + present.seasons()), stage);
 		preachers.season(stage);
+		trolls.season(new Random((seed * 43 + present.seasons()) * 0x9E3779B97F4A7C15L), stage);
 		// Last, because the year turns with it.
 		happen(SEASON);
 		remember();
@@ -183,6 +188,9 @@ public final class Chronicler {
 
 	/** How often forgotten beasts climb out of the caverns and titans come from now on, or null for never. Not saved. */
 	public void stir(Strength stirring) { this.stirring = stirring; }
+
+	/** How often night trolls carry people off and necromancers experiment from now on, or null for never. Not saved. */
+	public void haunt(Strength strength) { trolls.set(strength); }
 
 	/** Leaves the land on these tiles as it is, because players live there, or all of it if {@code all}. Not saved. */
 	public void spare(Set<Coord> tiles, boolean all) { wilds.spare(tiles, all); }
@@ -246,6 +254,27 @@ public final class Chronicler {
 	public List<HistoricalEvent> holyWar(Shield shield, List<Deed> deeds) {
 		open(shield, deeds);
 		preachers.testWar();
+		return close();
+	}
+
+	/** A troll got away with someone before the eyes of a player. No time passes. */
+	public List<HistoricalEvent> carryOff(int troll, int victim, int town, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		trolls.take(present.figure(troll), present.figure(victim), town);
+		return close();
+	}
+
+	/** A player frees someone from a lair. No time passes. */
+	public List<HistoricalEvent> rescue(int captive, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		trolls.release(captive, player);
+		return close();
+	}
+
+	/** A night troll settles in the nearest empty place. For trying it out. */
+	public List<HistoricalEvent> lureTroll(int town, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		trolls.settleNear(town, random);
 		return close();
 	}
 
@@ -366,6 +395,7 @@ public final class Chronicler {
 				if (figure == null || !figure.isAlive()) return;
 				happen(DIED, "hfid", figure.id(), "slayer_hfid", -1, "cause", deed.kind() == Deed.Kind.SLEW ? "struck" : "", "site_id", deed.siteId(),
 					PLAYER, deed.player());
+				trolls.release(deed.player());
 			}
 			case RETURNED -> happen(STORED, "artifact_id", deed.subjectId(), "hist_figure_id", -1, "site_id", deed.siteId(), PLAYER, deed.player());
 			case RECLAIMED -> {
@@ -854,7 +884,7 @@ public final class Chronicler {
 	}
 
 	/** Grown residents who may die, the ones who fight for a living if there are any. */
-	private List<HistoricalFigure> soldiers(List<Site> sites) {
+	List<HistoricalFigure> soldiers(List<Site> sites) {
 		List<HistoricalFigure> grown = sites.stream().flatMap(s -> grown(s.id()).stream()).toList();
 		List<HistoricalFigure> trained = grown.stream().filter(f -> f.associatedType() != null && f.associatedType().matches(".*(man|guard|lord|hunter|ranger)")).toList();
 		return trained.isEmpty() ? grown : trained;
@@ -871,7 +901,7 @@ public final class Chronicler {
 		return shield.figures().contains(figure.id()) && !shield.watched().contains(present.homeOf(figure.id())) || Curses.isMask(figure);
 	}
 
-	private boolean kill(HistoricalFigure victim, HistoricalFigure slayer, int site, String cause) {
+	boolean kill(HistoricalFigure victim, HistoricalFigure slayer, int site, String cause) {
 		if (shield.figures().contains(victim.id()) || !present.figure(victim.id()).isAlive()) return false;
 		happen(DIED, "hfid", victim.id(), "slayer_hfid", slayer == null ? -1 : slayer.id(), "slayer_race", slayer == null ? "" : slayer.race(),
 			"cause", cause, "site_id", site);
@@ -886,9 +916,10 @@ public final class Chronicler {
 		return Beasts.isBeast(figure) && home != null && present.people(home.id()) == 0;
 	}
 
+	/** Night trolls are not among them. They come for people and not for towns, see {@link Trolls}. */
 	List<HistoricalFigure> loneBeasts() {
 		return List.copyOf(present.inhabited()).stream().flatMap(s -> present.livingAt(s).stream()).map(present::figure)
-			.filter(f -> isLoneBeast(present, f)).sorted(Comparator.comparingInt(HistoricalFigure::id)).toList();
+			.filter(f -> isLoneBeast(present, f) && !trolls.isTroll(f)).sorted(Comparator.comparingInt(HistoricalFigure::id)).toList();
 	}
 
 	private void beasts() {
@@ -972,12 +1003,19 @@ public final class Chronicler {
 			&& present.livingAt(s.id()).isEmpty() && s.ownerId() < 0 && !isSafe(s)).toList();
 	}
 
+	/** Lairs that nothing lives in, and ruins, because in many worlds every lair is taken. */
+	List<Site> emptyPlaces() {
+		List<Site> empty = new ArrayList<>(emptyLairs());
+		present.sites().stream().filter(s -> isSettlement(s) && present.people(s.id()) == 0 && present.livingAt(s.id()).isEmpty() && !isSafe(s)).forEach(empty::add);
+		return empty;
+	}
+
+	Optional<String> beastName(Random dice) { return names.beast(dice); }
+
 	/** Once in a while a forgotten beast has had enough of the dark, or a titan comes out of the wild. Never more than a few at a time. */
 	private void rise(Random dice) {
 		if (stirring == null || dice.nextDouble() >= stirring.odds(RISES)) return;
-		// In many worlds every lair is taken, but there are always ruins.
-		List<Site> empty = new ArrayList<>(emptyLairs());
-		present.sites().stream().filter(s -> isSettlement(s) && present.people(s.id()) == 0 && present.livingAt(s.id()).isEmpty() && !isSafe(s)).forEach(empty::add);
+		List<Site> empty = emptyPlaces();
 		long abroad = loneBeasts().stream().filter(f -> Forms.isUnique(f.race())).count();
 		if (empty.isEmpty() || abroad >= MOST_ABROAD) return;
 		Site lair = empty.get(dice.nextInt(empty.size()));

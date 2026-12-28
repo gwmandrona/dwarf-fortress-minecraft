@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import io.github.gwmandrona.dfworlds.society.Kin;
 import io.github.gwmandrona.dfworlds.society.Needs;
 import io.github.gwmandrona.dfworlds.curse.Curses;
@@ -59,6 +60,7 @@ public final class Inhabitants {
 				}
 			}
 		}
+		if (place.site().type().contains("tower")) NightHunts.guard(level, story, place, plots);
 		if (place.site().type().contains("tomb")) {
 			for (StoryLevel.PlacedPlot grave : plots) {
 				if (grave.plot().use() == TownPlan.Use.TOMB) Mummies.spawn(level, grave.at(0, 1, 0));
@@ -85,11 +87,20 @@ public final class Inhabitants {
 		if (story.place(site).filter(p -> p.plan().fate().kind() == SiteFate.Kind.WILD).isPresent()) {
 			story.history().livingAt(site).stream().filter(f -> Beasts.isBeast(f) || Beasts.isGuardian(f)).limit(MAX_WILD).forEach(all::add);
 		}
+		// Trolls also live in ruins, and whoever they took is with them.
+		if (story.place(site).filter(p -> p.plan().fate().kind() != SiteFate.Kind.STANDING).isPresent()) {
+			for (HistoricalFigure troll : story.history().livingAt(site)) {
+				if (!Nightfolk.isTroll(story.world(), troll)) continue;
+				all.add(troll);
+				all.addAll(Nightfolk.captivesOf(story.world(), troll.id()));
+			}
+			all.removeIf(f -> Nightfolk.isTroll(story.world(), f) && Nightfolk.isYoung(f, story.year()));
+		}
 		// Without their body, nobody could find them out, or meet who they once were.
 		story.residents().of(site).stream().filter(f -> Curses.isMask(f) || Legend.isHero(f) || f.id() == data.wanted || data.devout.contains(f.id())).forEach(all::add);
 		story.residents().of(site).stream().filter(f -> !all.contains(f)).limit(MAX_PEOPLE).filter(f -> !data.away.contains(f.id())).toList().forEach(all::add);
 		// It is out hunting, and comes home after that.
-		all.removeIf(f -> f.id() == data.prowling);
+		all.removeIf(f -> f.id() == data.prowling || f.id() == data.snatching);
 		// Nobody has to fight a child. Among goblins and bandits, they stay out of sight until they are grown.
 		all.removeIf(f -> Needs.isChild(f, story.year()) && !Beasts.isBeast(f) && (!NamedCreatures.isCitizen(f) || Outlaws.isBandit(story.history(), f)));
 		return List.copyOf(all);
@@ -137,6 +148,7 @@ public final class Inhabitants {
 			if (body != null && Curses.isMask(figure)) body.addTag(Curses.MASK_TAG);
 		}
 		if (body != null) body.addTag(HOME_TAG + place.site().id());
+		if (body != null && Nightfolk.captorOf(figure) >= 0) NightHunts.bind(body);
 		return body;
 	}
 

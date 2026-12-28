@@ -37,6 +37,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 
 /** Follows strange moods in a town that a player is in. */
@@ -106,8 +107,8 @@ public class MoodGameTest {
 		player.getAbilities().invulnerable = true;
 		player.teleportTo(level, town.centerX() + 0.5, GROUND + 1, town.centerZ() + 0.5, Set.of(), 0, 0, false);
 		Scene scene = new Scene(level, town, player, data);
-		// Another test may have left someone here, at any height, whose id belongs to somebody else in this history.
-		scene.people().forEach(Mob::discard);
+		// Another test may have left someone in this level, even far away, whose id belongs to somebody else in this history.
+		level.getEntities(EntityTypeTest.forClass(Mob.class), m -> Inhabitants.figureId(m) >= 0).forEach(Mob::discard);
 		int next = 0;
 		for (HistoricalFigure figure : Inhabitants.peopleOf(living.story(), StoryData.of(level), town.site().id())) {
 			Inhabitants.embody(level, living.story(), town, figure, next++);

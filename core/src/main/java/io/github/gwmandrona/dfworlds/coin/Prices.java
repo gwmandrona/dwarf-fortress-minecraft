@@ -22,6 +22,10 @@ public final class Prices {
 	public static final int VAMPIRE = 30, VILLAIN = 50, HENCHMAN = 10;
 	/** For the bones of somebody's family, when the player was asked for them and when not. */
 	public static final int BONES_ASKED = 12, BONES = 6;
+	/** For tearing somebody out of the arms of a night troll, and for getting them out of its lair, when the player was asked to and when not. */
+	public static final int TROLL_STOPPED = 10, CAPTIVE_ASKED = 40, CAPTIVE = 25;
+	/** What a night troll took from people: at least this much, and at most so much more. */
+	public static final int TROLL_PURSE = 3, TROLL_PURSE_MORE = 6;
 	/** For clearing the road to a town of bandits. */
 	public static final int ROAD = 24;
 

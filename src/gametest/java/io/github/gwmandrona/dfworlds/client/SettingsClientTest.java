@@ -29,6 +29,7 @@ public class SettingsClientTest implements FabricClientGameTest {
 				WorldSettings.set(server.overworld().getGameRules(), Setting.CARAVANS, 1, server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.VILLAINS, Setting.VILLAINS.usual(), server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.PROWLERS, Setting.PROWLERS.usual(), server);
+				WorldSettings.set(server.overworld().getGameRules(), Setting.NIGHT_CREATURES, Setting.NIGHT_CREATURES.usual(), server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.CULTS, Setting.CULTS.usual(), server);
 			});
 			context.waitTicks(60);
@@ -44,10 +45,10 @@ public class SettingsClientTest implements FabricClientGameTest {
 			step(context, 0, 1, true);
 			step(context, 0, 1, true);
 			expect(context, game, Setting.RAIDS, 3);
-			step(context, 0, 4, false);
+			step(context, 0, 5, false);
 			expect(context, game, Setting.VAMPIRES, 0);
 			// One click too many does no harm.
-			step(context, 0, 4, false);
+			step(context, 0, 5, false);
 			step(context, 1, 0, false);
 			expect(context, game, Setting.SEASON, 2);
 			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + ROW + 6));
@@ -55,7 +56,7 @@ public class SettingsClientTest implements FabricClientGameTest {
 			picture(context, "settings-changed");
 			// The page about wounds shows up beside the others.
 			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + 40));
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < 6; i++) {
 				context.getInput().scroll(-1);
 				context.waitTick();
 			}

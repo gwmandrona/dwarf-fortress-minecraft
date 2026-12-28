@@ -39,7 +39,7 @@ class SchemersTest {
 		}
 		present.captives().forEach((id, captive) -> {
 			assertTrue(chronicler.history().homeOf(present.figure(id)).isEmpty(), "A captive can be met at home");
-			assertTrue(present.plotOf(captive.villain()).isPresent(), "Held by nobody");
+			assertTrue(present.plotOf(captive.villain()).isPresent() || chronicler.trolls().isTroll(present.figure(captive.villain())), "Held by nobody");
 		});
 	}
 

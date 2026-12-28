@@ -43,5 +43,5 @@ To add a move, add it to `Move` with its times, give it to a `Breed`, say what i
 ## Limits
 
 - Necks, wings and tails reach beyond the box that can be hit. Aim at the body.
-- Animals, trolls, yetis and night creatures with a name still have [the bodies of Minecraft creatures](creatures-and-combat.md#megabeasts).
+- Animals, trolls and yetis with a name still have [the bodies of Minecraft creatures](creatures-and-combat.md#megabeasts). [Night creatures](night-creatures.md) have their own.
 - The numbers have not been tried in long play or with several players.

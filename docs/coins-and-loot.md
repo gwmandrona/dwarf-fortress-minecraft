@@ -26,6 +26,8 @@ Every town has a banker: in its [trading hall](trading-halls.md) if there is one
 | A hard quest | Also your pick of three things: a weapon, a piece of armor or a treasure. If you can't decide, anyone in that town keeps them for you. |
 | Stopping a villain, killing a vampire | 50 and 30 silver |
 | Freeing a road from bandits | 24 silver |
+| Getting somebody out of the [lair of a night troll](night-creatures.md) | 40 silver if their family asked you, else 25 |
+| Making a night troll let go of somebody | 10 silver |
 | A battle | 10 silver, 2 for each enemy and 10 for scouting, 60 at most |
 | Guarding a caravan | 6 silver, and 1 for each 100 blocks |
 | Selling a load of what you grow, mine or make | 5 copper. The same thing costs a silver coin when you buy it. |

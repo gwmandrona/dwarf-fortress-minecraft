@@ -51,7 +51,7 @@ final class MobBehavior {
 	private static void addGoals(PathfinderMob mob) {
 		// Training may wear off again, so this comes even to those that are trained.
 		Role role = mob instanceof TamableAnimal pet && pet.isTame() ? null : MobRoles.wildRoleOf(mob);
-		if (role == null) {
+		if (role == null || mob.entityTags().contains(NightSpawner.BOGEYMAN_TAG)) {
 			return;
 		}
 		if (Necromancers.isServant(mob)) {

@@ -59,7 +59,8 @@ final class Schemers {
 			if (isPointless(plot)) writer.happen(PLOT_OVER, "hfid", plot.villain());
 		}
 		new TreeMap<>(present.captives()).forEach((figure, captive) -> {
-			if (present.plotOf(captive.villain()).isPresent()) return;
+			// Night trolls have their own reasons, see Trolls.
+			if (present.plotOf(captive.villain()).isPresent() || writer.trolls().isTroll(present.figure(captive.villain()))) return;
 			int home = present.people(captive.home()) > 0 ? captive.home() : towns().stream()
 				.min(Comparator.comparingInt((Site s) -> Ambitions.distance(s, present.site(captive.home()))).thenComparingInt(Site::id)).map(Site::id).orElse(-1);
 			writer.happen(FREED, "hfid", figure, "site_id", home);

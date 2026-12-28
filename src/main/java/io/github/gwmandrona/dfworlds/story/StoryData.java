@@ -97,6 +97,8 @@ public final class StoryData extends SavedData {
 	int wanted = -1;
 	/** Prophets, and those who meet at night. {@link Creeds} keeps this up to date, and it is not saved. */
 	Set<Integer> devout = Set.of();
+	/** A night troll that is in a town, or -1. {@link NightHunts} keeps this up to date, and it is not saved. */
+	int snatching = -1;
 	/** A beast that hunts away from its lair, or -1. {@link Prowler} keeps this up to date, and it is not saved. */
 	int prowling = -1;
 

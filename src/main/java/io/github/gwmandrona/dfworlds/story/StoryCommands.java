@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.coin.Loot;
 import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Listening;
+import io.github.gwmandrona.dfworlds.creature.NightDangers;
 import io.github.gwmandrona.dfworlds.curse.Moon;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Want;
@@ -100,6 +101,8 @@ final class StoryCommands {
 				.then(Commands.literal("evil").executes(c -> run(c, (story, player) -> wild(player, "evil"))))
 				.then(Commands.literal("heal").executes(c -> run(c, (story, player) -> wild(player, "heal"))))
 				.then(Commands.literal("hunt").executes(c -> run(c, (story, player) -> hunt(player)))))
+			.then(Commands.literal("night").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(night("troll")).then(night("bogeymen")).then(night("experiment")))
 			.then(Commands.literal("moon").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(c -> run(c, (story, player) -> Journeys.passTime(player.level(), (int) Moon.untilFull(player.level().getDefaultClockTime())))))
 			.then(Commands.literal("underworld").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
@@ -179,6 +182,13 @@ final class StoryCommands {
 			.map(f -> Names.sentences("they celebrate " + f.within() + " here for a day. Go to the square, and ask anyone about it.")).orElse(
 				"Nobody can celebrate here. Stand in a town of dwarves, humans or elves that has enough to eat, and turn festivals on in the settings.");
 		player.sendSystemMessage(Component.literal(told));
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> night(String what) {
+		return Commands.literal(what).executes(c -> run(c, (story, player) -> {
+			if (what.equals("bogeymen")) NightDangers.warn(player);
+			else player.sendSystemMessage(Component.literal(StoryModule.livingOf(player.level()).orElseThrow().nights().tryOut(player, what)));
+		}));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> faith(String what) {

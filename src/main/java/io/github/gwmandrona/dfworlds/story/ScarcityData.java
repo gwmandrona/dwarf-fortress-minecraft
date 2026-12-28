@@ -21,7 +21,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 final class ScarcityData extends SavedData {
 	/**
 	 * @param season seasons since the export when the player gave their word
-	 * @param owed   emeralds that wait for them because the road is free, or 0 while there is something to do
+	 * @param owed   silver that wait for them because the road is free, or 0 while there is something to do
 	 */
 	record Pledge(UUID player, int site, Ware ware, int season, int owed) {
 		static final Codec<Pledge> CODEC = RecordCodecBuilder.create(i -> i.group(

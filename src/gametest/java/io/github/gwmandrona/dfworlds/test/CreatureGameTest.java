@@ -410,7 +410,7 @@ public class CreatureGameTest {
 		return new BlockPos(lookup.scale().blockX(tile.x()) + 128, 64, lookup.scale().blockZ(tile.y()) + 128);
 	}
 
-	private static HistoricalFigure figure(int id, String name, String race) {
+	public static HistoricalFigure figure(int id, String name, String race) {
 		return new HistoricalFigure(id, name, race, "MALE", HistoricalFigure.MALE, 50, -1, "", false, false, List.of(),
 			List.of(new HistoricalFigure.EntityLink("member", 7, 100)), List.of(), List.of(), List.of(), List.of(),
 			List.of(), Fields.EMPTY);

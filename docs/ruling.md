@@ -22,7 +22,7 @@ Ask your ruler for land. They give you a town of your choice when their people l
 
 Fame comes from [your deeds](legend.md). One slain beast is a good start. You choose which form of the title you want.
 
-- **Taxes.** Each season, every 20 people pay an emerald. It goes into your coffers, and you take it out in any town of yours.
+- **Taxes.** Each season, every 20 people pay a silver coin. It goes into your coffers, and you take it out in any town of yours.
 - **Decrees.** You can pay for a feast, for houses, for a wall, or for what the town is [short of](shortages.md). They show in the town like everything else there.
 - **War** can cost you a town, if an enemy takes it.
 
@@ -30,7 +30,7 @@ Fame comes from [your deeds](legend.md). One slain beast is a good start. You ch
 
 There are three ways to it.
 
-- **The towns put you there.** Ask the leaders of other towns what they think of their ruler, and whether they would stand behind you. They do if you helped their town, if their people love you, if you talk well, or for a gift of 24 emeralds if they were almost willing. Your own towns stand behind you anyway. Once half of all towns do, and never more than five are needed, go to the ruler and tell them to step down. They will not forgive you.
+- **The towns put you there.** Ask the leaders of other towns what they think of their ruler, and whether they would stand behind you. They do if you helped their town, if their people love you, if you talk well, or for a gift of 24 silver if they were almost willing. Your own towns stand behind you anyway. Once half of all towns do, and never more than five are needed, go to the ruler and tell them to step down. They will not forgive you.
 - **The ruler names you their heir.** For that, you need two towns and a standing of 80, or 95 if they have a child. You rule when they die.
 - **Goblins** follow whoever slays their ruler. For a year, the page Realm offers you the throne.
 
@@ -39,7 +39,7 @@ Your title is the one your people use, such as king, queen, law-giver or druid. 
 ### What a ruler does
 
 - **Taxes of the realm** are apart from those of your own towns. A larger realm pays more, but not as much more as it is larger.
-- **War.** Declare it on any people in reach. Click twice, because your people do not like it, and other peoples like it even less. No army marches until you send it, for 20 emeralds. You can go with it, as with [any army](armies.md).
+- **War.** Declare it on any people in reach. Click twice, because your people do not like it, and other peoples like it even less. No army marches until you send it, for 20 silver. You can go with it, as with [any army](armies.md).
 - **Peace.** Ask for it once a season. An enemy who is losing or has fought for long agrees sooner. They also send envoys of their own, and then peace is yours to make.
 - **Neighbours.** In your first two years, some refuse to bow to a stranger and declare war.
 - **Decrees** work in every town of the realm.

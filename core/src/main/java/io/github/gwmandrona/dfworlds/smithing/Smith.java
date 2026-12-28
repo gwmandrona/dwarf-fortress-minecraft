@@ -47,7 +47,7 @@ public final class Smith {
 		return Math.max(SkillSheet.of(figure).level(Skill.METALSMITH), trained ? BY_TRADE : HELPER);
 	}
 
-	/** Emeralds for the work alone. The bars are the customer's to bring. */
+	/** Silver for the work alone. The bars are the customer's to bring. */
 	public static int fee(int level, Metal metal, Arms arms, boolean respected) {
 		int full = BASE_FEE + Math.min(level, SkillLevels.LEGENDARY) / 2 + arms.bars() + metal.fee();
 		return respected ? full / 2 : full;

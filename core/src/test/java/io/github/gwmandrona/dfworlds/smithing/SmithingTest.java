@@ -52,7 +52,7 @@ class SmithingTest {
 	void respectHalvesThePrice() {
 		int full = Smith.fee(10, Metal.STEEL, Arms.SWORD, false);
 		assertEquals(full / 2, Smith.fee(10, Metal.STEEL, Arms.SWORD, true));
-		assertTrue(Smith.fee(15, Metal.ADAMANTINE, Arms.BREASTPLATE, false) <= 64, "More than one stack of emeralds");
+		assertTrue(Smith.fee(15, Metal.ADAMANTINE, Arms.BREASTPLATE, false) <= 64, "More than one stack of silver");
 	}
 
 	@Test

@@ -46,8 +46,8 @@ With cheats: `/df night troll` in a town, `/df night experiment` near a tower, `
 | What trolls do where nobody is | `Trolls` in core `living` |
 | Scenes, captives and promises | `NightHunts`, saved in `NightData` |
 | A troll with somebody in its arms | `SnatchGoal` |
-| What they leave behind | `NightLoot`, the only place that decides it |
-| What people pay for a rescue | `Bounty`, the only place that decides it |
+| What they leave behind | `NightLoot`, besides the usual [rare finds](coins-and-loot.md#rare-finds) |
+| What people pay for a rescue | `Rescue`, with the amounts in `Prices` |
 
 ## Not in it
 

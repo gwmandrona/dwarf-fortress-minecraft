@@ -1360,6 +1360,27 @@ public final class Chronicler {
 		return List.copyOf(events);
 	}
 
+	/**
+	 * A player took a thing from an enemy that history had lost, or never heard of. No time passes.
+	 *
+	 * @param artifact an artifact of the world, or -1 for one that nobody knew of
+	 * @param foe      who had it, such as "a goblin"
+	 */
+	public List<HistoricalEvent> win(int artifact, String foe, String player, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		int id = artifact;
+		if (id < 0) {
+			id = present.nextArtifact();
+			Form form = Form.values()[random.nextInt(Form.values().length)];
+			String material = Artistry.anyMaterial(form, random);
+			happen(ARTIFACT, "artifact_id", id, "name", names.thing(random).orElse("the nameless").toLowerCase(Locale.ROOT), "item_type", form.type(),
+				"item_subtype", form.subtype(), "mat", material, "site_id", -1, "form", form.name(), "description", Artistry.describe(form, material, random));
+		}
+		happen(WON, "artifact_id", id, "foe", foe, "site_id", -1, PLAYER, player);
+		remember();
+		return List.copyOf(events);
+	}
+
 	/** A caravan that nobody watched over got to where it was going. No time passes. */
 	public List<HistoricalEvent> arrive(int goal, Shield shield, List<Deed> deeds) {
 		open(shield, deeds);

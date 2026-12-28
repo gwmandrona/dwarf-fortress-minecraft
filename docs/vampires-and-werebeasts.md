@@ -13,7 +13,7 @@ A vampire lives in a town under a false name. By day they are like anyone else. 
 
 You can also catch them in the act, by watching from less than 24 blocks away when they bend over a victim. That saves the victim. Striking a vampire unmasks them too, and is no crime. Striking anyone else still is.
 
-An unmasked vampire is fast and strong, and heals with each blow they land. Killing them earns 12 emeralds, standing with the town, and the friendship of the victims' families. They leave a bottle of **Vampire's Blood**.
+An unmasked vampire is fast and strong, and heals with each blow they land. Killing them earns 30 silver, standing with the town, and the friendship of the victims' families. They leave a bottle of **Vampire's Blood**.
 
 After four deaths or three wrong accusations, the vampire leaves. The same one can turn up again in another town, under another name.
 

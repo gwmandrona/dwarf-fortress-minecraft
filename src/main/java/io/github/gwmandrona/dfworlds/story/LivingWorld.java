@@ -447,6 +447,12 @@ final class LivingWorld {
 		start(false, (writer, shield, deeds) -> writer.loseCaravan(from, to, cause, attacker, camp, robber, shield, deeds));
 	}
 
+	/** A player took an artifact from an enemy. See {@link Chronicler#win}. The artifact is in the world afterwards. */
+	Optional<Artifact> win(int artifact, String foe, String player) {
+		return writeNow((writer, shield, deeds) -> writer.win(artifact, foe, player, shield, deeds)).stream().filter(e -> e.isType(Events.WON)).findFirst()
+			.map(e -> story.world().artifact(e.fields().getInt("artifact_id")));
+	}
+
 	/** A player brought a caravan to its goal. */
 	void guardCaravan(int from, int to, boolean fought, String guard) {
 		start(false, (writer, shield, deeds) -> writer.guardCaravan(from, to, fought, guard, shield, deeds));

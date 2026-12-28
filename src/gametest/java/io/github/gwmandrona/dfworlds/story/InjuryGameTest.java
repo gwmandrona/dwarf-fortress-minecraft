@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Fellowship;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
@@ -160,9 +162,9 @@ public class InjuryGameTest {
 			Conversation talk = new Conversation(level, story, player, body);
 			talk.reply(healer, "heal");
 			helper.assertValueEqual(2, Treatment.forHealer(player), "wounds after asking without emeralds");
-			player.addItem(new ItemStack(Items.EMERALD, 5));
+			Money.give(player, Coins.silver(5));
 			talk.reply(healer, "heal");
-			helper.assertValueEqual(1, player.getInventory().countItem(Items.EMERALD), "emeralds left");
+			helper.assertValueEqual(1, Money.of(player) / 10, "silver left");
 			helper.assertTrue(Injuries.of(companion).isEmpty(), "The companion's cut is still there");
 			helper.assertValueEqual("broken left leg (treated)", Injuries.of(player).describe(), "wounds");
 			helper.assertValueEqual(strength, companion.getAttributeValue(Attributes.ATTACK_DAMAGE), "the companion's strength");

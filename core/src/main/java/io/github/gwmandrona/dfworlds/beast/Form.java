@@ -17,8 +17,8 @@ public record Form(Shape shape, String animal, Stuff stuff, String matter, Cover
 		int horns, HornStyle hornStyle, Mouth mouth, int tails, Back back, Build build, Habit habit, Attack attack, Ailment ailment, int twist) {
 	public enum Size {
 		GREAT("great", 1.15, 230, 0.95), HUGE("huge", 1.23, 250, 1), ENORMOUS("enormous", 1.31, 270, 1.05), TOWERING("towering", 1.4, 290, 1.1), GIGANTIC("gigantic", 1.5, 310, 1.15),
-		/** For what comes out at night. A lanky one is a head taller than people, and no wider than a street. */
-		SMALL("small", 0.42, 22, 0.25), MIDDLING("misshapen", 0.55, 34, 0.35), LANKY("lanky", 0.72, 100, 0.55), HULKING("hulking", 0.95, 130, 0.65);
+		/** For what comes out at night. A lanky one is a head taller than people, and no wider than a street. A hulking one has less than 100 health, because every beast with more leaves a rare find. */
+		SMALL("small", 0.42, 22, 0.25), MIDDLING("misshapen", 0.55, 34, 0.35), LANKY("lanky", 0.72, 100, 0.55), HULKING("hulking", 0.95, 90, 0.65);
 
 		private final String word;
 		private final double scale;

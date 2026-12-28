@@ -21,6 +21,7 @@ final class HudOptions {
 		PROMISES("Promises", "The promises nearest to you, how far they are and which way."),
 		STATE("Your condition", "Wounds, curses, charges against you, gear about to break. Only while there is something to tell."),
 		PARTY("Party", "The health of your companions, and who follows you."),
+		PURSE("Purse", "The coins you carry, in the lower right corner."),
 		SKILLS("Skill gains", "A line that shows how far a skill is, whenever you practice it.");
 
 		final String title;

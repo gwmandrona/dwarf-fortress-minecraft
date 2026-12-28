@@ -17,14 +17,14 @@ public record Deal(String given, int givenCount, String gotten, int gottenCount)
 	public static final int OFFERS = 3;
 	/** Visits in a row without the goods, after which the traders want no more of it. */
 	public static final int PATIENCE = 2;
-	/** Emeralds that change hands on one visit, in goods. */
+	/** Silver that changes hands on one visit, in goods. */
 	private static final int WORTH = 6;
 	/** A promise is worth more to a trader than what someone happens to have. */
 	private static final double REBATE = 0.7;
 	/** Nobody can carry more of one thing. */
 	private static final int MOST = 128;
 
-	/** @param count how many are worth an emerald */
+	/** @param count how many are worth a silver coin */
 	private record Produce(String item, int count) {
 	}
 
@@ -46,9 +46,9 @@ public record Deal(String given, int givenCount, String gotten, int gottenCount)
 		goods.add(random.nextInt(OFFERS), best);
 		List<Deal> deals = new ArrayList<>();
 		for (Wares.Lot lot : goods) {
-			int times = Math.max(1, WORTH / lot.emeralds());
+			int times = Math.max(1, WORTH / lot.silver());
 			for (Produce price : produce) {
-				int count = (int) Math.ceil(times * lot.emeralds() * price.count * REBATE);
+				int count = (int) Math.ceil(times * lot.silver() * price.count * REBATE);
 				if (count > MOST || price.item.equals(lot.item())) continue;
 				deals.add(new Deal(price.item, count, lot.item(), times * lot.count()));
 				// The next offer asks for something else if it can, so that a fortress without a brewer has a choice.

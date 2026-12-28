@@ -2,6 +2,9 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Market;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
@@ -37,9 +40,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 /** Smiths who make a weapon or armor with a name of its own, and what others who work metal have for sale. */
@@ -105,11 +106,11 @@ public final class Smiths {
 		}
 		int fee = Smith.fee(skill, metal, arms, respected);
 		Item bar = item(metal.bar());
-		if (Purse.count(player, bar) < arms.bars() || Purse.count(player, Items.EMERALD) < fee) {
+		if (Purse.count(player, bar) < arms.bars() || !Money.has(player, Coins.silver(fee))) {
 			return new Answer("I need " + price(metal, arms, fee) + " before I light the forge.", choices());
 		}
 		Purse.take(player, bar, arms.bars());
-		Purse.take(player, Items.EMERALD, fee);
+		Money.take(player, Coins.silver(fee));
 		Random random = new Random(level.getRandom().nextLong());
 		OrderData.Order order = new OrderData.Order(player.getUUID(), speaker.id(), home, arms, metal, Smith.name(arms, random), Smith.toOrder(skill, random), story.year(),
 			level.getDefaultClockTime() + WORK, false);
@@ -137,7 +138,7 @@ public final class Smiths {
 
 	private static String price(Metal metal, Arms arms, int fee) {
 		String bars = new ItemStack(item(metal.bar())).getHoverName().getString().toLowerCase(Locale.ROOT);
-		return arms.bars() + " " + bars + (arms.bars() == 1 ? "" : "s") + " and " + fee + " emeralds";
+		return arms.bars() + " " + bars + (arms.bars() == 1 ? "" : "s") + " and " + Coins.silverWords(fee);
 	}
 
 	private static String when(ServerLevel level, OrderData.Order order) {
@@ -215,7 +216,7 @@ public final class Smiths {
 
 	// --- For sale ----------------------------------------------------------------------------------------------------
 
-	private record Ware(String item, int count, int emeralds) {}
+	private record Ware(String item, int count, int silver) {}
 
 	/** Adds the metals and the arms of this town's people to what a smith sells. */
 	static void stock(ServerLevel level, Villager keeper) {
@@ -236,7 +237,7 @@ public final class Smiths {
 				Quality quality = Quality.roll(keeper.getVillagerData().level() * 3, new Random(keeper.getUUID().getLeastSignificantBits() * 31 + ware.item().hashCode()));
 				Workmanship.mark(goods, quality.atLeast(Quality.WELL_CRAFTED).atMost(Quality.EXCEPTIONAL), "");
 			}
-			keeper.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD, ware.emeralds()), goods, ware.count() == 1 ? 1 : 8, 2, 0));
+			keeper.getOffers().add(new MerchantOffer(Market.cost(Coins.silver(ware.silver())), goods, ware.count() == 1 ? 1 : 8, 2, 0));
 		}
 	}
 

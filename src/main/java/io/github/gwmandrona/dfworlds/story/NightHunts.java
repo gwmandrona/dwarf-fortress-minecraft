@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.beast.Forms;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.NightSpawner;
@@ -404,7 +406,7 @@ final class NightHunts {
 		Society.feel(level, scene.victim.id(), "snatched:" + scene.troll.id(), troll + " had its arms around me. I still smell it.", -20, 6);
 		if (savior == null) return;
 		say(savior, story().history().figureName(scene.victim.id()) + " gasps for air. \"It had me. It really had me. Take this, please.\"", ChatFormatting.GOLD);
-		Bounty.SAVED.pay(savior, scene.victim, civilizationOf(scene.town.site()), "You tore me out of the arms of " + troll + ".");
+		Rescue.SAVED.pay(savior, scene.victim, civilizationOf(scene.town.site()), "You tore me out of the arms of " + troll + ".");
 	}
 
 	private int civilizationOf(Site town) { return Standing.peopleOf(level, town.ownerId() >= 0 ? town.ownerId() : town.civId()); }
@@ -508,7 +510,7 @@ final class NightHunts {
 		return taken(speaker).stream().filter(f -> !data.of(player.getUUID()).sought().containsKey(f.id())).findFirst().map(f -> {
 			HistoricalFigure troll = Nightfolk.trollHolding(story().world(), f).orElseThrow();
 			return Names.sentences(story().history().figureName(troll.id()) + ", " + Names.withArticle(Names.race(troll)) + ", took my " + Mourning.relation(story().world(), speaker, f) + ", " + Names.within(f.name())
-				+ ". They say it keeps people. For a while.");
+				+ ". They say it keeps people. For a while. I have " + Coins.silverWords(Prices.CAPTIVE_ASKED) + " for whoever brings them back.");
 		});
 	}
 
@@ -543,7 +545,7 @@ final class NightHunts {
 			forget(player, search, captive.id());
 			int civ = story().history().site(site).map(this::civilizationOf).orElse(-1);
 			String word = self ? "" : Mourning.relation(story().world(), speaker, captive);
-			(promised ? Bounty.PROMISED : Bounty.RESCUED).pay(player, speaker, civ, self ? "You got me out of that lair." : "You brought my " + word + " home.");
+			(promised ? Rescue.PROMISED : Rescue.RESCUED).pay(player, speaker, civ, self ? "You got me out of that lair." : "You brought my " + word + " home.");
 			return Optional.of(self ? "It is you. I counted the drips from the ceiling, and then there was a light, and it was you. Take this. I have no words for it."
 				: "My " + word + " is home!" + (promised ? " You said you would do it, and you did." : " They told me it was you.") + " Whatever I have is yours. Take this, at least.");
 		}

@@ -41,6 +41,7 @@
 			"io.github.gwmandrona.dfworlds.story.OldSaveGameTest",
 			"io.github.gwmandrona.dfworlds.faith.FaithGameTest",
 			"io.github.gwmandrona.dfworlds.civic.CivicGameTest",
+			"io.github.gwmandrona.dfworlds.coin.CoinGameTest",
 			"io.github.gwmandrona.dfworlds.test.CreatureGameTest",
 			"io.github.gwmandrona.dfworlds.test.EverydaySkillGameTest",
 			"io.github.gwmandrona.dfworlds.test.NightGameTest",
@@ -65,6 +66,7 @@
 		],
 		"fabric-client-gametest": [
 			"io.github.gwmandrona.dfworlds.client.FirstStartClientTest",
+			"io.github.gwmandrona.dfworlds.client.CoinClientTest",
 			"io.github.gwmandrona.dfworlds.client.BuildingClientTest",
 			"io.github.gwmandrona.dfworlds.client.TownClientTest",
 			"io.github.gwmandrona.dfworlds.client.BeastClientTest",

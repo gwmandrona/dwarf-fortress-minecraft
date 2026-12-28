@@ -26,7 +26,7 @@ The trader also has news from where they come from.
 
 ## Guarding
 
-Ask **Do you need another guard?** If you give your word, the promise is in your journal. Walk along, within 48 blocks, and you are paid when you arrive: 4 emeralds and one more for each 160 blocks. If you were there for only part of the way, you get less, and for less than half of it nothing.
+Ask **Do you need another guard?** If you give your word, the promise is in your journal. Walk along, within 48 blocks, and you are paid when you arrive: 6 silver and one more for each 100 blocks. If you were there for only part of the way, you get less, and for less than half of it nothing.
 
 Guarded caravans are attacked more often, so you will not have come for nothing. Bandits come from the nearest camp. Elsewhere it can be wolves or bears, the dead of evil lands, or soldiers of a people at war with the traders. The caravan stops while its guards fight. It is lost if the trader dies.
 

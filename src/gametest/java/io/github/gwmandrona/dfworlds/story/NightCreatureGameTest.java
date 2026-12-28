@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Behemoth;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -17,7 +20,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
@@ -73,13 +75,13 @@ public class NightCreatureGameTest {
 			bodies[0].hurtServer(level, level.damageSources().playerAttack(player), 10);
 			check(bodies[0].getFirstPassenger() != null, "One blow is enough");
 		}).thenIdle(25).thenExecute(() -> bodies[0].hurtServer(level, level.damageSources().playerAttack(player), 30))
-			.thenWaitUntil(() -> helper.assertTrue(bodies[0].getFirstPassenger() == null && player.getInventory().countItem(Items.EMERALD) == 3, "It holds on, or nobody is thankful"))
+			.thenWaitUntil(() -> helper.assertTrue(bodies[0].getFirstPassenger() == null && Money.of(player) == Coins.silver(Prices.TROLL_STOPPED), "It holds on, or nobody is thankful"))
 			.thenExecute(() -> {
 				check(bodies[1].isAlive() && !bodies[1].entityTags().contains(MobRoles.HELD_TAG) && bodies[1].getVehicle() == null, "They are not free");
 				bodies[0].hurtServer(level, level.damageSources().playerAttack(player), 10_000);
 				check(StoryData.of(level).isGone(Inhabitants.figureId(bodies[0])), "Nobody wrote down that it is dead");
 			}).thenIdle(25).thenExecute(() -> {
-				check(troll(scene) == null && player.getInventory().countItem(Items.EMERALD) == 3, "The night goes on");
+				check(troll(scene) == null && Money.of(player) == Coins.silver(Prices.TROLL_STOPPED), "The night goes on");
 				close(scene);
 			}).thenSucceed();
 	}
@@ -133,9 +135,9 @@ public class NightCreatureGameTest {
 				HistoricalFigure freed = scene.living().story().world().figure(ids[1]);
 				Site home = scene.living().story().history().homeOf(freed).orElseThrow();
 				check(Nightfolk.captorOf(freed) < 0, "History still has them in the lair");
-				int before = player.getInventory().countItem(Items.EMERALD);
+				int before = Money.of(player);
 				String thanks = scene.living().nights().claim(player, freed, home.id()).orElseThrow();
-				check(player.getInventory().countItem(Items.EMERALD) >= before + 8, thanks);
+				check(Money.of(player) >= before + Coins.silver(Prices.CAPTIVE), thanks);
 				check(scene.living().nights().claim(player, freed, home.id()).isEmpty() && scene.living().nights().promises(player).isEmpty(), "They give everything they have");
 			}).thenExecute(() -> close(scene)).thenSucceed();
 	}

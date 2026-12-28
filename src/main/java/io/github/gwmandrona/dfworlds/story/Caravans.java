@@ -4,6 +4,8 @@ import io.github.gwmandrona.dfworlds.caravan.Commerce;
 import io.github.gwmandrona.dfworlds.caravan.Holdup;
 import io.github.gwmandrona.dfworlds.caravan.Road;
 import io.github.gwmandrona.dfworlds.caravan.Wares;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
@@ -53,7 +55,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * Traders on their way between the towns around the players. Where nobody is near, a caravan is only a number of blocks
@@ -280,12 +281,12 @@ final class Caravans {
 			return false;
 		}
 		int pay = Math.max(1, (int) Math.round(contract.pay() * Math.min(1, share * 1.1)));
-		give(player, new ItemStack(Items.EMERALD, Math.min(64, pay)));
+		Money.give(player, Coins.silver(pay));
 		Standing.earn(player, caravan.civ, contract.fought() ? THANKS_FOR_FIGHTING : THANKS);
 		if (caravan.trader >= 0) Society.befriend(player, caravan.trader, contract.fought() ? 20 : 10, "You kept my caravan safe.");
 		EverydaySkills.keptPromise(player);
 		player.giveExperiencePoints(10 + pay);
-		tell(player, "The caravan has reached " + goal + ". " + traderName(caravan) + " thanks you and pays you " + pay + (pay == 1 ? " emerald." : " emeralds."), ChatFormatting.GOLD);
+		tell(player, "The caravan has reached " + goal + ". " + traderName(caravan) + " thanks you and pays you " + Coins.silverWords(pay) + ".", ChatFormatting.GOLD);
 		String name = Legends.nameOf(player);
 		int from = caravan.from(), to = caravan.goal();
 		untold.add(() -> living.guardCaravan(from, to, contract.fought(), name));
@@ -370,7 +371,7 @@ final class Caravans {
 	void rob(CaravanData.Caravan caravan, ServerPlayer player) {
 		Train train = trains.get(caravan.id);
 		for (Wares.Lot lot : left(caravan)) train.trader().spawnAtLocation(level, Train.stack(level, lot));
-		train.trader().spawnAtLocation(level, new ItemStack(Items.EMERALD, 4 + dice.nextInt(6)));
+		Money.stacks(Coins.silver(20 + dice.nextInt(30)), Names.title(living.story().history().entityName(caravan.civ))).forEach(coins -> train.trader().spawnAtLocation(level, coins));
 		Crime.robbed(player, caravan.civ);
 		Standing.change(player, caravan.civ, ROBBED);
 		if (caravan.trader >= 0) Society.befriend(player, caravan.trader, ROBBED_ME, "You robbed me on the road.");
@@ -518,7 +519,7 @@ final class Caravans {
 			int goal = waits ? caravan.home : caravan.goal();
 			Road.Point at = caravan.position();
 			promises.add(new AdventurerView.Promise("Guard a caravan to " + nameOf(goal), traderName(caravan), nameOf(caravan.home),
-				(waits ? "Stay near. We leave soon, and I will pay you " : "Walk with us all the way, and I will pay you ") + contract.pay() + " emeralds.",
+				(waits ? "Stay near. We leave soon, and I will pay you " : "Walk with us all the way, and I will pay you ") + Coins.silverWords(contract.pay()) + ".",
 				AdventurerView.State.OPEN, goal, "The caravan is " + Compass.describe(at.x() - player.getBlockX(), at.z() - player.getBlockZ())));
 		}
 		return promises;

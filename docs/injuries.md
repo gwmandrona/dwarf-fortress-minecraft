@@ -28,7 +28,7 @@ A cut also bleeds for a minute: half a heart every 6 seconds, but never below 2 
 | Wait | A cut heals in 20 minutes of play, a broken bone in an hour. |
 | Sleep through a night | Takes 10 more minutes off, for you and the companions near you. |
 | Treat it yourself | Stops the bleeding, halves the effect and at least halves the time left. Costs 1 wool, 2 string or 2 paper, and 2 sticks more for a broken bone. |
-| Find a healer | Cuts close at once and bones mend within 5 minutes, for you and the companions near you. Costs 2 emeralds a wound, or nothing where you are respected. |
+| Find a healer | Cuts close at once and bones mend within 5 minutes, for you and the companions near you. Costs 2 silver a wound, or nothing where you are respected. |
 
 Treat wounds on the **Wounds** page of the journal (**J**), or with `/df treat`. Treating wounds trains the *Wound dresser* skill, which makes them heal up to twice as fast again.
 

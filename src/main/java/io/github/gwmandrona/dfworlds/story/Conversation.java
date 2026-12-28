@@ -2,6 +2,9 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Listening;
@@ -41,7 +44,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.entity.EntityTypeTest;
 
 /** What a named person says to a player: thanks for a promise kept, a plea for help, or a story. */
@@ -138,6 +140,11 @@ final class Conversation {
 		}
 		String introduction = personal.introduction(speaker);
 		personal.meet(speaker);
+		String owed = Bounty.owedIn(journal, home);
+		if (owed != null) {
+			offerChoice(speaker, "We still owe you something.", owed);
+			return;
+		}
 		for (String key : List.copyOf(journal.accepted())) {
 			Quest quest = story.quest(key).orElse(null);
 			// Anyone from the same town can pass on the thanks, in case the one who asked has died.
@@ -165,7 +172,7 @@ final class Conversation {
 		} else {
 			List<TalkView.Reply> replies = new ArrayList<>(List.of(new TalkView.Reply(ACCEPT + offer.get().key(), "I promise to help.")));
 			replies.addAll(usualReplies());
-			say(speaker, offer.get().plea(), replies);
+			say(speaker, offer.get().plea() + " " + Bounty.promise(offer.get()), replies);
 			if (body == null) player.sendSystemMessage(Component.literal("[Promise to help]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
 				.withClickEvent(new ClickEvent.RunCommand("/df accept " + offer.get().key()))));
 		}
@@ -190,6 +197,12 @@ final class Conversation {
 			return;
 		}
 		if (enemy) return;
+		if (Bounty.isPick(id)) {
+			String taken = Bounty.pick(player, journal, home, id);
+			data.setDirty();
+			if (taken != null) say(speaker, "A good choice. May it serve you well.");
+			return;
+		}
 		if (id.startsWith(Vampires.REPLY)) {
 			accuse(speaker, StoryModule.livingOf(level).flatMap(l -> l.vampires().answer(player, speaker, id)).orElse(null));
 			return;
@@ -377,16 +390,15 @@ final class Conversation {
 	/** What a healer asks. Those who have earned a people's respect are treated for nothing. */
 	private int fee(int home) {
 		boolean respected = Standing.rank(player, civilizationOf(home)).compareTo(Reputation.Rank.RESPECTED) >= 0;
-		return respected ? 0 : Treatment.forHealer(player) * Treatment.EMERALDS_PER_WOUND;
+		return respected ? 0 : Treatment.forHealer(player) * Treatment.SILVER_PER_WOUND;
 	}
 
 	private String heal(HistoricalFigure speaker, int home) {
 		if (!isHealer(speaker, home) || Treatment.forHealer(player) == 0) return "There is nothing for me to treat.";
 		int fee = fee(home);
-		if (player.getInventory().countItem(Items.EMERALD) < fee) {
-			return "I ask " + fee + " emeralds. Until then, keep it clean and rest. A night in bed does more than you think.";
+		if (!Money.take(player, Coins.silver(fee))) {
+			return "I ask " + Coins.silverWords(fee) + ". Until then, keep it clean and rest. A night in bed does more than you think.";
 		}
-		player.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), false, fee, player.inventoryMenu.getCraftSlots());
 		Treatment.healerTreats(player);
 		boolean bones = !Injuries.of(player).isEmpty() || Injuries.company(player).stream().anyMatch(c -> !Injuries.of(c).isEmpty());
 		return bones ? "The cuts are closed and the bones are set. Give them a few minutes to mend." : "There. As good as new.";
@@ -414,7 +426,7 @@ final class Conversation {
 		if (Treatment.forHealer(player) == 0) return all;
 		int fee = fee(home);
 		all.add(all.size() - 1, isHealer(speaker, home)
-			? new TalkView.Reply(HEAL, "Treat our wounds. " + (fee == 0 ? "(free)" : "(" + fee + " emeralds)"))
+			? new TalkView.Reply(HEAL, "Treat our wounds. " + (fee == 0 ? "(free)" : "(" + Coins.silverWords(fee) + ")"))
 			: new TalkView.Reply(WHO_HEALS, "Who here can treat a wound?"));
 		return all;
 	}
@@ -557,10 +569,24 @@ final class Conversation {
 		personal.keptPromise(quest, speaker);
 		EverydaySkills.keptPromise(player);
 		player.giveExperiencePoints(quest.renown() * 4);
-		ItemStack reward = new ItemStack(Items.EMERALD, Math.min(64, quest.renown() / 4));
-		if (!player.addItem(reward)) player.spawnAtLocation(level, reward);
-		say(speaker, "It is done, then. They will carve your name beside the old ones, " + Legends.nameOf(player) + ".");
+		boolean choice = Bounty.pay(player, journal, quest);
+		String thanks = "It is done, then. They will carve your name beside the old ones, " + Legends.nameOf(player) + ". Here are "
+			+ Coins.silverWords(Prices.quest(quest.renown())) + ".";
+		if (choice) offerChoice(speaker, thanks, quest.key());
+		else say(speaker, thanks);
 		return true;
+	}
+
+	/** Asks what the player would like. Without the conversation screen they cannot say, and get the best. */
+	private void offerChoice(HistoricalFigure speaker, String before, String key) {
+		List<TalkView.Reply> choices = Bounty.replies(journal, key);
+		if (body == null) {
+			String taken = Bounty.pick(player, journal, journal.owed().get(key).site(), choices.getFirst().id());
+			data.setDirty();
+			say(speaker, before + " And take this: " + taken + ".");
+			return;
+		}
+		say(speaker, before + " And you may pick one of these. If you want to think about it, anyone here will keep them for you.", withFarewell(choices));
 	}
 
 	/** The people of a site: whoever holds it now, else whoever founded it. */

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.story.Legends;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -14,5 +15,6 @@ abstract class ServerPlayerMixin {
 	@Inject(method = "die", at = @At("HEAD"))
 	private void dfworlds$endLegend(DamageSource cause, CallbackInfo info) {
 		Legends.dying((ServerPlayer) (Object) this, cause);
+		Money.drop((ServerPlayer) (Object) this);
 	}
 }

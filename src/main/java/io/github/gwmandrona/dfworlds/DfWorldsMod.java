@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds;
 
 import io.github.gwmandrona.dfworlds.cavern.CavernModule;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
+import io.github.gwmandrona.dfworlds.coin.CoinModule;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
@@ -73,6 +74,7 @@ public class DfWorldsMod implements ModInitializer {
 		HusbandryModule.initBlocks();
 		MachineModule.initBlocks();
 		SmithingModule.init();
+		CoinModule.initItems();
 		TerrainModule.init();
 		CreatureModule.init();
 		Injuries.init();
@@ -93,6 +95,7 @@ public class DfWorldsMod implements ModInitializer {
 		HusbandryModule.init();
 		MachineModule.init();
 		SoundModule.init();
+		CoinModule.init();
 		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

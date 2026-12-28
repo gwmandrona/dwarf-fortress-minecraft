@@ -4,6 +4,9 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.cavern.Tribes;
 import io.github.gwmandrona.dfworlds.civic.CivicData;
 import io.github.gwmandrona.dfworlds.civic.Ballad;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Loot;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
@@ -276,6 +279,7 @@ public final class Legends {
 
 	private static List<ItemStack> takeAll(ServerPlayer player) {
 		List<ItemStack> all = new ArrayList<>();
+		Money.of(player);
 		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
 			ItemStack stack = player.getInventory().getItem(slot);
 			// Everyone gets a guide of their own.
@@ -284,6 +288,8 @@ public final class Legends {
 		ItemStack carried = player.containerMenu.getCarried();
 		if (!carried.isEmpty()) all.add(carried.copy());
 		player.containerMenu.setCarried(ItemStack.EMPTY);
+		ItemStack purse = Money.takeAll(player);
+		if (!purse.isEmpty()) all.add(purse);
 		player.getInventory().clearContent();
 		return all;
 	}
@@ -315,6 +321,7 @@ public final class Legends {
 		Necromancers.forget(player);
 		EmbarkModule.forget(player);
 		GuideBook.forget(player);
+		Loot.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);
 		player.setRespawnPosition(null, false);
@@ -333,6 +340,8 @@ public final class Legends {
 			if (!past.died() && past.figure() >= 0) Society.befriend(player, past.figure(), KINDRED, "You remind me of who I was.");
 		}
 		StoryModule.livingOf(player.level()).ifPresent(living -> living.forts().takeOver(player, home));
+		int saved = Money.saved(player);
+		if (saved > 0) player.sendSystemMessage(Component.literal("The bankers hold " + Coins.words(saved) + " from the one who came before you. It is yours now."));
 	}
 
 	/** True if a player rang the bell of a fortress that had nobody to lead it, and leads it from now on. */

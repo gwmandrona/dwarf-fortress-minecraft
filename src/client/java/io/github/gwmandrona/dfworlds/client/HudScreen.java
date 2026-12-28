@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 
 /** Where the player picks what they want to see during play. */
 final class HudScreen extends StoneScreen {
-	private static final int ROW = 15, VALUE = 60;
+	private static final int ROW = 13, VALUE = 60;
 
 	private String about = "Pick what you want to see while you play. This counts for you alone, in all of your worlds.";
 
@@ -42,9 +42,9 @@ final class HudScreen extends StoneScreen {
 			about = words;
 			graphics.fill(x - 2, y, x + width + 2, y + ROW, Look.HIGHLIGHT);
 		}
-		text(graphics, title, x, y + 4, shown ? Look.INK : Look.FAINT);
+		text(graphics, title, x, y + 3, shown ? Look.INK : Look.FAINT);
 		int at = x + width - VALUE;
-		text(graphics, value, at + (VALUE - font.width(value)) / 2, y + 4, shown ? Look.GOLD : Look.FAINT);
+		text(graphics, value, at + (VALUE - font.width(value)) / 2, y + 3, shown ? Look.GOLD : Look.FAINT);
 		clickable(x - 2, y, width + 4, ROW, change);
 	}
 

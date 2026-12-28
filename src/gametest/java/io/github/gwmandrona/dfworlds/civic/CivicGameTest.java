@@ -1,11 +1,16 @@
 package io.github.gwmandrona.dfworlds.civic;
 
 import com.mojang.serialization.DynamicOps;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Loot;
+import io.github.gwmandrona.dfworlds.coin.Mint;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
+import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.LivingGameTest;
 import io.github.gwmandrona.dfworlds.story.Names;
@@ -23,6 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
 
 /** Drinks, steals, stands trial and serves rulers in the sample world, on a real server. */
 public class CivicGameTest {
@@ -103,6 +110,61 @@ public class CivicGameTest {
 		}
 	}
 
+	@GameTest(environment = CIVIC, maxTicks = 3000)
+	public void bankersKeepCoins(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		AABB town = new AABB(player.blockPosition()).inflate(200, 100, 200);
+		// On the test server, the ground a few steps from a player does not always run.
+		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(player.blockPosition()), 3).toList();
+		around.forEach(chunk -> visit.town().level().setChunkForced(chunk.x(), chunk.z(), true));
+		// One comes to town, and later ones find that there is one already.
+		helper.succeedWhen(() -> {
+			List<Villager> bankers = visit.town().level().getEntitiesOfClass(Villager.class, town, Bankers::isBanker);
+			helper.assertTrue(bankers.size() == 1, "There are " + bankers + ", and their place is " + Bankers.post(visit.town()) + " near " + player.blockPosition() + " in "
+				+ StoryModule.storyOf(visit.town().level()).flatMap(s -> Town.at(player, s)).map(Town::id));
+			Villager banker = bankers.getFirst();
+			helper.assertTrue(banker.getHomePosition().closerThan(banker.blockPosition(), 6) && !banker.isInWall(), "Not at their post: " + banker.blockPosition());
+			player.getInventory().clearContent();
+			Money.take(player, Money.of(player));
+			Money.withdraw(player, Money.saved(player));
+			Money.take(player, Money.of(player));
+			helper.assertTrue(Bankers.replies(player).isEmpty(), "A beggar can do something here");
+
+			Money.give(player, Coins.silver(50));
+			player.addItem(new ItemStack(Items.EMERALD, 7));
+			player.addItem(new ItemStack(Items.EMERALD_BLOCK, 1));
+			Bankers.answer(player, "bank.gems");
+			helper.assertValueEqual(Coins.silver(50 + 16), Money.of(player), "for old emeralds");
+			helper.assertTrue(Purse.count(player, Items.EMERALD) + Purse.count(player, Items.EMERALD_BLOCK) == 0, "They left the emeralds");
+			Bankers.answer(player, "bank.half");
+			helper.assertValueEqual(330, Money.saved(player), "kept");
+			Bankers.answer(player, "bank.take.1000");
+			helper.assertValueEqual(660, Money.of(player) + Money.saved(player), "altogether");
+			Bankers.answer(player, "bank.all");
+			Bankers.answer(player, "bank.take.100");
+			helper.assertTrue(Bankers.answer(player, "bank.fill.2000") == null && Bankers.answer(player, "bank.fill.7") == null, "A pouch of nothing");
+			Bankers.answer(player, "bank.fill.50");
+			helper.assertTrue(Money.of(player) == 50 && player.getInventory().contains(s -> Mint.worth(s) == 50), "No pouch");
+			helper.assertTrue(Bankers.replies(player).size() <= 8, "Too many replies");
+			around.forEach(chunk -> visit.town().level().setChunkForced(chunk.x(), chunk.z(), false));
+			visit.leave(helper);
+		});
+	}
+
+	@GameTest(environment = CIVIC)
+	public void whatNobodyElseHasGoesIntoHistory(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ItemStack relic = Loot.tryOut(visit.player(), Tier.UNIQUE);
+		helper.assertTrue(relic.has(DataComponents.CUSTOM_NAME), "It has no name: " + relic);
+		String name = relic.getHoverName().getString();
+		helper.assertTrue(visit.town().story().world().artifacts().stream().anyMatch(a -> Names.title(a.name()).equals(name)), "Nobody knows of " + name);
+		helper.assertTrue(relic.get(DataComponents.LORE).lines().stream().anyMatch(l -> l.getString().contains(" won ")), "Not written down: " + relic.get(DataComponents.LORE));
+		ItemStack storied = Loot.tryOut(visit.player(), Tier.STORIED);
+		helper.assertTrue(storied.has(DataComponents.CUSTOM_NAME) && storied.isEnchanted(), "Without a story: " + storied);
+		visit.leave(helper);
+	}
+
 	@GameTest
 	public void everythingRulersAndTavernsWantExists(GameTestHelper helper) {
 		for (String race : List.of("DWARF", "ELF", "HUMAN")) {
@@ -152,9 +214,9 @@ public class CivicGameTest {
 		helper.assertTrue(visit.say("civic.fine").words().startsWith("You are accused"), "Paid before the trial");
 		visit.say("civic.admit");
 		helper.assertTrue(visit.say("civic.fine").words().startsWith("You do not have"), "Paid without money");
-		player.getInventory().add(new ItemStack(Items.EMERALD, 20));
+		Money.give(player, Coins.silver(20));
 		helper.assertTrue(visit.say("civic.fine").words().startsWith("That settles it"), "The fine was refused");
-		helper.assertValueEqual(8, player.getInventory().countItem(Items.EMERALD), "emeralds left");
+		helper.assertValueEqual(8, Money.of(player) / 10, "silver left");
 		helper.assertTrue(Justice.docket(player, civ).isClean(), "Still wanted");
 		helper.assertValueEqual(-15, Standing.of(player, civ), "standing after the fine");
 		visit.leave(helper);
@@ -214,7 +276,7 @@ public class CivicGameTest {
 		MobRoles.joinCivilization(guard, civ, visit.town().race());
 		guard.setNoAi(true);
 		level.addFreshEntity(guard);
-		player.getInventory().add(new ItemStack(Items.EMERALD, 4));
+		Money.give(player, Coins.silver(4));
 		accuse(visit, Reputation.Deed.THEFT, Reputation.Deed.THEFT, Reputation.Deed.THEFT, Reputation.Deed.THEFT);
 		guard.setTarget(player);
 		long before = Faith.day(level);
@@ -224,7 +286,7 @@ public class CivicGameTest {
 			helper.assertTrue(Justice.docket(player, civ).isClean(), "Not arrested yet");
 			helper.assertTrue(Faith.day(level) > before, "No time went by");
 			helper.assertFalse(Standing.isEnemy(player, civ), "Still an enemy");
-			helper.assertValueEqual(0, player.getInventory().countItem(Items.EMERALD), "emeralds left");
+			helper.assertValueEqual(0, Money.of(player) / 10, "silver left");
 			helper.assertTrue(player.isAlive() && visit.town().place().contains(player.getBlockX(), player.getBlockZ()), "Not let go in town");
 			helper.assertTrue(guard.getTarget() == null, "The guard is not done, but after " + guard.getTarget());
 			// Without charges, a guard's blow is as deadly as ever.
@@ -291,7 +353,7 @@ public class CivicGameTest {
 		helper.assertTrue(visit.replies(ruler).contains("civic.give"), "It cannot be handed over");
 		int trust = Standing.of(player, town.civ());
 		CivicModule.answer(player, story, ruler, town.id(), "civic.give");
-		helper.assertValueEqual(demand.reward(), player.getInventory().countItem(Items.EMERALD), "emeralds paid");
+		helper.assertValueEqual(demand.reward(), Money.of(player) / 10, "silver paid");
 		helper.assertValueEqual(0, Purse.count(player, Purse.item(demand.item())), "things left");
 		helper.assertValueEqual(trust + 6, Standing.of(player, town.civ()), "standing");
 		helper.assertTrue(Nobles.open(level, ruler) == null && CivicData.of(player).promised().isEmpty(), "Still waiting");
@@ -318,7 +380,7 @@ public class CivicGameTest {
 					Nobles.collect(player, story);
 					helper.assertValueEqual(-6, Standing.of(player, town.civ()), "standing after a broken promise");
 					helper.assertTrue(visit.replies(ruler).contains("civic.blamed"), "Nobody is blamed");
-					player.getInventory().add(new ItemStack(Items.EMERALD, lapsed.bail()));
+					Money.give(player, Coins.silver(lapsed.bail()));
 					String words = CivicModule.answer(player, story, ruler, town.id(), "civic.bail").words();
 					helper.assertTrue(words.startsWith("Paid in full"), "Wrong: " + words);
 					helper.assertValueEqual(-2, Standing.of(player, town.civ()), "standing after a rescue");
@@ -358,15 +420,15 @@ public class CivicGameTest {
 		// How well it goes down depends on deeds, and in other tests someone of the same name does some.
 		String tale = Taverns.tale(player, visit.town(), 20);
 		int trust = Standing.of(player, civ);
-		helper.assertTrue(trust > 0 && player.getInventory().countItem(Items.EMERALD) > 0, "Nobody liked it: " + tale);
+		helper.assertTrue(trust > 0 && Money.of(player) / 10 > 0, "Nobody liked it: " + tale);
 		helper.assertTrue(Taverns.tale(player, visit.town(), 20).startsWith("You had your turn"), "Told twice");
 		Villager bard = Taverns.spawn(visit.town(), player.blockPosition());
 		helper.assertTrue(Taverns.round(player, visit.town(), bard).contains("not free"), "Free drinks");
-		player.getInventory().add(new ItemStack(Items.EMERALD, 10 - player.getInventory().countItem(Items.EMERALD)));
+		Money.give(player, Coins.silver(10 - Money.of(player) / 10));
 		Taverns.round(player, visit.town(), bard);
 		Taverns.round(player, visit.town(), bard);
 		helper.assertValueEqual(trust + 2, Standing.of(player, civ), "standing after two rounds");
-		helper.assertTrue(player.getInventory().countItem(Items.HONEY_BOTTLE) == 2 && player.getInventory().countItem(Items.EMERALD) == 0, "Wrong change");
+		helper.assertTrue(player.getInventory().countItem(Items.HONEY_BOTTLE) == 2 && Money.of(player) / 10 == 0, "Wrong change");
 		bard.discard();
 		visit.leave(helper);
 	}

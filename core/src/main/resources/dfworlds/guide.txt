@@ -338,7 +338,7 @@ What you make of metal has a quality, shown by the marks around its name. The be
 == Made to order
 Every town has a smith. The journal names them once you have been there.
 
-Ask them for something made to order. You bring the bars and pay in emeralds. It takes half a day, and they give it a name.
+Ask them for something made to order. You bring the bars and pay in silver. It takes half a day, and they give it a name.
 
 Dwarves know every metal. Elves know only bronze.
 
@@ -398,7 +398,7 @@ Hitting back at someone who struck first is no crime.
 == Taverns
 In the evening, a performer sings of what really happened here. You learn from it.
 
-Talk to them to ask for a song, tell a tale of your own or buy everyone a round. A good tale earns emeralds and trust.
+Talk to them to ask for a song, tell a tale of your own or buy everyone a round. A good tale earns silver and trust.
 
 The keeper sells drinks. One or two do you good.
 
@@ -420,12 +420,32 @@ Talk to them. They need two or three materials, and any item of that kind will d
 
 Bring them in time and you get what they make, and a friend. If nobody does, it can end badly.
 
+= Money and loot | gold_ingot
+
+== Coins
+Ten copper make one silver, and ten silver make one gold. Coins go into your purse, which takes up no room.
+
+If you die, your purse falls where you stood, and stays there until somebody picks it up.
+
+== What pays
+Promises and battles pay best. You are told the pay before you agree, and a hard task also lets you pick one of three things.
+
+Selling what you gather is steady work, but a town that got a lot from you today pays less until tomorrow.
+
+== Rare finds
+Any enemy may carry something rare. Strong ones and those with a name are likelier to, and great beasts always do.
+
+Creatures from spawners carry nothing, and many kills in one spot bring less and less.
+
+== Bankers
+Every town has one, mostly in its hall. Any banker gives back what you left with another, also to whoever you play next. They buy emeralds, too.
+
 = Secrets | enchanted_book
 
 == Books
 Libraries, halls and ruins have books about what really happened. Read one, and what it tells goes into your journal.
 
-You may read them where they stand. Taking one is theft, but the keeper of a library sells copies for emeralds and a blank book.
+You may read them where they stand. Taking one is theft, but the keeper of a library sells copies for silver and a blank book.
 
 A few books and old slabs teach something else. Read to the last page before you decide, for there is no way back.
 

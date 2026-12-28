@@ -69,5 +69,25 @@ final class Artistry {
 		return text.toString();
 	}
 
+	/** For something that nobody saw being made. */
+	static String anyMaterial(Form form, Random random) {
+		List<String> all = switch (form) {
+			case SWORD, AXE, PICK -> List.of("steel", "adamantine", "bronze");
+			case HAMMER, HELM, BREASTPLATE -> List.of("steel", "adamantine");
+			case BOW, CROSSBOW, SHIELD -> List.of("oak", "ebony", "ash wood");
+			case HOOD, JERKIN, ROBE, BOOTS -> List.of("dragon leather", "troll leather", "spider silk");
+			case CROWN -> List.of("gold");
+			default -> List.of("gold", "silver", "ivory", "jade", "obsidian");
+		};
+		return all.get(random.nextInt(all.size()));
+	}
+
+	static String describe(Form form, String material, Random random) {
+		List<String> adorned = List.of("It is encrusted with rough gems.", "It menaces with spikes of bone.", "It is encircled with bands of silver.",
+			"On it is an image of a face that nobody remembers.");
+		return "This is " + Names.withArticle(material + " " + form.title()) + ". All craftsmanship is of the highest quality. "
+			+ adorned.get(random.nextInt(adorned.size())) + " Nobody knows who made it.";
+	}
+
 	private static int between(int least, int most, Random random) { return least + random.nextInt(most - least + 1); }
 }

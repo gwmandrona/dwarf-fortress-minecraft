@@ -120,6 +120,8 @@ You can pray to your world's gods at the altar of any temple. See [Gods and shri
 
 Rulers want things, crimes can be answered for in court, and taverns have songs and drink in the evening. See [Nobles, justice and taverns](civic-life.md).
 
+People pay in coins, enemies may carry rare things, and a banker in every town keeps your money safe. See [Coins and rare finds](coins-and-loot.md).
+
 History goes on while you play, one Dwarf Fortress season for each hour. To change the speed, open **World settings** in your journal. See [The living world](living-world.md).
 
 Now and then, someone in a town you are in is taken by a strange mood. Bring them what they ask for, and they make you a legendary artifact. See [Strange moods](strange-moods.md).

@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.fortress.Work;
 import java.util.List;
 import java.util.Locale;
@@ -10,7 +12,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Takes things from a player, and gives them. */
 public final class Purse {
@@ -43,8 +44,8 @@ public final class Purse {
 		return true;
 	}
 
-	static boolean pay(ServerPlayer player, int emeralds) {
-		return take(player, Items.EMERALD, emeralds);
+	static boolean pay(ServerPlayer player, int silver) {
+		return Money.take(player, Coins.silver(silver));
 	}
 
 	public static void give(ServerPlayer player, ItemStack stack) {

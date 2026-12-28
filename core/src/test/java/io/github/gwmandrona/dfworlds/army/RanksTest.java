@@ -27,7 +27,7 @@ class RanksTest {
 	@Test
 	void thoseWhoDidMoreArePaidMore() {
 		assertTrue(Ranks.pay(3, false) > Ranks.pay(0, false) && Ranks.pay(0, true) > Ranks.pay(0, false));
-		assertEquals(32, Ranks.pay(100, true));
+		assertEquals(60, Ranks.pay(100, true));
 		assertEquals("some 40 strong", Ranks.describe(45, 50));
 		assertEquals("a small band, and we were more", Ranks.describe(12, 50));
 	}

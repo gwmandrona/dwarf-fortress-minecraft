@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.caravan;
 
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.Site;
@@ -81,8 +82,8 @@ public record Holdup(double at, Peril.Kind kind, int who, int site) {
 	/** True if the goods end up somewhere instead of rotting by the road. */
 	public boolean isRobbery() { return kind == Peril.Kind.BANDITS || kind == Peril.Kind.PATROL; }
 
-	/** What a caravan pays a guard who walks this far with it, in emeralds. */
+	/** What a caravan pays a guard who walks this far with it, in silver. */
 	public static int pay(double blocks) {
-		return 4 + (int) Math.round(blocks / 160);
+		return Prices.guard(blocks);
 	}
 }

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.injury;
 
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import java.util.List;
@@ -21,7 +22,7 @@ import net.minecraft.world.item.Items;
 /** What people can do about wounds, with ordinary things from the wild or with a healer. */
 public final class Treatment {
 	/** What a healer asks for each wound. */
-	public static final int EMERALDS_PER_WOUND = 2;
+	public static final int SILVER_PER_WOUND = Prices.WOUND;
 	private static final int PRACTICE = 100;
 
 	/** The player wants to treat a wound of their own. */

@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.curse.Curses;
@@ -300,8 +303,7 @@ final class Bygones {
 			Standing.earn(player, Standing.peopleOf(level, story().history().site(site).map(s -> s.ownerId() >= 0 ? s.ownerId() : s.civId()).orElse(-1)), STANDING);
 			if (asked) EverydaySkills.keptPromise(player);
 			player.giveExperiencePoints(40);
-			ItemStack reward = new ItemStack(Items.EMERALD, asked ? 8 : 5);
-			if (!player.addItem(reward)) player.spawnAtLocation(level, reward);
+			Money.give(player, Coins.silver(asked ? Prices.BONES_ASKED : Prices.BONES));
 			int years = story().year() - Math.max(0, dead.deathYear());
 			return Optional.of((asked ? "You found " + them + "." : "Is that... my " + word + "?") + (dead.deathYear() >= 0 && years > 1 ? " After " + years + " years." : "")
 				+ " I can bury " + them + " beside our own now. Take this. It is not enough, and I know it.");

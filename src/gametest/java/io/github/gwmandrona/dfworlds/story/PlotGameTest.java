@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -20,7 +22,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.entity.EntityTypeTest;
 
 /** Follows a villain's trail through three towns. */
@@ -143,7 +144,7 @@ public class PlotGameTest {
 			check(now(level).scene().stage() == PlotCase.Stage.LIEUTENANT && now(level).scene().site() != site && now(level).scene().known().size() == 1, "The trail goes nowhere");
 			check(answer(scene, hand, "guards").contains("Then I will tell them"), "No guards");
 			settle(scene);
-			check(player.getInventory().countItem(Items.EMERALD) == 6, "No reward");
+			check(Money.of(player) / 10 == Prices.HENCHMAN, "No reward");
 			check(scene.living().since().stream().anyMatch(e -> e.isType("hf convicted") && e.fields().getInt("convicted_hfid") == hand), "Nobody hears of it");
 
 			// Years go by, and everyone the trail leads to is still there.
@@ -177,7 +178,7 @@ public class PlotGameTest {
 			settle(scene);
 			check(PlotData.of(level).now().isEmpty() && scene.living().plots().stream().noneMatch(p -> p.villain() == villain[0]), "The plot goes on");
 			check(!figure(scene, villain[0]).isAlive(), "The villain lives");
-			check(player.getInventory().countItem(Items.EMERALD) == 30, "No reward: " + player.getInventory().countItem(Items.EMERALD));
+			check(Money.of(player) / 10 == Prices.HENCHMAN + Prices.VILLAIN, "No reward: " + Money.of(player) / 10);
 			check(Standing.of(player, scene.living().story().world().site(site).ownerId()) > standing, "Nobody is thankful");
 			check(scene.living().since().stream().anyMatch(e -> e.isType(Events.EXPOSED) && e.fields().getInt("hfid") == villain[0] && e.fields().has(Events.PLAYER)), "History does not tell it");
 			check(scene.living().since().stream().filter(e -> e.isType("hf died") && e.fields().getInt("hfid") == villain[0]).count() == 1, "They died twice");
@@ -221,7 +222,7 @@ public class PlotGameTest {
 			answer(scene, now(level).scene().culprit(), "surely");
 			askAll(player);
 			check(now(level).scene().stage() == PlotCase.Stage.VILLAIN, "Not the villain");
-			check(answer(scene, villain, "bribe").contains("A sensible choice") && player.getInventory().countItem(Items.EMERALD) == 32, "No bribe");
+			check(answer(scene, villain, "bribe").contains("A sensible choice") && Money.of(player) / 10 == Prices.BRIBE, "No bribe");
 			check(PlotData.of(level).now().isEmpty() && PlotData.of(level).hasPaid(villain) && scene.living().plots().stream().anyMatch(p -> p.villain() == villain), "The plot is over");
 
 			// Six quiet seasons, and nobody remembers anything.

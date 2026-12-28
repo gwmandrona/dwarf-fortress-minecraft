@@ -210,5 +210,9 @@
 	"block.dfworlds.bridge_section": "Drawbridge",
 	"item.dfworlds.mechanism": "Mechanism",
 	"death.attack.dfworlds.trap": "%1$s walked into a trap",
-	"death.attack.dfworlds.trap.player": "%1$s walked into a trap while fighting %2$s"
+	"death.attack.dfworlds.trap.player": "%1$s walked into a trap while fighting %2$s",
+	"item.dfworlds.copper_coin": "Copper Coin",
+	"item.dfworlds.silver_coin": "Silver Coin",
+	"item.dfworlds.gold_coin": "Gold Coin",
+	"item.dfworlds.coin_pouch": "Coin Pouch"
 }

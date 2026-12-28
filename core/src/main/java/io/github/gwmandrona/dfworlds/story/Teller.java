@@ -177,6 +177,7 @@ public final class Teller {
 				: " dug too deep near " + site + ", and opened the underworld");
 			case "underworld closed" -> player + " sealed the underworld near " + site;
 			case "artifact stored" -> player + " brought " + artifact(e) + " home to " + site;
+			case "artifact won" -> player + " won " + artifact(e) + " from " + History.text(e, "foe");
 			case "caravan lost" -> player + " robbed " + caravan(e) + " on its way to " + site;
 			case "land healed" -> player + " drove the evil from the land near " + site;
 			case "shortage ended" -> switch (History.text(e, "how")) {
@@ -610,6 +611,7 @@ public final class Teller {
 			// Of murders that a villain ordered, everyone talks.
 			case "hf died" -> e.fields().has(Crime.VILLAIN) || e.fields().has("hero") || History.text(e, "cause").equals(Events.MARTYRED) || History.text(e, "cause").equals(Events.SACRIFICED) ? 7 : History.id(e, History.SLAYER) >= 0 ? 5 : 1;
 			case "artifact recovered" -> e.fields().has("sent_by_hfid") ? 7 : 4;
+			case "artifact won" -> 6;
 			case "hf convicted", "hf reunion", "artifact found", "artifact possessed", "site grew", "caravan lost", "caravan guarded" -> 4;
 			case "hf performed horrible experiments", "entity persecuted" -> 6;
 			case "body abused", "entity alliance formed" -> 5;

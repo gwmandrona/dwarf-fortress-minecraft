@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.Demand;
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.fortress.Job;
@@ -19,8 +21,6 @@ import java.util.function.BiConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * The noble in a player's fortress: when they come, what they ask for, and who suffers for it. Their weeks are counted in
@@ -130,7 +130,7 @@ final class Court {
 			stores.take(wish.item(), wish.count());
 			tell(fort, nameOf(fort) + " has taken " + Purse.describe(wish) + " from the stores, and is content.", ChatFormatting.GOLD);
 			met(fort, wish);
-			stores.put("emerald", wish.reward());
+			stores.put(Coins.Coin.SILVER.item(), wish.reward());
 		} else if (wish != null && today(fort) >= wish.until()) {
 			unmet(fort, wish);
 			if (fort.noble == null) return;
@@ -209,7 +209,7 @@ final class Court {
 		Demand wish = open(fort);
 		if (id.equals(GIVE) && wish != null && Purse.take(player, Purse.item(wish.item()), wish.count())) {
 			met(fort, wish);
-			Purse.give(player, new ItemStack(Items.EMERALD, wish.reward()));
+			Money.give(player, Coins.silver(wish.reward()));
 			return new Answer("You brought it yourself? How charming. This is for your trouble.", null);
 		}
 		if (id.equals(STAY)) {

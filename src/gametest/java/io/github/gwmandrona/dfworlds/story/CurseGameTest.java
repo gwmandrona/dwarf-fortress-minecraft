@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.JsonOps;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.curse.Casebook;
@@ -163,7 +165,7 @@ public class CurseGameTest {
 				check(StoryData.of(level).has(Deed.Kind.UNMASKED, mask.id()) && vampires.scene().isEmpty(), "The case is still open");
 				int before = Standing.of(player, scene.town().site().ownerId());
 				scene.body(kept[0]).hurtServer(level, level.damageSources().playerAttack(player), 10_000);
-				check(player.getInventory().countItem(Items.EMERALD) == 12 && Standing.of(player, scene.town().site().ownerId()) > before, "No thanks");
+				check(Money.of(player) / 10 == Prices.VAMPIRE && Standing.of(player, scene.town().site().ownerId()) > before, "No thanks");
 				check(!level.getEntitiesOfClass(ItemEntity.class, new AABB(scene.town().centerX() - 90, 200, scene.town().centerZ() - 90, scene.town().centerX() + 90, 320, scene.town().centerZ() + 90),
 					i -> i.getItem().is(Items.HONEY_BOTTLE)).isEmpty(), "No blood");
 				scene.living().passNow(1);

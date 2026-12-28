@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The full check, which GitHub did for every pull request and every merge while it had minutes left.
+# The full check, the same as GitHub does for every pull request and every merge.
 #
 #   tools/check.sh                 checks the last commit of this branch, merged with the newest main
 #   tools/check.sh origin/main     checks main itself, after a merge

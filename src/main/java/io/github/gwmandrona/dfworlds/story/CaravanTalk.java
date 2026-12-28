@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.caravan.Road;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Market;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Listening;
@@ -101,7 +103,7 @@ final class CaravanTalk {
 			agree(id.substring(AGREE.length()));
 		} else if (id.equals(WORK) && canHire()) {
 			say("The roads are not safe, and I would sleep better with one more blade beside us. Walk with us to " + caravans.nameOf(goalOfWork())
-				+ ", and I will pay you " + Caravans.payFor(caravan) + " emeralds when we get there." + (caravan.isResting() ? " We leave in " + minutes(caravan.rest) + "." : ""),
+				+ ", and I will pay you " + Coins.silverWords(Caravans.payFor(caravan)) + " when we get there." + (caravan.isResting() ? " We leave in " + minutes(caravan.rest) + "." : ""),
 				List.of(new TalkView.Reply(GUARD, "You have my word."), new TalkView.Reply(BACK, "Not today.")));
 		} else if (id.equals(GUARD) && canHire()) {
 			caravans.hire(caravan, player);
@@ -179,7 +181,9 @@ final class CaravanTalk {
 
 	private void trade() {
 		Listening.end(player);
+		Market.mint(trader.getOffers());
 		trader.getOffers().forEach(MerchantOffer::resetSpecialPriceDiff);
+		Market.glut(player, trader.getOffers());
 		EverydaySkills.discount(player, trader.getOffers());
 		int here = caravan.isResting() && !caravan.homeward ? caravan.market : caravan.home;
 		StoryModule.livingOf(level).ifPresent(living -> living.scarcity().price(trader.getOffers(), here, caravan.home));

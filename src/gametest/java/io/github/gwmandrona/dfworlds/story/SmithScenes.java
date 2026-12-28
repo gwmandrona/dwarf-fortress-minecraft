@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.smithing.Metals;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
@@ -19,7 +21,6 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -72,7 +73,7 @@ public final class SmithScenes {
 	public static void payFor(ServerPlayer player) {
 		player.getInventory().clearContent();
 		player.addItem(new ItemStack(Metals.item("bronze_ingot"), 32));
-		player.addItem(new ItemStack(Items.EMERALD, 64));
+		Money.give(player, Coins.silver(64));
 	}
 
 	/** The body of the smith of this town. */

@@ -5,6 +5,9 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.caravan.Road;
 import io.github.gwmandrona.dfworlds.civic.Demand;
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Mint;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Guards;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.fortress.Deal;
@@ -629,12 +632,12 @@ public class FortressGameTest {
 				put(scene, luxury.item(), luxury.count());
 				endOf(scene, scene.fort().clock / Forts.DAY + 1);
 				check(scene.fort().noble.unmet == 0 && scene.fort().noble.wish.isEmpty(), "They do not take what lies in the stores");
-				check(scene.stored(Items.EMERALD) == luxury.reward() && scene.stored(Purse.item(luxury.item())) == 0, "They did not pay");
+				check(scene.stored(Mint.item(Coins.Coin.SILVER)) == luxury.reward() && scene.stored(Purse.item(luxury.item())) == 0, "They did not pay");
 
 				Demand other = waitForDemand(scene, true);
 				scene.player().addItem(new ItemStack(Purse.item(other.item()), other.count()));
 				living.forts().court().answer(scene.player(), speaker, "court.give");
-				check(scene.fort().noble.wish.isEmpty() && Purse.count(scene.player(), Items.EMERALD) == other.reward(), "They do not take it from the player's hand");
+				check(scene.fort().noble.wish.isEmpty() && Money.of(scene.player()) / 10 == other.reward(), "They do not take it from the player's hand");
 
 				scene.level().getGameRules().set(HistoryRules.CARAVANS, true, scene.level().getServer());
 				// The bell stands too far from everything for a caravan to come by itself.

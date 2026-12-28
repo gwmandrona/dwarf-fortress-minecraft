@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
@@ -20,8 +22,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** What rulers demand, and who suffers when they do not get it. */
 final class Nobles {
@@ -100,7 +100,7 @@ final class Nobles {
 		if (id.equals(GIVE) && Purse.take(player, Purse.item(demand.item()), demand.count())) {
 			data.meet(demand);
 			affairs.promised().remove(demand.key());
-			Purse.give(player, new ItemStack(Items.EMERALD, demand.reward()));
+			Money.give(player, Coins.silver(demand.reward()));
 			Standing.earn(player, town.civ(), DEMAND_MET);
 			EverydaySkills.keptPromise(player);
 			return Answer.of(demand.luxury() ? "At last, someone with taste. This is for your trouble."
@@ -114,7 +114,7 @@ final class Nobles {
 		String words = demand.luxury() ? "My rooms are a disgrace. I want " + things + ", and I want them " + when + "."
 			: "I have ordered " + things + " for the town, " + when + ". If they do not come, someone will answer for it.";
 		return affairs.promised().contains(demand.key()) ? Answer.of("You gave me your word. I am waiting for " + things + ", " + when + ".")
-			: new Answer(words + " I pay " + demand.reward() + " emeralds.", List.of(new TalkView.Reply(PROMISE, "You will have them.")));
+			: new Answer(words + " I pay " + Coins.silverWords(demand.reward()) + ".", List.of(new TalkView.Reply(PROMISE, "You will have them.")));
 	}
 
 	private static Answer blamed(ServerPlayer player, Town town, HistoricalFigure speaker, String id) {
@@ -128,7 +128,7 @@ final class Nobles {
 			if (!Purse.pay(player, blame.mandate().bail())) {
 				return plight(data, blame, name, "You cannot pay that. ");
 			}
-			return spare(player, town, data, blame, "Paid in full. " + name + " can go home, and owes you more than emeralds.");
+			return spare(player, town, data, blame, "Paid in full. " + name + " can go home, and owes you more than money.");
 		}
 		if (id.equals(PLEAD) && !data.isRefused(blame.mandate())) {
 			double chance = 0.25 + PlayerSkills.of(player).bonus(Skill.PERSUADER) + Standing.of(player, town.civ()) / 200.0;
@@ -143,7 +143,7 @@ final class Nobles {
 
 	private static Answer plight(CivicData data, Blame blame, String name, String before) {
 		List<TalkView.Reply> replies = new ArrayList<>();
-		replies.add(new TalkView.Reply(BAIL, "Let them go. (" + blame.mandate().bail() + " emeralds)"));
+		replies.add(new TalkView.Reply(BAIL, "Let them go. (" + Coins.silverWords(blame.mandate().bail()) + ")"));
 		if (!data.isRefused(blame.mandate())) {
 			replies.add(new TalkView.Reply(PLEAD, "It was not their fault. Show mercy."));
 		}

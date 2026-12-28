@@ -31,10 +31,16 @@ final class Look {
 		}
 	}
 
-	/** @param height from {@link #TALK_HEIGHT} to almost twice that. The middle of the stone is drawn twice to fill it. */
+	/** @param height at least {@link #TALK_HEIGHT}. The middle of the stone is drawn again and again to fill it. */
 	static void talk(GuiGraphicsExtractor graphics, int x, int y, int height) {
 		int upper = TALK_HEIGHT - 20;
 		blit(graphics, x, y, 0, 208, WIDTH, upper);
+		int middle = TALK_HEIGHT - 42;
+		while (height > 2 * TALK_HEIGHT - 40) {
+			blit(graphics, x, y + upper, 0, 208 + 20, WIDTH, middle);
+			y += middle;
+			height -= middle;
+		}
 		int lower = height - upper;
 		blit(graphics, x, y + upper, 0, 208 + TALK_HEIGHT - lower, WIDTH, lower);
 	}

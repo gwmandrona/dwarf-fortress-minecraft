@@ -11,7 +11,7 @@ Your world's books tell what really happened in it. Some of them teach what nobo
 | **Ruins** | "The Last Days of ..." among what is left in the chest, and a few works if the town had a library. |
 | **Necromancers' towers** | A lectern with the necromancer's notes, or with the slab itself. |
 
-Use a book on a shelf or lectern to read it there. **Take Book** is theft if someone sees it. The keeper of a library sells copies for four emeralds and a blank book each, and the records they sell go up to the current year.
+Use a book on a shelf or lectern to read it there. **Take Book** is theft if someone sees it. The keeper of a library sells copies for four silver and a blank book each, and the records they sell go up to the current year.
 
 What a book tells of goes into your journal, like the stories people tell you. Books and scrolls that are artifacts can be read as well.
 

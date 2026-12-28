@@ -24,7 +24,7 @@ Use the captain, who walks in front. Goblin armies attack strangers, so there is
 ## Fighting for an army
 
 - Stay within 160 blocks. While you are with it, its soldiers forgive a stray blow, and its enemies attack you too. Their guards count as soldiers then, so fighting those is no crime. Townspeople are still townspeople.
-- You are paid after each battle that your side wins: 6 emeralds, 2 more for each enemy you beat, and 3 for scouting, up to 32. Your standing with them rises too.
+- You are paid after each battle that your side wins: 10 silver, 2 more for each enemy you beat, and 10 for scouting, up to 60. Your standing with them rises too.
 - If your side loses, or their peoples make peace, you are free of your promise.
 - You can leave whenever you like, without pay. If you kill one of your own, they turn on you.
 

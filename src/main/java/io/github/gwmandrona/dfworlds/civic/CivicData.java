@@ -62,7 +62,8 @@ public final class CivicData extends SavedData {
 	static final Codec<CivicData> CODEC = RecordCodecBuilder.create(i -> i.group(
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Affairs.CODEC).optionalFieldOf("players", Map.of()).forGetter(d -> d.players),
 		KEYS.optionalFieldOf("settled", Set.of()).forGetter(d -> d.settled),
-		byId(Codec.LONG).optionalFieldOf("hired", Map.of()).forGetter(d -> d.hired)
+		byId(Codec.LONG).optionalFieldOf("hired", Map.of()).forGetter(d -> d.hired),
+		byId(Codec.LONG).optionalFieldOf("bankers", Map.of()).forGetter(d -> d.bankers)
 	).apply(i, CivicData::new));
 
 	static final SavedDataType<CivicData> TYPE = new SavedDataType<>(
@@ -73,15 +74,18 @@ public final class CivicData extends SavedData {
 	private final Set<String> settled;
 	/** By the id of the town, the day its performer came. */
 	private final Map<Integer, Long> hired;
+	/** The same for its banker. */
+	private final Map<Integer, Long> bankers;
 
 	CivicData() {
-		this(Map.of(), Set.of(), Map.of());
+		this(Map.of(), Set.of(), Map.of(), Map.of());
 	}
 
-	private CivicData(Map<UUID, Affairs> players, Set<String> settled, Map<Integer, Long> hired) {
+	private CivicData(Map<UUID, Affairs> players, Set<String> settled, Map<Integer, Long> hired, Map<Integer, Long> bankers) {
 		this.players = new HashMap<>(players);
 		this.settled = new LinkedHashSet<>(settled);
 		this.hired = new HashMap<>(hired);
+		this.bankers = new HashMap<>(bankers);
 	}
 
 	private static <T> Codec<Map<Integer, T>> byId(Codec<T> value) {
@@ -132,6 +136,16 @@ public final class CivicData extends SavedData {
 
 	void hire(int site, long day) {
 		hired.put(site, day);
+		setDirty();
+	}
+
+	/** The day this town's banker came, or null. */
+	Long bankerCame(int site) {
+		return bankers.get(site);
+	}
+
+	void bankerComes(int site, long day) {
+		bankers.put(site, day);
 		setDirty();
 	}
 

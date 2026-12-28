@@ -42,7 +42,7 @@ public enum Good {
 	WHITE_BED(Kind.SUPPLIES, 1, 6, 1, "Sleep through the night, and return here if you die."),
 	OAK_BOAT(Kind.SUPPLIES, 1, 3, 1, "Crosses rivers and lakes quickly."),
 	LEAD(Kind.SUPPLIES, 1, 3, 2, "Leads an animal along behind you."),
-	EMERALD(Kind.SUPPLIES, 1, 5, 4, "Money. Townspeople trade for it."),
+	COINS(Kind.SUPPLIES, "dfworlds:silver_coin", 3, 5, 4, "", "", "Money. It buys anything townspeople sell."),
 
 	DOG(Kind.ANIMALS, "wolf_spawn_egg", 1, 15, 1, "Dog", "", "Follows you and fights at your side."),
 	CAT(Kind.ANIMALS, "cat_spawn_egg", 1, 8, 1, "Cat", "", "Follows you and scares creepers away.");
@@ -90,7 +90,7 @@ public enum Good {
 		return kind;
 	}
 
-	/** Minecraft item id without its namespace. For an animal, the item that pictures it. */
+	/** Item id, without a namespace for Minecraft's own. For an animal, the item that pictures it. */
 	public String item() {
 		return item;
 	}

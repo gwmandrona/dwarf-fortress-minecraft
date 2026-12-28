@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
@@ -48,8 +51,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.entity.EntityTypeTest;
 
 /**
@@ -80,9 +81,8 @@ final class Plots {
 	private static final int KILLERS = 2, GUARDS_OF_VILLAIN = 2;
 	private static final double LEFT_BEHIND = 128;
 	private static final int INSULTED = -25, SLANDER = -5;
-	private static final int BROUGHT_TO_JUSTICE = 6, SMALL_REWARD = 6, GRATEFUL = 30;
-	private static final int THANKS = 20, REWARD = 24, EXPERIENCE = 250, THANKS_OF_FAMILY = 35;
-	private static final int BRIBED = 32;
+	private static final int BROUGHT_TO_JUSTICE = 6, GRATEFUL = 30;
+	private static final int THANKS = 20, EXPERIENCE = 250, THANKS_OF_FAMILY = 35;
 
 	private final LivingWorld living;
 	private final ServerLevel level;
@@ -463,7 +463,7 @@ final class Plots {
 		if (now.scene().stage() == PlotCase.Stage.VILLAIN) {
 			String words = plotOf(now.villain()).map(p -> p.confession(living.story().history())).orElse("So you know.");
 			List<TalkView.Reply> replies = new ArrayList<>();
-			if (!data.hasPaid(now.villain())) replies.add(new TalkView.Reply(BRIBE, "Pay me, and I saw nothing. (" + BRIBED + " emeralds)"));
+			if (!data.hasPaid(now.villain())) replies.add(new TalkView.Reply(BRIBE, "Pay me, and I saw nothing. (" + Coins.silverWords(Prices.BRIBE) + ")"));
 			replies.add(new TalkView.Reply(FIGHT, "It ends here."));
 			return new Moods.Answer(words + (data.hasPaid(now.villain()) ? " And you, of all people, took my money." : " Everyone has a price, stranger. What is yours?"), replies);
 		}
@@ -502,7 +502,7 @@ final class Plots {
 		}
 		Society.befriend(player, speaker.id(), INSULTED, "You handed me to the guards.");
 		changeStanding(player, homeOf(speaker.id()), BROUGHT_TO_JUSTICE, true);
-		reward(player, SMALL_REWARD);
+		Money.give(player, Coins.silver(Prices.HENCHMAN));
 		return new Moods.Answer("Then I will tell them the same as you. They will come for you too, you know. They always send someone.", List.of());
 	}
 
@@ -513,12 +513,7 @@ final class Plots {
 		});
 	}
 
-	private void reward(ServerPlayer player, int emeralds) {
-		ItemStack reward = new ItemStack(Items.EMERALD, emeralds);
-		if (!player.addItem(reward)) player.spawnAtLocation(level, reward);
-	}
-
-	// --- The end -----------------------------------------------------------------------------------------------------
+		// --- The end -----------------------------------------------------------------------------------------------------
 
 	private Optional<Moods.Answer> confront(PlotCase now, ServerPlayer player, HistoricalFigure speaker, boolean bribe) {
 		// The reply comes from the player's game, so it has to be earned here too.
@@ -529,7 +524,7 @@ final class Plots {
 			if (data.hasPaid(now.villain())) return Optional.of(new Moods.Answer("I have paid you once. That has to be enough.", List.of()));
 			data.pay(now.villain());
 			drop();
-			reward(player, BRIBED);
+			Money.give(player, Coins.silver(Prices.BRIBE));
 			return Optional.of(new Moods.Answer("A sensible choice. We have never met, and what happens next is no business of yours.", List.of()));
 		}
 		Mob body = bodyOf(speaker.id(), player);
@@ -642,10 +637,10 @@ final class Plots {
 		// The first town that suffered is as thankful as the one that hid the villain.
 		if (!now.links().isEmpty() && homeOf(now.links().getFirst()) != site) changeStanding(victor, homeOf(now.links().getFirst()), THANKS / 2, true);
 		victor.giveExperiencePoints(EXPERIENCE);
-		reward(victor, REWARD);
+		Money.give(victor, Coins.silver(Prices.VILLAIN));
 		tell(now, "The plot is over. " + villain + " had wanted " + (plot == null ? "too much" : plot.plan().goal(story.history(), plot.target())) + "."
 			+ (captives == 0 ? "" : captives == 1 ? " The one they held captive is on the way home." : " Those they held captive are on their way home.")
-			+ " You are given " + REWARD + " emeralds.", ChatFormatting.GREEN);
+			+ " You are given " + Coins.silverWords(Prices.VILLAIN) + ".", ChatFormatting.GREEN);
 		living.exposeVillain(now.villain(), site, alive, Legends.nameOf(victor));
 	}
 

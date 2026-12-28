@@ -24,7 +24,7 @@ public class CivicClientTest implements FabricClientGameTest {
 		}).create()) {
 			EmbarkClientTest.skip(context);
 			for (String command : new String[] {"gamerule send_command_feedback false", "gamerule show_advancement_messages false", "difficulty peaceful",
-				"gamerule advance_time false", "gamerule spawn_mobs false", "give @p minecraft:emerald 30"}) {
+				"gamerule advance_time false", "gamerule spawn_mobs false", "give @p dfworlds:silver_coin 30"}) {
 				game.getServer().runCommand(command);
 			}
 			// The first day on which this ruler wants something, a little after the taverns open.

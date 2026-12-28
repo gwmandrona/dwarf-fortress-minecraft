@@ -9,7 +9,7 @@ Somebody in your world wants something they cannot ask for: a throne, revenge, a
 3. **Find the one it fits.** Talk to the people in town about their lives. The clues that a town holds always fit exactly one of them. The journal's page **The trail** keeps the clues, says how many people you have asked, and marks the way on your compass.
 4. **Tell them to their face.** You need at least two clues, or nobody listens. If you are right, they talk: who paid them, in which town, and one thing about that person. Let them go, and they are grateful. Hand them to the guards, and the town is.
 5. **Do it again** in the next town. Whoever did it was paid by a go-between, and the go-between takes orders from the villain. By then you also learn what it is all about.
-6. **Stand in front of the villain.** They offer you 32 emeralds to look away. Take it, and the plot goes on without you. Refuse, and they fight, with two cutthroats at their side.
+6. **Stand in front of the villain.** They offer you 32 silver to look away. Take it, and the plot goes on without you. Refuse, and they fight, with two cutthroats at their side.
 
 A wrong accusation costs 5 standing and 25 friendship, and nobody listens to you again until the next day. After three, everyone knows whom you are looking for, and the trail ends.
 
@@ -17,7 +17,7 @@ Once the first one has talked, the villain knows about you. Hired killers come f
 
 If someone you are looking for dies, the trail goes on with what they had on them. If a witness dies, a neighbor knows what they saw. Only time ends a trail: after six seasons without a step forward it goes cold.
 
-Stopping a villain earns 24 emeralds, 250 experience, 20 standing with their town, and the friendship of the families they hurt. Whoever they held captive goes home.
+Stopping a villain earns 50 silver, 250 experience, 20 standing with their town, and the friendship of the families they hurt. Whoever they held captive goes home.
 
 ## What they are after
 

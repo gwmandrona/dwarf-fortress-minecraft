@@ -101,7 +101,7 @@ final class Notices {
 	}
 
 	private static void skills(GuiGraphicsExtractor graphics) {
-		int wide = Glass.panelWidth(graphics, MiniMap.FRAME), x = graphics.guiWidth() - MiniMap.GAP - wide, y = graphics.guiHeight() - 3 - HEIGHT;
+		int wide = Glass.panelWidth(graphics, MiniMap.FRAME), x = graphics.guiWidth() - MiniMap.GAP - wide, y = graphics.guiHeight() - 3 - HEIGHT - PurseChip.room();
 		for (Practice practice : PRACTICES.reversed()) {
 			float alpha = Math.min(1, practice.left / (float) FADE);
 			int accent = practice.promoted ? Look.GOLD : Look.INK;

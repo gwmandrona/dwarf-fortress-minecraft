@@ -1,6 +1,9 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.season.Festival;
 import java.util.HashMap;
@@ -25,7 +28,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /** The foot race and the throwing contest, for players who take part in one right now. */
 final class Contests {
 	static final int THROWS = 8;
-	private static final int PRIZE = 8, THANKS = 5;
+	private static final int THANKS = 5;
 	/** A race goes around the outer streets of a town, or three times around the square of a small one. */
 	private static final int LONG_WAY = 24, SHORT_WAY = 8, LAPS = 3;
 	/** Blocks in a second. Players sprint at 5.6, and walk at 4.3. */
@@ -216,7 +219,7 @@ final class Contests {
 		banner.set(DataComponents.CUSTOM_NAME, Component.literal((entry.race ? "First in the foot race" : "Best throw") + ", " + entry.festival.within() + " of " + entry.festival.year())
 			.withStyle(s -> s.withItalic(false).withColor(ChatFormatting.GOLD)));
 		Purse.give(player, banner);
-		Purse.give(player, new ItemStack(Items.EMERALD, PRIZE));
+		Money.give(player, Coins.silver(Prices.CONTEST));
 		Standing.earn(player, living.story().place(entry.site).orElseThrow().site().ownerId(), THANKS);
 	}
 }

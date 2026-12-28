@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.caravan.Commerce;
 import io.github.gwmandrona.dfworlds.caravan.Holdup;
 import io.github.gwmandrona.dfworlds.caravan.Road;
 import io.github.gwmandrona.dfworlds.caravan.Wares;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.living.Events;
@@ -33,7 +34,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -194,7 +194,7 @@ public class CaravanGameTest {
 			.thenWaitUntil(() -> helper.assertTrue(caravan.isResting(), "They do not arrive, but are at " + caravan.travelled))
 			.thenExecute(() -> {
 				check(!caravan.homeward && caravan.hired.isEmpty(), "The promise goes on");
-				check(scene.player().getInventory().countItem(Items.EMERALD) > bought[0] / 2, "No pay: " + scene.player().getInventory().countItem(Items.EMERALD));
+				check(Money.of(scene.player()) / 10 > bought[0] / 2, "No pay: " + Money.of(scene.player()) / 10);
 				check(Standing.of(scene.player(), caravan.civ) > 0, "No thanks");
 			})
 			.thenWaitUntil(() -> helper.assertTrue(scene.event(Events.CARAVAN_GUARDED).isPresent(), "History knows nothing"))

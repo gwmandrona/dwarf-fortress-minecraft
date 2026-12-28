@@ -3,6 +3,10 @@ package io.github.gwmandrona.dfworlds.story;
 import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Mint;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.market.*;
@@ -79,7 +83,7 @@ public class ScarcityGameTest {
 			check(level.getBlockState(sign.offset(-1, 1, -1)).is(Blocks.WATER_CAULDRON), "No soup");
 			check(stocked == 0 || food(level, living.story(), site) == 0, "There is still food in the shops: " + food(level, living.story(), site));
 
-			MerchantOffer bread = offer(Items.EMERALD, 2, Items.BREAD), wheat = offer(Items.WHEAT, 20, Items.EMERALD), leather = offer(Items.EMERALD, 2, Items.LEATHER);
+			MerchantOffer bread = offer(Mint.item(Coins.Coin.SILVER), 2, Items.BREAD), wheat = offer(Items.WHEAT, 20, Mint.item(Coins.Coin.SILVER)), leather = offer(Mint.item(Coins.Coin.SILVER), 2, Items.LEATHER);
 			scarcity.price(List.of(bread, wheat, leather), site, site);
 			check(bread.getCostA().getCount() == 4 && wheat.getCostA().getCount() == 10 && leather.getCostA().getCount() == 2,
 				"Prices: " + bread.getCostA() + ", " + wheat.getCostA() + ", " + leather.getCostA());
@@ -113,7 +117,7 @@ public class ScarcityGameTest {
 			check(offers(say(scene, speaker, site, "give_now:12"), "give_now:40") && Purse.count(player, Items.BREAD) == 8, "They took what the player never saw");
 			say(scene, speaker, site, "give_now:40");
 			living.catchUp();
-			check(Purse.count(player, Items.BREAD) == 0 && Purse.count(player, Items.EMERALD) == 2, "A bad deal");
+			check(Purse.count(player, Items.BREAD) == 0 && Money.of(player) / 10 == 2, "A bad deal");
 			check(living.shortageAt(site).orElseThrow().left() == began.need() - 40, "Still missing " + living.shortageAt(site));
 			check(player.getInventory().contains(s -> s.has(DataComponents.CUSTOM_NAME) && s.getCount() == 60), "They ate Grandmother's bread");
 
@@ -191,9 +195,9 @@ public class ScarcityGameTest {
 		}).thenWaitUntil(() -> helper.assertTrue(scene.living().isIdle() && scene.living().shortageAt(freed[0]).isEmpty(), "The road is still blocked")).thenExecute(() -> {
 			LivingWorld living = scene.living();
 			check(AdventurerViews.of(player, living.story()).promises().stream().anyMatch(p -> p.title().startsWith("Free the road to") && p.state() == AdventurerView.State.RETURN), "Not in the journal");
-			int before = Purse.count(player, Items.EMERALD);
+			int before = Money.of(player) / 10;
 			HistoricalFigure neighbour = living.story().residents().of(freed[0]).getFirst();
-			check(living.scarcity().claim(player, neighbour, freed[0]).isPresent() && Purse.count(player, Items.EMERALD) == before + 16, "No thanks");
+			check(living.scarcity().claim(player, neighbour, freed[0]).isPresent() && Money.of(player) / 10 == before + Prices.ROAD, "No thanks");
 			check(living.scarcity().claim(player, neighbour, freed[0]).isEmpty(), "Thanked twice");
 			level.getGameRules().set(HistoryRules.SHORTAGES, false, level.getServer());
 		}).thenExecute(scene::close).thenSucceed();

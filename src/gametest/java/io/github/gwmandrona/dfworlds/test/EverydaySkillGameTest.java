@@ -232,6 +232,7 @@ public class EverydaySkillGameTest {
 		offers.add(offer);
 		villager.setOffers(offers);
 		villager.mobInteract(player, InteractionHand.MAIN_HAND);
+		offer = villager.getOffers().getFirst();
 		helper.assertValueEqual(20, offer.getCostA().getCount(), "price for an untrained player");
 		villager.notifyTrade(offer);
 		assertLearned(helper, player, Skill.APPRAISER, 12);

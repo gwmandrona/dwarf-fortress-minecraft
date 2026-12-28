@@ -19,8 +19,8 @@ final class Lords {
 	private static final int HUNGER_GRIEF = 5, ATTACK_GRIEF = 3;
 	/** What the troubles of all towns of a realm come to at most. In a large one, there is always trouble somewhere. */
 	private static final int MOST_GRIEF = 8;
-	/** So many people pay one emerald each season. */
-	private static final double PER_EMERALD = 20;
+	/** So many people pay one silver coin each season. */
+	private static final double PER_SILVER = 20;
 	/** What a realm of a hundred people pays. One with four times as many pays twice as much. */
 	private static final double CROWN = 8;
 	/** Seasons in which the neighbours get used to a new ruler, and the chance in each that one of them does not. */
@@ -63,7 +63,7 @@ final class Lords {
 	}
 
 	private int landTax(Reign reign) {
-		return reign.fiefs().entrySet().stream().mapToInt(f -> (int) Math.round(present.people(f.getKey()) / PER_EMERALD * f.getValue().rate().share())).sum();
+		return reign.fiefs().entrySet().stream().mapToInt(f -> (int) Math.round(present.people(f.getKey()) / PER_SILVER * f.getValue().rate().share())).sum();
 	}
 
 	private int crownTax(Reign reign) {

@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import io.github.gwmandrona.dfworlds.coin.Market;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Guards;
@@ -50,11 +51,18 @@ abstract class VillagerMixin {
 		});
 	}
 
+	/** Minecraft's own trades are for emeralds. */
+	@Inject(method = "startTrading", at = @At("HEAD"))
+	private void dfworlds$useCoins(Player player, CallbackInfo info) {
+		Market.prepare((Villager) (Object) this, ((Villager) (Object) this).getOffers());
+	}
+
 	/** Right after vanilla's own discounts, before the prices are shown. */
 	@Inject(method = "updateSpecialPrices", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/world/entity/npc/villager/Villager;getTradingPlayer()Lnet/minecraft/world/entity/player/Player;"))
 	private void dfworlds$haggle(Player player, CallbackInfo info) {
 		EverydaySkills.discount(player, ((Villager) (Object) this).getOffers());
+		Market.glut(player, ((Villager) (Object) this).getOffers());
 		Scarcity.price((Villager) (Object) this, ((Villager) (Object) this).getOffers());
 	}
 }

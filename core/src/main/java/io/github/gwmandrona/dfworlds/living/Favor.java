@@ -8,7 +8,7 @@ public final class Favor {
 	public static final int HEIR = 80, OWN_CHILD = 95, HEIR_FIEFS = 2;
 	/** Support from which the leader of a town risks their neck for a player, and what a gift adds to it. */
 	public static final int BACKING = 30, GIFT = 15;
-	/** Emeralds that such a gift takes. */
+	/** Silver that such a gift takes. */
 	public static final int GIFT_COST = 24;
 	private static final int[] STANDING = {40, 60, 80}, RENOWN = {10, 25, 45};
 

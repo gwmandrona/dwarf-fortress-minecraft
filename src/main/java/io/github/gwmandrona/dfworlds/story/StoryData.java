@@ -27,14 +27,17 @@ public final class StoryData extends SavedData {
 	 * What one player knows and has promised. Holds ids, so wording can improve without breaking saves.
 	 *
 	 * @param rumors places the player has heard a rumor about, with the id of the map marker it put there
+	 * @param owed   finished quests whose reward the player has yet to pick
 	 */
-	public record Journal(Set<Integer> visitedSites, Set<Integer> knownEvents, Set<String> accepted, Set<String> finished, Map<Integer, Integer> rumors) {
+	public record Journal(Set<Integer> visitedSites, Set<Integer> knownEvents, Set<String> accepted, Set<String> finished, Map<Integer, Integer> rumors,
+			Map<String, Owed> owed) {
 		static final Codec<Journal> CODEC = RecordCodecBuilder.create(i -> i.group(
 			setOf(Codec.INT).optionalFieldOf("visited", Set.of()).forGetter(Journal::visitedSites),
 			setOf(Codec.INT).optionalFieldOf("known", Set.of()).forGetter(Journal::knownEvents),
 			setOf(Codec.STRING).optionalFieldOf("accepted", Set.of()).forGetter(Journal::accepted),
 			setOf(Codec.STRING).optionalFieldOf("finished", Set.of()).forGetter(Journal::finished),
-			Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Codec.INT).optionalFieldOf("rumors", Map.of()).forGetter(Journal::rumors)
+			Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Codec.INT).optionalFieldOf("rumors", Map.of()).forGetter(Journal::rumors),
+			Codec.unboundedMap(Codec.STRING, Owed.CODEC).optionalFieldOf("owed", Map.of()).forGetter(Journal::owed)
 		).apply(i, Journal::new));
 
 		public Journal {
@@ -43,6 +46,7 @@ public final class StoryData extends SavedData {
 			accepted = new LinkedHashSet<>(accepted);
 			finished = new LinkedHashSet<>(finished);
 			rumors = new LinkedHashMap<>(rumors);
+			owed = new LinkedHashMap<>(owed);
 		}
 
 		/** Places the player has heard about but not been to. */
@@ -55,6 +59,12 @@ public final class StoryData extends SavedData {
 		private static <T> Codec<Set<T>> setOf(Codec<T> item) {
 			return item.listOf().xmap(LinkedHashSet::new, List::copyOf);
 		}
+	}
+
+	/** A choice of things that a town owes somebody, and what the quest was worth. */
+	record Owed(int site, int renown) {
+		private static final Codec<Owed> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("site").forGetter(Owed::site),
+			Codec.INT.fieldOf("renown").forGetter(Owed::renown)).apply(i, Owed::new));
 	}
 
 	private static final Codec<Deed> DEED = RecordCodecBuilder.create(i -> i.group(
@@ -174,7 +184,7 @@ public final class StoryData extends SavedData {
 
 	/** Call {@link #setDirty()} after changing it. */
 	public Journal journal(UUID player) {
-		return journals.computeIfAbsent(player, k -> new Journal(Set.of(), Set.of(), Set.of(), Set.of(), Map.of()));
+		return journals.computeIfAbsent(player, k -> new Journal(Set.of(), Set.of(), Set.of(), Set.of(), Map.of(), Map.of()));
 	}
 
 	/** A new character of the same player has been nowhere and promised nothing. */

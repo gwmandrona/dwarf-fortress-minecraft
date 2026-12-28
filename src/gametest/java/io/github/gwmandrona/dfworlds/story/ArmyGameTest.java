@@ -4,6 +4,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.army.Ranks;
 import io.github.gwmandrona.dfworlds.caravan.Road;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
@@ -33,7 +34,6 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
@@ -253,7 +253,7 @@ public class ArmyGameTest {
 			.thenWaitUntil(() -> helper.assertTrue(scene.event(Events.BATTLE).isPresent(), "The battle does not end"))
 			.thenExecute(() -> {
 				check(scene.told(Events.BATTLE).endsWith("and survivor fought beside them."), scene.told(Events.BATTLE));
-				check(scene.player().getInventory().countItem(Items.EMERALD) >= Ranks.pay(2, false), "No pay: " + scene.player().getInventory().countItem(Items.EMERALD));
+				check(Money.of(scene.player()) / 10 >= Ranks.pay(2, false), "No pay: " + Money.of(scene.player()) / 10);
 				check(Standing.of(scene.player(), attackers.orders.civ()) > before[0], "No thanks");
 				check(!scene.data().armies.contains(defenders) && scene.data().armies.contains(attackers), "The wrong army goes on");
 				check(attackers.meeting < 0 && attackers.size == scene.living().campaigns().getFirst().size(), "They do not go on as history says");
@@ -356,7 +356,7 @@ public class ArmyGameTest {
 				String told = new Teller(living.story().history()).tell(attack).orElseThrow();
 				check(told.contains("with survivor in their ranks"), told);
 				check(living.armies().all().isEmpty() && data.assault().isEmpty(), "The army is still there");
-				check(player.getInventory().countItem(Items.EMERALD) > 0, "No pay");
+				check(Money.of(player) / 10 > 0, "No pay");
 				level.getEntitiesOfClass(Mob.class, area).forEach(Mob::discard);
 				end(level, player);
 			}).thenSucceed();

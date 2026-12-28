@@ -93,7 +93,7 @@ public class EmbarkGameTest {
 	@GameTest
 	public void everyGoodExists(GameTestHelper helper) {
 		for (Good good : Good.values()) {
-			helper.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.withDefaultNamespace(good.item())), "Minecraft has no " + good.item());
+			helper.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(good.item())), "Minecraft has no " + good.item());
 		}
 		helper.succeed();
 	}
@@ -208,7 +208,7 @@ public class EmbarkGameTest {
 			}
 		}
 		int town = home(player, "HUMAN");
-		helper.assertFalse(EmbarkModule.setOut(player, town, Loadout.EMPTY.with(Good.EMERALD, 5)), "Too many emeralds were allowed");
+		helper.assertFalse(EmbarkModule.setOut(player, town, Loadout.EMPTY.with(Good.COINS, 5)), "Too many coins were allowed");
 		helper.assertFalse(EmbarkModule.setOut(player, town, Loadout.usual("DWARF")), "Humans got dwarven ale");
 		helper.assertTrue(Origins.isChoosing(player), "A refusal ended the choice");
 		leave(helper, player);

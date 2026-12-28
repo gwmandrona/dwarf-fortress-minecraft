@@ -18,13 +18,13 @@ public final class Wares {
 	 *
 	 * @param item     item id, without a namespace for Minecraft's own
 	 * @param count    how many change hands at once
-	 * @param emeralds what they cost, or what the trader pays for them
+	 * @param silver   what they cost in silver. For what the trader wants, how many loads it counts as
 	 * @param stock    how often it can be bought or sold
 	 * @param name     a name of its own, or an empty string
 	 */
-	public record Lot(String item, int count, int emeralds, int stock, String name) {
-		static Lot of(String item, int count, int emeralds, int stock) {
-			return new Lot(item, count, emeralds, stock, "");
+	public record Lot(String item, int count, int silver, int stock, String name) {
+		static Lot of(String item, int count, int silver, int stock) {
+			return new Lot(item, count, silver, stock, "");
 		}
 	}
 

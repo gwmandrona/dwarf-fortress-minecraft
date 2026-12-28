@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.scar.Mourning;
 import io.github.gwmandrona.dfworlds.scar.Scar;
@@ -140,7 +142,7 @@ public class ScarGameTest {
 		String thanks = living.bygones().claim(player, mourner, home).orElse("");
 		System.out.println("Thanks: " + thanks);
 		check(thanks.startsWith("You found") && bones(player) == 0, "No thanks: " + thanks);
-		check(player.getInventory().countItem(Items.EMERALD) == 8, "No reward");
+		check(Money.of(player) / 10 == Prices.BONES_ASKED, "No reward");
 		check(living.bygones().promises(player).size() == promised - 1, "The promise is still open");
 		check(StoryData.of(level).has(Deed.Kind.BROUGHT_HOME, dead), "Nobody writes it down");
 		living.passNow(1);

@@ -540,7 +540,7 @@ final class EmbarkScreen extends StoneScreen {
 	}
 
 	private static ItemStack stack(Good good) {
-		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(good.item())));
+		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(good.item())));
 	}
 
 	private static String name(Good good, int helpings) {

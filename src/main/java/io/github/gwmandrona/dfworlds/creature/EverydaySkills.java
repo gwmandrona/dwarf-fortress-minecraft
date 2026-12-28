@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import com.mojang.serialization.Codec;
+import io.github.gwmandrona.dfworlds.coin.Market;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -208,6 +209,7 @@ public final class EverydaySkills {
 	}
 
 	public static void traded(Player player, MerchantOffer offer) {
+		Market.traded(player, offer);
 		if (player instanceof ServerPlayer trader && learns(trader)) {
 			PlayerSkills.practice(trader, Skill.APPRAISER, TRADE + offer.getXp());
 		}

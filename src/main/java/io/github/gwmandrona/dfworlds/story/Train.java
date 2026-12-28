@@ -3,6 +3,9 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.caravan.Holdup;
 import io.github.gwmandrona.dfworlds.caravan.Road;
 import io.github.gwmandrona.dfworlds.caravan.Wares;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Market;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
@@ -150,9 +153,9 @@ final class Train {
 	private void stock() {
 		MerchantOffers offers = trader.getOffers();
 		offers.clear();
-		for (Wares.Lot lot : caravans.sold(caravan)) offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, lot.emeralds()), stack(level, lot), lot.stock(), TRADER_XP, 0));
+		for (Wares.Lot lot : caravans.sold(caravan)) offers.add(new MerchantOffer(Market.cost(Coins.silver(lot.silver())), stack(level, lot), lot.stock(), TRADER_XP, 0));
 		for (Wares.Lot lot : caravans.wanted(caravan)) {
-			offers.add(new MerchantOffer(new ItemCost(item(lot.item(), 1).getItem(), lot.count()), new ItemStack(Items.EMERALD, lot.emeralds()), lot.stock(), TRADER_XP, 0));
+			offers.add(new MerchantOffer(new ItemCost(item(lot.item(), 1).getItem(), lot.count()), Market.pay(lot.silver() * Prices.CARAVAN_LOAD_COPPER), lot.stock(), TRADER_XP, 0));
 		}
 		for (int i = 0; i < offers.size(); i++) {
 			for (int use = caravan.sold.getOrDefault(i, 0); use > 0; use--) offers.get(i).increaseUses();

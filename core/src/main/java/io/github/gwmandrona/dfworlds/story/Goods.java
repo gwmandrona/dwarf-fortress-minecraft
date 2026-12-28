@@ -141,7 +141,7 @@ public final class Goods {
 			case "ELF" -> List.of(Kind.of("bow", 1), Kind.of("arrow", 16), Kind.of("oak_sapling", 6), Kind.of("string", 10), Kind.of("leather", 6));
 			case "GOBLIN" -> List.of(Kind.of("iron_nugget", 16), Kind.of("leather", 6), Kind.of("string", 10), Kind.of("stone_axe", 1));
 			default -> List.of(Kind.of("white_wool", 8), Kind.of("leather", 8), Kind.of("wheat", 16), Kind.of("iron_ingot", 4), Kind.of("paper", 10),
-				Kind.of("emerald", 3), Kind.of("dfworlds:tin_ingot", 6), Kind.of("dfworlds:bronze_ingot", 4));
+				Kind.of("dfworlds:copper_coin", 12), Kind.of("dfworlds:tin_ingot", 6), Kind.of("dfworlds:bronze_ingot", 4));
 		};
 	}
 
@@ -165,7 +165,7 @@ public final class Goods {
 		List<Stack> stacks = new ArrayList<>();
 		stacks.add(Stack.of("gold_ingot", wealth * 2 + random.nextInt(4)));
 		stacks.add(Stack.of("iron_ingot", wealth + random.nextInt(4)));
-		if (wealth > 1) stacks.add(Stack.of("emerald", wealth + random.nextInt(3)));
+		if (wealth > 1) stacks.add(Stack.of("dfworlds:silver_coin", wealth * 4 + random.nextInt(8)));
 		if (wealth > 3) stacks.add(Stack.of("diamond", wealth / 2));
 		Teller teller = new Teller(history);
 		for (HistoricalEvent death : known) {

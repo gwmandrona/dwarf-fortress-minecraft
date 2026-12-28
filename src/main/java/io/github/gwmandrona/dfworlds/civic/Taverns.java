@@ -1,5 +1,9 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Market;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
@@ -42,8 +46,6 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.phys.AABB;
 
@@ -68,7 +70,6 @@ final class Taverns {
 	private static final double UNSEEN = 10;
 	/** A town whose performer is gone finds another after so many days. */
 	private static final int SEARCH_DAYS = 7;
-	private static final int ROUND_PRICE = 5;
 	private static final int ROUND_STANDING = 2;
 	/** Steps of a scale on which no two notes clash, as Minecraft pitches. */
 	private static final float[] SCALE = {0.63F, 0.71F, 0.79F, 0.94F, 1.06F, 1.26F, 1.41F, 1.59F};
@@ -148,25 +149,30 @@ final class Taverns {
 	}
 
 	static Villager spawn(Town town, BlockPos stage) {
+		return employ(town, stage, switch (Math.floorMod(town.id(), 3)) {
+			case 0 -> "Bard";
+			case 1 -> "Poet";
+			default -> "Singer";
+		}, PERFORMER_TAG);
+	}
+
+	/** Somebody who came to this town for work, and does nothing else. */
+	static Villager employ(Town town, BlockPos stage, String title, String tag) {
 		Villager performer = EntityTypes.VILLAGER.create(town.level(), null, stage, EntitySpawnReason.EVENT, false, false);
 		if (performer == null) {
 			return null;
 		}
 		MobRoles.joinCivilization(performer, town.civ(), town.race());
 		performer.setVillagerData(performer.getVillagerData().withProfession(town.level().registryAccess(), VillagerProfession.NITWIT));
-		performer.setCustomName(Component.literal(switch (Math.floorMod(town.id(), 3)) {
-			case 0 -> "Bard";
-			case 1 -> "Poet";
-			default -> "Singer";
-		}));
+		performer.setCustomName(Component.literal(title));
 		performer.setPersistenceRequired();
 		performer.addTag(Stores.STAFF_TAG);
-		performer.addTag(PERFORMER_TAG);
+		performer.addTag(tag);
 		performer.addTag(BUSY_TAG);
 		return town.level().addFreshEntity(performer) ? performer : null;
 	}
 
-	private static void stayNear(Villager performer, BlockPos stage, double distance) {
+	static void stayNear(Villager performer, BlockPos stage, double distance) {
 		if (performer.blockPosition().closerThan(stage, distance) || performer.isSleeping()) {
 			return;
 		}
@@ -286,7 +292,7 @@ final class Taverns {
 		say(player, town, performer, "Welcome, friend. Sit down, have something to drink, and listen.", true);
 	}
 
-	private static Town townOf(ServerPlayer player, Villager performer) {
+	static Town townOf(ServerPlayer player, Villager performer) {
 		StoryLevel story = StoryModule.storyOf(player.level()).orElse(null);
 		return story == null ? null : story.placeAt(performer.getBlockX(), performer.getBlockZ())
 			.flatMap(place -> Town.of(player.level(), story, place.site().id())).orElse(null);
@@ -299,7 +305,7 @@ final class Taverns {
 		}
 		TalkView.Reply farewell = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
 		List<TalkView.Reply> replies = more ? List.of(new TalkView.Reply(PLAY, "Play something for us."), new TalkView.Reply(TALE, "Let me tell a tale of my own."),
-			new TalkView.Reply(ROUND, "A round for everyone! (" + ROUND_PRICE + " emeralds)"), farewell) : List.of(farewell);
+			new TalkView.Reply(ROUND, "A round for everyone! (" + Coins.silverWords(Prices.ROUND) + ")"), farewell) : List.of(farewell);
 		String tavern = tavernOf(town.story(), town.id()).map(p -> p.plot().name()).filter(n -> !n.isEmpty()).map(n -> " at " + Names.within(n)).orElse("");
 		String name = performer.getName().getString();
 		ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(performer.getId(), name, "performer" + tavern, words, replies)));
@@ -341,14 +347,14 @@ final class Taverns {
 		EverydaySkills.toldTale(player);
 		if (crowd.standing() > 0) {
 			Standing.earn(player, town.civ(), crowd.standing());
-			Purse.give(player, new ItemStack(Items.EMERALD, crowd.emeralds()));
+			Money.give(player, Coins.silver(crowd.silver()));
 		}
 		return (deeds.isEmpty() ? "You have no great deeds to tell of yet, so you tell them about the road. "
 			: "You tell them how it was. \"" + deeds.getLast().tell(town.story().history()) + "\" ") + crowd.words();
 	}
 
 	static String round(ServerPlayer player, Town town, Villager performer) {
-		if (!Purse.pay(player, ROUND_PRICE)) {
+		if (!Purse.pay(player, Prices.ROUND)) {
 			return "A kind thought, but the barrels are not free.";
 		}
 		List<Drink> drinks = Drink.of(town.race());
@@ -377,7 +383,7 @@ final class Taverns {
 			MerchantOffer known = keeper.getOffers().stream().filter(o -> ItemStack.isSameItemSameComponents(o.getResult(), Drinking.pour(drink)))
 				.findFirst().orElse(null);
 			if (known == null) {
-				keeper.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD), Drinking.pour(drink), 16, 0, 0));
+				keeper.getOffers().add(new MerchantOffer(Market.cost(Coins.silver(Prices.DRINK)), Drinking.pour(drink), 16, 0, 0));
 			} else {
 				known.resetUses();
 			}

@@ -111,7 +111,7 @@ In the journal, click **Trade** at the top right of the page to see your deals, 
 Once 12 people live in your place, a baron or baroness may move in at the end of a day. They need a free bed, and will not come before you have a bedroom: a room with a single bed.
 
 - **What you get:** up to four trade deals, and caravans come a quarter sooner. At 24 people, a baron becomes a count: up to six deals, and caravans twice as often.
-- **What it costs:** nobles do no work. In most weeks they want something, within a few days. Put it in a storeroom, and they take it at the end of the day and leave emeralds for it. Or bring it to them yourself.
+- **What it costs:** nobles do no work. In most weeks they want something, within a few days. Put it in a storeroom, and they take it at the end of the day and leave silver for it. Or bring it to them yourself.
 - **If they do not get it:** when it was for themselves, they sulk. When it was an order for the place, someone is beaten for it, is unhappy, and does not work for a day. After three times in a row, they leave, and their people think less of you.
 
 They take the first bedroom, and are unhappy without one. To be rid of them, talk to them about their stay. Another one comes two weeks later at the earliest. Their weeks are counted in days that you spend there, so nothing runs out while you are away.

@@ -3,7 +3,9 @@ package io.github.gwmandrona.dfworlds.story;
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.civic.Answer;
-import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
@@ -37,7 +39,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 /**
@@ -53,7 +54,6 @@ public final class Creeds {
 	private static final String LEAVE = "leave", FOUND = "found:";
 	private static final TalkView.Reply NEVER_MIND = new TalkView.Reply(PersonalTalk.BACK, "Let us talk of something else.");
 	/** What a cult pays for silence. */
-	private static final int SILENCE = 12;
 	/** Days until the same person listens to the same talk again. */
 	private static final int LISTENS = 3;
 	/** What a people thinks of whoever finds out a cult, and what a god thinks of whoever does what the faith asks. */
@@ -400,7 +400,7 @@ public final class Creeds {
 		if (!known(player).containsKey("hush:" + cult.creed())) replies.add(new TalkView.Reply(HUSH, "What is my silence worth?"));
 		replies.add(NEVER_MIND);
 		if (id.equals(HUSH) && first(player, "hush:" + cult.creed(), Long.MAX_VALUE)) {
-			Purse.give(player, new ItemStack(Items.EMERALD, SILENCE));
+			Money.give(player, Coins.silver(Prices.HUSH));
 			return new Answer("This much. And nothing more, ever.", null);
 		}
 		return new Answer(joined ? "Quiet. Not here. We meet when the lamps are out." : "Keep your voice down. Do you know why " + townName(cult.site()) + " still stands? Because " + beast

@@ -80,7 +80,7 @@ class EmbarkTest {
 		assertFalse(Loadout.EMPTY.with(Skill.ARCHER, -1).isAllowed(""));
 		assertFalse(Loadout.EMPTY.with(Good.BOW, 2).isAllowed(""));
 		assertFalse(Loadout.EMPTY.with(Good.BOW, -1).with(Good.DOG, 1).isAllowed(""));
-		assertFalse(Loadout.EMPTY.with(Good.EMERALD, Integer.MAX_VALUE).isAllowed(""));
+		assertFalse(Loadout.EMPTY.with(Good.COINS, Integer.MAX_VALUE).isAllowed(""));
 		assertFalse(Loadout.EMPTY.with(Good.DWARVEN_ALE, 1).isAllowed("ELF"));
 		assertTrue(Loadout.EMPTY.with(Good.DWARVEN_ALE, 1).soldTo("ELF").isAllowed("ELF"));
 		assertFalse(Loadout.EMPTY.with(Skill.ARCHER, 5).with(Skill.FIGHTER, 5).with(Skill.AXEMAN, 5).with(Good.CAT, 1).isAllowed(""));

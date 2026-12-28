@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
- * What tribes give and what they want for it. They have no use for emeralds: they want what does not exist down there. Items
+ * What tribes give and what they want for it. They have no use for coins: they want what does not exist down there. Items
  * are Minecraft's names, or the mod's own with "dfworlds:" in front.
  */
 public final class Barter {

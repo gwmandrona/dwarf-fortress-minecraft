@@ -25,6 +25,8 @@ public class TalkScreen extends Screen {
 	protected int left;
 	protected int top;
 	protected int panelHeight;
+	/** Each reply, broken into lines that fit. */
+	private List<List<FormattedCharSequence>> rows = List.of();
 
 	TalkScreen(TalkView talk, Consumer<TalkView.Reply> onReply) {
 		super(Component.literal(talk.speaker()));
@@ -38,7 +40,8 @@ public class TalkScreen extends Screen {
 	protected void init() {
 		left = (width - Look.WIDTH) / 2;
 		int lines = font.split(Component.literal(talk.words()), textWidth()).size();
-		panelHeight = Math.clamp(11 + 23 + lines * 9 + 5 + talk.replies().size() * 11 + 11, Look.TALK_HEIGHT, 2 * Look.TALK_HEIGHT - 30);
+		rows = talk.replies().stream().map(r -> font.split(Component.literal(r.text()), textWidth() - 12)).toList();
+		panelHeight = Math.clamp(11 + 23 + lines * 9 + 5 + repliesHeight() + 11, Look.TALK_HEIGHT, Math.max(Look.TALK_HEIGHT, height - 4));
 		top = Math.max(0, height - panelHeight - ABOVE_HOTBAR);
 	}
 
@@ -71,13 +74,29 @@ public class TalkScreen extends Screen {
 	}
 
 	private int replyTop() {
-		return top + panelHeight - 11 - talk.replies().size() * 11;
+		return top + panelHeight - 11 - repliesHeight();
+	}
+
+	private static int rowHeight(List<FormattedCharSequence> row) {
+		return 2 + 9 * Math.max(1, row.size());
+	}
+
+	private int repliesHeight() {
+		return rows.stream().mapToInt(TalkScreen::rowHeight).sum();
 	}
 
 	private int replyAt(double x, double y) {
-		int index = (int) Math.floor((y - replyTop()) / 11);
-		boolean inside = x >= left + 16 + PORTRAIT && x < left + Look.WIDTH - 10 && index >= 0 && index < talk.replies().size();
-		return inside ? index : -1;
+		if (x < left + 16 + PORTRAIT || x >= left + Look.WIDTH - 10 || y < replyTop()) {
+			return -1;
+		}
+		int bottom = replyTop();
+		for (int i = 0; i < rows.size(); i++) {
+			bottom += rowHeight(rows.get(i));
+			if (y < bottom) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	/** Picks the reply with this id, as a click would. For tests. Returns false if it is not offered. */
@@ -137,13 +156,18 @@ public class TalkScreen extends Screen {
 			y += 9;
 		}
 		int hovered = replyAt(graphics.mouseX(), graphics.mouseY());
-		for (int i = 0; i < talk.replies().size(); i++) {
-			int rowY = replyTop() + i * 11;
+		int rowY = replyTop();
+		for (int i = 0; i < rows.size(); i++) {
 			if (i == hovered) {
-				graphics.fill(x - 3, rowY - 2, x + width, rowY + 9, Look.HIGHLIGHT);
+				graphics.fill(x - 3, rowY - 2, x + width, rowY + rowHeight(rows.get(i)) - 2, Look.HIGHLIGHT);
 			}
 			graphics.text(font, i + 1 + ".", x, rowY, Look.GOLD, true);
-			graphics.text(font, talk.replies().get(i).text(), x + 12, rowY, i == hovered ? Look.GOOD : Look.INK, true);
+			int lineY = rowY;
+			for (FormattedCharSequence line : rows.get(i)) {
+				graphics.text(font, line, x + 12, lineY, i == hovered ? Look.GOOD : Look.INK, true);
+				lineY += 9;
+			}
+			rowY += rowHeight(rows.get(i));
 		}
 	}
 }

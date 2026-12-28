@@ -7,7 +7,7 @@ Part of [the living world](living-world.md). Towns can run short of food or of m
 - **When you arrive,** the line under the name of the town says that food or metal is dear, or cheaper than ever.
 - **In the square** stands a sign. Next to it people cook thin soup and an empty barrel lies open, or an anvil stands cold. In good times there are pumpkins and hay, or cut stone and lanterns.
 - **In the shops** the barrels that held food or metal are empty, until there is enough again.
-- **In the prices.** What is short costs twice as much, and whoever trades there gives an emerald for half as much of it. What there is plenty of costs a third less.
+- **In the prices.** What is short costs twice as much, and whoever trades there is paid the same for half as much of it. What there is plenty of costs a third less.
 - **In talk.** People grumble or boast about it, and it is what hungry people think of most. In towns up to 12 map tiles away, someone tells you when you ask for rumors.
 - **In the news.** If you have been to the town, a message tells you when it begins and ends.
 
@@ -30,9 +30,9 @@ After half a year, traders from far away also begin to help out.
 
 ## What you can do
 
-- **Bring what they lack.** Anything fit to eat counts for as much as it feeds, and wheat and hay count too. For metal, bring bars of iron, copper, tin, bronze or steel. You see what they would take, and what they pay, before you agree. They pay an emerald for every four loaves of bread or two iron bars. Things with a name of their own or with an enchantment are never taken.
-- **Prop up the mine** with 48 logs of any wood, for 8 emeralds. That ends it for every town that waits for the mine.
-- **Free the road.** Say that you will see to the bandits, and their camp is marked on your map. When their leader is dead, the town gives you 16 emeralds.
+- **Bring what they lack.** Anything fit to eat counts for as much as it feeds, and wheat and hay count too. For metal, bring bars of iron, copper, tin, bronze or steel. You see what they would take, and what they pay, before you agree. They pay a silver coin for every four loaves of bread or two iron bars. Things with a name of their own or with an enchantment are never taken.
+- **Prop up the mine** with 48 logs of any wood, for 8 silver. That ends it for every town that waits for the mine.
+- **Free the road.** Say that you will see to the bandits, and their camp is marked on your map. When their leader is dead, the town gives you 24 silver.
 - **Guard a caravan** that goes there. If it arrives, it brings part of what is missing.
 - **Trade.** Buy where there is plenty, and sell where there is not.
 

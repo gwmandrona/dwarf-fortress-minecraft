@@ -101,7 +101,7 @@ public final class Arrival {
 	}
 
 	static ItemStack item(Good good) {
-		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(good.item())), good.count());
+		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(good.item())), good.count());
 		if (!good.title().isEmpty()) {
 			stack.set(DataComponents.CUSTOM_NAME, Component.literal(good.title()));
 		}

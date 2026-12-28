@@ -9,7 +9,7 @@ import java.util.Random;
  * do about it has to be saved.
  *
  * @param item   Minecraft item id without its namespace
- * @param reward in emeralds
+ * @param reward in silver
  * @param luxury true if it is for the ruler alone, and false for a mandate, which is for the town
  * @param until  the first day on which it is too late
  */

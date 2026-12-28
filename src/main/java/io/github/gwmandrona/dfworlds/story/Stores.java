@@ -1,11 +1,15 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.coin.Loot;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.living.Families;
+import io.github.gwmandrona.dfworlds.loot.Finder;
+import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.List;
+import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,8 +50,20 @@ public final class Stores {
 			}
 		}
 		List<Goods.Stack> hoard = Goods.hoard(story.history(), place.site());
-		if (!hoard.isEmpty()) put(chest(level, hoardAt(story, place)), hoard);
+		if (!hoard.isEmpty()) {
+			BlockPos pos = hoardAt(story, place);
+			Container chest = chest(level, pos);
+			put(chest, hoard);
+			addFind(level, pos, chest, new Random(place.site().id() * 7_919L));
+		}
 		Shelves.fill(level, story, place);
+	}
+
+	/** Every hoard holds one thing that is worth the way. */
+	private static void addFind(ServerLevel level, BlockPos pos, Container chest, Random random) {
+		int luck = random.nextInt(10);
+		ItemStack find = Loot.stack(level, pos, Finder.of(luck == 0 ? Tier.STORIED : luck < 4 ? Tier.RARE : Tier.FINE, random), random);
+		put(chest, find);
 	}
 
 	/** Deep in the halls if the place has any, else in its first building. */

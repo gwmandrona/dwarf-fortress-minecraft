@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "io.github.gwmandrona.dfworlds.coin.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["ItemEntityMixin", "MerchantMenuMixin", "MobSpawnMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

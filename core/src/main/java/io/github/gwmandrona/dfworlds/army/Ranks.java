@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.army;
 
+import io.github.gwmandrona.dfworlds.coin.Prices;
 /** Numbers for armies on the road: how many soldiers a player sees, what a loss means, and when an army has had enough. */
 public final class Ranks {
 	/** An army with no more than this share of its soldiers left is beaten. */
@@ -8,7 +9,6 @@ public final class Ranks {
 	/** So many people stand behind each soldier after the first few. */
 	private static final int PER_BODY = 15;
 	private static final int SCOUTED = 25;
-	private static final int BASE_PAY = 6, PAY_PER_KILL = 2, SCOUT_PAY = 3, MOST_PAY = 32;
 
 	private Ranks() {}
 
@@ -28,8 +28,8 @@ public final class Ranks {
 	/** An army whose enemy knows that it comes fights worse. */
 	public static int foreseen(int edge) { return Math.max(50, edge - SCOUTED); }
 
-	/** Emeralds for someone who fought for an army until the end. */
-	public static int pay(int kills, boolean scouted) { return Math.min(MOST_PAY, BASE_PAY + kills * PAY_PER_KILL + (scouted ? SCOUT_PAY : 0)); }
+	/** Silver for someone who fought for an army until the end. */
+	public static int pay(int kills, boolean scouted) { return Math.min(Prices.SOLDIER_MOST, Prices.SOLDIER + kills * Prices.SOLDIER_KILL + (scouted ? Prices.SOLDIER_SCOUT : 0)); }
 
 	/** How strong an army looks to someone who asks. */
 	public static String describe(int size, int mustered) {

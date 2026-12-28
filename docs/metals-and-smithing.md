@@ -39,7 +39,7 @@ A beginner's work is ordinary five times out of six. About one in four things a 
 
 Every town has a smith: whoever knows the most about metal there. Their name plate says so when you talk, and the journal names them under **Places and history**.
 
-Choose **I want something made to order.** Pick a sword, battle axe, spear, pick, helm or breastplate, and then the metal. You bring the bars and pay in emeralds. Better smiths cost more, and people who respect you ask half.
+Choose **I want something made to order.** Pick a sword, battle axe, spear, pick, helm or breastplate, and then the metal. You bring the bars and pay in silver. Better smiths cost more, and people who respect you ask half.
 
 It takes half a day. Sleeping and [travelling](travel.md) count. You get a message when it is ready, and the order is under **Promises** in your journal. The smith gives it a name of its own. If you have slain someone the world remembers, their image is on it.
 

@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.army.Ranks;
 import io.github.gwmandrona.dfworlds.caravan.Road;
+import io.github.gwmandrona.dfworlds.coin.Coins;
+import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Kin;
@@ -54,8 +56,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * The armies of history on their way through the land around the players. History decides who marches and against whom, see
@@ -776,12 +776,11 @@ final class Armies {
 	private void pay(Army army, ServerPlayer player) {
 		Oath oath = army.sworn.get(player.getUUID());
 		int pay = Ranks.pay(oath.kills(), oath.scouted());
-		ItemStack emeralds = new ItemStack(Items.EMERALD, pay);
-		if (!player.addItem(emeralds)) player.spawnAtLocation(level, emeralds);
+		Money.give(player, Coins.silver(pay));
 		player.giveExperiencePoints(10 + pay);
 		Standing.earn(player, army.orders.civ(), THANKS);
 		EverydaySkills.keptPromise(player);
-		Caravans.tell(player, peopleName(army.orders.civ()) + " thank you and pay you " + pay + " emeralds.", ChatFormatting.GOLD);
+		Caravans.tell(player, peopleName(army.orders.civ()) + " thank you and pay you " + Coins.silverWords(pay) + ".", ChatFormatting.GOLD);
 		army.sworn.put(player.getUUID(), new Oath(0, oath.seen(), false));
 	}
 

@@ -56,7 +56,7 @@ They do not speak your language, so what counts is what you do:
 
 - One in five tribes likes strangers from the start. A quarter attacks them.
 - **Gifts** earn trust, and less with each one on the same day. They want what does not exist down there: metal, glass, leather, coal and food. Each people has a favorite food.
-- **Trade** is barter, because they have no use for emeralds. Their stock comes back each day.
+- **Trade** is barter, because they have no use for coins. Their stock comes back each day.
 - **The beast.** Ask what troubles them, and they send you after a beast in its lair. Killing it earns 30 trust and a present.
 - **Harm.** A blow costs 15, a death 40, and opening their stores while they watch costs 20. They stay angry for a minute, and never forget. The dead are replaced after a day each, as long as someone is left. If nobody is, the tribe is gone, and its stores are free to take.
 

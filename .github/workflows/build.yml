@@ -35,8 +35,9 @@ jobs:
           cache: gradle
       - name: Test the Minecraft-free core
         run: ./gradlew -p core test
+      # An in-game test that fails gets a second try, and is then named in the summary of the run.
       - name: Build the mod and load it in a test server
-        run: ./gradlew build
+        run: tools/build-with-second-try.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -122,7 +122,24 @@ public class TradingGameTest {
 		return Deals.view(player, place, trader, null, Deals.act(player, place, new TradePayloads.Act(trader, deal, id, count, price, notice)));
 	}
 
-	@GameTest(maxTicks = 3000, environment = "dfworlds-test:civic")
+	/**
+	 * Other tests use the same towns, and some raise them high above the land. Whoever works up there, or came today and was
+	 * sent away with everybody else, would keep others from coming. Only for tests that run apart.
+	 */
+	private static void hireAnew(GameTestHelper helper, ServerLevel level, AABB inside) {
+		AABB column = new AABB(inside.minX, level.getMinY(), inside.minZ, inside.maxX, level.getMaxY(), inside.maxZ);
+		level.getDataStorage().set(CivicData.TYPE, new CivicData());
+		helper.onEachTick(() -> {
+			List<Villager> strays = level.getEntitiesOfClass(Villager.class, column, v -> (Traders.isTrader(v) || Bankers.isBanker(v)) && !inside.contains(v.position()));
+			if (!strays.isEmpty()) {
+				strays.forEach(Villager::discard);
+				level.getDataStorage().set(CivicData.TYPE, new CivicData());
+			}
+		});
+	}
+
+	/** Runs apart, because it forgets who works in the towns, and because the test of the bank lets go of the same ground. */
+	@GameTest(maxTicks = 3000, environment = "dfworlds-test:civic_hall")
 	public void aHallTradesInEverything(GameTestHelper helper) {
 		CreatureGameTest.prepare(helper);
 		ServerLevel level = CivicGameTest.export(helper);
@@ -135,6 +152,7 @@ public class TradingGameTest {
 		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(middle), 3).toList();
 		around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
 		AABB inside = new AABB(middle).inflate(40, 30, 40);
+		hireAnew(helper, level, inside);
 		// As if all of them felt like a stroll through town, all the time.
 		helper.onEachTick(() -> level.getEntitiesOfClass(Villager.class, inside, v -> (Traders.isTrader(v) || Bankers.isBanker(v)) && v.hasHome())
 			.forEach(v -> v.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(middle, 0.6F, 0))));
@@ -233,16 +251,7 @@ public class TradingGameTest {
 		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(middle), 5).toList();
 		around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
 		AABB inside = new AABB(middle).inflate(100, 60, 100);
-		AABB column = new AABB(inside.minX, level.getMinY(), inside.minZ, inside.maxX, level.getMaxY(), inside.maxZ);
-		// Other tests raise the same town high above the land. Whoever works up there would keep others from coming.
-		helper.onEachTick(() -> {
-			List<Villager> strays = level.getEntitiesOfClass(Villager.class, column, v -> (Traders.isTrader(v) || Bankers.isBanker(v)) && !inside.contains(v.position()));
-			if (!strays.isEmpty()) {
-				strays.forEach(Villager::discard);
-				level.getDataStorage().set(CivicData.TYPE, new CivicData());
-			}
-		});
-		level.getDataStorage().set(CivicData.TYPE, new CivicData());
+		hireAnew(helper, level, inside);
 		helper.succeedWhen(() -> {
 			List<Villager> traders = level.getEntitiesOfClass(Villager.class, inside, Traders::isTrader), bankers = level.getEntitiesOfClass(Villager.class, inside, Bankers::isBanker);
 			helper.assertTrue(traders.size() == 1 && bankers.size() == 1, traders + " and " + bankers + " in " + town.place().site());

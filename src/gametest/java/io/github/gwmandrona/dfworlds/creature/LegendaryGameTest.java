@@ -64,21 +64,12 @@ public class LegendaryGameTest {
 		mob.teleportTo(at.x, at.y, at.z);
 	}
 
-	/** Floors of tests that are over may hang above this one, and a roc dives only under the open sky. */
-	private static void openSky(GameTestHelper helper, int above) {
-		int top = helper.getLevel().getMaxY() - helper.absolutePos(BlockPos.ZERO).getY();
-		for (BlockPos pos : BlockPos.betweenClosed(0, above, 0, 24, top, 8)) {
-			if (!helper.getBlockState(pos).isAir()) helper.setBlock(pos, Blocks.AIR);
-		}
-	}
-
 	/** Each stands on a floor of its own with someone who is now near and now far. The roc has the highest, for it needs the sky. */
 	@GameTest(environment = "dfworlds-test:legendary_moves", maxTicks = 2400)
 	public void eachMonsterFightsInItsOwnWay(GameTestHelper helper) {
 		sendAway(helper);
 		prepare(helper);
 		keepRunning(helper, 32);
-		openSky(helper, 181);
 		List<Breed> order = List.of(Breed.DRAGON, Breed.HYDRA, Breed.COLOSSUS, Breed.GIANT, Breed.CYCLOPS, Breed.ETTIN, Breed.MINOTAUR, Breed.ROC);
 		Map<Breed, LegendaryBeast> beasts = new EnumMap<>(Breed.class);
 		Map<Breed, Villager> victims = new EnumMap<>(Breed.class);
@@ -224,7 +215,6 @@ public class LegendaryGameTest {
 		sendAway(helper);
 		prepare(helper);
 		keepRunning(helper, 32);
-		openSky(helper, 201);
 		LegendaryBeast roc = beast(helper, 200, Breed.ROC, false);
 		roc.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
 		ServerPlayer player = survivor(helper, 2.5, 2.5);

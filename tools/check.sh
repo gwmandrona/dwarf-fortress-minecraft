@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # The full check, the same as GitHub does for every pull request and every merge.
+# Only the second try of failed in-game tests is missing here.
 #
 #   tools/check.sh                 checks the last commit of this branch, merged with the newest main
 #   tools/check.sh origin/main     checks main itself, after a merge

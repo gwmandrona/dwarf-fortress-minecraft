@@ -4,6 +4,7 @@
 	"version": "1.0.0",
 	"name": "Fortress Reimagined: Living Legends tests",
 	"environment": "*",
+	"mixins": ["dfworlds-test.mixins.json"],
 	"entrypoints": {
 		"main": [
 			"io.github.gwmandrona.dfworlds.story.QuietRoads"

@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
@@ -52,6 +53,9 @@ final class BuildingSite {
 	private static final int STEEPEST = 4;
 	/** For buildings that take up this many columns, because hardly any ground is level all the way. */
 	private static final int STEEPEST_LARGE = 8, LARGE = 400;
+	/** Lies around in the wild and is no part of a tree or of plain ground. Nobody clears it unless they are paid to. */
+	private static final Set<Block> WILD = Set.of(Blocks.MOSSY_COBBLESTONE, Blocks.BEE_NEST, Blocks.SWEET_BERRY_BUSH, Blocks.PALE_HANGING_MOSS, Blocks.PALE_MOSS_CARPET, Blocks.MOSS_CARPET,
+		Blocks.PALE_MOSS_BLOCK, Blocks.MOSS_BLOCK, Blocks.MUD, Blocks.PODZOL, Blocks.SOUL_SOIL, Blocks.SOUL_SAND, Blocks.DIRT_PATH, Blocks.COBWEB);
 	private static final int LARGEST_TREE = 256, WIDEST_TREE = 4;
 
 	private final StoryLevel story;
@@ -61,6 +65,10 @@ final class BuildingSite {
 	/** The first step that adds something. */
 	private final int firstBlock;
 	private final BlockPos low, high, door;
+	/** True if the owner of the land wants it. Then more has to make way. */
+	private boolean ordered;
+	/** What was in the way when somebody last looked, or null. */
+	private BlockPos obstacle;
 
 	/** @param placed a house that is not there yet */
 	static BuildingSite house(StoryLevel story, StoryLevel.PlacedPlot placed) {
@@ -89,6 +97,13 @@ final class BuildingSite {
 		if (plot.use() == TownPlan.Use.TENT) Doorsteps.blocksAtTent(story, placed, way::put);
 		else Doorsteps.blocks(story, placed, way::put);
 		way.forEach((pos, state) -> site.steps.add(new Step(Map.of(pos, state))));
+		return site;
+	}
+
+	/** The same for a house that a player wants on their own land. */
+	static BuildingSite order(StoryLevel story, StoryLevel.PlacedPlot placed) {
+		BuildingSite site = house(story, placed);
+		site.ordered = true;
 		return site;
 	}
 
@@ -176,6 +191,9 @@ final class BuildingSite {
 
 	// --- May they build here? ----------------------------------------------------------------------------------------
 
+	/** Where {@link #judge} found something. Nothing if it was only too steep. */
+	Optional<BlockPos> obstacle() { return Optional.ofNullable(obstacle); }
+
 	/** Call it before the first step. */
 	Ground judge(ServerLevel level, StoryLevel.PlacedSite place) { return judge(level, place, true); }
 
@@ -189,32 +207,52 @@ final class BuildingSite {
 				int surface = story.ground().at(x, z);
 				lowest = Math.min(lowest, surface);
 				highest = Math.max(highest, surface);
+				obstacle = new BlockPos(x, surface, z);
 				if (margin > 0 && story.dry().at(x, z) > surface || !isAsNatureMadeIt(level, x, z, surface)) return Ground.TAKEN;
 				if (built && (story.isBuilt(new BlockPos(x, surface, z)) || story.isBuilt(new BlockPos(x, surface + 1, z)))) return Ground.TAKEN;
 				int atX = x, atZ = z;
 				if (story.places().stream().anyMatch(p -> p.site().id() != place.site().id() && p.contains(atX, atZ))) return Ground.TAKEN;
 			}
 		}
+		obstacle = null;
 		return margin > 0 && highest - lowest > (columns.size() < LARGE ? STEEPEST : STEEPEST_LARGE) ? Ground.TAKEN : Ground.FREE;
 	}
 
+	private boolean isAt(BlockPos pos) {
+		obstacle = pos.immutable();
+		return false;
+	}
+
+	/** Remembers the block if it is not. */
 	private boolean isAsNatureMadeIt(ServerLevel level, int x, int z, int surface) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int y = surface - 1; y <= top; y++) {
 			pos.set(x, y, z);
 			BlockState state = level.getBlockState(pos);
+			if (ordered) {
+				if (!state.isAir() && (y > surface || state.hasBlockEntity()) && !mayReplace(level, pos, AIR) || EverydaySkills.isWorked(level, pos)) return isAt(pos);
+				// A hut can be made of dirt, too.
+				boolean piled = y > surface + 1 && state.isCollisionShapeFullBlock(level, pos) && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES) && !WILD.contains(state.getBlock())
+					&& !state.is(Blocks.MUSHROOM_STEM) && !state.is(Blocks.RED_MUSHROOM_BLOCK) && !state.is(Blocks.BROWN_MUSHROOM_BLOCK);
+				if (piled) return isAt(pos);
+				continue;
+			}
 			boolean full = state.isCollisionShapeFullBlock(level, pos);
 			if (y <= surface) {
 				if (Commons.PAVING.contains(state.getBlock()) && story.isStreet(pos, 0)) continue;
-				if (!full || !Groundwork.isNatural(level, pos, state) || EverydaySkills.isWorked(level, pos)) return false;
+				if (!full || !Groundwork.isNatural(level, pos, state) || EverydaySkills.isWorked(level, pos)) return isAt(pos);
+				// A hut can be made of dirt, too.
+				boolean piled = y > surface + 1 && state.isCollisionShapeFullBlock(level, pos) && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES) && !WILD.contains(state.getBlock())
+					&& !state.is(Blocks.MUSHROOM_STEM) && !state.is(Blocks.RED_MUSHROOM_BLOCK) && !state.is(Blocks.BROWN_MUSHROOM_BLOCK);
+				if (piled) return isAt(pos);
 				continue;
 			}
 			if (state.isAir()) continue;
-			if (!Groundwork.isNatural(level, pos, state)) return false;
+			if (!Groundwork.isNatural(level, pos, state)) return isAt(pos);
 			// Earth that is higher than the land was made did not get there by itself.
 			boolean grown = !full || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.MUSHROOM_STEM)
 				|| state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK);
-			if (!grown) return false;
+			if (!grown) return isAt(pos);
 		}
 		return true;
 	}
@@ -249,9 +287,10 @@ final class BuildingSite {
 	}
 
 	/** What somebody put there in the meantime stays. */
-	private static boolean mayReplace(ServerLevel level, BlockPos pos, BlockState next) {
+	private boolean mayReplace(ServerLevel level, BlockPos pos, BlockState next) {
 		BlockState now = level.getBlockState(pos);
 		if (now.isAir()) return true;
+		if (ordered && (WILD.contains(now.getBlock()) || now.is(BlockTags.LEAVES)) && !EverydaySkills.isWorked(level, pos)) return true;
 		if (now.hasBlockEntity() || next.isAir() && !now.getFluidState().isEmpty()) return false;
 		return now.canBeReplaced() || Groundwork.isNatural(level, pos, now) && !EverydaySkills.isWorked(level, pos);
 	}

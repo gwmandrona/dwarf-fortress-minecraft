@@ -310,6 +310,7 @@ public final class Legends {
 		living.intrigues().forget(player);
 		OrderData.of(level).forget(player.getUUID());
 		Jobs.forget(player);
+		Property.forget(level, player.getUUID());
 		ScarcityData.of(level).forget(player.getUUID());
 		UnderworldData.forget(level, player.getUUID());
 		CivicData.forget(level, player);
@@ -342,6 +343,7 @@ public final class Legends {
 			if (!past.died() && past.figure() >= 0) Society.befriend(player, past.figure(), KINDRED, "You remind me of who I was.");
 		}
 		StoryModule.livingOf(player.level()).ifPresent(living -> living.forts().takeOver(player, home));
+		StoryModule.storyOf(player.level()).ifPresent(story -> Property.inherit(player, story));
 		int saved = Money.saved(player);
 		if (saved > 0) player.sendSystemMessage(Component.literal("The bankers hold " + Coins.words(saved) + " from the one who came before you. It is yours now."));
 	}

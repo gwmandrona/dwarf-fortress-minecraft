@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.story.Names;
+import io.github.gwmandrona.dfworlds.story.Property;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
@@ -104,6 +105,7 @@ public final class CivicModule {
 		List<TalkView.Reply> replies = new ArrayList<>();
 		if (!Standing.isEnemy(player, town.civ())) {
 			replies.addAll(Nobles.replies(player, town, speaker));
+			replies.addAll(Property.replies(player, town, speaker));
 		}
 		replies.addAll(Justice.replies(player, town, speaker));
 		return replies;
@@ -119,7 +121,11 @@ public final class CivicModule {
 			return new Answer("Go on, then. What is it?", matters(player, town, speaker));
 		}
 		Answer justice = Justice.answer(player, town, speaker, id);
-		return justice != null || Standing.isEnemy(player, town.civ()) ? justice : Nobles.answer(player, town, speaker, id);
+		if (justice != null || Standing.isEnemy(player, town.civ())) {
+			return justice;
+		}
+		Answer land = Property.answer(player, town, speaker, id);
+		return land != null ? land : Nobles.answer(player, town, speaker, id);
 	}
 
 	/** Handles what a player says to someone who works in a tavern or a bank. False if this is not one of them. */

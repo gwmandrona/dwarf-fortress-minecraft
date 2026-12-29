@@ -63,6 +63,7 @@ public class LivingGameTest {
 	/** Puts the level back to the day of the export. Tests run in any order, so those that move history on have to do this. */
 	public static void startOver(ServerLevel level) {
 		level.getDataStorage().set(GrowthData.TYPE, new GrowthData());
+		level.getDataStorage().set(PropertyData.TYPE, new PropertyData());
 		level.getDataStorage().set(FestivalData.TYPE, new FestivalData());
 		level.getDataStorage().set(LivingData.TYPE, new LivingData());
 		StoryModule.setSource(null);

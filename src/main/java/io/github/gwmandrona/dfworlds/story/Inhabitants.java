@@ -116,7 +116,7 @@ public final class Inhabitants {
 	static void embody(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, HistoricalFigure figure, int next) {
 		List<StoryLevel.PlacedPlot> all = story.plotsOf(place.site().id());
 		// Nobody moves into an empty house or a campfire if there is anything else.
-		List<StoryLevel.PlacedPlot> kept = all.stream().filter(p -> p.plot().use() != TownPlan.Use.FIRE && !story.isDeserted(p)).toList(), plots = kept.isEmpty() ? all : kept;
+		List<StoryLevel.PlacedPlot> kept = all.stream().filter(p -> p.plot().use() != TownPlan.Use.FIRE && !story.isDeserted(p) && !story.isOwned(p)).toList(), plots = kept.isEmpty() ? all : kept;
 		StoryLevel.PlacedPlot home = plots.stream().filter(p -> p.plot().ownerId() == figure.id()).findFirst()
 			// A monster in a town lives under it, not among its people.
 			.or(() -> Beasts.isBeast(figure) ? tombFor(plots, next) : Optional.empty())

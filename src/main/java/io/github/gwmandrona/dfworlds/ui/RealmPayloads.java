@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** What the client and server say to each other about a player's land and throne, about their faith and about their jobs. */
+/** What the client and server say to each other about a player's land and throne, about their faith, their jobs and their homes. */
 public final class RealmPayloads {
 	private RealmPayloads() {
 	}
@@ -19,6 +19,8 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(ShowFaith.TYPE, ShowFaith.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AskWork.TYPE, AskWork.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowWork.TYPE, ShowWork.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AskHomes.TYPE, AskHomes.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShowHomes.TYPE, ShowHomes.CODEC);
 	}
 
 	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
@@ -113,6 +115,27 @@ public final class RealmPayloads {
 
 		@Override
 		public Type<ShowWork> type() {
+			return TYPE;
+		}
+	}
+
+	/** The same as {@link Ask}, on the page about land and houses. */
+	public record AskHomes(String action) implements CustomPacketPayload {
+		public static final Type<AskHomes> TYPE = RealmPayloads.type("ask_homes");
+		public static final StreamCodec<FriendlyByteBuf, AskHomes> CODEC = StreamCodec.of((buffer, ask) -> buffer.writeUtf(ask.action, Ask.LONGEST), buffer -> new AskHomes(buffer.readUtf(Ask.LONGEST)));
+
+		@Override
+		public Type<AskHomes> type() {
+			return TYPE;
+		}
+	}
+
+	public record ShowHomes(RealmView view) implements CustomPacketPayload {
+		public static final Type<ShowHomes> TYPE = RealmPayloads.type("homes_page");
+		public static final StreamCodec<FriendlyByteBuf, ShowHomes> CODEC = StreamCodec.of((buffer, show) -> Show.write(buffer, show.view), buffer -> new ShowHomes(Show.readView(buffer)));
+
+		@Override
+		public Type<ShowHomes> type() {
 			return TYPE;
 		}
 	}

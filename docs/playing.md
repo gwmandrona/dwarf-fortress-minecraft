@@ -120,7 +120,7 @@ You can pray to your world's gods at the altar of any temple. See [Gods and shri
 
 Rulers want things, crimes can be answered for in court, and taverns have songs and drink in the evening. See [Nobles, justice and taverns](civic-life.md).
 
-People pay in coins, enemies may carry rare things, and a banker in every town keeps your money safe. See [Coins and rare finds](coins-and-loot.md). Large towns have a hall where you can buy and sell nearly everything, see [Trading halls](trading-halls.md). Towns also hire people, from miners to bounty hunters, see [Jobs in town](town-jobs.md).
+People pay in coins, enemies may carry rare things, and a banker in every town keeps your money safe. See [Coins and rare finds](coins-and-loot.md). Large towns have a hall where you can buy and sell nearly everything, see [Trading halls](trading-halls.md). Towns also hire people, from miners to bounty hunters, see [Jobs in town](town-jobs.md). With enough money you can buy a plot or a house in a town and live there, see [Land and houses](land-and-houses.md).
 
 History goes on while you play, one Dwarf Fortress season for each hour. To change the speed, open **World settings** in your journal. See [The living world](living-world.md).
 

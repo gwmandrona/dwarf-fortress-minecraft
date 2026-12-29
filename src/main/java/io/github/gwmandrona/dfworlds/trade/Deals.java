@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.scar.ScarPlan;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
+import io.github.gwmandrona.dfworlds.story.Property;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.ArrayList;
 import java.util.List;
@@ -163,7 +164,7 @@ public final class Deals {
 		if (trader < 0) {
 			return new TradePayloads.Show(-1, null, place.name(), "", answer, place.hall(), 0, List.of(), List.of(), List.of(), notices);
 		}
-		double skill = skill(player), discount = Jobs.discount(player, place.site());
+		double skill = skill(player), discount = Jobs.discount(player, place.site()) * Property.discount(player, place.site());
 		List<TradePayloads.Good> goods = new ArrayList<>();
 		for (Wares.Lot lot : shelf(place).lots()) {
 			double ask = ask(place, lot, skill) * discount;
@@ -223,7 +224,7 @@ public final class Deals {
 		if (lot == null || count < 1 || count > lot.count()) {
 			return "Somebody was faster than you.";
 		}
-		double ask = ask(place, lot, skill(player)) * Jobs.discount(player, place.site());
+		double ask = ask(place, lot, skill(player)) * Jobs.discount(player, place.site()) * Property.discount(player, place.site());
 		int cost = Haggle.cost(ask, count);
 		if (ask <= 0 || cost != price) {
 			return "The price has just changed.";

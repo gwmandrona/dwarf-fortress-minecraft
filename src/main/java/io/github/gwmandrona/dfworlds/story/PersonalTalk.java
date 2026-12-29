@@ -71,7 +71,7 @@ final class PersonalTalk {
 			case CLOSE_FRIEND -> name + ", my friend! ";
 			case FRIEND -> "Good to see you, " + name + ". ";
 			case DISLIKED -> "Oh. You. ";
-			default -> "";
+			default -> story.history().homeOf(speaker).filter(home -> Property.livesIn(player, home.id())).isPresent() ? "Good day, neighbor. " : "";
 		};
 	}
 

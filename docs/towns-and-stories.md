@@ -26,6 +26,7 @@ How the exported history becomes something to play. See [ideas.md](ideas.md) for
 - **Bankers** keep your coins safe. See [Coins and rare finds](coins-and-loot.md).
 - **Traders** buy and sell nearly everything in the halls of large towns, and a notice board tells who needs help. See [Trading halls](trading-halls.md).
 - **Employers** hand out work in eight different jobs. See [Jobs in town](town-jobs.md).
+- **Rulers** also sell land and houses. See [Land and houses](land-and-houses.md).
 - **Deeds are remembered.** Kills and returned artifacts join the history, and a finished quest is not offered again.
 
 | Command | What it does |

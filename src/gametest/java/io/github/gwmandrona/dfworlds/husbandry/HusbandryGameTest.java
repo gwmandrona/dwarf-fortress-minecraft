@@ -314,7 +314,8 @@ public class HusbandryGameTest {
 		Vec3 spot = waiting.position();
 		helper.succeedWhen(() -> {
 			for (Mob mob : coming) {
-				helper.assertTrue(mob.distanceTo(player) < 7, mob + " does not come");
+				helper.assertTrue(mob.distanceTo(player) < 7, mob + " does not come to " + player.position() + ", told " + Animals.trainingOf(mob) + ", target " + mob.getTarget()
+					+ ", its ground runs " + helper.getLevel().isPositionEntityTicking(mob.blockPosition()) + ", ridden " + mob.getPassengers() + ", players " + helper.getLevel().players().stream().filter(p -> p.getUUID().equals(player.getUUID())).map(ServerPlayer::position).toList());
 			}
 			check(waiting.position().distanceTo(spot) < 1.5, "It does not wait");
 			coming.forEach(Mob::discard);

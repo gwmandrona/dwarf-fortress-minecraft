@@ -35,6 +35,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -101,6 +102,11 @@ public class MoodGameTest {
 		for (int x = -reach; x <= reach; x++) {
 			for (int z = -reach; z <= reach; z++) {
 				level.setBlock(new BlockPos(town.centerX() + x, GROUND, town.centerZ() + z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+				// Copies of the town from other tests stand a little lower, and their towers come up through this ground.
+				for (int y = GROUND + 1; y < GROUND + 16; y++) {
+					BlockPos above = new BlockPos(town.centerX() + x, y, town.centerZ() + z);
+					if (!level.getBlockState(above).isAir()) level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_KNOWN_SHAPE);
+				}
 			}
 		}
 		ServerPlayer player = CreatureGameTest.survivor(helper, 1, 1);

@@ -2,10 +2,13 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.building.Architect;
 import io.github.gwmandrona.dfworlds.building.Culture;
+import io.github.gwmandrona.dfworlds.building.Decay;
+import io.github.gwmandrona.dfworlds.building.Depths;
 import io.github.gwmandrona.dfworlds.building.Drawing;
 import io.github.gwmandrona.dfworlds.building.Kind;
 import io.github.gwmandrona.dfworlds.building.Look;
 import io.github.gwmandrona.dfworlds.building.Region;
+import io.github.gwmandrona.dfworlds.building.TradeFloor;
 import io.github.gwmandrona.dfworlds.fortress.Plan;
 import io.github.gwmandrona.dfworlds.fortress.PlanKind;
 import io.github.gwmandrona.dfworlds.fortress.Side;
@@ -38,8 +41,8 @@ public final class BuildingScenes {
 		List<View> views = new ArrayList<>();
 		int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 0, 0) - 1;
 		int row = 0;
-		Kind[] kinds = {Kind.TAVERN, Kind.LIBRARY, Kind.MARKET, Kind.GUILDHALL, Kind.MEAD_HALL, Kind.TOMB, Kind.SHRINE, Kind.TOWER, Kind.GATE, Kind.KEEP, Kind.TEMPLE};
-		int[][] sizes = {{29, 13, 2}, {29, 13, 2}, {29, 13, 2}, {13, 13, 2}, {13, 27, 2}, {13, 13, 1}, {9, 9, 1}, {13, 13, 6}, {13, 13, 3}, {29, 29, 3}, {25, 29, 3}};
+		Kind[] kinds = {Kind.TAVERN, Kind.LIBRARY, Kind.MARKET, Kind.GUILDHALL, Kind.MEAD_HALL, Kind.TOMB, Kind.SHRINE, Kind.TOWER, Kind.GATE, Kind.KEEP, Kind.TEMPLE, Kind.TRADING_HALL};
+		int[][] sizes = {{29, 13, 2}, {29, 13, 2}, {29, 13, 2}, {13, 13, 2}, {13, 27, 2}, {13, 13, 1}, {9, 9, 1}, {13, 13, 6}, {13, 13, 3}, {29, 29, 3}, {25, 29, 3}, {29, 29, 2}};
 		for (Culture culture : Culture.values()) {
 			int x = -140;
 			for (int i = 0; i < kinds.length; i++) {
@@ -66,6 +69,35 @@ public final class BuildingScenes {
 			at += half + 8;
 		}
 		tents(level, views, new BlockPos(0, ground + 1, 60));
+		return views;
+	}
+
+	/** Only the trading halls: one of each people, a second one as they build it elsewhere, and one in the rock. */
+	public static List<View> halls(ServerLevel level) {
+		List<View> views = new ArrayList<>();
+		int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 0, 0) - 1, size = TradeFloor.SIZE, x = -120;
+		Region[][] regions = {{Region.OAK, Region.SAND}, {Region.SPRUCE, Region.OAK}, {Region.OAK, Region.SPRUCE}, {Region.BADLANDS, Region.SPRUCE}};
+		for (Culture culture : Culture.values()) {
+			for (int second = 0; second < 2; second++) {
+				Look look = new Look(culture, regions[culture.ordinal()][second], Kind.TRADING_HALL, 2, 7 * x + second);
+				int z = -second * 70;
+				put(level, look, Architect.draw(look, size, size, 2), new BlockPos(x, ground, z));
+				String name = culture + (second == 0 ? "" : "-2");
+				views.add(new View(name, x + 0.5 + 21, ground + 11, z + 31, 145, 12, 40));
+				if (second == 0) {
+					views.add(new View("front-" + name, x + 0.5, ground + 2, z + 34, 180, -6, 10));
+					views.add(new View("in-" + name, x + 0.5, ground + 1, z + 11.5, 180, 0, 10));
+					views.add(new View("stalls-" + name, x + 0.5, ground + 1, z - 5, 40, 0, 10));
+				}
+			}
+			x += 60;
+		}
+		Look look = new Look(Culture.DWARF, Region.SPRUCE, Kind.TRADING_HALL, 2, 5);
+		BlockPos rock = new BlockPos(x, ground, 0);
+		for (BlockPos pos : BlockPos.betweenClosed(rock.offset(-18, 0, -18), rock.offset(18, 15, 18))) level.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		put(level, look, Depths.room(look, size, size, Decay.WHOLE), rock);
+		views.add(new View("in-rock", x + 0.5, ground + 1, 11.5, 180, 0, 40));
+		views.add(new View("stalls-rock", x + 0.5, ground + 1, -5, 40, 0, 10));
 		return views;
 	}
 

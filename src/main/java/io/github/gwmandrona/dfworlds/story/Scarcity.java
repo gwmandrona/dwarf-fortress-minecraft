@@ -186,7 +186,7 @@ public final class Scarcity {
 
 	boolean isShort(int site, Ware ware) { return living.shortageAt(site).filter(s -> s.ware() == ware).isPresent(); }
 
-	private boolean hasPlenty(int site, Ware ware) { return living.plentyAt(site).filter(p -> p.ware() == ware).isPresent(); }
+	boolean hasPlenty(int site, Ware ware) { return living.plentyAt(site).filter(p -> p.ware() == ware).isPresent(); }
 
 	// --- What people say -----------------------------------------------------------------------------------------------------
 
@@ -258,7 +258,7 @@ public final class Scarcity {
 		return new Answer(Want.why(living.story().history(), shortage) + living.festivities().calledOff(home) + " " + plea(shortage), replies(player, shortage));
 	}
 
-	private static String plea(Shortage s) {
+	static String plea(Shortage s) {
 		if (s.ware() == Ware.FOOD) {
 			return "Bring us anything fit to eat, or wheat and hay. " + loaves(s.left()) + " would see us through, and we pay a silver coin for every four.";
 		}

@@ -8,6 +8,7 @@ Every place in the world is built in the way of its people, from what the land a
 - **The region decides the materials**: spruce in the cold, sandstone and mud brick in dry land, jungle wood and bamboo in the wet.
 - **Nobody lives in an empty box.** A house has a kitchen, a fire, beds upstairs and the workplace of whoever lives there: a smith has a forge, a weaver a loom. No two houses are quite the same.
 - **Large buildings** have a purpose you can see: taverns with a bar, a stage and guest rooms, libraries with galleries, market halls, temples with aisles and towers, keeps with a throne, guildhalls and mead halls.
+- **Trading halls** are the largest: a nave of three floors with stalls on both sides. See [Trading halls](trading-halls.md).
 - **Richer places build higher.** A hamlet has cottages and gardens, and a town has stone houses of three floors, a square, lamps and paved streets.
 - **Under the mountain** the great hall stands on pillars, and its passages lead to homes, workshops, temples and a tomb with a crypt.
 - **Town walls** are three blocks thick, with a walk on top, towers and gatehouses. The wall follows the land.
@@ -23,6 +24,7 @@ Towns are written into the land when it is made, and half a town in each style w
 - Every place with land around it that was already made keeps the buildings it had, all of them. It also grows, burns and gets repaired in the old way.
 - Every place you have not been near yet gets the new buildings.
 - The answer is kept in `data/dfworlds_first_buildings.properties` in the save. Do not delete it.
+- Trading halls came later. A place that you had seen before that keeps its streets, and builds a hall on free ground at its edge when history goes on.
 
 A new world shows everything. Make a copy of your save before you update.
 
@@ -31,7 +33,7 @@ A new world shows everything. Make a copy of your save before you update.
 The package `building` in `core` draws buildings without knowing Minecraft:
 
 1. A `Look` says who built it, where, what for, how rich they were, and has a number for taste.
-2. `Architect` picks who draws it: `HumanHouse`, `DwarfHouse`, `ElfHouse`, `GoblinHouse`, `Hall`, `Sanctum`, `Wild` or `Relic`. They put up volumes (`Mass`) with `Frame`, and furnish them with `Rooms`.
+2. `Architect` picks who draws it: `HumanHouse`, `DwarfHouse`, `ElfHouse`, `GoblinHouse`, `Hall`, `Exchange`, `Sanctum`, `Wild` or `Relic`. They put up volumes (`Mass`) with `Frame`, and furnish them with `Rooms`.
 3. The result is a `Drawing`, which has a `Brick` for each spot: what it is for (`Stuff`), how it is cut (`Shape`) and where it points.
 4. `Decay` turns a drawing into a ruin. `Rampart` draws walls, `Depths` halls in the rock, and `Yard` gardens and fields.
 

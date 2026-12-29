@@ -20,6 +20,7 @@ import io.github.gwmandrona.dfworlds.society.SocietyModule;
 import io.github.gwmandrona.dfworlds.sound.SoundModule;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.TerrainModule;
+import io.github.gwmandrona.dfworlds.trade.TradingModule;
 import io.github.gwmandrona.dfworlds.travel.TravelModule;
 import io.github.gwmandrona.dfworlds.ui.InterfaceModule;
 import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
@@ -83,6 +84,7 @@ public class DfWorldsMod implements ModInitializer {
 		Game.init();
 		Seasons.init();
 		StoryModule.init();
+		TradingModule.init();
 		CivicModule.init();
 		SocietyModule.init();
 		Affliction.init();

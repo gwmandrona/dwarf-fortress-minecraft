@@ -296,6 +296,13 @@ public class HusbandryGameTest {
 			}).thenSucceed();
 	}
 
+	@GameTest(environment = "dfworlds-test:husbandry", maxTicks = 100)
+	public void spidersComeWithoutSkeletons(GameTestHelper helper) {
+		// Minecraft puts a skeleton on one in a hundred.
+		for (int i = 0; i < 1500; i++) check(Animals.create(helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 1)), Species.SPIDER).getPassengers().isEmpty(), "Someone rides on it");
+		helper.succeed();
+	}
+
 	@GameTest(environment = "dfworlds-test:husbandry", maxTicks = 20_000)
 	public void trainedAnimalsComeAlongAndWait(GameTestHelper helper) {
 		prepare(helper);
@@ -314,7 +321,8 @@ public class HusbandryGameTest {
 		Vec3 spot = waiting.position();
 		helper.succeedWhen(() -> {
 			for (Mob mob : coming) {
-				helper.assertTrue(mob.distanceTo(player) < 7, mob + " does not come");
+				helper.assertTrue(mob.distanceTo(player) < 7, mob + " does not come to " + player.position() + ", told " + Animals.trainingOf(mob) + ", target " + mob.getTarget()
+					+ ", its ground runs " + helper.getLevel().isPositionEntityTicking(mob.blockPosition()) + ", ridden " + mob.getPassengers() + ", players " + helper.getLevel().players().stream().filter(p -> p.getUUID().equals(player.getUUID())).map(ServerPlayer::position).toList());
 			}
 			check(waiting.position().distanceTo(spot) < 1.5, "It does not wait");
 			coming.forEach(Mob::discard);

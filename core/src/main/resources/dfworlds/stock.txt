@@ -1,0 +1,152 @@
+# What the stalls of a trading hall have, and how much of it. The traders pick from this anew every few days.
+#
+# stall | item | fewest-most | chance to have it, in percent | who sells it: d(warves) h(umans) e(lves) g(oblins), or * | small if a village has it too
+# An item that ends in ~ stands for things made of each metal that these people know.
+
+food | bread | 12-40 | 100 | hd | small
+food | wheat | 32-96 | 80 | h | small
+food | carrot | 24-64 | 60 | he | small
+food | potato | 24-64 | 60 | hd | small
+food | apple | 12-40 | 80 | he | small
+food | pumpkin | 4-16 | 40 | he
+food | melon_slice | 16-48 | 40 | he
+food | sweet_berries | 16-48 | 80 | e
+food | glow_berries | 16-48 | 80 | ed
+food | honey_bottle | 4-12 | 70 | e
+food | egg | 8-16 | 60 | h | small
+food | cake | 1-2 | 40 | h
+food | cookie | 16-48 | 40 | h
+food | cooked_beef | 8-32 | 80 | hdg | small
+food | cooked_porkchop | 8-32 | 70 | hdg
+food | cooked_mutton | 8-32 | 50 | hdg
+food | cooked_chicken | 8-32 | 50 | h
+food | cooked_rabbit | 8-24 | 50 | g
+food | cooked_cod | 8-32 | 40 | h
+food | cooked_salmon | 8-32 | 40 | h
+food | dfworlds:plump_helmet | 24-64 | 100 | d
+food | dfworlds:cave_wheat | 24-64 | 70 | d
+food | dfworlds:sweet_pod | 16-48 | 60 | d
+food | dfworlds:quarry_bush | 16-48 | 60 | d
+food | brown_mushroom | 16-48 | 60 | dg
+food | rotten_flesh | 16-48 | 60 | g
+food | spider_eye | 8-16 | 40 | g
+food | golden_carrot | 4-16 | 40 | *
+food | golden_apple | 1-3 | 30 | *
+
+metals | coal | 32-96 | 100 | hdg | small
+metals | charcoal | 16-64 | 80 | e
+metals | iron_ingot | 12-48 | 100 | hdg | small
+metals | copper_ingot | 24-64 | 100 | *
+metals | dfworlds:tin_ingot | 16-48 | 60 | hdg
+metals | dfworlds:bronze_ingot | 12-48 | 100 | *
+metals | gold_ingot | 4-16 | 70 | hdg
+metals | dfworlds:steel_ingot | 8-32 | 90 | d
+metals | redstone | 24-64 | 70 | hdg
+metals | lapis_lazuli | 12-32 | 60 | *
+metals | quartz | 16-48 | 50 | hdg
+metals | amethyst_shard | 8-24 | 100 | ed
+metals | emerald | 2-8 | 50 | *
+metals | diamond | 1-4 | 50 | hd
+metals | diamond | 2-6 | 60 | d
+metals | lantern | 6-16 | 60 | hd
+metals | bucket | 2-4 | 60 | hdg | small
+metals | shears | 1-2 | 60 | he | small
+metals | anvil | 1-1 | 50 | hd
+
+arms | sword~ | 1-2 | 100 | * | small
+arms | spear~ | 1-2 | 70 | *
+arms | axe~ | 1-2 | 90 | hdg
+arms | pickaxe~ | 1-2 | 90 | hdg | small
+arms | shovel~ | 1-1 | 50 | hdg
+arms | hoe~ | 1-1 | 40 | he
+arms | helmet~ | 1-1 | 80 | *
+arms | chestplate~ | 1-1 | 80 | *
+arms | leggings~ | 1-1 | 70 | *
+arms | boots~ | 1-1 | 70 | *
+arms | bow | 1-3 | 100 | he | small
+arms | crossbow | 1-3 | 80 | hdg
+arms | arrow | 32-96 | 100 | * | small
+arms | spectral_arrow | 8-24 | 50 | e
+arms | shield | 1-3 | 90 | hdg | small
+
+animals | animal:chicken | 2-6 | 80 | h | small
+animals | animal:cow | 1-3 | 90 | h | small
+animals | animal:sheep | 1-4 | 90 | h | small
+animals | animal:pig | 1-4 | 100 | hdg | small
+animals | animal:goat | 1-3 | 70 | hd
+animals | animal:rabbit | 1-4 | 60 | he
+animals | animal:horse | 1-2 | 80 | he
+animals | animal:donkey | 1-2 | 60 | hd
+animals | animal:llama | 1-2 | 40 | hd
+animals | animal:camel | 1-1 | 40 | h
+animals | animal:cat | 1-2 | 60 | hd
+animals | animal:wolf | 1-2 | 70 | heg
+animals | animal:parrot | 1-2 | 50 | e
+animals | animal:fox | 1-2 | 50 | e
+animals | animal:bee | 1-3 | 40 | e
+animals | animal:armadillo | 1-2 | 40 | dg
+animals | saddle | 1-2 | 100 | * | small
+animals | lead | 2-6 | 100 | * | small
+animals | hay_block | 4-12 | 70 | he
+animals | name_tag | 1-3 | 60 | *
+animals | leather_horse_armor | 1-1 | 50 | he
+animals | iron_horse_armor | 1-1 | 40 | hdg
+animals | wheat_seeds | 16-32 | 60 | h
+animals | dfworlds:cage | 1-2 | 60 | dg
+
+materials | white_wool | 8-32 | 80 | heg | small
+materials | red_wool | 8-24 | 50 | hdg
+materials | blue_wool | 8-24 | 50 | he
+materials | leather | 4-16 | 80 | hdg | small
+materials | string | 8-32 | 80 | * | small
+materials | feather | 8-32 | 50 | he
+materials | oak_log | 32-64 | 60 | h | small
+materials | spruce_log | 32-64 | 60 | hd
+materials | birch_log | 32-64 | 60 | e
+materials | cherry_log | 16-48 | 60 | e
+materials | dark_oak_log | 32-64 | 60 | hg
+materials | stone_bricks | 32-96 | 80 | hd
+materials | polished_deepslate | 32-96 | 70 | dg
+materials | polished_blackstone_bricks | 32-96 | 60 | g
+materials | bricks | 16-64 | 50 | h
+materials | glass | 16-64 | 60 | hde
+materials | clay_ball | 16-48 | 40 | h
+materials | paper | 16-32 | 60 | he
+materials | book | 2-8 | 60 | hde
+materials | bookshelf | 1-4 | 40 | hde
+materials | honeycomb | 6-16 | 60 | e
+materials | gunpowder | 8-16 | 40 | dg
+materials | tnt | 1-4 | 30 | g
+materials | bone_meal | 16-48 | 50 | heg
+materials | candle | 6-16 | 50 | *
+materials | torch | 32-64 | 80 | * | small
+materials | mossy_stone_bricks | 16-64 | 50 | e
+materials | obsidian | 4-12 | 40 | dg
+materials | dfworlds:mechanism | 2-6 | 70 | d
+materials | slime_ball | 4-12 | 40 | hdg
+
+rarities | find:FINE | 1-1 | 100 | *
+rarities | find:FINE | 1-1 | 70 | *
+rarities | find:RARE | 1-1 | 40 | *
+rarities | find:RARE | 1-1 | 20 | d
+rarities | ender_pearl | 2-6 | 60 | *
+rarities | experience_bottle | 4-12 | 60 | *
+rarities | book:enchanted | 1-1 | 100 | hed
+rarities | book:enchanted | 1-1 | 70 | he
+rarities | book:enchanted | 1-1 | 40 | *
+rarities | potion:healing | 1-3 | 80 | *
+rarities | potion:swiftness | 1-2 | 50 | *
+rarities | potion:strength | 1-2 | 50 | dg
+rarities | potion:fire_resistance | 1-2 | 50 | hdg
+rarities | potion:night_vision | 1-2 | 50 | *
+rarities | potion:regeneration | 1-2 | 40 | e
+rarities | spyglass | 1-1 | 50 | *
+rarities | compass | 1-2 | 50 | hdg
+rarities | clock | 1-1 | 40 | hd
+rarities | nautilus_shell | 1-3 | 40 | *
+rarities | goat_horn | 1-1 | 40 | *
+rarities | skeleton_skull | 1-2 | 60 | g
+rarities | echo_shard | 1-2 | 20 | dg
+rarities | music_disc_wait | 1-1 | 20 | *
+rarities | totem_of_undying | 1-1 | 5 | *
+rarities | elytra | 1-1 | 3 | *

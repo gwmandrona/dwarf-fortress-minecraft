@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.building.Kind;
+import io.github.gwmandrona.dfworlds.building.Look;
 import io.github.gwmandrona.dfworlds.living.Present;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Plot;
@@ -82,6 +83,34 @@ public final class Expansion {
 		}
 		return lots;
 	}
+
+	/**
+	 * Where a town that was built without a trading hall can put one, the best place first. Always the same for the same
+	 * town. Some of these lie on {@link #lots}, so look at what stands there first.
+	 *
+	 * @param look how the town builds now, which can be another way than it did when it was first seen
+	 */
+	public static List<Plot> halls(TownPlan built, Site site, Look look) {
+		if (!TownPlan.hasTradingHall(site) || !canGrow(built) || built.plots().stream().anyMatch(p -> p.use() == Use.TRADE)) return List.of();
+		Set<List<Integer>> taken = new HashSet<>();
+		int rings = built.underground() ? MORE_RINGS + 1 : Math.min(MOST_RINGS, MORE_RINGS + built.plots().stream().mapToInt(Expansion::ringOf).max().orElse(1));
+		if (!built.underground()) built.plots().forEach(p -> cellsOf(p).forEach(taken::add));
+		List<Plot> halls = new ArrayList<>();
+		for (int x = -rings; x < rings; x++) {
+			for (int z = -rings; z < rings; z++) {
+				// Not across a main street, and not on the square.
+				if (x * (x + 1) == 0 || z * (z + 1) == 0) continue;
+				List<List<Integer>> cells = List.of(List.of(x, z), List.of(x + 1, z), List.of(x, z + 1), List.of(x + 1, z + 1));
+				int cx = x * CELL + CELL / 2, cz = z * CELL + CELL / 2;
+				if (cells.stream().noneMatch(taken::contains)) halls.add(TownPlan.tradingHall(look, site, cx, cz, 2, TownPlan.inwards(cx, cz)));
+			}
+		}
+		halls.sort(Comparator.comparingInt((Plot p) -> Math.max(Math.abs(p.x()), Math.abs(p.z()))).thenComparingInt(p -> Math.abs(p.x()) + Math.abs(p.z())));
+		return halls;
+	}
+
+	/** True if these two would stand on the same ground, or close enough to touch. */
+	public static boolean overlap(Plot a, Plot b) { return Math.abs(a.x() - b.x()) <= a.reachX() + b.reachX() + 1 && Math.abs(a.z() - b.z()) <= a.reachZ() + b.reachZ() + 1; }
 
 	private static Plot lot(TownPlan built, int x, int z, boolean tavern, Random random) {
 		if (tavern) return new Plot(Use.TAVERN, "Tavern", x, z, 13, 13, 2, -1, TownPlan.lookOf(built.look(), Kind.TAVERN, x, z), TownPlan.inwards(x, z));

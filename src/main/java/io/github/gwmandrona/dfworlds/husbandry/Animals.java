@@ -127,9 +127,18 @@ public final class Animals {
 			case CAVE_DRAGON -> CavernBodies.createBeast(level, pos, CavernBeast.CAVE_DRAGON);
 			case PANDA -> adult(EntityTypes.PANDA.create(level, null, pos, EntitySpawnReason.EVENT, false, false));
 			case BEAR -> adult(EntityTypes.POLAR_BEAR.create(level, null, pos, EntitySpawnReason.EVENT, false, false));
-			case SPIDER -> EntityTypes.SPIDER.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
+			case SPIDER -> riderless(EntityTypes.SPIDER.create(level, null, pos, EntitySpawnReason.EVENT, false, false));
 			case BEAK_DOG -> beakDog(level, pos);
 		};
+	}
+
+	/** One spider in a hundred comes with a skeleton on its back, and would follow nobody. */
+	private static Mob riderless(Mob mob) {
+		if (mob != null) {
+			List.copyOf(mob.getPassengers()).forEach(Entity::discard);
+			mob.ejectPassengers();
+		}
+		return mob;
 	}
 
 	private static Mob adult(Mob mob) {

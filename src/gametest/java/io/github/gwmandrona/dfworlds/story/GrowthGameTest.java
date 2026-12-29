@@ -38,12 +38,15 @@ public class GrowthGameTest {
 		private final StoryLevel exported;
 		private int written;
 
-		private Scribe(ServerLevel level) {
+		private Scribe(ServerLevel level) { this(level, Set.of()); }
+
+		/** @param hallless places that players saw before there were trading halls */
+		private Scribe(ServerLevel level, Set<Integer> hallless) {
 			this.level = level;
 			level.getDataStorage().set(LivingData.TYPE, new LivingData());
 			level.getDataStorage().set(GrowthData.TYPE, new GrowthData());
 			level.getDataStorage().set(StoryData.TYPE, new StoryData());
-			exported = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> GROUND, (x, z) -> GROUND, (x, z) -> OptionalInt.empty());
+			exported = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> GROUND, (x, z) -> GROUND, (x, z) -> OptionalInt.empty(), Set.of(), hallless);
 		}
 
 		private void write(String type, Object... fields) {
@@ -171,6 +174,31 @@ public class GrowthGameTest {
 		check(fallen.story().place(site).orElseThrow().plan().fate().kind() == SiteFate.Kind.SACKED, "It did not fall");
 		check(!hasDoor(level, next) && hasDoor(level, last), "New houses did not fall with the town, or a player's did");
 		check(data.fallen && gaps(level, x, z, reach) > 20, "The wall held: " + gaps(level, x, z, reach));
+		clear(level, x, z);
+		LivingGameTest.startOver(level);
+		helper.succeed();
+	}
+
+	@GameTest(environment = "dfworlds-test:growth", maxTicks = 2000)
+	public void anOldTownBuildsATradingHall(GameTestHelper helper) {
+		ServerLevel level = LivingGameTest.export(helper);
+		Set<Integer> all = DfWorldsMod.library().load(ExportLibrary.SAMPLE).sites().stream().map(s -> s.id()).collect(java.util.stream.Collectors.toSet());
+		Scribe scribe = new Scribe(level, all);
+		check(scribe.exported.places().stream().flatMap(p -> p.plan().plots().stream()).noneMatch(p -> p.use() == TownPlan.Use.TRADE), "An old town has a hall already");
+		StoryLevel.PlacedSite town = scribe.exported.places().stream().filter(p -> TownPlan.hasTradingHall(p.site()) && !p.plan().underground()
+			&& p.plan().fate().kind() == SiteFate.Kind.STANDING).min(java.util.Comparator.comparingInt(p -> p.plan().radius())).orElseThrow();
+		int site = town.site().id(), x = town.centerX(), z = town.centerZ();
+		meadow(level, x, z);
+		scribe.look(new LivingWorld(level, scribe.exported), site);
+		LivingWorld living = scribe.live(site);
+		check(GrowthData.of(level).town(site).houses.entrySet().stream().anyMatch(e -> e.getKey() >= Growing.HALLS && e.getValue() != GrowthData.REFUSED), "Nobody plans a hall: " + GrowthData.of(level).town(site).houses);
+		living.growing().hurry(site, 1_000_000);
+		StoryLevel.PlacedPlot hall = living.story().plotsOf(site).stream().filter(p -> p.plot().use() == TownPlan.Use.TRADE).findFirst().orElseThrow(() -> new IllegalStateException("They never finish it"));
+		check(hasDoor(level, hall), "Nobody can get in");
+		for (int[] sign : Drawings.find(hall.plot(), Stuff.NOTICE)) {
+			check(level.getBlockState(hall.at(sign[0], sign[1], sign[2])).getBlock() instanceof net.minecraft.world.level.block.SignBlock, "No sign at " + hall.at(sign[0], sign[1], sign[2]));
+		}
+		check(living.story().plotsOf(site).stream().filter(p -> p != hall).noneMatch(p -> Expansion.overlap(p.plot(), hall.plot())), "It stands in another building");
 		clear(level, x, z);
 		LivingGameTest.startOver(level);
 		helper.succeed();

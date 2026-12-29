@@ -28,7 +28,7 @@ import net.minecraft.world.level.storage.LevelResource;
  * leave broken houses, so each place is all of one kind. The answer is written into the save before any new land is made.
  */
 final class FirstBuildings {
-	private static final String FILE = "dfworlds_first_buildings.properties", SITES = "sites", VILLAGES = "villages", OLDER = "older";
+	private static final String FILE = "dfworlds_first_buildings.properties", SITES = "sites", HALLLESS = "without_trading_halls", VILLAGES = "villages", OLDER = "older";
 	private static final Pattern REGION = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
 	private static final int CHUNKS = 1024, SIDE = 32;
 	/** Blocks from the middle of a place. Halls in the rock and the tunnels below them reach further. */
@@ -54,8 +54,16 @@ final class FirstBuildings {
 	/** The places that keep their first buildings. */
 	synchronized Set<Integer> sites(DfWorld world) {
 		load(world);
-		return Stream.of(saved.getProperty(SITES, "").split(",")).filter(s -> !s.isBlank()).map(Integer::valueOf).collect(Collectors.toUnmodifiableSet());
+		return numbers(SITES);
 	}
+
+	/** The places that were seen before there were trading halls. Nothing in them moves to make room for one. */
+	synchronized Set<Integer> withoutHalls(DfWorld world) {
+		load(world);
+		return numbers(HALLLESS);
+	}
+
+	private Set<Integer> numbers(String key) { return Stream.of(saved.getProperty(key, "").split(",")).filter(s -> !s.isBlank()).map(Integer::valueOf).collect(Collectors.toUnmodifiableSet()); }
 
 	/** Villages that settlers founded before keep theirs too. Gives the highest number of those. */
 	synchronized int villages(int highest) {
@@ -75,21 +83,33 @@ final class FirstBuildings {
 				try (var in = Files.newInputStream(file)) {
 					found.load(in);
 				}
+				if (found.getProperty(HALLLESS) == null) {
+					// The first start with trading halls.
+					found.setProperty(HALLLESS, seen(world, chunks(regions)));
+					saved = found;
+					save();
+				}
 				saved = found;
 				return;
 			}
 			Set<Long> chunks = chunks(regions);
-			WorldScale scale = WorldScale.of(world);
-			List<Integer> seen = world.sites().stream().filter(site -> isNear(scale, site, chunks)).map(Site::id).sorted().toList();
-			found.setProperty(SITES, seen.stream().map(String::valueOf).collect(Collectors.joining(",")));
+			String seen = seen(world, chunks);
+			found.setProperty(SITES, seen);
+			found.setProperty(HALLLESS, seen);
 			found.setProperty(OLDER, Boolean.toString(!chunks.isEmpty()));
 			saved = found;
 			save();
-			if (!chunks.isEmpty()) DfWorldsMod.LOGGER.info("This save is older than the new buildings. {} of its {} places were seen before and keep the buildings they have.", seen.size(), world.sites().size());
+			if (!chunks.isEmpty()) DfWorldsMod.LOGGER.info("This save is older than the new buildings. These of its places were seen before and keep the buildings they have: {}", seen);
 		} catch (IOException e) {
 			// To go on would mean to guess, and a wrong guess breaks towns for good.
 			throw new UncheckedIOException("Could not find out which towns of this save were built before", e);
 		}
+	}
+
+	/** The numbers of all places with land around them. */
+	private static String seen(DfWorld world, Set<Long> chunks) {
+		WorldScale scale = WorldScale.of(world);
+		return world.sites().stream().filter(site -> isNear(scale, site, chunks)).map(Site::id).sorted().map(String::valueOf).collect(Collectors.joining(","));
 	}
 
 	private void save() {

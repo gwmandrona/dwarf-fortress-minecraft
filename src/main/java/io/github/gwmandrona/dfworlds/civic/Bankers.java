@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.building.TradeFloor;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Mint;
 import io.github.gwmandrona.dfworlds.coin.Money;
@@ -31,7 +32,7 @@ final class Bankers {
 	private static final String TAG = "dfworlds.banker";
 	private static final String ALL = "bank.all", HALF = "bank.half", TAKE = "bank.take.", TAKE_ALL = "bank.empty", GEMS = "bank.gems", POUCH = "bank.pouch", FILL = "bank.fill.",
 		BACK = "bank.back";
-	/** Where to find them, the best place first. Trading halls will belong in front. */
+	/** Where to find them in a town without a trading hall, the best place first. */
 	private static final List<Use> PLACES = List.of(Use.HALL, Use.MARKET, Use.TAVERN);
 	private static final int SEARCH_DAYS = 1;
 	private static final int REACH = 64;
@@ -47,7 +48,16 @@ final class Bankers {
 
 	/** Beside the door inside a building, or west of the middle of the square. Null if there is no room, or as long as the best place is too far away. */
 	static BlockPos post(Town town) {
-		for (Use use : PLACES) {
+		StoryLevel.PlacedPlot hall = Traders.hallOf(town);
+		return hall == null ? post(town, PLACES, 3, 0) : Traders.behindCounter(town, hall, TradeFloor.banker());
+	}
+
+	/**
+	 * @param south how far from the middle of the square, if there is no such building
+	 * @param taken so many spots are left free for others
+	 */
+	static BlockPos post(Town town, List<Use> places, int south, int taken) {
+		for (Use use : places) {
 			for (StoryLevel.PlacedPlot plot : town.story().plotsOf(town.id())) {
 				if (plot.plot().use() != use) {
 					continue;
@@ -56,12 +66,13 @@ final class Bankers {
 					// There may be one already, whom nobody can see from here.
 					return null;
 				}
+				int left = taken;
 				int half = plot.plot().width() / 2 - 1, front = plot.plot().depth() / 2 - 1;
 				for (int back = 1; back < front; back++) {
 					for (int side = half; side > 1; side--) {
 						for (int x : new int[] {side, -side}) {
 							BlockPos pos = plot.at(x, 1, front - back);
-							if (hasRoom(town.level(), pos)) {
+							if (hasRoom(town.level(), pos) && left-- == 0) {
 								return pos;
 							}
 						}
@@ -71,7 +82,7 @@ final class Bankers {
 		}
 		StoryLevel.PlacedSite place = town.place();
 		for (int step = 3; step < 9; step++) {
-			int x = place.centerX() + step, z = place.centerZ() + 3;
+			int x = place.centerX() + step, z = place.centerZ() + south;
 			BlockPos pos = new BlockPos(x, town.story().dry().at(x, z) + 1, z);
 			if (town.level().isPositionEntityTicking(pos) && hasRoom(town.level(), pos)) {
 				return pos;
@@ -80,14 +91,14 @@ final class Bankers {
 		return null;
 	}
 
-	private static boolean hasRoom(ServerLevel level, BlockPos pos) {
+	static boolean hasRoom(ServerLevel level, BlockPos pos) {
 		BlockState floor = level.getBlockState(pos.below());
 		return level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir() && floor.isFaceSturdy(level, pos.below(), Direction.UP);
 	}
 
 	/** Called every second for each town with players in it. */
 	static void visit(Town town) {
-		if (town.race().equals("GOBLIN")) {
+		if (town.race().equals("GOBLIN") && Traders.hallOf(town) == null) {
 			return;
 		}
 		ServerLevel level = town.level();
@@ -98,7 +109,8 @@ final class Bankers {
 		if (!bankers.isEmpty()) {
 			Villager banker = bankers.getFirst();
 			BlockPos post = banker.getHomePosition();
-			if (!banker.hasHome()) {
+			// A hall may have been built since they came.
+			if (!banker.hasHome() || Traders.hallOf(town) != null && !Traders.hallOf(town).contains(post.getX(), post.getY(), post.getZ())) {
 				post = post(town);
 				if (post == null) {
 					return;

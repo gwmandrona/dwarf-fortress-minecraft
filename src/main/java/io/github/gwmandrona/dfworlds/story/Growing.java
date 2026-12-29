@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -54,6 +55,23 @@ final class Growing {
 	private static final float SPEED = 0.6F;
 	/** A wall gets this many rings of plots, so there is room inside. */
 	private static final int LARGEST_WALL = 6;
+	/** Places for a trading hall are saved among the houses, with numbers from here on. */
+	static final int HALLS = 1000;
+
+	/** Where a town can build: houses by their number in {@link Expansion#lots}, and halls by {@link #HALLS} and their number in {@link Expansion#halls}. */
+	private record Lots(List<TownPlan.Plot> houses, List<TownPlan.Plot> halls) {
+		/** Null if there is no such lot any more. */
+		TownPlan.Plot get(int number) {
+			List<TownPlan.Plot> from = number < HALLS ? houses : halls;
+			int index = number < HALLS ? number : number - HALLS;
+			return index < from.size() ? from.get(index) : null;
+		}
+
+		/** What stands there or will. */
+		List<TownPlan.Plot> accepted(GrowthData.Town town) {
+			return town.houses.entrySet().stream().filter(e -> e.getValue() != GrowthData.REFUSED).map(e -> get(e.getKey())).filter(Objects::nonNull).toList();
+		}
+	}
 
 	/** What is being built in one town. */
 	private static final class Work {
@@ -87,15 +105,18 @@ final class Growing {
 		data.towns().forEach((site, town) -> {
 			StoryLevel.PlacedSite place = story.place(site).orElse(null);
 			if (place == null) return;
-			List<TownPlan.Plot> lots = lots(story, place);
-			List<TownPlan.Plot> houses = town.houses.entrySet().stream().filter(e -> e.getValue() == GrowthData.DONE && e.getKey() < lots.size()).map(e -> lots.get(e.getKey())).toList();
+			if (town.houses.isEmpty() && town.deserted.isEmpty() && town.rings == 0) return;
+			Lots lots = lots(story, place);
+			List<TownPlan.Plot> houses = town.houses.entrySet().stream().filter(e -> e.getValue() == GrowthData.DONE).map(e -> lots.get(e.getKey())).filter(Objects::nonNull).toList();
 			if (!houses.isEmpty() || !town.deserted.isEmpty() || town.rings > 0) all.put(site, new StoryLevel.Growth(houses, Set.copyOf(town.deserted.keySet()), town.fallen ? 0 : town.rings));
 		});
 		return all;
 	}
 
-	private static List<TownPlan.Plot> lots(StoryLevel story, StoryLevel.PlacedSite place) {
-		return Expansion.lots(story.built().place(place.site().id()).orElse(place).plan(), story.isVillage(place.site()));
+	private static Lots lots(StoryLevel story, StoryLevel.PlacedSite place) {
+		TownPlan built = story.built().place(place.site().id()).orElse(place).plan();
+		boolean village = story.isVillage(place.site());
+		return new Lots(Expansion.lots(built, village), village ? List.of() : Expansion.halls(built, place.site(), TownPlan.lookOf(story.built().history(), place.site())));
 	}
 
 	/** True if this town grows and shrinks by itself. */
@@ -152,7 +173,7 @@ final class Growing {
 	}
 
 	/** Houses that stand or will. */
-	private static int accepted(Map<Integer, Integer> houses) { return (int) houses.values().stream().filter(p -> p != GrowthData.REFUSED).count(); }
+	private static int accepted(Map<Integer, Integer> houses) { return (int) houses.entrySet().stream().filter(h -> h.getKey() < HALLS && h.getValue() != GrowthData.REFUSED).count(); }
 
 	/** True if what happened there last is less than a year old. */
 	private static boolean isNew(StoryLevel story, StoryLevel.PlacedSite place) {
@@ -164,26 +185,47 @@ final class Growing {
 	private void plan(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town) {
 		int site = place.site().id();
 		boolean village = story.isVillage(place.site());
-		List<TownPlan.Plot> lots = lots(story, place);
+		Lots all = lots(story, place);
+		List<TownPlan.Plot> lots = all.houses();
 		if (living.walled().contains(site) && !place.plan().underground()) {
 			if (town.rings == 0) {
 				int built = story.plotsOf(site).stream().mapToInt(p -> Expansion.ringOf(p.plot())).max().orElse(0);
-				int begun = town.houses.entrySet().stream().filter(e -> e.getValue() >= 0 && e.getKey() < lots.size()).mapToInt(e -> Expansion.ringOf(lots.get(e.getKey()))).max().orElse(0);
+				int begun = town.houses.entrySet().stream().filter(e -> e.getValue() >= 0 && all.get(e.getKey()) != null).mapToInt(e -> Expansion.ringOf(all.get(e.getKey()))).max().orElse(0);
 				town.rings = Math.clamp(Math.max(built, begun) + 1, 2, LARGEST_WALL);
 			}
 			for (int i = 0; i < TownWall.stretches(town.rings); i++) town.wall.putIfAbsent(i, 0);
 		}
+		planHall(story, place, town, all);
 		long homes = story.built().plotsOf(site).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).count();
 		int wanted = Expansion.homesFor(place.site(), village ? Expansion.VILLAGE_HOMES : (int) homes, living.population().get(site)) - (village ? 0 : (int) homes);
 		if (homes == 0 && !village) return;
 		for (int i = 0; i < lots.size() && i < Expansion.MOST * 3; i++) {
 			if (accepted(town.houses) >= wanted) return;
 			TownPlan.Plot lot = lots.get(i);
+			if (all.accepted(town).stream().anyMatch(p -> p.use() == TownPlan.Use.TRADE && Expansion.overlap(p, lot))) continue;
 			if (town.houses.containsKey(i) || town.rings > 0 && !town.fallen && Expansion.ringOf(lot) > town.rings) continue;
 			switch (BuildingSite.house(story, story.onSurface(place, lot)).judge(level, place)) {
 				case FREE -> town.houses.put(i, 0);
 				case TAKEN -> town.houses.put(i, GrowthData.REFUSED);
 				// Another time, when they can look at it.
+				case UNKNOWN -> { }
+			}
+		}
+	}
+
+	/** A large town from before there were trading halls builds one, where there is room for it. */
+	private void planHall(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town, Lots lots) {
+		List<TownPlan.Plot> there = lots.accepted(town);
+		if (there.stream().anyMatch(p -> p.use() == TownPlan.Use.TRADE)) return;
+		for (int i = 0; i < lots.halls().size(); i++) {
+			TownPlan.Plot hall = lots.halls().get(i);
+			if (town.houses.containsKey(HALLS + i) || town.rings > 0 && !town.fallen && Expansion.ringOf(hall) > town.rings || there.stream().anyMatch(p -> Expansion.overlap(p, hall))) continue;
+			switch (BuildingSite.house(story, story.onSurface(place, hall)).judge(level, place)) {
+				case FREE -> {
+					town.houses.put(HALLS + i, 0);
+					return;
+				}
+				case TAKEN -> town.houses.put(HALLS + i, GrowthData.REFUSED);
 				case UNKNOWN -> { }
 			}
 		}
@@ -318,9 +360,9 @@ final class Growing {
 
 	/** The first thing that is not done yet, or null. Houses go before walls. */
 	private Work next(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town) {
-		List<TownPlan.Plot> lots = lots(story, place);
+		Lots lots = lots(story, place);
 		for (Map.Entry<Integer, Integer> house : town.houses.entrySet()) {
-			if (house.getValue() >= 0 && house.getKey() < lots.size()) return new Work(false, house.getKey(), BuildingSite.house(story, story.onSurface(place, lots.get(house.getKey()))));
+			if (house.getValue() >= 0 && lots.get(house.getKey()) != null) return new Work(false, house.getKey(), BuildingSite.house(story, story.onSurface(place, lots.get(house.getKey()))));
 		}
 		if (town.fallen) return null;
 		for (Map.Entry<Integer, Integer> stretch : List.copyOf(town.wall.entrySet())) {

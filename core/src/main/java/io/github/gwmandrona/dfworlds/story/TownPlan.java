@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.building.Depths;
 import io.github.gwmandrona.dfworlds.building.Kind;
 import io.github.gwmandrona.dfworlds.building.Look;
 import io.github.gwmandrona.dfworlds.building.Region;
+import io.github.gwmandrona.dfworlds.building.TradeFloor;
 import io.github.gwmandrona.dfworlds.building.Yard;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import java.util.*;
@@ -23,8 +24,11 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 	static final int MAX_WIDTH = 13;
 	/** Dwarves live inside the rock in these. Their hillocks are above ground. */
 	private static final Set<String> UNDERGROUND = Set.of("fortress", "mountain halls");
+	private static final Set<String> TRADING = Set.of("town", "city", "dark fortress", "castle", "fortress", "mountain halls", "forest retreat");
 
-	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE, TENT, FIRE }
+	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE, TENT, FIRE,
+		/** Where the people of a large place sell to strangers, and buy from them. */
+		TRADE }
 
 	/**
 	 * Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up.
@@ -37,7 +41,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		public Plot(Use use, String name, int x, int z, int width, int depth, int storeys, int ownerId) { this(use, name, x, z, width, depth, storeys, ownerId, null, Side.SOUTH); }
 
 		/** Blocks from its floor to the ceiling of its highest room. */
-		public int height() { return storeys == Layout.ROOM ? Depths.ROOM : storeys * Builder.STOREY; }
+		public int height() { return storeys == Layout.ROOM ? use == Use.TRADE ? Depths.TRADING_HALL : Depths.ROOM : storeys * Builder.STOREY; }
 
 		/** Half its size from west to east, however it is turned. */
 		public int reachX() { return (facing.dx() == 0 ? width : depth) / 2; }
@@ -98,7 +102,18 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 	/** The door looks to the middle of the place. */
 	static Side inwards(int x, int z) { return x == 0 && z == 0 ? Side.SOUTH : Side.towards(-x, -z); }
 
-	public static TownPlan of(History history, Residents residents, Site site) {
+	/** True for places large enough for a trading hall of their own. */
+	public static boolean hasTradingHall(Site site) { return TRADING.contains(site.type().toLowerCase(Locale.ROOT)); }
+
+	/** A trading hall with its middle here. */
+	static Plot tradingHall(Look town, Site site, int x, int z, int storeys, Side facing) {
+		return new Plot(Use.TRADE, "The Trading Hall of " + Names.title(site.name()), x, z, TradeFloor.SIZE, TradeFloor.SIZE, storeys, -1, lookOf(town, Kind.TRADING_HALL, x, z), facing);
+	}
+
+	public static TownPlan of(History history, Residents residents, Site site) { return of(history, residents, site, true); }
+
+	/** @param trading false for a town that players saw before there were trading halls. Its people can still build one, see {@link Expansion#halls}. */
+	public static TownPlan of(History history, Residents residents, Site site, boolean trading) {
 		Look town = lookOf(history, site);
 		SiteFate fate = SiteFate.of(history, site);
 		if (fate.kind() == SiteFate.Kind.WILD) {
@@ -113,7 +128,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, size, size, 1, -1, lookOf(town, kind, 0, 0), Side.SOUTH)), false, size / 2 + 1);
 		}
 		if (Outlaws.isCamp(site) || Outlaws.isRefuge(site)) return dressed(camp(history, residents, site, fate), town);
-		return new Layout(history, residents, site, fate, town).plan();
+		return new Layout(history, residents, site, fate, town).plan(trading && hasTradingHall(site));
 	}
 
 	/** The same plan with tents that have a look. */

@@ -3,7 +3,7 @@ package io.github.gwmandrona.dfworlds.building;
 /** What goes on in a building. Homes are named for the trade of those who live there. */
 public enum Kind {
 	HOME, FARM, SMITHY, KITCHEN, CARPENTRY, WEAVERY, FISHERY, MASONRY, TANNERY, STUDY, MAP_ROOM, HEALER,
-	SHRINE, TEMPLE, TAVERN, LIBRARY, MARKET, KEEP, GUILDHALL, MEAD_HALL, TOWER, TOMB, GATE,
+	SHRINE, TEMPLE, TAVERN, LIBRARY, MARKET, KEEP, GUILDHALL, MEAD_HALL, TOWER, TOMB, GATE, TRADING_HALL,
 	/** Where a beast lives. */
 	LAIR, TENT, FIRE,
 	/** Older than history: a hall with a guardian, a grave under a hill, and a maze. */

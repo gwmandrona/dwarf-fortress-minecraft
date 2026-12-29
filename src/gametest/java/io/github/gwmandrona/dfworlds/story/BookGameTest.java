@@ -35,6 +35,7 @@ import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.AABB;
@@ -115,10 +116,12 @@ public class BookGameTest {
 			ChiseledBookShelfBlockEntity shelf = shelves.stream().filter(s -> !s.isEmpty()).findFirst().orElseThrow();
 			int slot = java.util.stream.IntStream.range(0, 6).filter(i -> !shelf.getItem(i).isEmpty()).findFirst().orElseThrow();
 			BlockPos pos = shelf.getBlockPos();
-			// The shelf faces east. Seen from there, the first slot is on the upper left, which is to the south.
-			Vec3 spot = new Vec3(pos.getX() + 1, pos.getY() + (slot < 3 ? 0.75 : 0.25), pos.getZ() + 1 - (slot % 3 + 0.5) / 3);
-			stand(scene, pos.offset(2, -1, 0));
-			check(use(player, pos, Direction.EAST, spot) == InteractionResult.SUCCESS, "The book did not open");
+			// Seen from in front of it, the first slot is on the upper left.
+			Direction front = shelf.getBlockState().getValue(ChiseledBookShelfBlock.FACING), left = front.getClockWise();
+			double aside = 0.5 - (slot % 3 + 0.5) / 3;
+			Vec3 spot = Vec3.atCenterOf(pos).add(front.getStepX() * 0.5 + left.getStepX() * aside, slot < 3 ? 0.25 : -0.25, front.getStepZ() * 0.5 + left.getStepZ() * aside);
+			stand(scene, pos.relative(front, 2).below());
+			check(use(player, pos, front, spot) == InteractionResult.SUCCESS, "The book did not open");
 			check(player.containerMenu instanceof LecternMenu menu && ItemStack.matches(menu.getBook(), shelf.getItem(slot)), "Another book opened");
 			Set<Integer> known = StoryData.of(scene.level()).journal(player.getUUID()).knownEvents();
 			check(!known.isEmpty() || text(shelf.getItem(slot)).title().raw().startsWith("Places"), "Nothing learned");

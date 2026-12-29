@@ -428,17 +428,22 @@ Ten copper make one silver, and ten silver make one gold. Coins go into your pur
 If you die, your purse falls where you stood, and stays there until somebody picks it up.
 
 == What pays
-Promises and battles pay best. You are told the pay before you agree, and a hard task also lets you pick one of three things.
+Promises and battles pay best, and you are told the pay before you agree. A hard task also lets you pick one of three things.
 
-Selling what you gather is steady work, but a town that got a lot from you today pays less until tomorrow.
+Selling what you gather is steady work, but the more a town got from you today, the less it pays until tomorrow.
+
+== Trading halls
+Large towns have a hall with six stalls, a bank and a notice board. Traders buy nearly everything, at any stall. Good work and rare finds bring more, and so does whatever the town is short of.
+
+New goods come every three days. Smaller places have one trader, and lead an animal along to sell it.
+
+Notices tell who needs help and what they pay. Use the board to promise it.
 
 == Rare finds
-Any enemy may carry something rare. Strong ones and those with a name are likelier to, and great beasts always do.
-
-Creatures from spawners carry nothing, and many kills in one spot bring less and less.
+Any enemy may carry something rare, and great beasts always do. Creatures from spawners carry nothing, and many kills in one spot bring less and less.
 
 == Bankers
-Every town has one, mostly in its hall. Any banker gives back what you left with another, also to whoever you play next. They buy emeralds, too.
+Every town has one, in its trading hall if there is one. Any banker gives back what you left with another, also to whoever you play next. They buy emeralds, too.
 
 = Secrets | enchanted_book
 

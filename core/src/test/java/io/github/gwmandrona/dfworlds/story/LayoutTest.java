@@ -54,6 +54,25 @@ class LayoutTest {
 		assertTrue(large > 0, "No town has a large building");
 	}
 
+	@Test
+	void largePlacesHaveATradingHall() {
+		int halls = 0;
+		for (Site site : history.world().sites()) {
+			TownPlan plan = TownPlan.of(history, residents, site), old = TownPlan.of(history, residents, site, false);
+			long here = plan.plots().stream().filter(p -> p.use() == TownPlan.Use.TRADE).count();
+			assertTrue(here == 0 || TownPlan.hasTradingHall(site), "A hall in " + site);
+			if (plan.fate().kind() == SiteFate.Kind.STANDING && TownPlan.hasTradingHall(site)) {
+				assertEquals(1, here, "Halls in " + site);
+				halls++;
+				List<TownPlan.Plot> places = Expansion.halls(old, site, TownPlan.lookOf(history, site));
+				assertFalse(places.isEmpty(), "No room in the old " + site);
+				for (TownPlan.Plot place : places) assertTrue(old.plots().stream().noneMatch(p -> !old.underground() && Expansion.overlap(p, place)), place + " in the old " + site);
+			}
+			assertTrue(old.plots().stream().noneMatch(p -> p.use() == TownPlan.Use.TRADE));
+		}
+		assertTrue(halls > 3, "Only " + halls + " halls");
+	}
+
 	/** Walks from the square, only along what is kept clear, to every door. */
 	@Test
 	void streetsLeadToEveryDoor() {

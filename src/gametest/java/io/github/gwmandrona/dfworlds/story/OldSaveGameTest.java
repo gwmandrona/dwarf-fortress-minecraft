@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Properties;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -48,6 +49,21 @@ public class OldSaveGameTest {
 		FirstBuildings again = FirstBuildings.at(file, regions);
 		check(again.sites(world).equals(first), "They changed their minds: " + again.sites(world));
 		check(again.villages(1_000_007) == 1_000_007 && again.villages(1_000_020) == 1_000_007, "Villages of an old save are not remembered");
+
+		// A save from between the new buildings and the first trading halls: what was seen by then has no hall, whatever it looks like.
+		Properties older = new Properties();
+		try (var in = Files.newInputStream(file)) {
+			older.load(in);
+		}
+		older.remove("without_trading_halls");
+		try (var out = Files.newOutputStream(file)) {
+			older.store(out, "");
+		}
+		Set<Integer> hallless = FirstBuildings.at(file, regions).withoutHalls(world);
+		check(hallless.containsAll(first) && hallless.contains(later.id()) && hallless.size() < world.sites().size() / 2, "Without halls: " + hallless);
+		check(FirstBuildings.at(file, regions).sites(world).equals(first), "Halls changed the old towns");
+		Files.delete(regions.resolve(Files.list(regions).findFirst().orElseThrow().getFileName()));
+		check(FirstBuildings.at(file, regions).withoutHalls(world).equals(hallless), "They changed their minds about halls");
 
 		DfTerrain terrain = new DfTerrain(world, 42);
 		StoryLevel story = new StoryLevel(world, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first);

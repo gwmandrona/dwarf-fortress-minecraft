@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.husbandry.Riding;
 import io.github.gwmandrona.dfworlds.society.Routines;
@@ -30,6 +31,7 @@ abstract class MobMixin {
 		// Whoever talks to a player stands still, wherever they were going.
 		Routines.guide((Mob) (Object) this);
 		StoryModule.guide((Mob) (Object) this);
+		CivicModule.guide((Mob) (Object) this);
 		Listening.holdStill((Mob) (Object) this);
 	}
 }

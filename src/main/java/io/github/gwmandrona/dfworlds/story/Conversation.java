@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.embark.FirstSteps;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.injury.Wounds;
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.living.News;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -121,6 +122,12 @@ final class Conversation {
 				return;
 			}
 		}
+		Answer work = Jobs.greet(player, speaker);
+		if (work != null) {
+			if (!personal.isHated(speaker)) personal.meet(speaker);
+			say(speaker, work.words(), withFarewell(work.replies()));
+			return;
+		}
 		String made = personal.isHated(speaker) ? null : Smiths.claim(player, story, speaker, home).orElse(null);
 		if (made != null) {
 			personal.meet(speaker);
@@ -189,7 +196,7 @@ final class Conversation {
 				speakStrangely(speaker, moods.talk(player, speaker).orElseThrow());
 				return;
 			}
-			if (personal.isHated(speaker) && !id.equals(PersonalTalk.GIFT)) return;
+			if (personal.isHated(speaker) && !id.equals(PersonalTalk.GIFT) && !id.startsWith("job.")) return;
 		}
 		Answer civic = court().map(c -> c.answer(player, speaker, id)).orElseGet(() -> CivicModule.answer(player, story, speaker, home, id));
 		if (civic != null) {
@@ -197,6 +204,11 @@ final class Conversation {
 			return;
 		}
 		if (enemy) return;
+		Answer work = Jobs.answer(player, story, speaker, home, id);
+		if (work != null) {
+			say(speaker, work.words(), work.replies() == null ? personal.isHated(speaker) ? List.of(FAREWELL) : usualReplies() : withFarewell(work.replies()));
+			return;
+		}
 		if (Bounty.isPick(id)) {
 			String taken = Bounty.pick(player, journal, home, id);
 			data.setDirty();
@@ -659,7 +671,7 @@ final class Conversation {
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			String known = home.isEmpty() ? role : role + " of " + home;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))));
+				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, Jobs.with(player, story, speaker, site, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies))))))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

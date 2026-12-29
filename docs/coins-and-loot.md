@@ -28,6 +28,7 @@ Every town has a banker: in its [trading hall](trading-halls.md) if there is one
 | Freeing a road from bandits | 24 silver |
 | Getting somebody out of the [lair of a night troll](night-creatures.md) | 40 silver if their family asked you, else 25 |
 | Making a night troll let go of somebody | 10 silver |
+| A task in a [town job](town-jobs.md) | 2 to 14 silver for an apprentice, up to three quarters more for a master. Danger pays best. |
 | A battle | 10 silver, 2 for each enemy and 10 for scouting, 60 at most |
 | Guarding a caravan | 6 silver, and 1 for each 100 blocks |
 | Selling a load of what you grow, mine or make | 5 copper. The same thing costs a silver coin when you buy it. |

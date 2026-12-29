@@ -53,6 +53,9 @@ public final class Surrender {
 		return entity.getAttached(STATE) == State.SURRENDERED;
 	}
 
+	/** Marks an outlaw who should not just be let go. Their hands are tied by the job of bounty hunter. */
+	public static final String OUTLAW_TAG = "dfworlds.outlaw";
+
 	private static void giveUp(Mob mob, ServerPlayer victor, ServerLevel level) {
 		mob.setAttached(STATE, State.SURRENDERED);
 		mob.setTarget(null);
@@ -64,7 +67,7 @@ public final class Surrender {
 			mob.spawnAtLocation(level, weapon);
 		}
 		victor.sendSystemMessage(Component.literal(
-			mob.getName().getString() + " surrenders. Use it with an empty hand to let it go."));
+			mob.getName().getString() + " surrenders. " + (mob.entityTags().contains(OUTLAW_TAG) ? "Use them with an empty hand to tie their hands." : "Use it with an empty hand to let it go.")));
 	}
 
 	private static void release(Mob mob, ServerPlayer victor) {

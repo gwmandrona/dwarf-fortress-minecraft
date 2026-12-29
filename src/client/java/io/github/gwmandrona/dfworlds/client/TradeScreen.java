@@ -121,6 +121,11 @@ final class TradeScreen extends StoneScreen {
 		}
 	}
 
+	/** For tests. Picks a notice by its place on the board. */
+	void pickForTest(int at) {
+		notice = show.notices().get(at).id();
+	}
+
 	TradePayloads.Show shownForTest() {
 		return show;
 	}
@@ -452,7 +457,7 @@ final class TradeScreen extends StoneScreen {
 			lines(graphics, "Pay: " + open.pay() + ".", x, y, TEXT, Look.GOLD);
 		}
 		if (open.state() == Notice.State.OPEN) {
-			button(graphics, "I promise to do it", x, top + FOOT - 6 - BUTTON, TEXT, () -> act(Deal.PROMISE, 0, 1, 0, open.id()));
+			button(graphics, open.id().startsWith("job:hire") ? "I want this job" : "I promise to do it", x, top + FOOT - 6 - BUTTON, TEXT, () -> act(Deal.PROMISE, 0, 1, 0, open.id()));
 		} else if (open.state() == Notice.State.TAKEN) {
 			text(graphics, "You promised to do this.", x, top + FOOT - 6 - BUTTON + 4, Look.GOOD);
 		}

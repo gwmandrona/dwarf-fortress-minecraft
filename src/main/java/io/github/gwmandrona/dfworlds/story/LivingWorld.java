@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.ForgottenBeasts;
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.living.Ambition;
@@ -742,6 +743,7 @@ final class LivingWorld {
 		intrigues.shield(sites, figures);
 		nights.shield(figures);
 		Smiths.shield(level, sites, figures);
+		Jobs.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.
 		vampires.scene().ifPresent(site -> {
 			sites.add(site);

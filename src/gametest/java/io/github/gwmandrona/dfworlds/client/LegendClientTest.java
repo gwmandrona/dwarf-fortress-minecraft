@@ -107,8 +107,8 @@ public class LegendClientTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_J);
 		context.waitForScreen(JournalScreen.class);
 		context.waitTicks(5);
-		// "Legend" is right above "Faith".
-		click(context, 270, 166);
+		// "Legend" is the last one above "Faith".
+		click(context, 279, 163);
 		context.waitTicks(10);
 	}
 
@@ -127,7 +127,7 @@ public class LegendClientTest implements FabricClientGameTest {
 
 	private static ServerPlayer player(MinecraftServer server) { return server.getPlayerList().getPlayers().getFirst(); }
 
-	private static void click(ClientGameTestContext context, int x, int y) {
+	static void click(ClientGameTestContext context, int x, int y) {
 		int left = (1920 / SCALE - Look.WIDTH) / 2, top = (1080 / SCALE - Look.HEIGHT - Look.TAB + 4) / 2 + Look.TAB - 4;
 		context.getInput().setCursorPos((left + x) * SCALE, (top + y) * SCALE);
 		context.waitTicks(2);

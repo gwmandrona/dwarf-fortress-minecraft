@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.core.BlockPos;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
@@ -92,6 +93,7 @@ public final class StoryModule {
 		Marking.init();
 		Wilds.init();
 		Reigns.init();
+		Jobs.init();
 		Creeds.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {
@@ -219,6 +221,19 @@ public final class StoryModule {
 
 	/** True if it has more than it can use. */
 	public static boolean hasPlenty(ServerLevel level, int site, Ware ware) { return livingOf(level).filter(living -> living.scarcity().hasPlenty(site, ware)).isPresent(); }
+
+	/** What a player brought to a town for pay. If that is what it lacks, it helps as much as a gift would. */
+	public static void helped(ServerPlayer player, int site, ItemStack kind, int count) {
+		livingOf(player.level()).ifPresent(living -> living.scarcity().helped(player, site, kind, count));
+	}
+
+	/** True while an army marches for this people or against them. */
+	public static boolean isAtWar(ServerLevel level, int civ) {
+		return livingOf(level).filter(living -> living.campaigns().stream().anyMatch(c -> c.attackerId() == civ || c.defenderId() == civ)).isPresent();
+	}
+
+	/** True for someone who is on the road with an army or a caravan. */
+	public static boolean isAway(ServerLevel level, int figure) { return StoryData.of(level).away.contains(figure); }
 
 	/** True for an artifact that history knows. */
 	public static boolean isRelic(ItemStack stack) { return Relics.idOf(stack) >= 0; }

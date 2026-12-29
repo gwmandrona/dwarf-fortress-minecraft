@@ -10,6 +10,8 @@ import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NightDangers;
 import io.github.gwmandrona.dfworlds.curse.Moon;
+import io.github.gwmandrona.dfworlds.job.Job;
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Want;
 import io.github.gwmandrona.dfworlds.market.Ware;
@@ -33,7 +35,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, moon, underworld, coins and loot. */
+/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, moon, underworld, coins, job and loot. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -66,6 +68,7 @@ final class StoryCommands {
 			.then(Commands.literal("coins").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.argument("silver", IntegerArgument.integer(1, 100_000)).executes(c -> run(c, (story, player) ->
 					Money.give(player, Coins.silver(IntegerArgument.getInteger(c, "silver")))))))
+			.then(jobs(Commands.literal("job").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))))
 			.then(loot(Commands.literal("loot").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))))
 			.then(Commands.literal("faith").executes(c -> run(c, (story, player) -> StoryModule.livingOf(player.level()).orElseThrow().creeds().print(player)))
 				.then(faith("prophet")).then(faith("sermon")).then(faith("cult")).then(faith("rite")).then(faith("war"))
@@ -111,6 +114,15 @@ final class StoryCommands {
 				(story, player) -> give(story, player, StringArgument.getString(c, "reply"))))))
 			.then(Commands.literal("accept").then(Commands.argument("quest", StringArgument.greedyString()).executes(c -> run(c,
 				(story, player) -> new Conversation(player.level(), story, player).accept(StringArgument.getString(c, "quest"))))))));
+	}
+
+	/** Such as /df job miner 35, for a master. */
+	private static LiteralArgumentBuilder<CommandSourceStack> jobs(LiteralArgumentBuilder<CommandSourceStack> command) {
+		for (Job job : Job.values()) {
+			command.then(Commands.literal(job.name().toLowerCase(Locale.ROOT)).then(Commands.argument("good_work", IntegerArgument.integer(0, 1000)).executes(c -> run(c, (story, player) ->
+				Jobs.practice(player, job, IntegerArgument.getInteger(c, "good_work"))))));
+		}
+		return command;
 	}
 
 	private static int run(CommandContext<CommandSourceStack> context, Action action) throws CommandSyntaxException {

@@ -17,6 +17,7 @@ import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Feat;
 import io.github.gwmandrona.dfworlds.legend.Legend;
@@ -308,6 +309,7 @@ public final class Legends {
 		living.forts().forget(player);
 		living.intrigues().forget(player);
 		OrderData.of(level).forget(player.getUUID());
+		Jobs.forget(player);
 		ScarcityData.of(level).forget(player.getUUID());
 		UnderworldData.forget(level, player.getUUID());
 		CivicData.forget(level, player);

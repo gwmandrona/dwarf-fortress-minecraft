@@ -87,6 +87,8 @@ public class MoodGameTest {
 	static Scene prepare(GameTestHelper helper, String type) {
 		ServerLevel level = helper.getLevel().getServer().getLevel(
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+		// A player whom another test left in this level could draw a raid, and then nothing else happens.
+		List.copyOf(level.players()).forEach(p -> level.getServer().getPlayerList().remove(p));
 		LivingData data = new LivingData();
 		level.getDataStorage().set(LivingData.TYPE, data);
 		level.getDataStorage().set(StoryData.TYPE, new StoryData());

@@ -26,7 +26,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.npc.villager.VillagerType;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -109,6 +112,20 @@ final class Traders {
 	/** For the record of who came when. */
 	private static int key(Town town, int post) {
 		return town.id() * POSTS + post;
+	}
+
+	/** Called every tick after a trader or banker has decided where to go. Others stroll through town, but these stay at their post. */
+	static void guide(Villager keeper) {
+		if (!keeper.hasHome() || keeper.isSleeping() || keeper.getBrain().isActive(Activity.PANIC)) {
+			return;
+		}
+		BlockPos post = keeper.getHomePosition();
+		WalkTarget way = keeper.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
+		if (way == null || way.getTarget().currentBlockPosition().closerThan(post, 2)) {
+			return;
+		}
+		keeper.getNavigation().stop();
+		keeper.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 	}
 
 	/** Called every second for each town with players in it. */

@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
 
 /** Life in the towns: taverns, justice, and the whims of rulers. Called once when the mod starts. */
@@ -78,6 +79,13 @@ public final class CivicModule {
 			});
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Nobles.forget(handler.player.getUUID()));
+	}
+
+	/** Called every tick after someone has decided where to go, and before they move. */
+	public static void guide(Mob mob) {
+		if (mob instanceof Villager keeper && (Traders.isTrader(keeper) || Bankers.isBanker(keeper))) {
+			Traders.guide(keeper);
+		}
 	}
 
 	/** True for those who sing in taverns, trade in halls or keep a bank, and have no small talk. */

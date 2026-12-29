@@ -33,6 +33,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -120,7 +122,7 @@ public class TradingGameTest {
 		return Deals.view(player, place, trader, null, Deals.act(player, place, new TradePayloads.Act(trader, deal, id, count, price, notice)));
 	}
 
-	@GameTest(maxTicks = 1200, environment = "dfworlds-test:civic")
+	@GameTest(maxTicks = 3000, environment = "dfworlds-test:civic")
 	public void aHallTradesInEverything(GameTestHelper helper) {
 		CreatureGameTest.prepare(helper);
 		ServerLevel level = CivicGameTest.export(helper);
@@ -133,7 +135,11 @@ public class TradingGameTest {
 		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(middle), 3).toList();
 		around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
 		AABB inside = new AABB(middle).inflate(40, 30, 40);
+		// As if all of them felt like a stroll through town, all the time.
+		helper.onEachTick(() -> level.getEntitiesOfClass(Villager.class, inside, v -> (Traders.isTrader(v) || Bankers.isBanker(v)) && v.hasHome())
+			.forEach(v -> v.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(middle, 0.6F, 0))));
 		helper.succeedWhen(() -> {
+			helper.assertTrue(helper.getTick() > 200, "They had no time to walk off yet");
 			List<Villager> traders = level.getEntitiesOfClass(Villager.class, inside, Traders::isTrader), bankers = level.getEntitiesOfClass(Villager.class, inside, Bankers::isBanker);
 			helper.assertTrue(traders.size() == Stall.ALL.size() && bankers.size() == 1, traders.size() + " traders and " + bankers.size() + " bankers in " + town.place().site());
 			for (Villager trader : traders) {

@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "io.github.gwmandrona.dfworlds.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["StructureGridSpawnerMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

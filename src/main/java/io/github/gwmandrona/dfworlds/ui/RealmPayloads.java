@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** What the client and server say to each other about a player's land and throne, and about their faith. */
+/** What the client and server say to each other about a player's land and throne, about their faith and about their jobs. */
 public final class RealmPayloads {
 	private RealmPayloads() {
 	}
@@ -17,6 +17,8 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Show.TYPE, Show.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AskFaith.TYPE, AskFaith.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowFaith.TYPE, ShowFaith.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AskWork.TYPE, AskWork.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShowWork.TYPE, ShowWork.CODEC);
 	}
 
 	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
@@ -90,6 +92,27 @@ public final class RealmPayloads {
 
 		@Override
 		public Type<ShowFaith> type() {
+			return TYPE;
+		}
+	}
+
+	/** The same as {@link Ask}, on the page about jobs. */
+	public record AskWork(String action) implements CustomPacketPayload {
+		public static final Type<AskWork> TYPE = RealmPayloads.type("ask_work");
+		public static final StreamCodec<FriendlyByteBuf, AskWork> CODEC = StreamCodec.of((buffer, ask) -> buffer.writeUtf(ask.action, Ask.LONGEST), buffer -> new AskWork(buffer.readUtf(Ask.LONGEST)));
+
+		@Override
+		public Type<AskWork> type() {
+			return TYPE;
+		}
+	}
+
+	public record ShowWork(RealmView view) implements CustomPacketPayload {
+		public static final Type<ShowWork> TYPE = RealmPayloads.type("work_page");
+		public static final StreamCodec<FriendlyByteBuf, ShowWork> CODEC = StreamCodec.of((buffer, show) -> Show.write(buffer, show.view), buffer -> new ShowWork(Show.readView(buffer)));
+
+		@Override
+		public Type<ShowWork> type() {
 			return TYPE;
 		}
 	}

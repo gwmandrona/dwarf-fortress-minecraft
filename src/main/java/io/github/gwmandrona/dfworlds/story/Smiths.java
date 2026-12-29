@@ -66,7 +66,7 @@ public final class Smiths {
 	// --- Made to order -----------------------------------------------------------------------------------------------
 
 	/** Whoever works metal in this town now. */
-	static Optional<HistoricalFigure> smithOf(ServerLevel level, StoryLevel story, int site) {
+	public static Optional<HistoricalFigure> smithOf(ServerLevel level, StoryLevel story, int site) {
 		StoryData data = StoryData.of(level);
 		List<HistoricalFigure> here = story.residents().of(site).stream().limit(Inhabitants.MAX_PEOPLE)
 			.filter(f -> !data.isGone(f.id()) && !data.away.contains(f.id()) && !Companions.isCompanion(level, f.id()) && !Curses.isMask(f)).toList();

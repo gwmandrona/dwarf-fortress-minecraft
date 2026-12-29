@@ -34,7 +34,7 @@ A town that calls you an enemy sells you nothing.
 
 ## The notice board
 
-The signs at the end of the hall show what the town is short of, and who has a quest and what they pay. Quests of the town come first, then those of its neighbors. Use a sign to read them all and to promise something. It goes into your journal, and you get paid by whoever asked.
+The signs at the end of the hall show what the town is short of, and who has a quest and what they pay. Quests of the town come first, then those of its neighbors. Use a sign to read them all and to promise something. It goes into your journal, and you get paid by whoever asked. The board also lists the [jobs](town-jobs.md) that the town offers.
 
 ## Small places
 

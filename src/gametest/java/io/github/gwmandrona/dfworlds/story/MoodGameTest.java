@@ -46,27 +46,27 @@ public class MoodGameTest {
 	/** Raids use the air below. */
 	private static final int GROUND = 260;
 
-	record Scene(ServerLevel level, StoryLevel.PlacedSite town, ServerPlayer player, LivingData data) {
+	public record Scene(ServerLevel level, StoryLevel.PlacedSite town, ServerPlayer player, LivingData data) {
 		LivingWorld living() { return StoryModule.livingOf(level).orElseThrow(); }
 		Struggle struggle() { return data.struggle().orElseThrow(() -> new IllegalStateException("Nobody is in a mood")); }
 		HistoricalFigure maker() { return living().story().world().figure(struggle().mood().figureId()); }
 
-		List<Mob> people() {
+		public List<Mob> people() {
 			AABB area = new AABB(new BlockPos(town.centerX(), GROUND, town.centerZ())).inflate(town.plan().radius() + 60, 400, town.plan().radius() + 60);
 			return level.getEntitiesOfClass(Mob.class, area, m -> m.isAlive() && Inhabitants.figureId(m) >= 0);
 		}
 
 		/** Not one that an earlier test left on the ground below, where another history may have used the same id. */
-		Mob body(int figure) { return people().stream().filter(m -> Inhabitants.figureId(m) == figure && m.getY() >= GROUND - 8).findFirst().orElseThrow(() -> new IllegalStateException("No body")); }
+		public Mob body(int figure) { return people().stream().filter(m -> Inhabitants.figureId(m) == figure && m.getY() >= GROUND - 8).findFirst().orElseThrow(() -> new IllegalStateException("No body")); }
 
 		/** Other tests may have left the same people on the real ground below, and monsters would scare everyone away. */
-		void keepQuiet() {
+		public void keepQuiet() {
 			people().stream().filter(m -> m.getY() < GROUND - 8).forEach(Mob::discard);
 			AABB area = new AABB(player.blockPosition()).inflate(town.plan().radius() + 60);
 			level.getEntitiesOfClass(Monster.class, area, m -> Inhabitants.figureId(m) < 0).forEach(Mob::discard);
 		}
 
-		void close() {
+		public void close() {
 			people().forEach(Mob::discard);
 			LivingGameTest.startOver(level);
 			level.getDataStorage().set(StoryData.TYPE, new StoryData());
@@ -80,11 +80,11 @@ public class MoodGameTest {
 	}
 
 	/** A town high above the land with its people at home, a player in its middle, and someone in a mood. */
-	static Scene prepare(GameTestHelper helper) {
+	public static Scene prepare(GameTestHelper helper) {
 		return prepare(helper, "hillocks");
 	}
 
-	static Scene prepare(GameTestHelper helper, String type) {
+	public static Scene prepare(GameTestHelper helper, String type) {
 		ServerLevel level = helper.getLevel().getServer().getLevel(
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
 		// A player whom another test left in this level could draw a raid, and then nothing else happens.

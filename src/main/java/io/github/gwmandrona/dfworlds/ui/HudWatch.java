@@ -19,6 +19,7 @@ import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Region;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.season.Seasons;
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
 import io.github.gwmandrona.dfworlds.story.StoryData;
@@ -114,7 +115,8 @@ public final class HudWatch {
 		watch.goalsIn -= CHECK_TICKS;
 		if (watch.goalsIn <= 0) {
 			watch.goalsIn = GOAL_TICKS;
-			watch.goals = AdventurerViews.openPromises(player, story).stream().map(promise -> goal(story, promise)).toList();
+			watch.goals = AdventurerViews.openPromises(player, story).stream().map(promise -> Jobs.next(player, promise.title()).map(next -> new HudView.Goal(promise.title(), promise.state() == AdventurerView.State.RETURN, true, next.getX(), next.getZ()))
+				.orElseGet(() -> goal(story, promise))).toList();
 		}
 		StoryLevel.PlacedSite here = story.placeAt(player.getBlockX(), player.getBlockZ()).orElse(null);
 		return new HudView(place(player, story, here), conditions(player, story, here), watch.goals, party(player, story), followers(player));

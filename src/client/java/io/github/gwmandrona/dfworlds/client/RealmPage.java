@@ -11,7 +11,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * A page of the journal that the server writes. One is about the player's land and throne: who they are and how the realm fares on the
- * left, each town on the right. The other is about their faith, with what they know of others on the right.
+ * left, each town on the right. Others are about their faith, with what they know of
+ * others on the right, and about their jobs.
  */
 final class RealmPage {
 	private static final int GAP = 8;
@@ -41,6 +42,11 @@ final class RealmPage {
 			if (context.client().gui.screen() instanceof JournalScreen open) {
 				open.faith().view = show.view();
 				open.setTemples(show.temples());
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(RealmPayloads.ShowWork.TYPE, (show, context) -> {
+			if (context.client().gui.screen() instanceof JournalScreen open) {
+				open.work().view = show.view();
 			}
 		});
 	}

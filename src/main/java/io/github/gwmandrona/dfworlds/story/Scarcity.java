@@ -335,6 +335,14 @@ public final class Scarcity {
 		return new Load(items, amount);
 	}
 
+	/** Bought by the town, and shared like anything else. */
+	void helped(ServerPlayer player, int site, ItemStack kind, int count) {
+		living.shortageAt(site).ifPresent(shortage -> {
+			int amount = Math.min(shortage.left(), worth(shortage.ware(), kind) * count);
+			if (amount > 0) living.bring(site, amount, Legends.nameOf(player));
+		});
+	}
+
 	private static int perSilver(Ware ware) { return ware == Ware.FOOD ? FOOD_PER_SILVER : METAL_PER_SILVER; }
 
 	/** Never takes anything before the player has seen what. */

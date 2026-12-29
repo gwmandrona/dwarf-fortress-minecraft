@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.ui;
 
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.story.Quest;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
@@ -29,6 +30,8 @@ import net.minecraft.world.waypoints.Waypoint;
  */
 public final class PromiseMarks {
 	private static final int GOLD = 0xe0b040;
+	/** For tasks of an employer. */
+	private static final int WORK = 0x7fb4d8;
 
 	/** What each player's client shows now. A player who respawns is a new object, and gets the marks again. */
 	private static final Map<ServerPlayer, Map<UUID, Mark>> SHOWN = new WeakHashMap<>();
@@ -62,6 +65,7 @@ public final class PromiseMarks {
 		// A client says what it can receive a moment after it joins. Until then it may have been given these marks.
 		StoryModule.storyOf(player.level()).filter(story -> !hasCompass).ifPresent(story -> {
 			wanted(player, story).forEach((id, pos) -> wanted.put(id, new Mark(pos, GOLD)));
+			Jobs.goals(player).forEach((title, pos) -> wanted.put(UUID.nameUUIDFromBytes(("job " + title).getBytes(StandardCharsets.UTF_8)), new Mark(pos, WORK)));
 			StoryModule.trailOf(player).ifPresent(place -> wanted.put(UUID.nameUUIDFromBytes("trail".getBytes(StandardCharsets.UTF_8)),
 				new Mark(new BlockPos(place.centerX(), place.gateY(), place.centerZ()), GOLD)));
 			MapMarkers.of(player.level()).of(player.getUUID()).stream().filter(MapMarker::followed).forEach(marker -> wanted.put(
@@ -97,6 +101,7 @@ public final class PromiseMarks {
 		}
 		List<CompassMark> marks = new ArrayList<>();
 		goals(player, story).forEach((quest, pos) -> marks.add(new CompassMark(quest.title(), GOLD, pos.getX(), pos.getY(), pos.getZ())));
+		Jobs.goals(player).forEach((title, pos) -> marks.add(new CompassMark(title, WORK, pos.getX(), pos.getY(), pos.getZ())));
 		StoryModule.trailOf(player).ifPresent(place -> marks.add(new CompassMark("The trail leads here", GOLD, place.centerX(), place.gateY(), place.centerZ())));
 		for (MapMarker marker : MapMarkers.of(player.level()).of(player.getUUID())) {
 			if (marker.followed()) {

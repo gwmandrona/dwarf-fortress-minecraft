@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.husbandry.Animals;
 import io.github.gwmandrona.dfworlds.husbandry.Species;
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
@@ -162,10 +163,10 @@ public final class Deals {
 		if (trader < 0) {
 			return new TradePayloads.Show(-1, null, place.name(), "", answer, place.hall(), 0, List.of(), List.of(), List.of(), notices);
 		}
-		double skill = skill(player);
+		double skill = skill(player), discount = Jobs.discount(player, place.site());
 		List<TradePayloads.Good> goods = new ArrayList<>();
 		for (Wares.Lot lot : shelf(place).lots()) {
-			double ask = ask(place, lot, skill);
+			double ask = ask(place, lot, skill) * discount;
 			if (ask > 0) {
 				goods.add(new TradePayloads.Good(lot.id(), lot.stall(), lot.one(), lot.count(), lot.animal().isEmpty() ? "" : nameOf(lot.animal()), ask));
 			}
@@ -222,7 +223,7 @@ public final class Deals {
 		if (lot == null || count < 1 || count > lot.count()) {
 			return "Somebody was faster than you.";
 		}
-		double ask = ask(place, lot, skill(player));
+		double ask = ask(place, lot, skill(player)) * Jobs.discount(player, place.site());
 		int cost = Haggle.cost(ask, count);
 		if (ask <= 0 || cost != price) {
 			return "The price has just changed.";

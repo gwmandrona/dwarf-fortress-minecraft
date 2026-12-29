@@ -29,6 +29,25 @@ public final class Prices {
 	/** For clearing the road to a town of bandits. */
 	public static final int ROAD = 24;
 
+	// --- Jobs in towns, for an apprentice. Danger pays best here as well. All of this in copper --------------------------
+
+	/** For bringing in an outlaw, and more for each of the gang. Alive is worth half as much again. */
+	public static final int JOB_OUTLAW_COPPER = 120, JOB_GANG_COPPER = 20;
+	/** For a great beast at the end of a trail. */
+	public static final int JOB_TRACK_COPPER = 90;
+	/** For a night of keeping monsters off, and for a walk through the town. */
+	public static final int JOB_WATCH_COPPER = 60, JOB_PATROL_COPPER = 45;
+	/** For an evening in the tavern, before tips. */
+	public static final int JOB_TAVERN_COPPER = 45;
+	/** For a letter, and for each hundred blocks that it goes. */
+	public static final int JOB_LETTER_COPPER = 15, JOB_LETTER_FAR_COPPER = 5;
+	/** For new veins. The finder keeps the ore. */
+	public static final int JOB_PROSPECT_COPPER = 40;
+	/** For the trouble of getting goods, on top of what they are worth. */
+	public static final int JOB_GOODS_COPPER = 12;
+	/** For making something that was not there before. */
+	public static final int JOB_CRAFT_COPPER = 25;
+
 	// --- Small favors ------------------------------------------------------------------------------------------------
 
 	public static final int CONTEST = 8;

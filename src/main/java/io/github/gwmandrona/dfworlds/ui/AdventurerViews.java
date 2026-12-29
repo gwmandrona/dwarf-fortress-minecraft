@@ -11,6 +11,7 @@ import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.faith.Temples;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
+import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -112,6 +113,7 @@ public final class AdventurerViews {
 		promises.addAll(StoryModule.oaths(player));
 		promises.addAll(StoryModule.helpPromised(player));
 		promises.addAll(Smiths.promises(player, story));
+		promises.addAll(Jobs.promises(player, story));
 		return promises;
 	}
 
@@ -249,6 +251,7 @@ public final class AdventurerViews {
 			if (visited) lines.addAll(Temples.describe(player, story, place));
 			if (visited) lines.addAll(CivicModule.describe(player, story, place));
 			if (visited) lines.addAll(Smiths.describe(player, story, id));
+			if (visited) lines.addAll(Jobs.describe(player, story, id));
 			places.add(new AdventurerView.Place(id, Names.title(place.site().name()), place.site().type().toLowerCase(Locale.ROOT),
 				!visited ? "You have only heard of it." : founding != null ? founding.kind() == Deed.Kind.FOUNDED ? "Founded by " + founding.player() + "." : "Its people have come home." : place.plan().fate().describe(history),
 				place.plan().fate().kind().ruined() && founding == null, visited, place.centerX(), place.centerZ(), direction(id), lines));

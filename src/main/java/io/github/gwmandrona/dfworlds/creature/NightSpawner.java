@@ -34,6 +34,9 @@ public final class NightSpawner {
 		return servant;
 	}
 
+	/** A dead body that walks about. It is gone once all players are far away. */
+	static Behemoth spawnDead(ServerLevel level, BlockPos pos, Form form, String name, String... tags) { return spawn(level, pos, form, name, Role.UNDEAD, null, tags); }
+
 	private static Behemoth spawn(ServerLevel level, BlockPos pos, Form form, String name, Role role, LivingEntity prey, String... tags) {
 		Behemoth creature = Behemoth.TYPE.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
 		if (creature == null) return null;

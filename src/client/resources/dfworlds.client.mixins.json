@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "io.github.gwmandrona.dfworlds.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["CreateWorldScreenMixin", "GrassColorMixin", "IllagerRendererMixin", "MusicManagerMixin", "SnowingMixin", "TribeSkinMixin", "WorldCreationUiStateMixin", "WorldOpenFlowsMixin", "WorldTabMixin"],
+	"client": ["CreateWorldScreenMixin", "CursedFogMixin", "CursedRainMixin", "CursedRainLookMixin", "GrassColorMixin", "IllagerRendererMixin", "MusicManagerMixin", "SnowingMixin", "TribeSkinMixin", "WorldCreationUiStateMixin", "WorldOpenFlowsMixin", "WorldTabMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

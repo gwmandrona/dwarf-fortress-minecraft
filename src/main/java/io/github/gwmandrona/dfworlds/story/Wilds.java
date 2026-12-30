@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
@@ -164,6 +165,9 @@ final class Wilds {
 			.map(Map.Entry::getValue).filter(e -> isFed(Wilderness.culpritOf(e))).findFirst();
 	}
 
+	/** Whoever keeps this tile evil, if it is not evil by itself. */
+	Optional<HistoricalFigure> feederOf(Coord tile) { return sourceOf(tile).map(e -> living.story().world().figure(Wilderness.culpritOf(e))); }
+
 	private boolean isFed(int culprit) {
 		HistoricalFigure figure = living.story().world().figure(culprit);
 		return figure != null && figure.isAlive() && !StoryData.of(level).isGone(culprit);
@@ -209,7 +213,7 @@ final class Wilds {
 	/** What is wrong with the land where the player stands, or an empty string. */
 	String troubleAt(ServerPlayer player) {
 		State state = stateOf(Landscape.tileAt(level, player.getBlockX(), player.getBlockZ()));
-		return state.beast() >= 0 ? "Hunting ground of " + nameOf(state.beast()) : state.evil() ? "Evil land" : "";
+		return state.beast() >= 0 ? "Hunting ground of " + nameOf(state.beast()) : state.evil() ? Optional.of(CursedLands.brief(player)).filter(curse -> !curse.isEmpty()).orElse("Evil land") : "";
 	}
 
 	private void tell(ServerPlayer player, String first, HistoricalEvent cause) {

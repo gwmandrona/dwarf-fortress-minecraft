@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.blight.Neighbors;
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.coin.Coins;
@@ -58,6 +59,7 @@ final class Conversation {
 	private static final String ABOUT = "about";
 	private static final String WISH = "wish";
 	private static final String RUMOR = "rumor";
+	private static final String CURSED = "cursed";
 	private static final TalkView.Reply FAREWELL = new TalkView.Reply(TalkView.FAREWELL, "Farewell.");
 	/** About an army that marches on their town. */
 	private static final String WARN = "army.warn";
@@ -269,6 +271,8 @@ final class Conversation {
 			say(speaker, news(home));
 		} else if (id.equals(WARN)) {
 			say(speaker, StoryModule.livingOf(level).map(l -> l.armies().warn(player, home)).orElse("We know, and we are ready."));
+		} else if (id.equals(CURSED)) {
+			say(speaker, here().map(town -> Neighbors.tell(level, town)).orElse("I do not know this land."));
 		} else if (id.equals(RUMOR)) {
 			say(speaker, rumor(home));
 		} else if (id.equals(ABOUT)) {
@@ -558,9 +562,15 @@ final class Conversation {
 		if (body instanceof Villager villager && !villager.isBaby() && !villager.getOffers().isEmpty()) {
 			replies.add(new TalkView.Reply(TRADE, "Show me what you have to trade."));
 		}
+		if (body instanceof Villager villager && !Companions.isTravelling(villager) && here().filter(town -> Neighbors.has(level, town)).isPresent()) {
+			replies.add(new TalkView.Reply(CURSED, "What is wrong with the land near here?"));
+		}
 		replies.add(FAREWELL);
 		return replies;
 	}
+
+	/** The town that they stand in. */
+	private Optional<StoryLevel.PlacedSite> here() { return story.placeAt(player.getBlockX(), player.getBlockZ()); }
 
 	private boolean tryFinish(Quest quest, HistoricalFigure speaker) {
 		Deed.Kind needed = quest.needs();

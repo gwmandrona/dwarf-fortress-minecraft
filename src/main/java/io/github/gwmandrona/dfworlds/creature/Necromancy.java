@@ -83,7 +83,7 @@ public final class Necromancy {
 		return entity instanceof Player || role != null && role.kind() == Role.Kind.CIVILIZED && role != Role.GUARD;
 	}
 
-	private static boolean hasNecromancerNear(LivingEntity victim) {
+	static boolean hasNecromancerNear(LivingEntity victim) {
 		return !victim.level().getEntitiesOfClass(Evoker.class, victim.getBoundingBox().inflate(RANGE),
 			evoker -> evoker.isAlive() && canCallMore(evoker)).isEmpty();
 	}

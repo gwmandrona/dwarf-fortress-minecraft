@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.society;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
@@ -164,6 +165,10 @@ public final class Routines {
 		people.keySet().forEach(id -> SocietyData.of(level).watch(id, level.getGameTime(), SECOND));
 		goOn(level, people);
 		if (StoryModule.isRaided(level)) {
+			return;
+		}
+		if (CursedLands.isUnsafe(level, place.centerX(), place.centerZ())) {
+			people.values().forEach(villager -> shelter(level, villager));
 			return;
 		}
 		boolean festive = StoryModule.festivalAt(level, place.site().id()).isPresent() || StoryModule.isPreachedAt(level, place.site().id());
@@ -333,6 +338,15 @@ public final class Routines {
 			}
 			default -> { }
 		}
+	}
+
+	/** Whoever is outside goes home, and those inside stay there. */
+	private static void shelter(ServerLevel level, Villager villager) {
+		if (!isFree(villager)) return;
+		OUTINGS.remove(villager);
+		if (CursedLands.hasRoof(level, villager.blockPosition().above())) return;
+		villager.getBrain().getMemory(MemoryModuleType.HOME).filter(home -> home.dimension() == level.dimension())
+			.ifPresent(home -> villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(home.pos(), SPEED, 1)));
 	}
 
 	/** Called every tick after a mob has decided where to go, and before it moves. */

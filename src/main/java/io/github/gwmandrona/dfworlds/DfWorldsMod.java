@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds;
 
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.cavern.CavernModule;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.coin.CoinModule;
@@ -76,6 +77,7 @@ public class DfWorldsMod implements ModInitializer {
 		MachineModule.initBlocks();
 		SmithingModule.init();
 		CoinModule.initItems();
+		CursedLands.initItems();
 		TerrainModule.init();
 		CreatureModule.init();
 		Injuries.init();
@@ -83,6 +85,7 @@ public class DfWorldsMod implements ModInitializer {
 		Landscape.init();
 		Game.init();
 		Seasons.init();
+		CursedLands.init();
 		StoryModule.init();
 		TradingModule.init();
 		CivicModule.init();

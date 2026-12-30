@@ -220,5 +220,16 @@
 	"item.dfworlds.copper_coin": "Copper Coin",
 	"item.dfworlds.silver_coin": "Silver Coin",
 	"item.dfworlds.gold_coin": "Gold Coin",
-	"item.dfworlds.coin_pouch": "Coin Pouch"
+	"item.dfworlds.coin_pouch": "Coin Pouch",
+	"block.dfworlds.sliver_barb": "Sliver Barb",
+	"item.dfworlds.gutter_cruor": "Gutter Cruor",
+	"item.dfworlds.waxed_hood": "Waxed Hood",
+	"death.attack.dfworlds.husked": "%1$s was lost to cursed land",
+	"death.attack.dfworlds.husked.player": "%1$s was lost to cursed land while fighting %2$s",
+	"gamerule.dfworlds.cursed_lands": "Cursed lands",
+	"gamerule.dfworlds.cursed_lands.description": "Evil lands have foul rain, clouds that turn the living, or dead who get up again.",
+	"gamerule.dfworlds.cursed_land_strength": "How often cursed lands show what they can do",
+	"gamerule.dfworlds.cursed_land_strength.low": "Low",
+	"gamerule.dfworlds.cursed_land_strength.usual": "Usual",
+	"gamerule.dfworlds.cursed_land_strength.high": "High"
 }

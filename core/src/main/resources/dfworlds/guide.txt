@@ -194,13 +194,13 @@ From a crowded town, settlers set out to found a village. It begins with tents a
 When you come back to a town, you are told what changed there and why. Nobody builds where you dug or built, and nobody touches a house you changed.
 
 == Wild land
-Land does not stay as it is. Great beasts claim it: look for clawed trees and bones. Few animals are left there, and in the open the beast may come for you. It keeps away from houses and camps.
+Great beasts claim land: look for clawed trees and bones. The beast keeps away from houses and camps.
 
-Evil spreads from those who feed it, and trees turn pale. Slay many of the dead there to free a stretch of it. It only ends for good with whoever is behind it.
+Every evil land has a curse: foul rain, clouds that make husks, or dead who get up again. Once warned, find a roof or wear a waxed hood. Water washes it off. Burn or bury the fallen.
 
-Hunt too much in one place, and animals grow rare for some days.
+Sliver barbs grow there right after and sell well. Three and a glass bottle make a drink that fools the dead. Slay many of the dead to free a stretch of evil land.
 
-Land around anything you build stays as it is.
+Hunt too much in one place, and animals grow rare.
 
 == Ruins and dungeons
 You can see how a ruin ended, and it can live again: see "Bring back a ruin".
@@ -223,7 +223,7 @@ Time passes and you get hungry, as on a walk. Something may ambush you. Roads ar
 You need a boat with you to cross water. Companions and pets near you come along.
 
 == Caravans
-Traders walk from town to town. Ask for rumors, and people may tell you of one. Its mark moves with it.
+Traders walk from town to town. Rumors tell you of one, and its mark moves with it.
 
 - Sneak and use the trader to see their goods. One is always something fine.
 

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.caravan.Holdup;
 import io.github.gwmandrona.dfworlds.caravan.Road;
 import io.github.gwmandrona.dfworlds.caravan.Wares;
@@ -69,6 +70,8 @@ final class Train {
 	private static final int DISTANCE = 18;
 	/** Foes this far away have given up. */
 	private static final int FLED = 40;
+	/** How far ahead they look at the sky. */
+	private static final int SIGHT = 32;
 	private static final int TRADER_XP = 3;
 
 	final CaravanData.Caravan caravan;
@@ -211,7 +214,7 @@ final class Train {
 			else if (!animal.isLeashed()) animal.setLeashedTo(trader, true);
 		}
 		guards.stream().filter(guard -> guard.getTarget() == null && guard.distanceTo(trader) > 24).forEach(this::bring);
-		if (caravan.isResting() || isBusy()) {
+		if (caravan.isResting() || isBusy() || waits()) {
 			still = 0;
 			return;
 		}
@@ -256,8 +259,14 @@ final class Train {
 			.filter(pos -> Math.abs(pos.getY() - trader.getBlockY()) <= 4).orElse(trader.blockPosition());
 	}
 
+	/** People who know the road do not walk into cursed weather. Those who are in it already hurry on. */
+	private boolean waits() {
+		Road.Point next = caravan.way.at(caravan.travelled + SIGHT);
+		return CursedLands.isUnsafe(level, next.x(), next.z()) && !CursedLands.isUnsafe(level, trader.getBlockX(), trader.getBlockZ());
+	}
+
 	private Vec3 ahead() {
-		if (fighting) return null;
+		if (fighting || !caravan.isResting() && waits()) return null;
 		if (caravan.isResting()) {
 			if (camp == null) {
 				Road.Point at = caravan.position();

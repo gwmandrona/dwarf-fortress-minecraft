@@ -220,6 +220,16 @@ public final class StoryModule {
 		return Delving.describe(level, story, place.site().id()).orElseGet(() -> place.plan().fate().describe(story.history()));
 	}
 
+	/** The name of the place whose dungeon a player is in. */
+	public static Optional<String> dungeonAt(ServerPlayer player, StoryLevel story) {
+		return story.dungeonAt(player.blockPosition(), 0).map(d -> Names.within(story.history().siteName(d.site())));
+	}
+
+	/** True while somebody keeps watch in the dungeon that a player is in. */
+	public static boolean isWatched(ServerPlayer player, StoryLevel story) {
+		return story.dungeonAt(player.blockPosition(), 0).filter(d -> Delving.isSealed(player.level(), story, d)).isPresent();
+	}
+
 	/** What a quest pays, in short. */
 	public static String payOf(Quest quest) { return Bounty.inShort(quest); }
 

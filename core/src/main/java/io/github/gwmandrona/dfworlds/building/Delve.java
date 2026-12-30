@@ -356,7 +356,7 @@ public final class Delve {
 
 	private void nave() {
 		for (int f = -room.along() + 2; f <= room.along() - 2; f += 5) for (int side = -1; side <= 1; side += 2) pillar(side * 3, f);
-		for (int f = -room.along() + 4; f <= room.along() - 3; f += 5) hang(0, 5, f, Stuff.SOUL_LANTERN);
+		for (int f = -room.along() + 4; f <= room.along() - 3; f += 5) hang(0, 5, f, f < 0 ? Stuff.LANTERN : Stuff.SOUL_LANTERN);
 		for (int f = -2; f <= 2; f += 4) stand(0, f, Brick.of(Stuff.CANDLE));
 	}
 
@@ -593,6 +593,12 @@ public final class Delve {
 		for (int f = -6; f <= 6; f += 6) for (int a = -3; a <= 3; a += 6) hang(a, 6, f, f == 0 ? Stuff.LANTERN : Stuff.SOUL_LANTERN);
 		for (int side = -1; side <= 1; side += 2) for (int f = -5; f <= 3; f += 8) {
 			if (d.isSolid(x(side * 10, f), room.y() + 5, z(side * 10, f)) && !isKept(side * 9, f)) put(side * 9, 5, f, Brick.of(Stuff.BANNER, side > 0 ? toLeft() : room.right()));
+		}
+		// Fires that somebody keeps burning, or something.
+		for (int side = -1; side <= 1; side += 2) for (int f = -7; f <= 7; f += 7) {
+			if (!isFree(side * 7, f) || !isFree(side * 7, f + 1) || !isFree(side * 7, f - 1)) continue;
+			put(side * 7, 1, f, Stuff.CARVED);
+			put(side * 7, 2, f, Stuff.CAMPFIRE);
 		}
 		spot(Spot.Kind.MASTER, 0, 1, 2, back(), number);
 		if (dungeon.danger() >= 4) {

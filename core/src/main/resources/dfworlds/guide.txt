@@ -202,14 +202,16 @@ Hunt too much in one place, and animals grow rare for some days.
 
 Land around anything you build stays as it is.
 
-== Ruins and lairs
-Every ruin was somebody's home, and you can see how it ended. There is often a chest of what is left.
+== Ruins and dungeons
+You can see how a ruin ended, and it can live again: see "Bring back a ruin".
 
-Lairs, camps and tombs hold more, and so do their owners. The worse the beast, the richer its hoard.
+Tombs, vaults, lairs and places older than history have more below them. The stone in front says how bad it is, and so do people in town.
 
-In a tomb, think before you open anything.
+Those who keep watch sleep until you enter their room or make noise. Sneak, and mind the floor.
 
-A ruin can live again. See "Bring back a ruin" in the chapter Your own place.
+Use carved stones with an empty hand to read them. They answer the riddle at the gate. A cracked wall hides something.
+
+The hoard stays shut while its master lives, and digging is slow and loud.
 
 == Fast travel
 Open World map in your journal, click a place you have been to, and press Travel here.

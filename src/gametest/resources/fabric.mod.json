@@ -80,6 +80,7 @@
 			"io.github.gwmandrona.dfworlds.client.BeastClientTest",
 			"io.github.gwmandrona.dfworlds.client.LegendaryClientTest",
 			"io.github.gwmandrona.dfworlds.client.NightClientTest",
+			"io.github.gwmandrona.dfworlds.client.DungeonClientTest",
 			"io.github.gwmandrona.dfworlds.client.GrowthClientTest",
 			"io.github.gwmandrona.dfworlds.client.WildsClientTest",
 			"io.github.gwmandrona.dfworlds.client.ScarClientTest",

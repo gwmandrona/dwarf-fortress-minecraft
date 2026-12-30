@@ -65,6 +65,22 @@ public class OldSaveGameTest {
 		Files.delete(regions.resolve(Files.list(regions).findFirst().orElseThrow().getFileName()));
 		check(FirstBuildings.at(file, regions).withoutHalls(world).equals(hallless), "They changed their minds about halls");
 
+		// The same for dungeons. Nobody finds a stair in a lair they have been to.
+		Site lair = world.sites().stream().filter(s -> io.github.gwmandrona.dfworlds.dungeon.Dungeon.makeOf(s) != null && !hallless.contains(s.id())).findFirst().orElseThrow();
+		WorldScale.Area den = WorldScale.of(world).areaOf(lair);
+		saveChunk(regions, (den.minX() + den.maxX()) / 2 >> 4, (den.minZ() + den.maxZ()) / 2 >> 4);
+		check(!FirstBuildings.at(file, regions).withoutDungeons(world).contains(lair.id()), "Land that is new has no dungeons");
+		Properties shallow = new Properties();
+		try (var in = Files.newInputStream(file)) {
+			shallow.load(in);
+		}
+		shallow.remove("without_dungeons");
+		try (var out = Files.newOutputStream(file)) {
+			shallow.store(out, "");
+		}
+		check(FirstBuildings.at(file, regions).withoutDungeons(world).contains(lair.id()), "A lair that was seen before gets a dungeon");
+		check(FirstBuildings.at(file, regions).withoutHalls(world).equals(hallless), "Dungeons changed the halls");
+
 		DfTerrain terrain = new DfTerrain(world, 42);
 		StoryLevel story = new StoryLevel(world, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first);
 		for (StoryLevel.PlacedSite place : story.places()) check((place.plan().look() == null) == first.contains(place.site().id()), "Wrong buildings in " + place.site());

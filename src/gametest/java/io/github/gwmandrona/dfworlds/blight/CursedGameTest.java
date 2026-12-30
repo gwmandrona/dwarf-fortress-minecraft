@@ -39,7 +39,8 @@ import net.minecraft.world.phys.AABB;
 /** Stands in the rain, in the clouds and among the dead of the evil lands of the sample world. */
 public class CursedGameTest {
 	private static void check(boolean condition, String message) {
-		if (!condition) throw new IllegalStateException(message);
+		// Fails this test alone. Any other exception would end the whole run.
+		if (!condition) throw new net.minecraft.gametest.framework.GameTestAssertException(Component.literal(message), 0);
 	}
 
 	/** Someone on open cursed land of this kind, where nothing goes on yet. */
@@ -59,7 +60,15 @@ public class CursedGameTest {
 		for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-9, -2, -9), ground.offset(9, -1, 9))) level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
 		put(player, level, ground);
 		player.hasChangedDimension();
+		hush(player);
 		return player;
+	}
+
+	/** Ends what goes on, and puts off what the land would do by itself. When that is due depends on how long the tests before this one took. */
+	private static void hush(ServerPlayer player) {
+		CursedLands.call(player, null, 0);
+		Blight.Kind any = CursedLands.at(player.level(), player.getBlockX(), player.getBlockZ()).orElseThrow().kinds().iterator().next();
+		check(CursedLands.call(player, any, 1000000) == null, "The land does not wait");
 	}
 
 	private static void put(ServerPlayer player, ServerLevel level, BlockPos at) { player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), 0, 0, true); }
@@ -197,7 +206,7 @@ public class CursedGameTest {
 				check(Exposed.amountOn(player) == 0, "Water does not wash it off: " + Exposed.amountOn(player));
 				check(player.isAlive(), "Rain has killed someone");
 				put(player, level, middle);
-				CursedLands.call(player, null, 0);
+				hush(player);
 				level.getGameRules().set(WorldSettings.CURSED_LANDS, false, level.getServer());
 				check(CursedLands.call(player, Blight.Kind.RAIN, 0) != null && CursedLands.brief(player).isEmpty(), "Turning it off does nothing");
 				leave(player, middle);
@@ -250,7 +259,7 @@ public class CursedGameTest {
 			.thenIdle(400)
 			.thenExecute(() -> {
 				check(dead(level, middle).size() <= 6, "Too many came: " + dead(level, middle).size());
-				CursedLands.call(player, null, 0);
+				hush(player);
 			})
 			.thenWaitUntil(() -> helper.assertTrue(dead(level, middle).isEmpty(), "They stay up"))
 			.thenExecute(() -> {

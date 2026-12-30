@@ -14,14 +14,14 @@ Dragons, hydras, rocs, giants and their like show what they are about to do. Wat
 - Run sideways from a dragon's fire, and bring a shield.
 - A hydra heals when you rest.
 - A cyclops has only one eye.
-- Bring a mace for a bronze colossus.
+- Bring a mace, a [[weapon-types|war hammer or a flail]] for a bronze colossus.
 - Stand before a wall when a minotaur charges, and step aside.
 
 --- entity dfworlds:legendary_beast | More about how each one fights is here once you have seen one of them.
 | Dragon | 300 health. When it coils up, step back 3 blocks from its tail. Fire and lava do nothing to it.
 | Hydra | 240 health. One head goes limp with every seventh of it. After five seconds without a wound, it heals fast.
 | Roc | 200 health. It dives, carries you up and lets go. A raised shield turns the claws away. Sneak, or hit it hard, to be dropped early.
-| Bronze colossus | 240 health. Jump when the shock of its blow reaches you. Arrows, fire and poison do nothing, blades little, and a mace or an explosion much.
+| Bronze colossus | 240 health. Jump when the shock of its blow reaches you. Arrows, fire and poison do nothing, blades little, and a mace, a hammer, a flail or an explosion much.
 | Giant | 180 health. It sweeps a tree at everyone before it, and kicks whoever stands at its feet. Get behind it.
 | Cyclops | 160 health. It throws boulders, but they break no blocks. An arrow in the eye blinds it for five seconds.
 | Ettin | 180 health. Left, right, and then both clubs. Step back before the third blow.
@@ -39,7 +39,7 @@ Some beasts are one of a kind: forgotten beasts, titans and demons. They wait in
 
 "Beware its" names its one trick. It rears up for a second before it uses that, so step aside.
 
-What it is made of matters. A pickaxe breaks stone and salt, a mace metal and glass, fire melts ice, and water puts out flames.
+What it is made of matters. A pickaxe breaks stone and salt, a mace or a hammer metal and glass, fire melts ice, and water puts out flames.
 
 --- entity dfworlds:behemoth | More about tricks and materials is here once you have seen one.
 Its trick, and what helps against it:
@@ -55,9 +55,9 @@ Its trick, and what helps against it:
 
 What it is made of:
 
-| Stone, metal, gems | Blades and arrows do little. Use a pickaxe on stone, and a mace on metal and gems.
+| Stone, metal, gems | Blades and arrows do little. Use a pickaxe on stone, and a mace, hammer or flail on metal and gems.
 | Salt, coal, amber, coral | A pickaxe
-| Glass | A mace
+| Glass | A mace, hammer or flail
 | Ice, snow | Fire, three times as much
 | Flame | Water, and bottles of it. Fire feeds it.
 | Mud, ash, water, steam | Arrows go right through. It has less health.

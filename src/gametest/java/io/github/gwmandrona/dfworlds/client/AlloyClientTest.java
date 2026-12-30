@@ -32,13 +32,17 @@ public class AlloyClientTest implements FabricClientGameTest {
 				"gamerule advance_time false", "gamerule spawn_mobs false"}) {
 				game.getServer().runCommand(command);
 			}
+			// The chat has to be empty again.
+			context.waitTicks(200);
 			scene(context, game, AlloyScenes::armory, "alloys-weapons");
 			for (String item : new String[] {"steel_greatsword", "steel_halberd", "steel_war_hammer", "steel_flail", "steel_dagger"}) {
 				onServer(game, player -> AlloyScenes.hold(player, item));
-				context.waitTicks(15);
+				// Slow weapons take a while until they are up.
+				context.waitTicks(40);
 				picture(context, "alloys-hold-" + item.substring(6));
 			}
 			onServer(game, player -> AlloyScenes.hold(player, "platinum_greatsword"));
+			onServer(game, AlloyScenes::turn);
 			context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 			context.waitTicks(15);
 			picture(context, "alloys-hold-from-outside");
@@ -61,7 +65,7 @@ public class AlloyClientTest implements FabricClientGameTest {
 			picture(context, "crucible-melting");
 			context.waitFor(client -> !screen(client).potForTest().things().get(3).isEmpty());
 			context.waitTicks(3);
-			check(context.computeOnClient(client -> screen(client).potForTest().things().get(3).getHoverName().getString()).contains("wrought steel"), "it is not an alloy of two that belong together");
+			check(context.computeOnClient(client -> screen(client).potForTest().things().get(3).getHoverName().getString()).contains("wrought Steel"), "it is not an alloy of two that belong together");
 			picture(context, "crucible-done");
 			act(context, Deed.TAKE_OUT, 3);
 			page(context, CrucibleScreen.Page.METALS, "crucible-notes-some");

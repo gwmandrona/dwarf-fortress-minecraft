@@ -120,7 +120,8 @@ public record Past(String name, double renown, Map<Foe, Integer> kills, List<Str
 		List<String> parts = new ArrayList<>();
 		for (Foe foe : Foe.values()) {
 			if (kills.getOrDefault(foe, 0) > 0) {
-				parts.add(kills.get(foe) + " " + foe.words());
+				String whom = foe.words();
+				parts.add(kills.get(foe) + " " + (kills.get(foe) == 1 && (foe == Foe.BEAST || foe == Foe.OTHER) ? whom.substring(0, whom.length() - 1) : whom));
 			}
 		}
 		return "Killed " + (parts.size() == 1 ? parts.getFirst() : all + ": " + String.join(", ", parts));

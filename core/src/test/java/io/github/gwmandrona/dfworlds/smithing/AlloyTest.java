@@ -141,7 +141,7 @@ class AlloyTest {
 		assertFalse(past.earnsName());
 		past = past.slew(Foe.BEAST, 1, "Smokefang", "Urist", 101);
 		assertTrue(past.earnsName());
-		assertEquals("Killed 30: 29 of the dead, 1 beasts", past.tally(false));
+		assertEquals("Killed 30: 29 of the dead, 1 beast", past.tally(false));
 		past = past.called(past.deserved(Arms.HAMMER, new Random(1)));
 		assertFalse(past.earnsName() || past.name().isBlank());
 		for (int i = 0; i < 30; i++) past = past.slew(Foe.DEAD, 1, "", "Urist", 102);

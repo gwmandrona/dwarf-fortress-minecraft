@@ -505,11 +505,13 @@ def recipe(name, unlocked_by, value):
 def held(size):
     """How a large weapon is held: like a tool, but bigger, with the hand near the end of the handle."""
     up = 3.2 + (size - 1) * 7
+    # In front of the eyes it is only a little bigger and further away, or it would hide half of what is there.
+    near, far = round(0.68 * size ** 0.5, 3), [1.13, 3.2 + (size - 1) * 1.5, round(1.13 - (size - 1) * 4, 2)]
     return {"parent": "minecraft:item/generated", "display": {
         "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, up + 1, 0.5 + size], "scale": [size, size, 1]},
         "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, up + 1, 0.5 + size], "scale": [size, size, 1]},
-        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, up * 0.8 + 0.6, 1.13], "scale": [size * 0.72, size * 0.72, 0.68]},
-        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, up * 0.8 + 0.6, 1.13], "scale": [size * 0.72, size * 0.72, 0.68]}}}
+        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": far, "scale": [near, near, 0.68]},
+        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": far, "scale": [near, near, 0.68]}}}
 
 
 def result(name, count=1):

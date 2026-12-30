@@ -41,8 +41,8 @@ public final class AlloyScenes {
 		}
 		for (BlockPos pos : BlockPos.betweenClosed(room.offset(-7, -1, -6), room.offset(7, 6, 7))) {
 			int x = pos.getX() - room.getX(), y = pos.getY() - room.getY(), z = pos.getZ() - room.getZ();
-			boolean wall = Math.abs(x) == 7 || y == -1 || y == 6 || z == -6 || z == 7;
-			level.setBlockAndUpdate(pos, (!wall ? Blocks.AIR : y == -1 ? Blocks.POLISHED_ANDESITE : y == 6 ? Blocks.DARK_OAK_PLANKS : Blocks.STONE_BRICKS).defaultBlockState());
+			boolean wall = Math.abs(x) == 7 || y == -1 || z == -6 || z == 7;
+			level.setBlockAndUpdate(pos, (!wall ? Blocks.AIR : y == -1 ? Blocks.POLISHED_ANDESITE : Blocks.STONE_BRICKS).defaultBlockState());
 		}
 		for (int x = -4; x <= 4; x += 4) level.setBlockAndUpdate(room.offset(x, 5, 0), Blocks.LIGHT.defaultBlockState());
 		player.teleportTo(level, room.getX() + 0.5, room.getY(), room.getZ() + 1.5, Set.of(), 180, 0, true);
@@ -112,14 +112,15 @@ public final class AlloyScenes {
 		level.setBlockAndUpdate(room.offset(-3, 1, -3), Metals.CRUCIBLE.defaultBlockState());
 		level.setBlockAndUpdate(room.offset(3, 0, -3), Metals.PLATINUM_BLOCK.defaultBlockState());
 		level.setBlockAndUpdate(room.offset(3, 1, -3), Metals.CRUCIBLE.defaultBlockState().setValue(CrucibleBlock.CONTENTS, CrucibleBlock.Contents.BARS));
-		player.teleportTo(level, room.getX() + 1.6, room.getY() + 0.5, room.getZ() - 0.4, Set.of(), 155, 15, true);
+		level.setBlockAndUpdate(room.offset(1, 0, -1), Blocks.POLISHED_ANDESITE.defaultBlockState());
+		player.teleportTo(level, room.getX() + 1.5, room.getY() + 1, room.getZ() - 0.4, Set.of(), 157, 27, true);
 	}
 
 	/** The pack of somebody who works with metals, and who found out a little already. */
 	public static void study(ServerPlayer player) {
 		ServerLevel level = player.level();
 		level.setBlockAndUpdate(room.offset(0, 1, -4), Metals.CRUCIBLE.defaultBlockState());
-		player.teleportTo(level, room.getX() + 0.5, room.getY(), room.getZ() - 1.5, Set.of(), 180, 25, true);
+		player.teleportTo(level, room.getX() + 0.5, room.getY(), room.getZ() - 1.5, Set.of(), 180, 6, true);
 		var bags = player.getInventory();
 		bags.clearContent();
 		Ring ring = Melting.ring(level);
@@ -163,6 +164,11 @@ public final class AlloyScenes {
 		bags.setItem(10, made("silver", "chestplate", null));
 		bags.setItem(11, new ItemStack(Metals.item("platinum_war_hammer")));
 		bags.setItem(12, Cast.bars(trueAlloy(level, Metal.STEEL, Addition.TIN), 12));
+	}
+
+	/** Before the wall with the weapons, but looking away from it. */
+	public static void turn(ServerPlayer player) {
+		player.teleportTo(player.level(), room.getX() + 1.5, room.getY(), room.getZ() + 1.5, Set.of(), 15, 0, true);
 	}
 
 	/** Puts a weapon into the player's hand, before the wall with the weapons. */

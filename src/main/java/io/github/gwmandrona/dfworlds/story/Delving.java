@@ -2,8 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.alchemy.Samples;
 import io.github.gwmandrona.dfworlds.coin.Loot;
-import io.github.gwmandrona.dfworlds.creature.Warders;
 import io.github.gwmandrona.dfworlds.creature.Mummies;
+import io.github.gwmandrona.dfworlds.creature.Warders;
 import io.github.gwmandrona.dfworlds.dungeon.Dungeon;
 import io.github.gwmandrona.dfworlds.dungeon.Lore;
 import io.github.gwmandrona.dfworlds.dungeon.Make;
@@ -11,6 +11,8 @@ import io.github.gwmandrona.dfworlds.dungeon.Riddle;
 import io.github.gwmandrona.dfworlds.dungeon.Room;
 import io.github.gwmandrona.dfworlds.dungeon.Spot;
 import io.github.gwmandrona.dfworlds.fortress.Side;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.machine.MachineModule;
@@ -607,6 +609,7 @@ public final class Delving {
 		String name = Names.within(story.history().siteName(site));
 		for (ServerPlayer player : raiders(level, placed, state)) {
 			player.giveExperiencePoints(EXPERIENCE * placed.dungeon().danger());
+			Progress.did(player, Milestone.CLEARED_DUNGEON);
 			if (!HudWatch.announce(player, Names.sentences(name + " is silent"), "Nobody keeps watch over the hoard any more.")) say(player, Names.sentences(name + " is silent. Nobody keeps watch over the hoard any more."), ChatFormatting.GOLD);
 		}
 	}

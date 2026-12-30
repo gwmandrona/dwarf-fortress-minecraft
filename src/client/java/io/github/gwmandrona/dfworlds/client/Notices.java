@@ -37,6 +37,9 @@ final class Notices {
 	private static final List<Practice> PRACTICES = new ArrayList<>();
 	private static HudPayloads.Arrived arrival;
 	private static int arrivalLeft;
+	/** The title of a page in the guide. */
+	private static String page = "";
+	private static int pageLeft;
 
 	private Notices() {
 	}
@@ -47,6 +50,12 @@ final class Notices {
 			arrival = arrived;
 			arrivalLeft = ARRIVAL;
 		});
+	}
+
+	/** Points to a page of the guide, which the key for it opens as long as this is there. */
+	static void page(String title, int ticks) {
+		page = title;
+		pageLeft = ticks;
 	}
 
 	private static float progress(int experience) {
@@ -85,9 +94,11 @@ final class Notices {
 	static void clear() {
 		PRACTICES.clear();
 		arrival = null;
+		pageLeft = 0;
 	}
 
 	static void tick() {
+		pageLeft = Math.max(0, pageLeft - 1);
 		PRACTICES.removeIf(practice -> --practice.left <= 0);
 		PRACTICES.forEach(practice -> practice.drawn = Mth.lerp(0.25F, practice.drawn, progress(practice.experience)));
 		if (arrival != null && --arrivalLeft <= 0) {
@@ -102,6 +113,16 @@ final class Notices {
 
 	private static void skills(GuiGraphicsExtractor graphics) {
 		int wide = Glass.panelWidth(graphics, MiniMap.FRAME), x = graphics.guiWidth() - MiniMap.GAP - wide, y = graphics.guiHeight() - 3 - HEIGHT - PurseChip.room();
+		if (pageLeft > 0) {
+			float alpha = Math.min(1, pageLeft / (float) FADE);
+			int height = 2 * Glass.lineHeight() + 5;
+			y += HEIGHT - height;
+			graphics.fill(x, y, x + wide, y + height, Glass.faded(Glass.PANE, alpha));
+			graphics.fill(x, y, x + 2, y + height, Glass.faded(Look.GOLD, alpha));
+			int below = Glass.small(graphics, page, x + PAD + 1, y + 3, wide - 2 * PAD, 1, Glass.faded(Look.INK, alpha));
+			Glass.small(graphics, GuideKeys.nameOf("guide") + ": read in the guide", x + PAD + 1, below, Glass.faded(Look.FAINT, alpha));
+			y -= HEIGHT + GAP;
+		}
 		for (Practice practice : PRACTICES.reversed()) {
 			float alpha = Math.min(1, practice.left / (float) FADE);
 			int accent = practice.promoted ? Look.GOLD : Look.INK;

@@ -1,0 +1,138 @@
+= Below the ground | minecraft:lantern
+
+== Dungeons
+id: dungeons
+icon: minecraft:chiseled_stone_bricks
+picture: dungeon | A tomb, seen from above
+words: tomb, vault, labyrinth, lair, crypt, guard, danger, sleep, sneak, mysterious
+opens: did in-dungeon
+docs: dungeons.md
+code: dungeon
+Tombs, vaults, labyrinths, lairs and places older than history have more below them. A stone in front says how bad it is, from "A few dangers" to "Few ever came back". Use it to read who lies there.
+
+- Guards sleep until you enter their room, come close or make noise. Sneak past, or strike first.
+- Once everybody has left, they go back to their places and heal.
+- Mind the floor. A trap that you see can be stepped around or taken apart.
+- Digging in takes four times as long, and everyone hears it.
+- With more players, the master of the place is stronger, and there is more to find.
+
+Tombs also hold mummies. They stand still until somebody opens a chest close by.
+
+If you are stuck at a gate, see [[dungeon-riddles|Gates and riddles]].
+
+== Gates and riddles
+id: dungeon-riddles
+icon: minecraft:lever
+picture: riddle | The way to the gate
+words: lever, puzzle, gate, stuck, carving, engraving, answer, marked stones, secret room, cracked wall
+opens: did in-dungeon
+docs: dungeons.md
+A gate with levers waits for an answer. It is on the walls that you passed on the way. Use carved stones with an empty hand to read them. They tell of whoever lies here.
+
+- A wrong lever wakes whoever is in the room, and the gate gives a hint.
+- Where some stones of the floor are marked, step only on those.
+- A cracked wall breaks at a touch. There is a small room behind it.
+
+== The hoard
+id: dungeon-hoards
+icon: minecraft:chest
+picture: hoard | The last room
+words: chest, locked, treasure, master, boss, loot, finish, artifact
+opens: did cleared-dungeon
+docs: dungeons.md
+The chest in the last room cannot be opened or broken while the master of the place lives. Beat the master, and all is quiet: the gate behind opens, every guard falls, and no trap goes off any more.
+
+- There are 10 to 90 silver in it, [[rare-finds|rare finds]], and what history says was always there.
+- The lord of a tomb calls for help at half health.
+- Tombs and vaults stay silent from then on. A lair can be taken again.
+
+Towns pay whoever is the first to come back out. Look at the notice board before you go.
+
+== Caverns
+id: caverns
+icon: minecraft:glow_lichen
+picture: cavern | The second cavern
+words: cave, underground, dark, beasts, deep, stairs, layer, troglodyte, reacher, ogre
+opens: did in-cavern
+docs: caverns.md
+code: cavern
+Three caverns lie below each other, around the heights 8, -66 and -140. Stairs lead down from many dwarven halls, or you can dig. Beasts come only out of full darkness, and keep away from torches, so light your camp.
+
+| First | Tower-caps and fungiwood. Troglodytes, cave bears, giant bats
+| Second | Spore trees and tunnel tubes. Cave crawlers, ogres, devourers
+| Third | Black-caps, nether-caps and blood thorns. Hungry heads and cave dragons
+
+- Do not look a reacher in the eye.
+- A cave floater bursts into poison when it dies.
+- Many of the beasts can be [[animals-to-train|trained]].
+- Something that [[forgotten-beasts|nobody has a name for]] may find you if you stay long.
+
+Below the third lies the magma sea. See [[adamantine|Adamantine]] before you go.
+
+== Cavern plants
+id: cavern-plants
+icon: dfworlds:plump_helmet
+picture: cavern-crops | A field in the dark
+about: dfworlds:plump_helmet, dfworlds:cave_wheat, dfworlds:sweet_pod, dfworlds:pig_tail, dfworlds:dimple_cup, dfworlds:quarry_bush
+words: farm, mushroom, crop, grow, seeds, food, underground farm, dye, string, sugar
+opens: item dfworlds:plump_helmet, item dfworlds:cave_wheat
+docs: caverns.md
+What grows in the caverns also grows in a dark cellar. Plant a few on dirt, mud or moss where the light is 12 or less, and they spread by themselves, slowly, until about six stand together.
+
+| Plump helmet | All three caverns. Food.
+| Cave wheat | The first. Three make bread.
+| Sweet pod | The first. Food, or sugar.
+| Pig tail | The second. String.
+| Dimple cup | The second and third. Blue dye.
+| Quarry bush | The third. Food.
+
+{recipe dfworlds:bread_from_cave_wheat}
+
+{recipe dfworlds:sugar_from_sweet_pod}
+
+{recipe dfworlds:string_from_pig_tail}
+
+{recipe dfworlds:blue_dye_from_dimple_cup}
+
+== Tribes
+id: tribes
+icon: minecraft:bone_block
+picture: tribe | A camp of bat men
+about: TRIBESMAN
+words: animal people, camp, gift, trust, trade, barter, bat men, antmen, serpent men, hut, language
+opens: role TRIBESMAN, did met-tribe
+docs: caverns.md
+Animal people live in the caverns, in huts around a fire. They do not speak your language, so what counts is what you do. Bring gifts: metal, glass, leather, coal or food. They want what does not exist down there.
+
+- One in five tribes likes strangers. One in four attacks them.
+- If they stand up to attack, hold a good gift in your hand, and they wait.
+- At 10 trust they trade with you and tell you about the land. At 40 they fight for you.
+- They have no use for coins, and barter instead. What they have comes back each day.
+- Ask what troubles them. Killing the beast they fear earns 30 trust.
+- They do not forget blows, deaths, or a hand in their stores.
+
+The camp is on your map once you have found it.
+
+== Too deep
+id: too-deep
+icon: minecraft:obsidian
+picture: spire-warning | It is not empty in there
+words: underworld, demons, spire, seal, obsidian, dig, hell, warning, hollow, close, shaft
+opens: item dfworlds:raw_adamantine
+docs: underworld.md
+code: underworld
+Do not dig down the middle of a spire. It hums when you are near it, and warns you four times on the way. The last warning means what it says. What comes out does not go back by itself.
+
+Should it be open already, close it: fill one whole layer of the shaft, three by three blocks, with obsidian. If you came from above, the layer you dug through needs only the block you took out. Then everyone sleeps better.
+
+--- did in-underworld | What waits below, you find out only by going there.
+| Brutes | They charge. Step aside.
+| Reavers | Each blow makes you wither. Keep them away.
+| Slag | It falls apart into smaller ones.
+| Flames | They shoot fire. Get close, or behind something.
+
+- There is no water, no map and no sleep. The compass shows the way back up, and the black hall.
+- Companions wait above.
+- A hall stands 60 to 85 blocks from the ladder. Its master has a name and a trick. Behind the throne is what you came for.
+- While the shaft is open, demons come at night within 640 blocks of it, and the master falls upon towns. Killing the master ends that, and halves the rest.
+- Only the seal ends it all. The nearest town will thank you.

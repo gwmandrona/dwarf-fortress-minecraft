@@ -5,6 +5,8 @@ import io.github.gwmandrona.dfworlds.cavern.TribeData.Tie;
 import io.github.gwmandrona.dfworlds.creature.CavernBodies;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.TribeLaw;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
@@ -174,6 +176,7 @@ public final class Tribes {
 		if (layer < 0) {
 			return;
 		}
+		Progress.did(player, Milestone.IN_CAVERN);
 		for (int[] cell : Tribe.cellsNear(player.getBlockX(), player.getBlockZ(), HUNTS)) {
 			Tribe tribe = in(level, terrain, layer, cell[0], cell[1]).orElse(null);
 			if (tribe != null) {
@@ -253,6 +256,7 @@ public final class Tribes {
 
 	private static void meet(ServerPlayer player, Tribe tribe, Tie tie) {
 		tie.met = true;
+		Progress.did(player, Milestone.MET_TRIBE);
 		TribeData.of(player.level()).setDirty();
 		String how = isEnemy(player, tribe.key()) ? " They raise their spears. A gift in your hand might calm them." : tie.trust >= Trust.TRADES ? " They wave you closer." : " They watch you closely.";
 		player.sendSystemMessage(Component.literal(tribe.people().plural() + " live here: " + tribe.title() + "." + how).withStyle(ChatFormatting.GOLD));

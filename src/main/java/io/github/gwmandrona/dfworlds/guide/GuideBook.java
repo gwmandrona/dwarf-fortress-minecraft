@@ -10,8 +10,11 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
@@ -37,6 +40,7 @@ public final class GuideBook {
 
 	/** Called once when the mod starts. */
 	public static void init() {
+		Progress.init();
 		UseItemCallback.EVENT.register((user, level, hand) -> {
 			ItemStack held = user.getItemInHand(hand);
 			if (!(user instanceof ServerPlayer player) || !isGuide(held)) {
@@ -74,8 +78,20 @@ public final class GuideBook {
 
 	/** Writes down the text as it is now. An old book may have an older one. */
 	private static void write(ItemStack guide) {
-		guide.set(DataComponents.WRITTEN_BOOK_CONTENT, content(Guide.book().pages().stream()
-			.map(page -> Filterable.<Component>passThrough(Component.literal(page))).toList()));
+		guide.set(DataComponents.WRITTEN_BOOK_CONTENT, content(Guide.book().shortBook().leaves().stream()
+			.map(leaf -> Filterable.<Component>passThrough(page(leaf))).toList()));
+	}
+
+	private static Component page(ShortBook.Leaf leaf) {
+		if (leaf.entries().isEmpty()) {
+			return Component.literal(leaf.text());
+		}
+		MutableComponent page = Component.empty().append(Component.literal(leaf.text()).withStyle(ChatFormatting.BOLD)).append("\n");
+		for (ShortBook.Entry entry : leaf.entries()) {
+			page.append("\n").append(Component.literal(entry.title()).withStyle(style -> style.withColor(ChatFormatting.DARK_BLUE)
+				.withClickEvent(new ClickEvent.ChangePage(entry.leaf()))));
+		}
+		return page;
 	}
 
 	private static WrittenBookContent content(List<Filterable<Component>> pages) {
@@ -95,6 +111,7 @@ public final class GuideBook {
 	/** A new character of the same player begins without any of this. */
 	public static void forget(ServerPlayer player) {
 		player.removeAttached(WAS_GIVEN);
+		Progress.forget(player);
 	}
 
 	/** For characters from before there was a guide, and players without the mod. */

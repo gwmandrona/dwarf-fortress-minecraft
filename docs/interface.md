@@ -6,6 +6,7 @@ In a world made from an export, the mod redraws the screen you see while you pla
 |---|---|
 | **The screen during play** | Shows how your character is doing. Press **H** to choose what it shows. |
 | **Journal** | Press **J** to open and close it. Change the key under Options, Controls. |
+| **Guide** | Press **K** to open and close it, also over an item in your inventory. See [The guide](guide.md). |
 | **Legends** | Press **B** to look things up in the history of the world. See [The legends](legends.md). |
 | **Conversations** | Right-click a named person. Pick a reply with the mouse or the number keys. They stand still and face you until you are done, unless something attacks them. |
 | **Compass** | The strip at the top of the screen. It points to your open promises, the places you pinned and the enemies you know of. |

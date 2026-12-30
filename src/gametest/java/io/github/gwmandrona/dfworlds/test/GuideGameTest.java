@@ -6,8 +6,13 @@ import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.embark.Loadout;
 import io.github.gwmandrona.dfworlds.guide.Guide;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
+import io.github.gwmandrona.dfworlds.guide.Mark;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
+import io.github.gwmandrona.dfworlds.guide.Walkthrough;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,11 +57,50 @@ public class GuideGameTest {
 		helper.succeed();
 	}
 
+	/** The core tests see to it that everything of the mod is in the guide. This looks at it from the other side. */
 	@GameTest
-	public void everyChapterHasAnIcon(GameTestHelper helper) {
-		for (Guide.Chapter chapter : Guide.book().chapters()) {
-			helper.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.withDefaultNamespace(chapter.icon())), "Minecraft has no " + chapter.icon());
+	public void everythingInTheGuideExists(GameTestHelper helper) {
+		Stream.concat(Guide.book().chapters().stream().map(Guide.Chapter::icon), Stream.concat(Guide.book().pages().map(Guide.Page::icon),
+			Walkthrough.way().stages().stream().map(Walkthrough.Stage::icon))).forEach(icon ->
+				helper.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(icon)), "There is no item " + icon));
+		Guide.book().byThing().keySet().stream().filter(thing -> thing.contains(":")).map(Identifier::parse).forEach(thing ->
+			helper.assertTrue(BuiltInRegistries.ITEM.containsKey(thing) || BuiltInRegistries.BLOCK.containsKey(thing) || BuiltInRegistries.ENTITY_TYPE.containsKey(thing),
+				"There is no " + thing));
+		for (Mark mark : Walkthrough.watched()) {
+			boolean exists = switch (mark.kind()) {
+				case ITEM -> BuiltInRegistries.ITEM.containsKey(Identifier.parse(mark.what()));
+				case BLOCK -> BuiltInRegistries.BLOCK.containsKey(Identifier.parse(mark.what()));
+				case ENTITY -> BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mark.what()));
+				default -> true;
+			};
+			helper.assertTrue(exists, "Nobody can ever see " + mark);
 		}
+		helper.succeed();
+	}
+
+	/** What a player comes across opens pages for good. The walkthrough begins again with each character. */
+	@GameTest(environment = "dfworlds-test:embark", maxTicks = 1200)
+	public void whatAPlayerMeetsIsNoticed(GameTestHelper helper) {
+		ServerLevel export = helper.getLevel().getServer().getLevel(
+			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
+		String item = Walkthrough.watched().stream().filter(mark -> mark.kind() == Mark.Kind.ITEM && mark.what().startsWith("dfworlds:")).findFirst().orElseThrow().what();
+		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		player.addItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item))));
+		player.addItem(new ItemStack(Items.DIRT));
+		Progress.check(player);
+		helper.assertValueEqual(Set.of(), Progress.known(player), "what is noticed in other worlds");
+		player.teleportTo(export, 0.5, 200, 0.5, Set.of(), 0, 0, true);
+		Progress.check(player);
+		helper.assertTrue(Progress.known(player).contains("item " + item), "The player holds " + item + " but knows only " + Progress.known(player));
+		helper.assertFalse(Progress.known(player).contains("item minecraft:dirt"), "Things without any meaning are remembered");
+		Progress.did(player, Milestone.TALKED);
+		helper.assertTrue(Progress.done(player).contains("did talked"), "Talking was not ticked off");
+		GuideBook.forget(player);
+		helper.assertValueEqual(Set.of(), Progress.done(player), "what a new character has done");
+		helper.assertTrue(Progress.known(player).contains("did talked"), "The player forgot what they knew");
+		Progress.did(player, Milestone.TALKED);
+		helper.assertTrue(Progress.done(player).contains("did talked"), "The second character cannot tick anything off");
+		player.level().getServer().getPlayerList().remove(player);
 		helper.succeed();
 	}
 
@@ -88,7 +132,7 @@ public class GuideGameTest {
 	@GameTest
 	public void readableWithoutTheModAndOnLecterns(GameTestHelper helper) {
 		ServerPlayer player = survivor(helper, 2.5, 2.5);
-		int all = Guide.book().pages().size();
+		int all = Guide.book().shortBook().leaves().size();
 		player.setItemInHand(InteractionHand.MAIN_HAND, GuideBook.create());
 		helper.assertValueEqual(0, pages(player.getMainHandItem()), "pages of a new guide");
 		player.gameMode.useItem(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND);

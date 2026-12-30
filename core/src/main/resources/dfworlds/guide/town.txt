@@ -1,0 +1,169 @@
+= Life in town | minecraft:bell
+
+== Towns
+id: towns
+picture: towns-streets | A street of elves
+about: GUARD
+words: town, city, village, hamlet, hall, gate, castle, building, house, architecture
+opens: did in-town
+docs: towns-and-stories.md, buildings.md
+code: story, building
+A title tells you where you are when you arrive, and how the place fares. Shops, libraries, taverns and temples are open to you. What lies in the barrels and on the shelves belongs to someone.
+
+Every people builds in its own way.
+
+| Humans | Timber houses on stone feet, around a square
+| Dwarves | Often inside their mountain. Look for a gate, and take the stairs behind it.
+| Elves | Homes grown from living trees, with rooms up in the branches
+| Goblins | Dark towers. They attack strangers.
+
+- Right-click an engraving in the wall of a building, on the right as you come in, to learn what happened there.
+- An iron golem and some guards watch over each town.
+- Banners in the streets show who holds it. A conquered town flies those of its conqueror.
+
+== Towns that change
+id: growing-towns
+icon: minecraft:scaffolding
+picture: growth | A house, half built
+words: grow, shrink, wall, settlers, new village, repair, plundered, empty houses
+docs: town-growth.md
+Towns with years of peace grow. Houses go up block by block, some towns raise a wall, and settlers from crowded towns found villages. After an attack, people leave, and houses at the edge fall apart until they come back.
+
+When you come back, you are told what changed and why. A plundered town takes about two years to repair.
+
+Nobody touches what you built or changed. To keep towns you have seen as they are, turn off Towns change under World settings.
+
+== Rulers' demands
+id: rulers
+icon: minecraft:golden_helmet
+words: king, queen, baron, noble, mandate, demand, lord, mayor
+docs: civic-life.md
+code: civic
+Most weeks, a ruler wants something. You hear of it when you enter the town. Ask them "What do you demand?", bring it, and they pay you and think better of you.
+
+If it was for the town and nobody brings it, someone gets the blame. For three days, you can still pay for them or speak for them.
+
+You do not have to promise anything. If you do, it is in your journal, and breaking your word costs you some trust.
+
+If a ruler has much to discuss with you, choose "I am here on town matters."
+
+Rulers also judge [[crime|crimes]], sell [[land-and-houses|land]], and take people [[rise-to-power|into their service]].
+
+== Crime and trial
+id: crime
+icon: minecraft:iron_bars
+words: steal, theft, murder, guards, jail, prison, fine, wanted, arrest, judge, hammer, attack
+opens: did is-accused
+docs: civic-life.md
+Taking from a town's barrels or shelves, striking people and breaking altars are crimes, if anyone sees it. To be rid of the charges, go to the ruler and admit it, or deny it if you think they will believe you.
+
+| A fine | 3 silver for each point the crime weighs. Not for murder.
+| The cells | One to three days, which go by at once. Only when you are alone in the game.
+| The hammer | Up to eight blows. It hurts, but never kills.
+
+That ends it, and half of the lost trust comes back.
+
+If you deny it and nobody believes you, the sentence is half as bad again. Persuasion and friends help.
+
+Hitting back at someone who struck first is no crime. Killing a bandit is none either.
+
+== Taverns
+id: taverns
+icon: minecraft:jukebox
+picture: tavern | An evening in the tavern
+words: inn, drink, ale, song, bard, music, performer, round, drunk, tale
+docs: civic-life.md
+In the evening, a performer sings of what really happened here. You learn from it.
+
+- Talk to them to ask for a song, or buy everyone a round for 5 silver. The first one each day earns trust.
+- Tell a tale of your own, once a day. A good one earns silver. Great deeds, a way with words and one drink all help.
+- The keeper sells drinks. One or two do you good. More make the room turn.
+
+Wish to see it from the other side of the bar? An innkeeper is one of the eight [[jobs|jobs]].
+
+== Shortages
+id: shortages
+icon: minecraft:bread
+picture: shortage | Thin soup in the square
+words: hunger, famine, food, metal, expensive, price, starving, harvest, mine
+opens: did shortage-near
+docs: shortages.md
+Some towns run short of food or metal, and it costs double there. Look for a sign in the square, and ask anyone what happened. There is always a reason, and something you can do.
+
+- Bring food, or bars of metal. They pay a silver coin for four loaves of bread or two iron bars.
+- Prop up a fallen mine with 48 logs, for 8 silver.
+- Kill the leader of the bandits who block the road, for 24 silver.
+- Guard a [[caravans|caravan]] that goes there.
+- Or buy where there is plenty, and sell where there is not.
+
+If nobody helps, people leave, and hungry rulers go to war.
+
+== Seasons
+id: seasons
+icon: minecraft:snowball
+picture: winter | Winter in town
+words: winter, spring, summer, autumn, snow, crops, year, cold, calendar
+opens: did in-hard-winter
+docs: seasons-and-festivals.md
+code: season
+The year turns as you play: blossoms in spring, red leaves in autumn, and snow in winter that melts again. A season takes an hour of play, unless you change that.
+
+| Spring | Crops grow half again as fast
+| Autumn | Ripe crops may give one more
+| Winter | Open fields rest. Under any roof, even glass, crops grow on.
+
+Some winters are hard. The snow lies deep, wolves come closer, and towns can run out of food. The cold itself does nothing to you.
+
+Deserts, savannas and jungles have no winter.
+
+== Festivals
+id: festivals
+icon: minecraft:firework_rocket
+picture: festival | A festival at night
+words: party, holiday, dance, race, contest, throwing, fireworks, banner
+opens: did at-festival
+docs: seasons-and-festivals.md
+Every town that has enough to eat celebrates once in each season. Ask for rumors to hear of one nearby. Ask anyone there what they are celebrating.
+
+- Ask for food, or take cake from a table. Here, that is no theft.
+- Hop or crouch 12 times beside the pole to dance. Everyone there likes you better.
+- The foot race goes from corner to corner around the streets. Beat the best runner for a banner and 8 silver.
+- For the throwing contest, hit the targets with 8 balls from at least 8 blocks away. The middle counts 15 points.
+- Shops ask a fifth less.
+
+You can try the contests as often as you like.
+
+== Strange moods
+id: strange-moods
+icon: minecraft:amethyst_shard
+picture: mood | Someone in a strange mood
+words: fey, possessed, artifact, macabre, crazy, legendary, materials, maker
+opens: did mood-near
+docs: strange-moods.md
+Now and then, someone stops everything to make one great thing. The chat tells you who. Talk to them. They need two or three materials, and any item of that kind will do.
+
+- Some do not say it clearly. "I need something that shines" may mean gems. One who says nothing draws pictures.
+- You have an hour, and each thing you bring starts it again.
+- Bring everything, and they work for 40 seconds. Talk to them again, and what they made is yours. So is a friend.
+- The first thing you give for each demand decides what it is made of.
+
+If nobody helps, they lose their mind, and that can end badly for others, too.
+
+What they make never wears out. Weapons and armor have the best enchantments there are. A ring, an amulet or a goblet helps you while it is in your other hand.
+
+== Healers and wounds
+id: wounds
+icon: minecraft:white_wool
+picture: wounds | The upper left corner says what is wrong
+words: injury, bandage, broken bone, bleeding, heal, doctor, hurt, splint
+opens: did is-wounded
+docs: injuries.md
+code: injury
+Lasting injuries are off unless you turn them on under World settings. Hard hits can then break a bone or leave a cut that bleeds. The journal gets a page Wounds, where you treat them.
+
+- Wool, string or paper stops the bleeding and halves the rest. A broken bone needs two sticks as well.
+- A cut heals in 20 minutes of play, and a bone in an hour. A night's sleep takes 10 minutes off.
+- Every town has a healer. Ask anyone while you are hurt. It costs 2 silver a wound, or nothing where you are respected.
+- Armor over the part that was hit halves the chance. For a fall, that means boots.
+
+Only you and your companions get such wounds.

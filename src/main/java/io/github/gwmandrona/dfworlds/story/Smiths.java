@@ -10,6 +10,8 @@ import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.smithing.Arms;
 import io.github.gwmandrona.dfworlds.smithing.Metal;
@@ -115,6 +117,7 @@ public final class Smiths {
 		OrderData.Order order = new OrderData.Order(player.getUUID(), speaker.id(), home, arms, metal, Smith.name(arms, random), Smith.toOrder(skill, random), story.year(),
 			level.getDefaultClockTime() + WORK, false);
 		OrderData.of(level).add(order);
+		Progress.did(player, Milestone.ORDERED_GEAR);
 		return new Answer("Then I will begin at once. Come back " + when(level, order) + ".", null);
 	}
 

@@ -1,0 +1,54 @@
+= Crowns and thrones | minecraft:golden_helmet
+
+== Rise to power
+id: rise-to-power
+picture: realm | An oath to a ruler
+words: serve, thane, baron, count, duke, title, land, fief, king, queen, noble, lord, oath
+opens: did serves-ruler
+docs: ruling.md
+code: rule
+Tell a ruler "I want to serve you", and they take you in if their people respect you, at a standing of 25. Then ask for land. It takes the love of their people, and fame from [[your-legend|your deeds]].
+
+| Baron | Your first town: standing 40, fame 10
+| Count | The second: 60 and 25
+| Duke | The third: 80 and 45
+
+You choose which form of the title you want. You can serve only one ruler. If you leave their service, you lose your title and your land.
+
+{open journal REALM | Your realm}
+
+== The throne
+id: throne
+icon: minecraft:red_carpet
+words: king, queen, crown, heir, coup, usurp, succession, support, goblin
+opens: did holds-land
+docs: ruling.md
+There are three ways to a throne.
+
+| The towns | Ask the leaders of other towns if they would stand behind you. Once half of all towns do, and never more than five are needed, tell the ruler to step down. They will not forgive you.
+| The ruler | Hold two towns and a standing of 80, and ask to be named heir. If the ruler has a child, it takes 95. You rule when they die.
+| Goblins | They follow whoever slays their ruler. For a year, the page Your realm offers you the throne.
+
+Help their town, win their people, talk well, or bring 24 silver to someone who is almost willing.
+
+{open journal REALM | Your realm}
+
+== Ruling
+id: ruling
+icon: minecraft:bell
+words: tax, taxes, decree, unrest, revolt, rebellion, feast, wall, loyalty, war, peace, envoy, army
+opens: did holds-land, did wears-crown
+docs: ruling.md
+Each season, taxes go into your coffers. Take them out in any town of yours, or spend them on feasts, houses, walls and food for your people. High taxes make them grumble. Below 30 loyalty, they speak against you. Below 20, they can drive you out.
+
+On a throne you also decide about war and peace:
+
+- Declare war on any people in reach. Your own will not like it, and others even less.
+- No army marches until you send it, for 20 silver. You can go with it.
+- Ask for peace once a season. An enemy who is losing agrees sooner.
+- Envoys come to you, too. The screen tells you when one waits.
+- In your first two years, some neighbors do not bow to a stranger.
+
+You are always warned before anyone rises. Feasts, walls, victories and peace help. To rule in peace, turn off Unrest under World settings.
+
+{open journal REALM | Your realm}

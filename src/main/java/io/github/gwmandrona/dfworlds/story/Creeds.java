@@ -116,6 +116,10 @@ public final class Creeds {
 	String nameOf(int creed) { return faiths.name(history(), creed); }
 	private String godOf(Creed creed) { return Creed.whom(history(), creed.god()); }
 	private String townName(int site) { return history().siteName(site); }
+	boolean hasFaith(ServerPlayer player) {
+		return of(player).isPresent();
+	}
+
 	private Optional<Creed> of(ServerPlayer player) { return faiths.of(Legends.nameOf(player)); }
 
 	// --- What players remember ---------------------------------------------------------------------------------------

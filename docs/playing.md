@@ -98,7 +98,7 @@ If you don't pick one, the mod uses the world you exported last.
 
 Before you start, you choose your people, your hometown, and the skills and goods you bring. Everything is filled in already, so you can also just press **Set out**. The journal then opens and tells you what to try first. See [Making a character](embark.md).
 
-You also start with **The Adventurer's Guide**, a book that explains everything this mod adds, by topic. If you lose it, craft another from a log and a plank. See [The guide book](guide.md).
+You also start with **The Adventurer's Guide**, a book that walks you through everything this mod adds. **K** opens it too, and over an item in your inventory it opens the page about that item. See [The guide](guide.md).
 
 `/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder or zip in `dfworlds`. If it is gone, the game tells you before it opens the save. Worlds that come with the mod need nothing. The Minecraft seed does not change the land.
 

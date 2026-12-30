@@ -1,0 +1,179 @@
+= Metals and animals | dfworlds:steel_sword
+
+== Metals
+id: metals
+icon: dfworlds:tin_ingot
+picture: metals | Bronze, steel and adamantine
+words: ore, smelt, ingot, bar, armor, weapon, tier, best, iron, diamond, netherite, compare
+docs: metals-and-smithing.md
+code: metal, smithing
+Three metals join those of Minecraft. Bronze comes early, steel replaces diamond, and adamantine beats everything else. You mine, smelt and craft as always.
+
+| [[bronze|Bronze]] | As good as iron, and lasts half again as long
+| [[steel|Steel]] | Digs what diamond digs, but lasts a little less long
+| [[adamantine|Adamantine]] | Better than netherite, and fireproof
+
+Each makes a sword, spear, axe, pickaxe, shovel and hoe, and a full set of armor, with the usual recipes. Nine bars make a block.
+
+How long a thing lasts and how hard it hits also depends on [[quality|who made it]].
+
+== Bronze
+id: bronze
+icon: dfworlds:bronze_ingot
+about: dfworlds:raw_tin, dfworlds:tin_ingot, dfworlds:tin_ore, dfworlds:deepslate_tin_ore, dfworlds:bronze_ingot, dfworlds:bronze_block, dfworlds:bronze_sword, dfworlds:bronze_spear, dfworlds:bronze_axe, dfworlds:bronze_pickaxe, dfworlds:bronze_shovel, dfworlds:bronze_hoe, dfworlds:bronze_helmet, dfworlds:bronze_chestplate, dfworlds:bronze_leggings, dfworlds:bronze_boots
+words: tin, copper, alloy, early, ore
+opens: item dfworlds:raw_tin
+docs: metals-and-smithing.md
+Smelt tin and copper. One bar of each makes two bars of bronze. Tin ore lies in most rock, in stone and in deepslate.
+
+{recipe dfworlds:bronze_ingot}
+
+Bronze is as good as iron and lasts half again as long, so your iron is free for other things. Weaponsmiths and toolsmiths in towns also sell tin and bronze.
+
+{recipe dfworlds:bronze_sword}
+
+{recipe dfworlds:bronze_block}
+
+== Steel
+id: steel
+icon: dfworlds:steel_ingot
+about: dfworlds:pig_iron, dfworlds:steel_ingot, dfworlds:steel_block, dfworlds:steel_sword, dfworlds:steel_spear, dfworlds:steel_axe, dfworlds:steel_pickaxe, dfworlds:steel_shovel, dfworlds:steel_hoe, dfworlds:steel_helmet, dfworlds:steel_chestplate, dfworlds:steel_leggings, dfworlds:steel_boots
+words: iron, coal, flux, calcite, dripstone, alloy, obsidian, pig iron
+opens: item dfworlds:bronze_ingot, item dfworlds:pig_iron, item dfworlds:steel_ingot
+docs: metals-and-smithing.md
+Put an iron ingot, coal or charcoal, and a flux stone together to get pig iron. Smelt that into steel. Calcite and dripstone are flux.
+
+{recipe dfworlds:pig_iron}
+
+{recipe dfworlds:steel_ingot_from_smelting}
+
+Steel digs what diamond digs, obsidian and adamantine too. Among dwarves, armorers and toolsmiths sell it ready-made.
+
+{recipe dfworlds:steel_pickaxe}
+
+{recipe dfworlds:steel_block}
+
+== Adamantine
+id: adamantine
+icon: dfworlds:adamantine_wafer
+picture: spire | An open spire, seen from its ledge
+about: dfworlds:adamantine_ore, dfworlds:raw_adamantine, dfworlds:adamantine_strand, dfworlds:adamantine_wafer, dfworlds:adamantine_block, dfworlds:adamantine_sword, dfworlds:adamantine_spear, dfworlds:adamantine_axe, dfworlds:adamantine_pickaxe, dfworlds:adamantine_shovel, dfworlds:adamantine_hoe, dfworlds:adamantine_helmet, dfworlds:adamantine_chestplate, dfworlds:adamantine_leggings, dfworlds:adamantine_boots
+words: spire, obsidian, best metal, candy, deep metal, wafer, strand, magma
+opens: item dfworlds:raw_adamantine
+docs: metals-and-smithing.md, underworld.md
+Adamantine lies only in the obsidian spires of the magma sea, more than 165 blocks below the level of zero. Bring a pickaxe of steel or diamond. Once you have heard a first rumor, dwarves in their halls tell you where the nearest spire is.
+
+Take it from the sides and the top, and keep out of the middle. If the spire hums, listen. If it warns you, stop: see [[too-deep|Too deep]].
+
+Smelt it into strands. Three strands make a wafer.
+
+{recipe dfworlds:adamantine_strand_from_smelting}
+
+{recipe dfworlds:adamantine_wafer}
+
+It is better than netherite, and neither fire nor lava harms it.
+
+{recipe dfworlds:adamantine_chestplate}
+
+{recipe dfworlds:adamantine_block}
+
+== Quality
+id: quality
+icon: minecraft:anvil
+picture: quality | A masterwork
+words: masterwork, superior, exceptional, well-crafted, finely-crafted, metalsmith, better gear, marks, symbols
+docs: metals-and-smithing.md
+Every metal weapon, tool and piece of armor that you craft gets a quality when you take it out. The better you are as a metalsmith, the better it gets. This goes for all metals, from copper to netherite.
+
+| Well-crafted - | Lasts 20% longer, 0.5 more damage
+| Finely-crafted + | 40%, and 1
+| Superior * | 60%, and 1.5
+| Exceptional ≡ | 80%, and 2
+| Masterwork ☼ | Twice as long, and 2.5
+
+Tools also dig faster, and armor is tougher.
+
+- Two damaged things put together are as good as the worse of the two.
+- A netherite upgrade and an anvil keep the quality.
+- A beginner's work is ordinary five times out of six. About one in four things that a legendary smith makes is a masterwork.
+
+For good work without the practice, see [[made-to-order|Made to order]].
+
+{open journal SKILLS | Your skills}
+
+== Made to order
+id: made-to-order
+icon: minecraft:smithing_table
+picture: order | An order at the smith
+words: smith, order, commission, custom, name, engraved, buy weapon, buy armor
+opens: did ordered-gear
+docs: metals-and-smithing.md
+Every town has a smith who makes a weapon or a piece of armor for you. The journal names them under Places and history. Choose "I want something made to order", bring the bars and pay in silver.
+
+- It takes half a day. Sleep and travel count. You get a message when it is ready.
+- The smith gives it a name. If you have slain someone the world remembers, their image is on it.
+- A trained smith's work is always at least superior.
+- People who respect you ask half.
+- One order at a time in each town.
+
+Dwarves work every metal, adamantine too. Humans and others work bronze and iron, and elves only bronze.
+
+== Taming animals
+id: taming
+icon: dfworlds:cage
+picture: taming | A cage trap, and four that caught something
+about: dfworlds:cage
+words: cage, trap, pet, train, teach, lesson, bear, panda, spider, wild, catch, animal trainer
+opens: did taught-animal, item dfworlds:cage
+docs: animals.md
+code: husbandry
+A cage trap catches any wild animal that steps on it. Then use the food it likes on the cage. Each good lesson makes it obey better, and it can carry you.
+
+{recipe dfworlds:cage}
+
+- Break the cage to carry it with the animal inside. Use it with an empty hand to open it.
+- Gentle animals can be taught where you meet them. Fierce ones need a cage for the first lesson.
+- It rests for two and a half minutes after each lesson.
+- Without lessons, it forgets: after a day at first, after twelve days in the end. You are warned.
+- Only the young stay tame for good.
+- Sneak and use your animal with an empty hand to give it orders.
+
+Who can be trained, and what they eat, is on the page [[animals-to-train|Animals to train]].
+
+Wolves, cats and horses are tamed as always.
+
+== Animals to train
+id: animals-to-train
+icon: minecraft:bamboo
+words: bear, panda, elk bird, draltha, olm, rutherer, cave crawler, beak dog, spider, cave dragon, food, fish, meat, plants
+docs: animals.md
+Gentle animals listen to anyone who brings food. Fierce ones need a cage first, and fail more lessons. A named beast from history cannot be trained.
+
+| Elk bird | Caverns. Gentle, plants. Fast to ride.
+| Draltha | Caverns 1 and 2. Gentle, plants. Needs a saddle.
+| Giant olm | Lakes of caverns 1 and 2. Gentle, fish. Carries you under water.
+| Rutherer | Caverns 2 and 3. Gentle, plants. Slow.
+| Panda | Jungles. Gentle, plants. Slow, and fights.
+| Polar bear | In the cold. Fierce, meat. Rides well, and fights.
+| Blind cave bear | Caverns 1 and 2. Fierce, meat. Rides well, and fights.
+| Spider | Anywhere at night. Fierce, meat. Climbs walls with you, and fights.
+| Cave crawler | Caverns 2 and 3. Fierce, meat. Rides well, and fights.
+| Beak dog | Under goblins. Fierce, meat. The fastest, and fights.
+| Giant cave spider | Caverns 1 and 2. Dreadful, meat. Fast, and fights.
+| Cave dragon | Cavern 3. Dreadful, meat. Fast, and fights.
+
+Plants are crops, seeds, berries, bamboo and mushrooms.
+
+== Mounts, war animals
+id: war-animals
+icon: minecraft:saddle
+picture: riding | On the back of a cave dragon
+about: WAR_ANIMAL
+words: ride, mount, horse, warhorse, war dog, unicorn, beak dog, saddle, battle
+opens: role WAR_ANIMAL
+docs: animals.md
+Use a trained animal with an empty hand to climb on, and steer it like a horse. Only the draltha needs a saddle.
+
+Choose "Train it for war" among its orders. Its next good lesson makes a war animal of it, with half again as much bite and a third more health. It fights whoever attacks you or it, and whatever you attack. Your own wolf can learn this too.
+
+Others have the same idea. Humans ride warhorses, goblins beak dogs and elves unicorns. Kill the rider, and the horse is yours to ride.

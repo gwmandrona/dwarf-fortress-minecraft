@@ -1,0 +1,74 @@
+= Fighting and skills | minecraft:iron_sword
+
+== Fighting
+id: fighting
+picture: goblins | A dark fortress of goblins
+about: GOBLIN, TROLL, UNDEAD, PREDATOR
+words: combat, battle, goblin, troll, surrender, wolf, bear, weapon, flee, zombie, skeleton
+opens: role GOBLIN
+docs: creatures-and-combat.md
+code: creature
+Fights are as in normal Minecraft, but your enemies think. Goblins and bandits fight in groups. When most have fallen, the rest run.
+
+| Goblins | They attack nearly everyone, and ride beak dogs.
+| Trolls | They come along with goblins, and never run.
+| The dead | They attack all the living, and never run. Many walk in evil lands.
+| Wolves and bears | They go for people who are alone or hurt, and keep away from groups.
+
+A goblin who is alone and beaten drops the weapon. Use it with an empty hand to let it go. Its people will remember it, and it never fights again.
+
+Cut too many trees in a wild region, about 100 logs, and the animals there turn on you for a while.
+
+== Skills
+id: skills
+icon: minecraft:experience_bottle
+picture: skills | The page Skills
+words: level, experience, practice, legendary, swordsman, miner, train, improve, rank, xp
+opens: did skilled
+docs: creatures-and-combat.md
+You get better at what you do: fighting, mining, farming, smithing, trading and more. The journal's page Skills tells what each one gives you and how to practice it.
+
+- Each skill goes from Dabbling to Legendary, and gives a little more with every level.
+- A legendary fighter hits a quarter harder with their weapon. A legendary miner digs a quarter faster.
+- Gear still matters more than skill.
+
+Real work teaches the most. Digging up your own blocks or hitting harmless animals teaches little or nothing.
+
+After a night in [[land-and-houses|a bed of your own]] in a town, you learn a quarter faster for a day.
+
+{open journal SKILLS | Your skills}
+
+== Great beasts
+id: great-beasts
+icon: minecraft:dragon_head
+picture: dragon | A dragon breathes fire
+about: BEAST
+words: megabeast, dragon, boss, lair, monster, breath, health bar, hydra
+opens: role BEAST, did slew-beast
+docs: creatures-and-combat.md
+code: beast
+A beast with a name and a health bar has a history. Ask about it before you go: people who tell you of one know what helps. Bring company and food, and know your way out.
+
+- Before anything big, it stops for about a second and shows what is coming. Watch, then move.
+- Fire and poison come in a stream. Run sideways, or get behind a wall or a shield.
+- It holds the treasure of those it killed. Some of that belonged to people with a name.
+
+There are two kinds that need more than courage: [[legendary-monsters|legendary monsters]], which everybody has heard of, and [[forgotten-beasts|forgotten beasts]], which nobody has.
+
+== The night
+id: the-night
+icon: minecraft:clock
+picture: night | Something in the dark
+about: KOBOLD
+words: dark, sleep, kobold, thief, stolen, bogeyman, full moon, monsters, giggling
+docs: creatures-and-combat.md, night-creatures.md
+code: night
+Outside a town, the night is worse than you may be used to. Most of it gives a sign first, so listen.
+
+- Something small may want what is in your pack. Look at it from close by, and it runs. Catch it, and you get everything back.
+- In evil lands, if you hear giggling and are alone, find a roof or a friend before it stops.
+- What necromancers made and could not keep roams around their towers, but not near houses.
+- When the moon is full, one night in eight, stay close to others.
+- When the dogs of a town fall silent, look around. See [[night-trolls|Night trolls]].
+
+Nothing of this comes under a roof in a town, except for those who live there.

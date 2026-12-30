@@ -29,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -85,6 +86,8 @@ public class GuideGameTest {
 			ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dfworlds-test", "export")));
 		String item = Walkthrough.watched().stream().filter(mark -> mark.kind() == Mark.Kind.ITEM && mark.what().startsWith("dfworlds:")).findFirst().orElseThrow().what();
 		ServerPlayer player = survivor(helper, 2.5, 2.5);
+		// Not the level of the tests, because some of them make that a world of Dwarf Fortress.
+		player.teleportTo(helper.getLevel().getServer().getLevel(Level.NETHER), 0.5, 200, 0.5, Set.of(), 0, 0, true);
 		player.addItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item))));
 		player.addItem(new ItemStack(Items.DIRT));
 		Progress.check(player);

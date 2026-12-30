@@ -11,7 +11,7 @@ public enum Skill {
 	SHIELD_USER(Group.COMBAT, "Shield user", 0.50, "A disabled shield recovers %d%% sooner.", "Block attacks with a shield."),
 	ARMOR_USER(Group.COMBAT, "Armor user", 0.20, "%d%% less knockback while you wear armor.", "Take hits while you wear armor."),
 	AMBUSHER(Group.COMBAT, "Ambusher", 0.50, "%d%% harder to notice while you sneak.", "Sneak near enemies without being noticed."),
-	HUNTER(Group.COMBAT, "Hunter", 0.35, "%d%% better chance to cut the finest part out of a beast. You follow tracks from farther away.", "Learn about beasts, and cut them up with a skinning knife."),
+	HUNTER(Group.COMBAT, "Hunter", 0.35, "%d%% better chance for the finest part of a beast.", "Learn about beasts, and cut them up with a skinning knife."),
 	MINER(Group.EVERYDAY, "Miner", 0.25, "%d%% faster digging with a pickaxe.",
 		"Dig stone and ore with a pickaxe. Ore and hard rock teach the most. Blocks you placed teach nothing."),
 	WOOD_CUTTER(Group.EVERYDAY, "Wood cutter", 0.25, "%d%% faster chopping with an axe.",

@@ -150,11 +150,14 @@ public record Species(String id, String title, String many, Clan clan, List<Stri
 		throw new IllegalStateException();
 	}
 
+	/** What is made of stone or bronze breaks in its own way, and what is natural fears no metal. */
+	public boolean dreadsMetal() { return clan.dreadsMetal() && hide != Hide.HARD; }
+
 	/** What decides on the metal: its clan, or only itself for those that share nothing with others. */
 	public String kin() { return clan == Clan.LONE || id.startsWith("were:") ? id : clan.name(); }
 
 	/** Everything there is to know about it. */
 	public List<Fact> facts() {
-		return Arrays.stream(Fact.values()).filter(f -> f != Fact.BANE || clan.dreadsMetal()).toList();
+		return Arrays.stream(Fact.values()).filter(f -> f != Fact.BANE || dreadsMetal()).toList();
 	}
 }

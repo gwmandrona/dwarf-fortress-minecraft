@@ -27,7 +27,7 @@ Beasts that are one of a kind have a page with their deeds and their lair, and a
 
 - **Weak moment**: from behind, just after its blow, before it notices, over food, in the head, in bright light, while wet, or from above. Each kind has one out of three to five that make sense for it. Damage times 1.4, from above times 1.2, because Minecraft already rewards that.
 - **Hide**: between 0.65 and 1.4 times the damage, by weapon. The item tags `dfworlds:cutting`, `piercing` and `crushing` say what a weapon does. Pickaxes pierce and shovels crush. Arrows pierce.
-- **Metal**: the clans of the dead, the night, the deep, giants, wyrms and fire share one each. Beasts that are one of a kind have their own. Copper, iron, gold or bronze. Damage times 1.4. Arrows carry no metal. Werebeasts keep the metals they had before.
+- **Metal**: the clans of the dead, the night, the deep, giants, wyrms and fire share one each. Beasts that are one of a kind have their own, but those of stone, metal or anything else that is no flesh have none: what they are made of says what breaks them. Copper, iron, gold or bronze. Damage times 1.4. Arrows carry no metal. Werebeasts keep the metals they had before.
 - **Brew**: one of the world's eight. An oil or a flask of it works twice as long, even on great beasts, who shrug off some others.
 
 The right metal and the right brew make a beast **reel** for 6 seconds: it is slow, does 30% less damage, does not heal, and uses none of its tricks. After that nothing makes it reel for 10 seconds.

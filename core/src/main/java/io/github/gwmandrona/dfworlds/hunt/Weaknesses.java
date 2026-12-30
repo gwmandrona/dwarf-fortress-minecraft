@@ -41,9 +41,9 @@ public final class Weaknesses {
 
 	private List<Virtue> possible(Species species) { return virtues.stream().filter(v -> !species.clan().shrugsOff().contains(v)).toList(); }
 
-	/** The metal that burns it, or null for what is natural. */
+	/** The metal that burns it, or null if there is none. */
 	public Metal bane(Species species) {
-		if (!species.clan().dreadsMetal()) return null;
+		if (!species.dreadsMetal()) return null;
 		// They were here before the bestiary was, and people know it.
 		if (species.id().startsWith("were:")) return switch (species.id().substring(5)) {
 			case "werewolf" -> Metal.GOLD;

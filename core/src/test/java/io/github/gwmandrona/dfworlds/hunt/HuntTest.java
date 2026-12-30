@@ -22,13 +22,13 @@ class HuntTest {
 			for (Weaknesses world : WORLDS) {
 				brews.add(world.frailty(species));
 				openings.add(world.opening(species));
-				if (species.clan().dreadsMetal()) metals.add(world.bane(species));
+				if (species.dreadsMetal()) metals.add(world.bane(species));
 				else assertNull(world.bane(species));
 				assertFalse(species.clan().shrugsOff().contains(world.frailty(species)));
 			}
 			assertEquals(EnumSet.copyOf(species.openings()), openings, species.id());
 			assertTrue(brews.size() > 5, species.id());
-			if (species.clan().dreadsMetal()) assertEquals(Metal.values().length, metals.size(), species.id());
+			if (species.dreadsMetal()) assertEquals(Metal.values().length, metals.size(), species.id());
 		}
 	}
 

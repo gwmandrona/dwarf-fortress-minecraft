@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.Role;
+import io.github.gwmandrona.dfworlds.hunt.Wounds;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import java.util.List;
@@ -109,7 +110,10 @@ public final class Brewing {
 	private static void afflict(LivingEntity victim, LivingEntity culprit, Virtue virtue, int seconds, int amplifier) {
 		// Whoever has the good side of it in them cannot be harmed by the bad one.
 		if (Powers.level(victim, virtue, true) > 0) return;
-		boolean great = MobRoles.of(victim) == Role.BEAST && victim.getMaxHealth() >= GREAT;
+		// What a beast is weak to works twice as long, and not even the great ones shrug it off.
+		boolean weak = Wounds.dosed(victim, culprit, virtue);
+		boolean great = !weak && MobRoles.of(victim) == Role.BEAST && victim.getMaxHealth() >= GREAT;
+		if (weak) seconds *= 2;
 		if (great && (virtue == Virtue.LIFTING || virtue == Virtue.STONE || virtue == Virtue.FURY || virtue == Virtue.SHADE)) {
 			((ServerLevel) victim.level()).sendParticles(ParticleTypes.SMOKE, victim.getX(), victim.getY(0.8), victim.getZ(), 6, 0.5, 0.4, 0.5, 0);
 			return;

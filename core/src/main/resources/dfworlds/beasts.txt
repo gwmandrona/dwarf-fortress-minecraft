@@ -1,0 +1,95 @@
+# Every kind of creature that a hunter can learn about, see Species in the package hunt.
+#
+# id | name | more than one | clan | who is one | hide | openings | eats | parts | where it lives | habits
+#
+# id        small letters. Never change one: saves know what a player learned by it, and it decides on its weaknesses.
+# clan      from Clan. A clan shares the metal that it cannot bear.
+# who       ids of Minecraft's creatures, "cavern" and a CavernBeast, or "breed" and a Breed.
+# hide      from Hide: how it stands up to blades, points and heavy things.
+# openings  from Opening: what could be true of it. Every world picks one. Adding one can change that in worlds that exist.
+# eats      meat, green or nothing. Decides which bait it comes to.
+# parts     from Part. *3 is found three times as often as the others, and ! marks the finest, which takes luck or skill.
+#
+# Creatures that are not here are found by their race: beasts that are one of a kind, night trolls, experiments, werebeasts.
+
+# --- Game
+cow | cow | cows | GAME | cow, mooshroom | FUR | UNAWARE, EATING, BACK | green | sinew*3, thick_hide, !musk | meadows and woods | Grazes in herds and keeps looking up. It runs from people, but not from someone who crouches.
+sheep | sheep | sheep | GAME | sheep | FUR | UNAWARE, EATING, RECOVERING | green | sinew*3, !musk | hills and meadows | Stays close to the others. Where one runs, all run.
+pig | boar | boars | GAME | pig | FUR | UNAWARE, EATING, BACK | green | sinew*2, thick_hide, !fang | woods and marshes | Digs for roots with its snout. It hears well and sees badly.
+goat | mountain goat | mountain goats | GAME | goat | FUR | RECOVERING, UNAWARE, EATING | green | sinew*3, !horn | high in the mountains | Lowers its head before it rams, and never looks where it will land.
+rabbit | rabbit | rabbits | GAME | rabbit | FUR | UNAWARE, EATING, HEAD | green | sinew, !musk | almost everywhere | Freezes when it is afraid, and then runs in bends.
+deep_rider | camel | camels | GAME | camel | FUR | BACK, EATING, UNAWARE | green | sinew*2, thick_hide, !musk | deserts | Can go without water for weeks. It sits down wherever it likes.
+llama | llama | llamas | GAME | llama, trader_llama | FUR | RECOVERING, EATING, UNAWARE | green | sinew*3, !musk | high grassland | Spits first, and thinks later.
+armadillo | armadillo | armadillos | GAME | armadillo | SHELL | UNAWARE, EATING, WET | green | sinew, !chitin | warm grassland | Rolls up when anything runs near it.
+elk_bird | elk bird | elk birds | GAME | cavern ELK_BIRD | FUR | BACK, EATING, UNAWARE | green | sinew*2, great_feather, !claw | all three caverns | Runs in small groups and scratches the moss for seeds. It kicks if it must.
+draltha | draltha | dralthas | GAME | cavern DRALTHA | FUR | BACK, EATING, ABOVE | green | thick_hide*2, sinew*2, !horn | the first two caverns | Reaches the caps of the tallest mushrooms. It needs a long time to get to its feet.
+rutherer | rutherer | rutherers | GAME | cavern RUTHERER, sniffer | FUR | BACK, EATING, LIGHT | green | thick_hide*2, sinew, !musk | the two lower caverns | Follows its nose and nothing else. The ground shakes a little when it lies down.
+giant_olm | giant olm | giant olms | GAME | cavern GIANT_OLM | OOZE | EATING, LIGHT, HEAD | meat | sinew*2, slime_core, !pale_eye | the lakes of the first two caverns | Was born blind. It feels every ripple in its lake.
+strider | strider | striders | GAME | strider | FUR | WET, BACK, EATING | green | sinew*2, !ember_gland | seas of lava | Shivers as soon as it leaves the lava.
+
+# --- Predators
+wolf | wolf | wolves | PREDATORS | wolf | FUR | RECOVERING, HEAD, EATING, ABOVE | meat | sinew*3, fang*2, !musk | forests and cold plains | Hunts in packs and picks whoever is alone or hurt. It circles before it bites.
+bear | bear | bears | PREDATORS | polar_bear | FUR | RECOVERING, BACK, EATING, HEAD | meat | thick_hide*3, sinew, claw*2, !fang | cold lands and mountains | Leaves a group alone, unless its cubs are near. It rears up before its worst blow.
+fox | fox | foxes | PREDATORS | fox | FUR | UNAWARE, EATING, HEAD | meat | sinew*2, !fang | cold woods | Hunts at night. It leaps high, and comes down with its nose first.
+panther | big cat | big cats | PREDATORS | ocelot | FUR | UNAWARE, EATING, RECOVERING | meat | sinew*2, claw, !fang | jungles | Hardly anybody sees it twice.
+cave_bear | blind cave bear | blind cave bears | PREDATORS | cavern CAVE_BEAR | FUR | BACK, WET, EATING, ABOVE | meat | thick_hide*3, claw*2, !fang | the first two caverns | Listens. If you stand still, it does too.
+giant_bat | giant bat | giant bats | PREDATORS | cavern GIANT_BAT | FUR | HEAD, LIGHT, RECOVERING | meat | sinew*2, fang, !musk | the first two caverns | Never flies in a straight line. It hangs from the ceiling when it is full.
+hoglin | hoglin | hoglins | PREDATORS | hoglin | FUR | RECOVERING, BACK, EATING | green | thick_hide*2, sinew, fang, !horn | the crimson forests | Throws people into the air, and is slow to turn around after that.
+
+# --- Vermin
+spider | spider | spiders | VERMIN | spider | SHELL | LIGHT, BACK, RECOVERING, EATING | meat | chitin*3, fang, !venom_sac | woods and caves, at night | Is calm by daylight. It climbs any wall, and jumps from three steps away.
+cave_spider | cave spider | cave spiders | VERMIN | cave_spider | SHELL | LIGHT, WET, RECOVERING | meat | chitin*2, venom_sac, !fang | old mines | Fits through any gap. Its bite is small, and what is in it is not.
+giant_cave_spider | giant cave spider | giant cave spiders | VERMIN | cavern GIANT_CAVE_SPIDER | SHELL | BACK, LIGHT, HEAD, ABOVE | meat | chitin*3, venom_sac*2, !pale_eye | the first two caverns | Throws webs, and takes its time after that. It feels no pain and no fear.
+silverfish | silverfish | silverfish | VERMIN | silverfish, endermite | SHELL | ABOVE, LIGHT, WET | meat | chitin | in rock | Calls others out of the stone when it is hurt.
+cave_crawler | voracious cave crawler | voracious cave crawlers | VERMIN | cavern CAVE_CRAWLER | SHELL | ABOVE, BACK, EATING, HEAD | meat | chitin*3, claw, !venom_sac | the two lower caverns | Eats its own kind if there is nothing else. It cannot see above itself.
+bee | bee | bees | VERMIN | bee | SOFT | WET, EATING, LIGHT | green | venom_sac | meadows with flowers | Leaves people alone who leave its nest alone.
+
+# --- The dead
+zombie | walking dead | walking dead | UNDEAD | zombie, zombie_villager | ROT | HEAD, BACK, ABOVE, RECOVERING | nothing | grave_wax*3, !great_bone | graveyards, evil lands and near necromancers | Comes at anything that lives, in a straight line. It does not know that it is dead.
+husk | dried dead | dried dead | UNDEAD | husk | ROT | WET, BACK, RECOVERING | nothing | grave_wax*2, sinew, !great_bone | deserts and tombs | Has not had a drop of water in a thousand years.
+drowned | drowned | drowned | UNDEAD | drowned | OOZE | LIGHT, HEAD, BACK | nothing | grave_wax*2, slime_core, !pale_eye | rivers and seas | Waits on the ground of deep water, and walks ashore at night.
+skeleton | skeleton | skeletons | UNDEAD | skeleton, stray, bogged, parched | BONE | BACK, ABOVE, RECOVERING, HEAD | nothing | marrow*3, !great_bone | graveyards, evil lands and near necromancers | Keeps its distance, and steps back when somebody comes close. Its bow takes a moment.
+wither_skeleton | black skeleton | black skeletons | UNDEAD | wither_skeleton | BONE | ABOVE, BACK, WET | nothing | marrow*3, !great_bone | fortresses in the fire below | Whoever it cuts rots alive.
+ghoul_horse | dead horse | dead horses | UNDEAD | skeleton_horse, zombie_horse | BONE | BACK, HEAD, ABOVE | nothing | marrow*2, great_bone | where lightning struck | Stands still for years. It does not have to breathe.
+
+# --- What comes at night
+bogeyman | bogeyman | bogeymen | NIGHT | vex | SHADE | LIGHT, BACK, RECOVERING | nothing | shadow_wisp | evil lands, at night | Laughs before it comes, and hunts whoever is alone. The dawn ends it.
+witch | night hag | night hags | NIGHT | witch | SOFT | BACK, UNAWARE, RECOVERING, HEAD | nothing | pale_eye, shadow_wisp, !musk | huts in the marshes | Drinks something before it burns or drowns. It stops for that.
+enderman | reacher | reachers | NIGHT | enderman, cavern REACHER | SHADE | WET, BACK, RECOVERING | nothing | shadow_wisp*2, !pale_eye | the lower caverns, and anywhere at night | Is calm until somebody looks it in the eye.
+phantom | night wing | night wings | NIGHT | phantom | FUR | RECOVERING, LIGHT, HEAD | nothing | shadow_wisp*2, sinew, !great_feather | the sky above those who do not sleep | Circles three times before it dives.
+
+# --- The deep
+troglodyte | troglodyte | troglodytes | DEEP | cavern TROGLODYTE | FUR | LIGHT, RECOVERING, ABOVE | meat | sinew*2, claw, !fang | the first two caverns | Comes in groups, and howls so that others find it.
+creeper | creeper | creepers | DEEP | creeper | SOFT | BACK, UNAWARE, WET, HEAD | nothing | sinew, !ember_gland | caverns, and caves near the surface | Makes no sound until it is too late. It is afraid of cats.
+slime | green devourer | green devourers | DEEP | slime | OOZE | RECOVERING, ABOVE, LIGHT | nothing | slime_core | the lower caverns and marshes | Falls into smaller ones when it is cut. Only the smallest leaves a body.
+hungry_head | hungry head | hungry heads | DEEP | cavern HUNGRY_HEAD | SOFT | RECOVERING, HEAD, LIGHT | meat | fang*2, !pale_eye | the lowest cavern | Comes in swarms, and wants nothing but to bite.
+cave_floater | cave floater | cave floaters | DEEP | cavern CAVE_FLOATER | OOZE | HEAD, LIGHT, UNAWARE | nothing | slime_core, !venom_sac | the two lower caverns | Drifts wherever the air takes it. It bursts into poison when it dies.
+warden | warden | wardens | DEEP | warden | SHELL | WET, LIGHT, RECOVERING | nothing | great_bone*2, shadow_wisp*2, !great_heart | where it is darkest | Is blind, and hears a footstep on wool.
+
+# --- Giants
+troll | troll | trolls | GIANTS | ravager | FUR | RECOVERING, BACK, HEAD, LIGHT | meat | thick_hide*3, great_bone, !horn | with goblins | Does what goblins tell it. It does not stop when the others run.
+cave_ogre | blind cave ogre | blind cave ogres | GIANTS | cavern CAVE_OGRE | FUR | BACK, RECOVERING, EATING, ABOVE | meat | thick_hide*2, great_bone, sinew, !fang | the two lower caverns | Smells people from far away. After each blow it has to find its feet.
+giant | giant | giants | GIANTS | breed GIANT | FUR | BACK, RECOVERING, HEAD | nothing | great_bone*3, thick_hide*2, sinew, !great_heart | a lair in the wild | Swings a whole tree at everyone in front of it, and kicks whoever stands at its feet.
+cyclops | cyclops | cyclopes | GIANTS | breed CYCLOPS | FUR | BACK, RECOVERING, LIGHT | nothing | great_bone*2, thick_hide*2, pale_eye, !great_heart | a lair in the wild | Throws boulders from far away. An arrow in its eye blinds it for a while.
+ettin | ettin | ettins | GIANTS | breed ETTIN | FUR | RECOVERING, HEAD, ABOVE | nothing | great_bone*3, thick_hide, fang, !great_heart | a lair in the wild | Strikes left, right, and then with both clubs. One of its heads always watches.
+minotaur | minotaur | minotaurs | GIANTS | breed MINOTAUR | FUR | BACK, RECOVERING, ABOVE | nothing | horn*2, thick_hide*2, great_bone, !great_heart | labyrinths and lairs | Scrapes the ground and charges in a straight line. It does not see walls coming.
+
+# --- Wyrms
+cave_dragon | cave dragon | cave dragons | WYRMS | cavern CAVE_DRAGON | SCALE | BACK, HEAD, EATING, RECOVERING | meat | wyrm_scale*2, fang, claw, !great_heart | the lowest cavern | Takes what it wants and sleeps for weeks after a meal.
+dragon | dragon | dragons | WYRMS | breed DRAGON | SCALE | BACK, RECOVERING, HEAD, WET | nothing | wyrm_scale*3, fang, ember_gland, !great_heart | a lair full of what it took | Smoke drifts from its jaws before it breathes fire. It coils up before it strikes with its tail.
+hydra | hydra | hydras | WYRMS | breed HYDRA | SCALE | BACK, RECOVERING, LIGHT | nothing | wyrm_scale*2, fang*2, venom_sac, !great_heart | a lair in the wild | Seven heads bite in turns. It heals fast when nobody wounds it.
+roc | roc | rocs | WYRMS | breed ROC | FUR | HEAD, RECOVERING, WET | nothing | great_feather*3, claw*2, !great_heart | a nest in the mountains | Carries people up and lets them fall. A shield turns its claws away.
+
+# --- Fire
+blaze | fire imp | fire imps | FIRE | blaze | SHADE | WET, RECOVERING, BACK | nothing | ember_gland | the fire below | Flares up before it throws three balls of fire, and has to catch its breath after that.
+magma_cube | magma crab | magma crabs | FIRE | magma_cube | SHELL | WET, ABOVE, RECOVERING | nothing | slime_core, !ember_gland | the fire below | Is soft while it jumps, and hard when it lands. Only the smallest leaves a body.
+ghast | howler | howlers | FIRE | ghast | SOFT | HEAD, RECOVERING, WET | nothing | shadow_wisp*2, slime_core, !ember_gland | above seas of lava | Closes its eyes when it does not see anybody.
+zoglin | dead hoglin | dead hoglins | FIRE | zoglin | ROT | RECOVERING, BACK, WET | nothing | grave_wax*2, thick_hide, !horn | where hoglins were led out of the fire | Attacks whatever moves.
+breeze | wind imp | wind imps | FIRE | breeze | SHADE | RECOVERING, BACK, HEAD | nothing | shadow_wisp, !great_feather | old trial chambers | Throws arrows back. It takes a long breath before it leaps.
+
+# --- The sea
+guardian | guardian | guardians | SEA | guardian, elder_guardian | SHELL | RECOVERING, LIGHT, HEAD | meat | chitin*2, !pale_eye | sunken temples | Stares at whoever comes near, and then it burns them. Its spikes go down while it swims.
+squid | squid | squid | SEA | squid, glow_squid | OOZE | LIGHT, EATING, BACK | meat | slime_core, !pale_eye | rivers and seas | Leaves a cloud of ink where it was.
+
+# --- One of a kind
+colossus | bronze colossus | bronze colossi | LONE | breed COLOSSUS | HARD | BACK, RECOVERING, ABOVE | nothing | !great_heart | a lair in the wild | A statue that somebody gave a mind. It slams the ground, and the shock runs outward.

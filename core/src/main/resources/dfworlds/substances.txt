@@ -82,6 +82,11 @@ beasts | phantom_membrane
 beasts | breeze_rod
 beasts | dragon_breath | potent
 beasts | dfworlds:beast_ichor | potent
+beasts | dfworlds:venom_sac
+beasts | dfworlds:musk
+beasts | dfworlds:ember_gland
+beasts | dfworlds:chitin
+beasts | dfworlds:great_heart | potent
 
 remains | bone
 remains | rotten_flesh
@@ -92,6 +97,10 @@ remains | skeleton_skull
 remains | sculk
 remains | ghast_tear
 remains | wither_skeleton_skull | potent
+remains | dfworlds:marrow
+remains | dfworlds:grave_wax
+remains | dfworlds:shadow_wisp
+remains | dfworlds:slime_core
 
 waters | kelp
 waters | seagrass

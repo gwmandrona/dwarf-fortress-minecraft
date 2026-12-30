@@ -4,11 +4,13 @@ import io.github.gwmandrona.dfworlds.coin.Loot;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.living.Families;
+import io.github.gwmandrona.dfworlds.dungeon.Spot;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -66,8 +68,10 @@ public final class Stores {
 		put(chest, find);
 	}
 
-	/** Deep in the halls if the place has any, else in its first building. */
+	/** In the last room of a dungeon or deep in the halls if the place has any, else in its first building. */
 	static BlockPos hoardAt(StoryLevel story, StoryLevel.PlacedSite place) {
+		Optional<BlockPos> below = story.dungeonOf(place.site().id()).map(d -> d.at(d.spots(Spot.Kind.HOARD).getFirst()));
+		if (below.isPresent()) return below.get();
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
 		return plots.stream().filter(p -> p.plot().use() != TownPlan.Use.GATE && p.plot().use() != TownPlan.Use.TRADE).findFirst().orElse(plots.getFirst()).at(-1, 1, -1);
 	}

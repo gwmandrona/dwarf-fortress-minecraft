@@ -125,6 +125,8 @@ public final class StoryLevel {
 	/** By the id of the scar. Shared by all that came from the same export. */
 	private final Map<Integer, Battleground> grounds;
 	private Remembrance remembrance;
+	/** What lies below lairs, tombs and the like. Shared by all that came from the same export. */
+	private final DungeonMap dungeons;
 
 	/**
 	 * @param ground the highest solid block, which can be under water
@@ -134,13 +136,14 @@ public final class StoryLevel {
 	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) { this(world, ground, dry, cavern, Set.of()); }
 
 	/** @param first the sites that players saw before buildings had looks. They stay as they are. */
-	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first) { this(world, ground, dry, cavern, first, first); }
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first) { this(world, ground, dry, cavern, first, first, first); }
 
 	/**
 	 * @param first     the sites that players saw before buildings had looks. They stay as they are.
 	 * @param hallless  those that players saw before there were trading halls
+	 * @param shallow   those that players saw before there were dungeons
 	 */
-	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first, Set<Integer> hallless) {
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first, Set<Integer> hallless, Set<Integer> shallow) {
 		built = this;
 		plain = this;
 		growth = Map.of();
@@ -150,8 +153,6 @@ public final class StoryLevel {
 		this.dry = dry;
 		history = new History(world);
 		residents = new Residents(history);
-		questMaker = new QuestMaker(history, residents);
-		questMaker.open(List.of()).forEach(q -> quests.put(q.key(), q));
 		WorldScale scale = WorldScale.of(world);
 		for (Site site : world.sites()) {
 			WorldScale.Area area = scale.areaOf(site);
@@ -170,6 +171,9 @@ public final class StoryLevel {
 			int streets = Streets.reach(place.plan());
 			forChunks(place.centerX(), place.centerZ(), streets, streets, chunk -> streetsByChunk.computeIfAbsent(chunk, k -> new ArrayList<>()).add(place));
 		}
+		dungeons = new DungeonMap(this, shallow);
+		questMaker = new QuestMaker(history, residents, site -> dungeons.of(site).isPresent());
+		questMaker.open(List.of()).forEach(q -> quests.put(q.key(), q));
 		grounds = new ConcurrentHashMap<>();
 		scars = Scars.exported(history, outskirts(), ground, dry);
 		scarsByChunk = byChunk(scars);
@@ -201,7 +205,8 @@ public final class StoryLevel {
 		ground = built.ground;
 		dry = built.dry;
 		residents = new Residents(history);
-		questMaker = new QuestMaker(history, residents);
+		dungeons = built.dungeons;
+		questMaker = new QuestMaker(history, residents, site -> dungeons.of(site).isPresent());
 		quests.putAll(promised);
 		questMaker.open(List.of()).forEach(q -> quests.put(q.key(), q));
 		plotsByChunk.putAll(built.plotsByChunk);
@@ -238,6 +243,7 @@ public final class StoryLevel {
 		dry = plain.dry;
 		residents = plain.residents;
 		questMaker = plain.questMaker;
+		dungeons = plain.dungeons;
 		quests.putAll(plain.quests);
 		plotsByChunk.putAll(plain.plotsByChunk);
 		hallsByChunk.putAll(plain.hallsByChunk);
@@ -401,6 +407,21 @@ public final class StoryLevel {
 	public QuestMaker questMaker() { return questMaker; }
 	public List<PlacedSite> places() { return places; }
 
+	/** What lies below a place, if anything does. */
+	public Optional<PlacedDungeon> dungeonOf(int site) { return dungeons.of(site); }
+
+	/** From the middle of a place to its edge, also below the ground. */
+	int reach(PlacedSite place) { return dungeonOf(place.site().id()).map(d -> Math.max(place.plan().radius(), d.dungeon().reach())).orElse(place.plan().radius()); }
+
+	/** Dungeons that may reach into this chunk. */
+	List<PlacedDungeon> dungeonsIn(ChunkPos chunk) { return dungeons.in(chunk.pack()); }
+
+	/** The dungeon that has this block, or a block so near to it. */
+	public Optional<PlacedDungeon> dungeonAt(BlockPos pos, double margin) { return dungeons.at(pos, margin); }
+
+	/** The place that somebody is in, on the ground or below it. */
+	Optional<PlacedSite> placeAround(BlockPos pos) { return dungeonAt(pos, 0).flatMap(d -> place(d.site())).or(() -> placeAt(pos.getX(), pos.getZ())); }
+
 	/** Where battles and beasts left their marks. */
 	List<Scar> scars() { return scars; }
 
@@ -469,6 +490,7 @@ public final class StoryLevel {
 			int above = pos.getY() - dry.at(pos.getX(), pos.getZ());
 			if (above >= 0 && above <= YARD_HEIGHT) return true;
 		}
+		if (dungeonAt(pos, 1).isPresent()) return true;
 		for (PlacedSite place : hallsIn(chunk)) {
 			if (Halls.contains(place.plan(), place.gateY() - place.hallY(), place.wayDown(),
 				pos.getX() - place.centerX(), pos.getY() - place.hallY(), pos.getZ() - place.centerZ())) return true;

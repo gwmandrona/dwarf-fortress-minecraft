@@ -136,6 +136,8 @@ Press **B** to look up anything in the history of your world, like in Dwarf Fort
 
 Some of it can be seen outside the towns: old battlefields with their graves, and the tracks of beasts. Use a grave with an empty hand to read it. See [Scars of history](scars-of-history.md).
 
+Tombs, vaults, lairs and places older than history have dungeons below them, with traps, riddles, a master and a sealed hoard. See [Dungeons](dungeons.md).
+
 At night, trolls come into towns and carry people off. You can stop them, or get people out of the lair again. See [Night creatures](night-creatures.md).
 
 Evil lands have foul rain, clouds that make husks, or dead who get up again. You get a warning, and there is something to gain. See [Cursed lands](cursed-lands.md).

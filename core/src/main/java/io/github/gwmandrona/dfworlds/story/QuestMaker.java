@@ -1,9 +1,13 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.beast.Telling;
+import io.github.gwmandrona.dfworlds.dungeon.Dungeon;
+import io.github.gwmandrona.dfworlds.dungeon.Lore;
+import io.github.gwmandrona.dfworlds.dungeon.Make;
 import io.github.gwmandrona.dfworlds.living.Ages;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
+import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 
 /**
@@ -14,17 +18,24 @@ public final class QuestMaker {
 	private final History history;
 	private final Residents residents;
 
-	public QuestMaker(History history, Residents residents) {
+	private final IntPredicate dungeons;
+
+	public QuestMaker(History history, Residents residents) { this(history, residents, site -> false); }
+
+	/** @param dungeons true for the places that have something below them */
+	public QuestMaker(History history, Residents residents, IntPredicate dungeons) {
 		this.history = history;
 		this.residents = residents;
+		this.dungeons = dungeons;
 	}
 
 	public List<Quest> open(Collection<Deed> deeds) {
 		Set<Integer> slain = new HashSet<>();
-		Set<Integer> returned = new HashSet<>();
+		Set<Integer> returned = new HashSet<>(), cleared = new HashSet<>();
 		for (Deed deed : deeds) {
 			if (deed.endsLife()) slain.add(deed.subjectId());
 			if (deed.kind() == Deed.Kind.RETURNED) returned.add(deed.subjectId());
+			if (deed.kind() == Deed.Kind.CLEARED) cleared.add(deed.subjectId());
 		}
 		List<Quest> quests = new ArrayList<>();
 		for (HistoricalFigure figure : history.world().figures()) {
@@ -35,6 +46,7 @@ public final class QuestMaker {
 		for (Artifact artifact : history.world().artifacts()) {
 			if (!returned.contains(artifact.id())) recovery(artifact, slain).ifPresent(quests::add);
 		}
+		for (Site site : history.world().sites()) if (!cleared.contains(site.id())) rest(site).ifPresent(quests::add);
 		quests.sort(Comparator.comparingInt(Quest::renown).reversed().thenComparing(Quest::key));
 		return quests;
 	}
@@ -97,6 +109,25 @@ public final class QuestMaker {
 		return giver.map(g -> new Quest(Quest.Kind.RECOVER_ARTIFACT, artifact.id(), place, g.figure().id(), g.siteId(),
 				thief.isPresent() ? 60 : 35, "Recover " + name,
 				Names.sentences(name + " is " + Names.withArticle(thing.toLowerCase(Locale.ROOT)) + " our people still sing about. " + fate + " " + where(place))));
+	}
+
+	/** The dead of a tomb who do not rest, and the thing in a vault. Lairs and the like have a beast that can be hunted. */
+	private Optional<Quest> rest(Site site) {
+		Make make = Dungeon.makeOf(site);
+		if (make != Make.TOMB && make != Make.VAULT || !dungeons.test(site.id())) return Optional.empty();
+		List<Lore.Burial> dead = make == Make.TOMB ? Lore.burials(history, site.id()) : List.of();
+		// Their own family first.
+		Optional<Giver> kin = dead.stream().flatMap(b -> mourners(b.figure().id(), -1)).findFirst();
+		int danger = Dungeon.dangerOf(history, site);
+		String name = history.siteName(site.id());
+		String why;
+		if (make == Make.VAULT) why = name + " was sealed before my time, and something in it stirs. I want it gone before it finds the way out.";
+		else if (kin.isPresent()) why = kin.get().relation() + ", " + history.figureName(kin.get().victimId()) + ", was laid to rest in " + name + ". But the dead walk down there.";
+		else if (dead.isEmpty()) why = "nobody knows any more who lies in " + name + ". But the dead walk down there.";
+		else why = history.figureName(dead.getFirst().figure().id()) + " was laid to rest in " + name + (dead.size() > 1 ? ", and others after." : ".") + " But the dead walk down there.";
+		String words = Names.sentences(why + " " + Dungeon.word(danger) + ", they say. Will you put an end to it?");
+		return kin.or(() -> nearestTown(site)).map(g -> new Quest(Quest.Kind.CLEAR_DUNGEON, site.id(), site.id(), g.figure().id(), g.siteId(), 40 + 10 * danger,
+			(make == Make.TOMB ? "Lay the dead to rest in " : "Open ") + name, words));
 	}
 
 	private record Giver(HistoricalFigure figure, int siteId, String relation, int victimId) {}

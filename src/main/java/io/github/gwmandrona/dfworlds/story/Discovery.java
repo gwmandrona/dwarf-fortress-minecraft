@@ -32,7 +32,7 @@ final class Discovery {
 	private final Map<UUID, Integer> lastSite = new HashMap<>();
 
 	void checkArrival(ServerLevel level, StoryLevel story, ServerPlayer player) {
-		StoryLevel.PlacedSite place = story.placeAt(player.getBlockX(), player.getBlockZ()).orElse(null);
+		StoryLevel.PlacedSite place = story.placeAround(player.blockPosition()).orElse(null);
 		int id = place == null ? -1 : place.site().id();
 		Integer before = lastSite.put(player.getUUID(), id);
 		if (place == null || before != null && before == id) return;
@@ -59,6 +59,7 @@ final class Discovery {
 			})
 			.or(() -> StoryModule.livingOf(level).flatMap(living -> living.festivities().subtitle(place.site().id())))
 			.or(() -> StoryModule.livingOf(level).flatMap(living -> living.scarcity().subtitle(place.site().id())))
+			.or(() -> Delving.describe(level, story, place.site().id()))
 			.orElseGet(() -> conqueror(story, place).orElseGet(() -> fortune(story, place).orElseGet(() ->
 				SiteFate.isMysterious(place.site()) ? "It was here before history began." : place.plan().fate().describe(story.history()))));
 	}

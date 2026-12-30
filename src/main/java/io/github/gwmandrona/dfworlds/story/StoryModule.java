@@ -98,6 +98,7 @@ public final class StoryModule {
 		Property.init();
 		Creeds.init();
 		Shelves.init();
+		Delving.init();
 		ChunkDecorator.register(new ChunkDecorator() {
 			@Override
 			public void decorate(ChunkAccess chunk, DfWorld world, SurfaceHeight ground) {
@@ -193,7 +194,7 @@ public final class StoryModule {
 	}
 
 	private static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
-		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w), first == null ? Set.of() : first.withoutHalls(w)));
+		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w), first == null ? Set.of() : first.withoutHalls(w), first == null ? Set.of() : first.withoutDungeons(w)));
 	}
 
 	/** Villages up to this number were founded before buildings had looks. */
@@ -213,6 +214,21 @@ public final class StoryModule {
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
 		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;
 		new Conversation(player.level(), story, player, speaker).reply(figure, reply);
+	}
+
+	/** What became of a place, or what lies below it, in a line. */
+	public static String describe(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		return Delving.describe(level, story, place.site().id()).orElseGet(() -> place.plan().fate().describe(story.history()));
+	}
+
+	/** The name of the place whose dungeon a player is in. */
+	public static Optional<String> dungeonAt(ServerPlayer player, StoryLevel story) {
+		return story.dungeonAt(player.blockPosition(), 0).map(d -> Names.within(story.history().siteName(d.site())));
+	}
+
+	/** True while somebody keeps watch in the dungeon that a player is in. */
+	public static boolean isWatched(ServerPlayer player, StoryLevel story) {
+		return story.dungeonAt(player.blockPosition(), 0).filter(d -> Delving.isSealed(player.level(), story, d)).isPresent();
 	}
 
 	/** What a quest pays, in short. */
@@ -440,6 +456,7 @@ public final class StoryModule {
 				living.intrigues().died(entity, slayer);
 				living.wilds().died(entity, slayer);
 				living.nights().died(entity, slayer);
+				Delving.died(entity, living, level, slayer);
 			});
 		}
 	}
@@ -460,7 +477,7 @@ public final class StoryModule {
 		storyOf(land).ifPresent(story -> {
 			// Whoever did it has told already.
 			if (StoryData.of(land).isGone(figure)) return;
-			int site = land != level ? -1 : story.placeAt(entity.getBlockX(), entity.getBlockZ()).map(p -> p.site().id()).orElse(-1);
+			int site = land != level ? -1 : story.placeAround(entity.blockPosition()).map(p -> p.site().id()).orElse(-1);
 			int year = story.year();
 			boolean byPlayer = cause.getEntity() instanceof ServerPlayer;
 			String player = cause.getEntity() instanceof ServerPlayer p ? Legends.nameOf(p) : "";

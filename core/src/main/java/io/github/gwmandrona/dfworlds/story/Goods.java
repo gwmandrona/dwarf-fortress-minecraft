@@ -176,6 +176,21 @@ public final class Goods {
 		return stacks;
 	}
 
+	/** What was laid in somebody's grave. */
+	public static List<Stack> gifts(HistoricalFigure dead, Random random) {
+		String[] thing = keepsake(dead.associatedType());
+		return List.of(Stack.of("dfworlds:silver_coin", 3 + random.nextInt(5)), Stack.of("gold_ingot", 1 + random.nextInt(2)),
+			new Stack(thing[0], 1, Names.title(dead.name()) + "'s " + thing[1], "Laid in the grave in the year " + dead.deathYear() + "."));
+	}
+
+	/** What those before left on the way down, and can be of use there. */
+	public static List<Stack> cache(Random random) {
+		List<Stack> all = new ArrayList<>(List.of(Stack.of("bread", 2 + random.nextInt(4)), Stack.of("torch", 6 + random.nextInt(8)), Stack.of("arrow", 5 + random.nextInt(10))));
+		if (random.nextInt(2) == 0) all.add(Stack.of("golden_apple", 1));
+		all.add(Stack.of("dfworlds:silver_coin", 2 + random.nextInt(4)));
+		return all;
+	}
+
 	/** An item and a word for it that suit the profession. */
 	private static String[] keepsake(String profession) {
 		String p = profession == null ? "" : profession.toLowerCase(Locale.ROOT);

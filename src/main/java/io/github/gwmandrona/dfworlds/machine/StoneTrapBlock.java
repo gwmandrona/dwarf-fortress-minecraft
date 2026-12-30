@@ -9,7 +9,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -30,13 +30,13 @@ final class StoneTrapBlock extends TrapBlock {
 	}
 
 	@Override
-	void spring(ServerLevel level, BlockPos pos, TrapBlockEntity trap, Mob victim) {
+	void spring(ServerLevel level, BlockPos pos, TrapBlockEntity trap, LivingEntity victim) {
 		ItemStack stone = trap.unload();
 		trap.rest(level, REST);
 		BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, stone.getItem() instanceof BlockItem item ? item.getBlock().defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState());
 		level.sendParticles(dust, victim.getX(), victim.getY() + victim.getBbHeight(), victim.getZ(), 40, 0.35, 0.2, 0.35, 0.1);
 		level.playSound(null, pos, SoundEvents.MACE_SMASH_GROUND, SoundSource.BLOCKS, 1, 0.7F);
-		Foes.harm(level, victim, DAMAGE, trap.owner());
+		Foes.trap(level, pos, victim, DAMAGE, trap.owner());
 		if (victim.isAlive()) victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, DAZED, 2));
 	}
 

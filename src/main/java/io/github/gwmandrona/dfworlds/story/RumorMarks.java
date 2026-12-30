@@ -46,6 +46,7 @@ final class RumorMarks {
 			case TREASURE -> MapMarker.Color.PURPLE;
 			case RUIN -> MapMarker.Color.WHITE;
 			case NECROMANCER -> MapMarker.Color.LIME;
+			case DUNGEON -> MapMarker.Color.PURPLE;
 		};
 	}
 }

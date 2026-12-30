@@ -299,7 +299,7 @@ public final class NamedCreatures {
 		return new Body(type, Role.BEAST, kind.scale(), kind.health(), kind.damage());
 	}
 
-	private static int civilizationOf(HistoricalFigure figure) {
+	static int civilizationOf(HistoricalFigure figure) {
 		for (HistoricalFigure.EntityLink link : figure.entityLinks()) {
 			if (link.type().equals("member")) {
 				return link.entityId();

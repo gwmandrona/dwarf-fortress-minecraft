@@ -194,24 +194,24 @@ From a crowded town, settlers set out to found a village. It begins with tents a
 When you come back to a town, you are told what changed there and why. Nobody builds where you dug or built, and nobody touches a house you changed.
 
 == Wild land
-Great beasts claim land: look for clawed trees and bones. Animals are rare there, and in the open the beast may come for you. It keeps away from houses and camps.
+Great beasts claim land: look for clawed trees and bones. The beast keeps away from houses and camps.
 
-Every evil land has a curse: foul rain, clouds that make husks, or dead who get up again. You get a warning. Find a roof, wear a waxed hood, and wash it off with water. Burn or bury those who fall.
+Every evil land has a curse: foul rain, clouds that make husks, or dead who get up again. Once warned, find a roof or wear a waxed hood. Water washes it off. Burn or bury the fallen.
 
-Sliver barbs grow there right after, and bring good money. Three and a glass bottle make gutter cruor, which fools the dead.
+Sliver barbs grow there right after and sell well. Three and a glass bottle make a drink that fools the dead. Slay many of the dead to free a stretch of evil land.
 
-Evil spreads from those who feed it. Slay many of the dead to free a stretch of it.
+Hunt too much in one place, and animals grow rare.
 
-Hunt too much in one place, and animals grow rare. Land around anything you build stays as it is.
+== Ruins and dungeons
+You can see how a ruin ended, and it can live again: see "Bring back a ruin".
 
-== Ruins and lairs
-Every ruin was somebody's home, and you can see how it ended. There is often a chest of what is left.
+Tombs, vaults, lairs and places older than history have more below them. The stone in front says how bad it is, and so do people in town.
 
-Lairs, camps and tombs hold more, and so do their owners. The worse the beast, the richer its hoard.
+Those who keep watch sleep until you enter their room or make noise. Sneak, and mind the floor.
 
-In a tomb, think before you open anything.
+Use carved stones with an empty hand to read them. They answer the riddle at the gate. A cracked wall hides something.
 
-A ruin can live again. See "Bring back a ruin" in the chapter Your own place.
+The hoard stays shut while its master lives, and digging is slow and loud.
 
 == Fast travel
 Open World map in your journal, click a place you have been to, and press Travel here.
@@ -223,7 +223,7 @@ Time passes and you get hungry, as on a walk. Something may ambush you. Roads ar
 You need a boat with you to cross water. Companions and pets near you come along.
 
 == Caravans
-Traders walk from town to town. Ask for rumors, and people may tell you of one. Its mark moves with it.
+Traders walk from town to town. Rumors tell you of one, and its mark moves with it.
 
 - Sneak and use the trader to see their goods. One is always something fine.
 

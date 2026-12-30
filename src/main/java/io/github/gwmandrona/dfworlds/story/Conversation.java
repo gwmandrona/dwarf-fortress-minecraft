@@ -573,7 +573,7 @@ final class Conversation {
 	private Optional<StoryLevel.PlacedSite> here() { return story.placeAt(player.getBlockX(), player.getBlockZ()); }
 
 	private boolean tryFinish(Quest quest, HistoricalFigure speaker) {
-		Deed.Kind needed = quest.kind() == Quest.Kind.RECOVER_ARTIFACT ? Deed.Kind.RETURNED : Deed.Kind.SLEW;
+		Deed.Kind needed = quest.needs();
 		boolean done = data.deeds().stream().anyMatch(d -> d.kind() == needed && d.subjectId() == quest.targetId()
 			&& d.player().equals(Legends.nameOf(player)));
 		if (!done && quest.kind() == Quest.Kind.RECOVER_ARTIFACT) {
@@ -627,7 +627,7 @@ final class Conversation {
 	/** True once the player only has to go back and say so. */
 	boolean isFulfilled(Quest quest) {
 		return quest.kind() == Quest.Kind.RECOVER_ARTIFACT ? !heldRelic(quest.targetId()).isEmpty()
-			: data.deeds().stream().anyMatch(d -> d.kind() == Deed.Kind.SLEW && d.subjectId() == quest.targetId()
+			: data.deeds().stream().anyMatch(d -> d.kind() == quest.needs() && d.subjectId() == quest.targetId()
 				&& d.player().equals(Legends.nameOf(player)));
 	}
 

@@ -774,7 +774,7 @@ final class LivingWorld {
 			if (quest.kind() == Quest.Kind.RECOVER_ARTIFACT) {
 				artifacts.add(quest.targetId());
 				story.history().artifact(quest.targetId()).map(Artifact::holderId).ifPresent(figures::add);
-			} else {
+			} else if (quest.kind() != Quest.Kind.CLEAR_DUNGEON) {
 				figures.add(quest.targetId());
 			}
 		}

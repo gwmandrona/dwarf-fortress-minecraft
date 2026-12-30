@@ -135,6 +135,9 @@ public final class HudWatch {
 	private static HudView.Place place(ServerPlayer player, StoryLevel story, StoryLevel.PlacedSite here) {
 		// There is no room for the year too.
 		String season = Seasons.isHardWinter(player.level(), player.getBlockX(), player.getBlockZ()) ? "Hard winter" : StoryModule.season(player.level());
+		HudView.Place below = StoryModule.dungeonAt(player, story).map(name -> new HudView.Place("Below " + name, StoryModule.isWatched(player, story) ? "Something keeps watch here" : "All is silent",
+			"", StoryModule.isWatched(player, story) ? HudView.Mood.BAD : HudView.Mood.PLAIN, season)).orElse(null);
+		if (below != null) return below;
 		if (here == null) {
 			return wilds(player, story, season);
 		}

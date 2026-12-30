@@ -28,8 +28,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** What a player's weapon does to a beast: how it goes through its hide, whether it met a weak moment, and whether the beast can bear its metal. */
 public final class Wounds {
-	/** A blow at the right moment, and one with the right metal. Both together are as good as two blows. */
+	/** A blow at the right moment, and one with the right metal. Both together are nearly as good as two blows. */
 	public static final float OPEN = 1.4F, BURNS = 1.4F;
+	/** All of it together does no more than this. */
+	private static final double MOST = 2.2;
 	/** Whoever drops on something already hits hard in Minecraft. */
 	public static final float FROM_ABOVE = 1.2F;
 	private static final int RECOVERS = 30, REMEMBERS = 200;
@@ -108,15 +110,16 @@ public final class Wounds {
 		boolean open = false, burns = false;
 		if (species != null) {
 			Weaknesses world = Quarries.world(level);
-			damage *= (float) species.hide().against(arrow ? Hide.Blow.PIERCE : kindOf(weapon));
+			double more = species.hide().against(arrow ? Hide.Blow.PIERCE : kindOf(weapon));
 			Opening opening = world.opening(species);
 			open = isOpen(level, (Mob) victim, player, source, opening);
-			if (open) damage *= opening == Opening.ABOVE ? FROM_ABOVE : OPEN;
+			if (open) more *= opening == Opening.ABOVE ? FROM_ABOVE : OPEN;
 			// A bow may have metal on it, but its arrows do not.
 			Set<Metal> metals = arrow ? Set.of() : metalsOf(weapon);
 			burns = metals.contains(world.bane(species));
 			// Werebeasts have always had this, see Affliction.
-			if (burns && !species.id().startsWith("were:")) damage *= BURNS;
+			if (burns && !species.id().startsWith("were:")) more *= BURNS;
+			damage *= (float) Math.min(MOST, more);
 			last = new Blow(source, victim, species, open, burns, metals);
 		}
 		return damage * (float) Fittings.edge(player, victim, weapon, arrow, open);

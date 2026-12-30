@@ -30,6 +30,8 @@ Beasts that are one of a kind have a page with their deeds and their lair, and a
 - **Metal**: the clans of the dead, the night, the deep, giants, wyrms and fire share one each. Beasts that are one of a kind have their own, but those of stone, metal or anything else that is no flesh have none: what they are made of says what breaks them. Copper, iron, gold, silver or bronze. An alloy counts as every metal in it, see [Metals and smithing](metals-and-smithing.md). Damage times 1.4. Arrows carry no metal. Werebeasts keep the metals they had before.
 - **Brew**: one of the world's eight. An oil or a flask of it works twice as long, even on great beasts, who shrug off some others.
 
+Hide, moment and metal together do at most 2.2 times the damage.
+
 The right metal and the right brew make a beast **reel** for 6 seconds: it is slow, does 30% less damage, does not heal, and uses none of its tricks. After that nothing makes it reel for 10 seconds.
 
 ## Bait and tracks

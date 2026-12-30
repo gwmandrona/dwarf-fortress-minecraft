@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.story;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.gwmandrona.dfworlds.blight.Blight;
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Loot;
 import io.github.gwmandrona.dfworlds.coin.Money;
@@ -35,7 +37,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, moon, underworld, coins, job and loot. */
+/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, land, moon, underworld, coins, job and loot. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -104,6 +106,8 @@ final class StoryCommands {
 				.then(Commands.literal("evil").executes(c -> run(c, (story, player) -> wild(player, "evil"))))
 				.then(Commands.literal("heal").executes(c -> run(c, (story, player) -> wild(player, "heal"))))
 				.then(Commands.literal("hunt").executes(c -> run(c, (story, player) -> hunt(player)))))
+			.then(Commands.literal("land").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(land("rain", Blight.Kind.RAIN)).then(land("cloud", Blight.Kind.CLOUD)).then(land("dead", Blight.Kind.RISING)).then(land("stop", null)))
 			.then(Commands.literal("night").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.then(night("troll")).then(night("bogeymen")).then(night("experiment")))
 			.then(Commands.literal("moon").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
@@ -239,6 +243,14 @@ final class StoryCommands {
 			case "beast" -> "No beast can take this land. One has it already, or this world has none left.";
 			case "evil" -> "This land cannot turn evil. It is evil already, or no necromancer in a tower and no open way to the underworld is left to cause it.";
 			default -> "This land is not evil.";
+		}));
+	}
+
+	/** Has a cursed land show what it can do, after a short warning. */
+	private static LiteralArgumentBuilder<CommandSourceStack> land(String name, Blight.Kind kind) {
+		return Commands.literal(name).executes(c -> run(c, (story, player) -> {
+			String problem = CursedLands.call(player, kind, 100);
+			if (problem != null) player.sendSystemMessage(Component.literal(problem));
 		}));
 	}
 

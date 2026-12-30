@@ -21,6 +21,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Hunting beasts** | Beasts stay in their lairs, and predators never turn on groups | Half as often | See [Wild lands](wild-lands.md) | Twice as often |
 | **Forgotten beasts** | None find you in the caverns, and none come up | Half as often | One finds you after ten minutes in a [cavern](caverns.md) on average, and about every other year [one settles above](unique-beasts.md#where-they-are) | Twice as often |
 | **Cults** | None begin | Half as often | See [Living faiths](living-faiths.md) | Twice as often |
+| **Cursed lands** | Evil land is only grim | Half as often, two thirds as many dead | See [Cursed lands](cursed-lands.md) | More often, half again as many dead |
 
 - **Death is final** is off unless you turn it on. Then your character stays dead, and you go on as someone new. See [Your own legend](legend.md#when-death-is-final).
 - **Cults** also need Living faiths, which is under The world.
@@ -70,6 +71,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Hunting beasts | `dfworlds:prowlers`, `dfworlds:prowler_strength` |
 | Forgotten beasts | `dfworlds:forgotten_beasts`, `dfworlds:forgotten_beast_strength` |
 | Cults | `dfworlds:cults`, `dfworlds:cult_strength` |
+| Cursed lands | `dfworlds:cursed_lands`, `dfworlds:cursed_land_strength` |
 | Lasting injuries | `dfworlds:injuries` |
 | Death is final | `dfworlds:final_death` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |

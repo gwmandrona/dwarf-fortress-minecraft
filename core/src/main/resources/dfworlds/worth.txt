@@ -94,6 +94,8 @@ dfworlds:plump_helmet 0.9
 dfworlds:quarry_bush 0.8
 dfworlds:sweet_pod 0.6
 dfworlds:dimple_cup 0.6
+# Only grows on cursed land, right after its weather.
+dfworlds:sliver_barb 90
 carrot 0.65
 potato 0.55
 poisonous_potato 0.05

@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.trade;
 
+import io.github.gwmandrona.dfworlds.blight.Growths;
+import io.github.gwmandrona.dfworlds.blight.Neighbors;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Loot;
 import io.github.gwmandrona.dfworlds.coin.Market;
@@ -62,6 +64,8 @@ public final class Deals {
 	private static final double LEASH = 12;
 	private static final int PRACTICE = 5, MOST_PRACTICE = 12;
 	private static final int SCARCE = 3;
+	/** Waxed hoods in a town near a cursed land. */
+	private static final int HOODS = 3;
 
 	private Deals() {
 	}
@@ -96,6 +100,9 @@ public final class Deals {
 			int count = ware != null && supply(place, ware) == Haggle.Supply.SHORT ? (goods.count() + SCARCE - 1) / SCARCE : goods.count();
 			String animal = goods.what().startsWith(Stock.ANIMAL) ? goods.what().substring(Stock.ANIMAL.length()) : "";
 			lots.add(new Wares.Lot(next++, goods.stall(), one, count, animal, Wares.OWN));
+		}
+		if (place.story().place(place.site()).filter(town -> Neighbors.needsHoods(place.level(), town)).isPresent()) {
+			lots.add(new Wares.Lot(next++, Stall.ARMS, new ItemStack(Growths.HOOD), HOODS, "", Wares.OWN));
 		}
 		Wares.Shelf shelf = new Wares.Shelf(period, place.hall(), next, List.copyOf(lots));
 		wares.put(place.site(), shelf);

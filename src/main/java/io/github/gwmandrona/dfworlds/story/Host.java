@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.army.Ranks;
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.caravan.Road;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.March;
@@ -48,6 +49,8 @@ final class Host {
 	private static final double RING = 4, ROW = 2;
 	private static final double LEADING = 0.75, FOLLOWING = 0.95;
 	private static final int STRAGGLER = 24;
+	/** How far ahead they look at the sky. */
+	private static final int SIGHT = 40;
 
 	final ArmyData.Army army;
 	private final ServerLevel level;
@@ -145,7 +148,7 @@ final class Host {
 		}
 		aim = ahead();
 		soldiers.stream().skip(1).filter(m -> m.distanceTo(leader()) > STRAGGLER).forEach(m -> bring(m, leader().blockPosition()));
-		if (!army.isMarching() || isBusy()) {
+		if (!army.isMarching() || isBusy() || waits()) {
 			still = 0;
 			return true;
 		}
@@ -185,8 +188,14 @@ final class Host {
 		return leader().position().add(-heading.x * back - heading.z * side, 0, -heading.z * back + heading.x * side);
 	}
 
+	/** No general marches into cursed weather, unless it has caught them already. */
+	private boolean waits() {
+		Road.Point next = army.way.at(army.travelled + SIGHT);
+		return CursedLands.isUnsafe(level, next.x(), next.z()) && !CursedLands.isUnsafe(level, leader().getBlockX(), leader().getBlockZ());
+	}
+
 	private Vec3 ahead() {
-		if (!army.isMarching() || isBusy()) return null;
+		if (!army.isMarching() || isBusy() || waits()) return null;
 		Road.Point at = army.way.at(army.travelled + 12);
 		if (!level.isPositionEntityTicking(new BlockPos(at.x(), 0, at.z()))) return null;
 		return SafeGround.near(level, story.ground(), at.x(), at.z(), 6).map(Vec3::atBottomCenterOf).orElse(null);

@@ -2,6 +2,8 @@
 
 Part of [the living world](living-world.md). The land between the towns changes as history goes on, and you can do something about it.
 
+What evil land does to those who are in it has a page of its own: [Cursed lands](cursed-lands.md).
+
 ## What a player sees
 
 - **Beasts take land to hunt on.** Dragons, hydras, giants and other beasts with a name hold up to nine world tiles (256 by 256 blocks each) around their lair, and animals with a name up to three. You see clawed trunks, furrows in the ground and bones. A beast that breathes fire leaves scorched ground, one that breathes poison leaves dead plants, and a giant spider leaves webs. Few wild animals are left there.

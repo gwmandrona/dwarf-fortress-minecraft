@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.cavern.Tribes;
 import io.github.gwmandrona.dfworlds.civic.CivicData;
 import io.github.gwmandrona.dfworlds.civic.Ballad;
@@ -305,6 +306,7 @@ public final class Legends {
 		living.bygones().forget(player);
 		living.nights().forget(player);
 		Wilds.forget(player);
+		CursedLands.forget(player);
 		living.caravans().forget(player);
 		living.forts().forget(player);
 		living.intrigues().forget(player);

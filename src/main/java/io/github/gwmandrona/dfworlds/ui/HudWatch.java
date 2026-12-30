@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.ui;
 
+import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.civic.Drinking;
 import io.github.gwmandrona.dfworlds.civic.Tipsiness;
@@ -211,6 +212,7 @@ public final class HudWatch {
 				all.add(new HudView.Condition("Wanted here", "For " + crimes, HudView.Mood.BAD));
 			}
 		}
+		all.addAll(CursedLands.conditions(player));
 		if (Property.isRested(player)) {
 			all.add(new HudView.Condition("Well rested", "You slept at home, and learn faster", HudView.Mood.GOOD));
 		}

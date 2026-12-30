@@ -51,6 +51,10 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> CULTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cults"));
 	public static final GameRule<Strength> CULT_STRENGTH = strength("cult_strength");
 
+	/** Whether evil lands have foul weather, clouds that turn the living, and dead who get up. */
+	public static final GameRule<Boolean> CURSED_LANDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cursed_lands"));
+	public static final GameRule<Strength> CURSED_LAND_STRENGTH = strength("cursed_land_strength");
+
 	/** Whether a character who dies is gone, so that the player goes on as someone else. */
 	public static final GameRule<Boolean> FINAL_DEATH = GameRuleBuilder.forBoolean(false).category(GameRuleCategory.PLAYER).buildAndRegister(id("final_death"));
 	/** Whether raiders and patrols come with riders and war dogs. */
@@ -149,6 +153,7 @@ public final class WorldSettings {
 			case PROWLERS -> PROWLERS;
 			case FORGOTTEN_BEASTS -> FORGOTTEN_BEASTS;
 			case CULTS -> CULTS;
+			case CURSED_LANDS -> CURSED_LANDS;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
@@ -185,6 +190,7 @@ public final class WorldSettings {
 			case PROWLERS -> PROWLER_STRENGTH;
 			case FORGOTTEN_BEASTS -> FORGOTTEN_BEAST_STRENGTH;
 			case CULTS -> CULT_STRENGTH;
+			case CURSED_LANDS -> CURSED_LAND_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};
 	}

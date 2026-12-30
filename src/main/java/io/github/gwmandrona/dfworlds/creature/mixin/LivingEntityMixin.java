@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.blight.Growths;
 import io.github.gwmandrona.dfworlds.creature.Childhood;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Kin;
@@ -36,7 +37,7 @@ abstract class LivingEntityMixin {
 			result.setReturnValue(false);
 			return;
 		}
-		if (result.getReturnValue() && self.getLastHurtByMob() != target && MobRoles.of(self) == Role.UNDEAD && Affliction.isBloodless(target)) {
+		if (result.getReturnValue() && self.getLastHurtByMob() != target && MobRoles.of(self) == Role.UNDEAD && (Affliction.isBloodless(target) || Growths.passesForDead(target))) {
 			result.setReturnValue(false);
 			return;
 		}

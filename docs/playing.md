@@ -138,6 +138,8 @@ Some of it can be seen outside the towns: old battlefields with their graves, an
 
 At night, trolls come into towns and carry people off. You can stop them, or get people out of the lair again. See [Night creatures](night-creatures.md).
 
+Evil lands have foul rain, clouds that make husks, or dead who get up again. You get a warning, and there is something to gain. See [Cursed lands](cursed-lands.md).
+
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
 
 You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.

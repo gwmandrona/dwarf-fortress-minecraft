@@ -1,0 +1,14 @@
+{
+	"layers": {
+		"humanoid": [
+			{
+				"texture": "dfworlds:waxed"
+			}
+		],
+		"humanoid_baby": [
+			{
+				"texture": "dfworlds:waxed"
+			}
+		]
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"dfworlds:sliver_barb",
+		"dfworlds:sliver_barb",
+		"dfworlds:sliver_barb",
+		"minecraft:glass_bottle"
+	],
+	"result": {
+		"id": "dfworlds:gutter_cruor"
+	}
+}

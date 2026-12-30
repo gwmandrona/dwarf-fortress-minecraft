@@ -23,6 +23,7 @@ public class QuietRoads implements ModInitializer {
 			level.getGameRules().set(HistoryRules.FESTIVALS, false, server);
 			level.getGameRules().set(HistoryRules.FAITHS, false, server);
 			level.getGameRules().set(WorldSettings.CULTS, false, server);
+			level.getGameRules().set(WorldSettings.CURSED_LANDS, false, server);
 			level.getGameRules().set(WorldSettings.PROWLERS, false, server);
 			level.getGameRules().set(WorldSettings.NIGHT_CREATURES, false, server);
 			level.getGameRules().set(HistoryRules.SHORTAGES, false, server);

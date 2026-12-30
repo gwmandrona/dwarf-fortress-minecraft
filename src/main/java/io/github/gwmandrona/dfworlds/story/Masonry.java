@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.building.Region;
 import io.github.gwmandrona.dfworlds.building.Shape;
 import io.github.gwmandrona.dfworlds.building.Stuff;
 import io.github.gwmandrona.dfworlds.fortress.Side;
+import io.github.gwmandrona.dfworlds.ship.ShipBlocks;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -305,6 +306,8 @@ public final class Masonry {
 			case BRONZE -> block("weathered_copper");
 			// The palest wood, so that ink can be read on it.
 			case NOTICE -> facing("pale_oak_wall_sign", side);
+			case HELM -> ShipBlocks.HELM.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, direction(side));
+			case BALLISTA -> ShipBlocks.BALLISTA.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, direction(side));
 		};
 	}
 

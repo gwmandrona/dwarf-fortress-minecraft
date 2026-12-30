@@ -150,6 +150,9 @@ final class Caravans {
 		if (next != null) next.run();
 	}
 
+	/** Has history told of this when it has time. */
+	void tellLater(Runnable news) { untold.add(news); }
+
 	/** Time that went by all at once. */
 	void skip(int ticks) {
 		if (!level.getGameRules().get(HistoryRules.CARAVANS)) return;

@@ -130,7 +130,9 @@ Libraries, halls and ruins have books about your world's real past, and some sla
 
 Traders travel between the towns. You can trade with them, guard them or rob them. See [Caravans](caravans.md).
 
-Armies do too, when their peoples are at war. You can fight beside one, scout for it, warn the town it is after, or stop it. See [Armies](armies.md).
+Many towns by the sea have a harbor. There you can buy a ship, carry freight, or sail along with a trader, and pirates wait outside. See [Seas and ships](seas-and-ships.md).
+
+Armies travel too, when their peoples are at war. You can fight beside one, scout for it, warn the town it is after, or stop it. See [Armies](armies.md).
 
 Press **B** to look up anything in the history of your world, like in Dwarf Fortress's own Legends. See [The legends](legends.md).
 

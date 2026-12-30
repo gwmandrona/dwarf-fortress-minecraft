@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.ship.Harbormaster;
+import io.github.gwmandrona.dfworlds.ship.SeaTalk;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.core.BlockPos;
@@ -120,6 +122,7 @@ public final class StoryModule {
 				return story.isByStreet(pos) || story.isClearing(pos) && pos.getY() >= ground.at(pos.getX(), pos.getZ());
 			}
 		});
+		Harborside.init();
 		UseItemCallback.EVENT.register((player, level, hand) -> {
 			if (player instanceof ServerPlayer thrower) livingOf(thrower.level()).ifPresent(living -> living.festivities().contests().threw(thrower, player.getItemInHand(hand)));
 			return InteractionResult.PASS;
@@ -193,7 +196,7 @@ public final class StoryModule {
 		});
 	}
 
-	private static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
+	static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
 		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w), first == null ? Set.of() : first.withoutHalls(w), first == null ? Set.of() : first.withoutDungeons(w)));
 	}
 
@@ -210,6 +213,7 @@ public final class StoryModule {
 		if (story == null || !(speaker instanceof LivingEntity living) || !living.isAlive() || Surrender.hasSurrendered(living)
 			|| player.distanceTo(speaker) > Listening.TALKING_DISTANCE) return;
 		if (livingOf(player.level()).filter(world -> world.caravans().replied(player, speaker, reply) || world.armies().replied(player, speaker, reply)).isPresent()) return;
+		if (SeaTalk.replied(player, speaker, reply) || Harbormaster.replied(player, speaker, reply)) return;
 		if (CivicModule.replied(player, speaker, reply) || Tribes.replied(player, speaker, reply)) return;
 		HistoricalFigure figure = story.world().figure(Inhabitants.figureId(speaker));
 		if (figure == null || Beasts.isBeast(figure) || Outlaws.isBandit(story.history(), figure)) return;

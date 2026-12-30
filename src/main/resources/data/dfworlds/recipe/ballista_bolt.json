@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"I": "minecraft:iron_ingot",
+		"/": "#minecraft:planks",
+		"F": "minecraft:feather"
+	},
+	"pattern": [
+		"  I",
+		" / ",
+		"F  "
+	],
+	"result": {
+		"id": "dfworlds:ballista_bolt",
+		"count": 4
+	}
+}

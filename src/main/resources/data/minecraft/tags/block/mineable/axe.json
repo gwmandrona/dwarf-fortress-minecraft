@@ -4,6 +4,8 @@
 		"dfworlds:gear_box",
 		"dfworlds:water_wheel",
 		"dfworlds:windmill",
-		"dfworlds:bridge_section"
+		"dfworlds:bridge_section",
+		"dfworlds:ship_helm",
+		"dfworlds:ballista"
 	]
 }

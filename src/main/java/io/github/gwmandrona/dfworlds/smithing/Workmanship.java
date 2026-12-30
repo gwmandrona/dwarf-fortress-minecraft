@@ -59,26 +59,37 @@ public record Workmanship(Quality quality, String maker) implements TooltipProvi
 		} else {
 			stack.set(TYPE, new Workmanship(quality, maker));
 		}
+		return wear(stack);
+	}
+
+	/** Works out how long it lasts, from its quality and its alloy. What was used of it stays used. */
+	static ItemStack wear(ItemStack stack) {
 		Integer ordinary = stack.getItem().components().get(DataComponents.MAX_DAMAGE);
 		if (ordinary != null) {
 			int left = stack.getMaxDamage() - stack.getDamageValue();
 			boolean used = stack.isDamaged();
-			stack.set(DataComponents.MAX_DAMAGE, quality.durability(ordinary));
+			stack.set(DataComponents.MAX_DAMAGE, most(stack, ordinary));
 			stack.setDamageValue(used ? Math.max(0, stack.getMaxDamage() - left) : 0);
 		}
 		return stack;
+	}
+
+	private static int most(ItemStack stack, int ordinary) {
+		Cast alloy = Cast.of(stack);
+		return Math.max(1, (int) Math.round(qualityOf(stack).durability(ordinary) * (alloy == null ? 1 : alloy.wear())));
 	}
 
 	/** Netherite lasts longer than diamond, also in a thing that was made well. */
 	public static void upgraded(ItemStack stack) {
 		Integer ordinary = stack.getItem().components().get(DataComponents.MAX_DAMAGE);
 		if (of(stack) != null && ordinary != null) {
-			stack.set(DataComponents.MAX_DAMAGE, qualityOf(stack).durability(ordinary));
+			stack.set(DataComponents.MAX_DAMAGE, most(stack, ordinary));
 		}
 	}
 
 	/** Gives everything it adds while the item is in this slot. */
 	public static void forEachModifier(ItemStack stack, EquipmentSlot slot, BiConsumer<Holder<Attribute>, AttributeModifier> consumer) {
+		Traits.forEachModifier(stack, slot, consumer);
 		Workmanship work = of(stack);
 		if (work == null || work.quality() == Quality.ORDINARY || slot != slotOf(stack)) {
 			return;

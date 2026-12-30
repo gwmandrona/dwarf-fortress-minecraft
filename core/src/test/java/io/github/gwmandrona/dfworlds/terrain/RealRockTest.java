@@ -124,6 +124,30 @@ class RealRockTest {
 	}
 
 	@Test
+	void oldLandGetsTheLateOresToo() {
+		Block[] out = new Block[HEIGHT];
+		// The rocks of the test export have none of these metals, so this land has made up ones.
+		DfTerrain land = new DfTerrain(world, 1, false);
+		Map<Block, Integer> found = new EnumMap<>(Block.class);
+		for (int i = 0; i < 24; i++) {
+			int[] centre = land.centreOf(new Coord(4 + i % 12 * 2, 10 + i / 12 * 8));
+			int chunkX = centre[0] >> 4, chunkZ = centre[1] >> 4;
+			for (DfTerrain.Change ore : land.lateOres(chunkX, chunkZ)) {
+				assertTrue(ore.now().isLateOre() && !ore.before().isLateOre(), ore.toString());
+				found.merge(ore.now(), 1, Integer::sum);
+				if (i < 3) {
+					land.fill(ore.x(), ore.z(), land.column(ore.x(), ore.z()), out);
+					assertEquals(ore.now(), out[ore.y() - DfTerrain.MIN_Y]);
+				}
+			}
+		}
+		for (String metal : new String[] {"ZINC", "NICKEL", "BISMUTH", "SILVER", "LEAD", "PLATINUM"}) {
+			int blocks = found.getOrDefault(Block.valueOf(metal + "_ORE"), 0) + found.getOrDefault(Block.valueOf("DEEP_" + metal + "_ORE"), 0);
+			assertTrue(blocks > 0, "No " + metal + " in " + found);
+		}
+	}
+
+	@Test
 	void everySpireHasTheNewAdamantine() {
 		Spire spire = terrain.spireNear(0, 0, 2000).orElseThrow();
 		assertTrue(terrain.newOres(spire.x() >> 4, spire.z() >> 4).stream().anyMatch(ore -> ore.now() == Block.ADAMANTINE && ore.before() == Block.OLD_ADAMANTINE));

@@ -1,0 +1,15 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"X": "dfworlds:silver_ingot"
+	},
+	"pattern": [
+		"XXX",
+		"XXX",
+		"XXX"
+	],
+	"result": {
+		"id": "dfworlds:silver_block"
+	}
+}

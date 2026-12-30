@@ -403,6 +403,30 @@ public final class DfTerrain implements SurfaceHeight {
 		return ores;
 	}
 
+	/** The same for zinc and the other metals that came later than tin. */
+	public List<Change> lateOres(int chunkX, int chunkZ) {
+		List<Change> ores = new ArrayList<>();
+		Block[] blocks = new Block[MAX_Y - MIN_Y];
+		for (int x = chunkX * 16; x < chunkX * 16 + 16; x++) {
+			for (int z = chunkZ * 16; z < chunkZ * 16 + 16; z++) {
+				Column column = column(x, z);
+				fill(x, z, column, false, blocks);
+				Geology.Rocks rocks = null;
+				for (int y = MIN_Y; y <= column.groundY(); y++) {
+					Block now = blocks[y - MIN_Y];
+					if (!now.isLateOre()) {
+						continue;
+					}
+					if (rocks == null) {
+						rocks = underground.rocks(x, z, in.index(column.tileX(), column.tileY()), column.groundY());
+					}
+					ores.add(new Change(x, y, z, underground.beforeLateOre(rocks, x, y, z), now));
+				}
+			}
+		}
+		return ores;
+	}
+
 	/** The cavern trees and plants that are missing from land made before there were any, for one chunk. They replace only air. */
 	public List<Change> newGrowth(int chunkX, int chunkZ) {
 		List<Change> found = new ArrayList<>();

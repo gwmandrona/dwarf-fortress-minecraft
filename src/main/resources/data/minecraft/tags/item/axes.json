@@ -2,6 +2,8 @@
 	"values": [
 		"dfworlds:bronze_axe",
 		"dfworlds:steel_axe",
-		"dfworlds:adamantine_axe"
+		"dfworlds:adamantine_axe",
+		"dfworlds:silver_axe",
+		"dfworlds:platinum_axe"
 	]
 }

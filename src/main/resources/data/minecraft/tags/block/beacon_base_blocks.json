@@ -2,6 +2,8 @@
 	"values": [
 		"dfworlds:bronze_block",
 		"dfworlds:steel_block",
-		"dfworlds:adamantine_block"
+		"dfworlds:adamantine_block",
+		"dfworlds:silver_block",
+		"dfworlds:platinum_block"
 	]
 }

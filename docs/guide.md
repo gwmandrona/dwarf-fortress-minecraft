@@ -4,8 +4,8 @@
 
 ## Three tabs
 
-- **Walkthrough:** what to do next, from the first conversation to a crown. It has seven stages of four or five steps, and each gets ticked off once you have done it, in any order. Each step leads to the page that explains it.
-- **All pages:** 17 chapters with about 95 pages, with pictures and recipes. Type into the search field to find anything by its name or by what the pages say. If something with a page is in front of you, that page is at the top.
+- **Walkthrough:** what to do next, from the first conversation to a crown. It has seven stages of four to six steps, and each gets ticked off once you have done it, in any order. Each step leads to the page that explains it.
+- **All pages:** 17 chapters with about 105 pages, with pictures and recipes. Type into the search field to find anything by its name or by what the pages say. If something with a page is in front of you, that page is at the top.
 - **New:** pages about things that you have come across and not read about, and what the latest version of the mod added.
 
 Gold words lead to other pages, and so do the items in a recipe. The arrows in the corner lead back to where you were. The left and right arrow keys go through all pages, and up, down and the mouse wheel scroll.

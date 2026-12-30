@@ -24,6 +24,9 @@ public enum Block {
 	DEEP_DIAMOND_ORE("deepslate_diamond_ore"), DEEP_EMERALD_ORE("deepslate_emerald_ore"),
 	/** The mod's own ores. */
 	TIN_ORE("dfworlds:tin_ore"), DEEP_TIN_ORE("dfworlds:deepslate_tin_ore"), ADAMANTINE("dfworlds:adamantine_ore"),
+	ZINC_ORE("dfworlds:zinc_ore"), DEEP_ZINC_ORE("dfworlds:deepslate_zinc_ore"), NICKEL_ORE("dfworlds:nickel_ore"), DEEP_NICKEL_ORE("dfworlds:deepslate_nickel_ore"),
+	BISMUTH_ORE("dfworlds:bismuth_ore"), DEEP_BISMUTH_ORE("dfworlds:deepslate_bismuth_ore"), SILVER_ORE("dfworlds:silver_ore"), DEEP_SILVER_ORE("dfworlds:deepslate_silver_ore"),
+	LEAD_ORE("dfworlds:lead_ore"), DEEP_LEAD_ORE("dfworlds:deepslate_lead_ore"), PLATINUM_ORE("dfworlds:platinum_ore"), DEEP_PLATINUM_ORE("dfworlds:deepslate_platinum_ore"),
 	/** What stood in for adamantine before the mod had any. No new land has it. */
 	OLD_ADAMANTINE("ancient_debris"),
 	SOUL_FIRE("soul_fire"), CRYING_OBSIDIAN("crying_obsidian"), EERIE_GLOW("pearlescent_froglight"),
@@ -35,6 +38,11 @@ public enum Block {
 	DIMPLE_CUP("dfworlds:dimple_cup"), QUARRY_BUSH("dfworlds:quarry_bush");
 
 	public final String id;
+
+	/** Ores that came to the mod after tin and adamantine. */
+	boolean isLateOre() {
+		return compareTo(ZINC_ORE) >= 0 && compareTo(DEEP_PLATINUM_ORE) <= 0;
+	}
 
 	Block(String name) {
 		id = name.contains(":") ? name : "minecraft:" + name;

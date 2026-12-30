@@ -23,6 +23,7 @@ public final class Smith {
 	private static final List<String> FIRSTS = List.of("Grave", "Dusk", "Ember", "Oath", "Thunder", "Raven", "Frost", "Blood", "Dawn", "Stone", "Iron", "Storm", "Night", "Bright", "Doom", "Ash");
 	private static final List<String> EDGES = List.of("fang", "splitter", "song", "bite", "talon", "reaver", "edge", "thorn", "strike", "cleaver");
 	private static final List<String> GUARDS = List.of("ward", "wall", "shell", "mantle", "bulwark", "watch", "hold", "hide", "brow", "gate");
+	private static final List<String> HEADS = List.of("fall", "breaker", "toll", "maul", "knell", "crusher", "thunder", "fist");
 	private static final List<String> THINGS = List.of("Oath", "Ember", "Silence", "Anvil", "Crown", "Hammer", "Lantern", "Promise", "Ruin", "Mountain", "Echo", "Tomb", "Dawn", "Vengeance");
 
 	private Smith() {
@@ -58,10 +59,21 @@ public final class Smith {
 		return Quality.roll(level, random).atLeast(level >= BY_TRADE ? Quality.SUPERIOR : Quality.FINELY_CRAFTED);
 	}
 
+	/**
+	 * What somebody's work is known for. Every smith leaves the same trait in all good work, so that it is worth asking
+	 * where the best one for a task lives.
+	 */
+	public static Trait hand(int figure) {
+		return Trait.values()[Math.floorMod((figure * 0x9E3779B1) >>> 7, 13)];
+	}
+
 	/** Such as "Duskfang the Oath of Ember". */
 	public static String name(Arms arms, RandomGenerator random) {
-		boolean guards = arms == Arms.HELM || arms == Arms.BREASTPLATE;
-		String first = FIRSTS.get(random.nextInt(FIRSTS.size())), last = pick(guards ? GUARDS : EDGES, random);
+		return name(pick(FIRSTS, random), arms, random);
+	}
+
+	static String name(String first, Arms arms, RandomGenerator random) {
+		String last = pick(arms.isArmor() ? GUARDS : arms == Arms.HAMMER || arms == Arms.FLAIL ? HEADS : EDGES, random);
 		String thing = pick(THINGS, random), other = pick(THINGS, random);
 		return first + last + (thing.equals(other) ? " the " + thing : " the " + thing + " of " + other);
 	}

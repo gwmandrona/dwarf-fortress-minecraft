@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature;
 import io.github.gwmandrona.dfworlds.monster.Breed;
 import io.github.gwmandrona.dfworlds.monster.Move;
 import io.github.gwmandrona.dfworlds.monster.Poser;
+import io.github.gwmandrona.dfworlds.smithing.Blows;
 import io.github.gwmandrona.dfworlds.smithing.Metals;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -321,7 +322,7 @@ public final class LegendaryBeast extends Monster implements Marvel {
 				return false;
 			}
 			ItemStack weapon = source.getWeaponItem();
-			if (weapon != null && weapon.is(Items.MACE) || source.is(DamageTypeTags.IS_EXPLOSION)) effect = SMASHED;
+			if (weapon != null && weapon.is(Blows.CRUSHING) || source.is(DamageTypeTags.IS_EXPLOSION)) effect = SMASHED;
 			else if (source.getDirectEntity() instanceof LivingEntity) effect = BLUNTED;
 		}
 		if (isDazed()) effect *= DAZED;

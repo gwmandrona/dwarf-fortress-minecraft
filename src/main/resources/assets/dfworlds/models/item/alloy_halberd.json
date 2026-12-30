@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:item/handheld",
+	"textures": {
+		"layer0": "dfworlds:item/alloy_halberd",
+		"layer1": "dfworlds:item/alloy_halberd_grip"
+	}
+}

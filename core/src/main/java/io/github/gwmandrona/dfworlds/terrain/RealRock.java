@@ -25,7 +25,7 @@ final class RealRock {
 		Map.entry("SLATE", Block.SLATE));
 
 	/** One vein or cluster and how much of the layer's veins it and those before it make up. */
-	private record Share(double upTo, Block ore) {
+	private record Share(double upTo, Block ore, Block before) {
 	}
 
 	/** Shares are of the depth between the surface and the magma sea. */
@@ -70,12 +70,16 @@ final class RealRock {
 		return at(depth).rock;
 	}
 
-	/** What a vein in this layer holds, for a roll from 0 to 1. The plain rock if Minecraft has nothing like it. */
-	Block vein(double depth, double roll) {
+	/**
+	 * What a vein in this layer holds, for a roll from 0 to 1. The plain rock if Minecraft has nothing like it.
+	 *
+	 * @param old as it was when tin was the only ore of the mod's own up here
+	 */
+	Block vein(double depth, double roll, boolean old) {
 		Stratum stratum = at(depth);
 		for (Share share : stratum.veins) {
 			if (roll < share.upTo) {
-				return share.ore;
+				return old ? share.before : share.ore;
 			}
 		}
 		return stratum.rock;
@@ -115,18 +119,34 @@ final class RealRock {
 		double upTo = 0;
 		for (int i = 0; i < sizes.length; i++) {
 			upTo += sizes[i] / total;
-			shares.add(new Share(upTo, ore(id(layer.veins().get(i).stone()), rock)));
+			Block before = ore(id(layer.veins().get(i).stone()), rock), late = lateOre(id(layer.veins().get(i).stone()), rock);
+			shares.add(new Share(upTo, late == null ? before : late, before));
 		}
 		return shares;
 	}
 
+	/** Ores of the metals that the mod got later. Null for the others. */
+	private static Block lateOre(String id, Block rock) {
+		boolean deep = Geology.isDeep(rock);
+		return switch (id) {
+			case "SPHALERITE" -> deep ? Block.DEEP_ZINC_ORE : Block.ZINC_ORE;
+			case "GARNIERITE" -> deep ? Block.DEEP_NICKEL_ORE : Block.NICKEL_ORE;
+			case "BISMUTHINITE" -> deep ? Block.DEEP_BISMUTH_ORE : Block.BISMUTH_ORE;
+			case "NATIVE_SILVER", "HORN_SILVER" -> deep ? Block.DEEP_SILVER_ORE : Block.SILVER_ORE;
+			case "GALENA" -> deep ? Block.DEEP_LEAD_ORE : Block.LEAD_ORE;
+			case "NATIVE_PLATINUM" -> deep ? Block.DEEP_PLATINUM_ORE : Block.PLATINUM_ORE;
+			default -> null;
+		};
+	}
+
+	/** What the vein was in land from before those came. */
 	private static Block ore(String id, Block rock) {
 		boolean deep = Geology.isDeep(rock);
 		return switch (id) {
 			case "HEMATITE", "LIMONITE", "MAGNETITE" -> deep ? Block.DEEP_IRON_ORE : Block.IRON_ORE;
 			case "CASSITERITE" -> deep ? Block.DEEP_TIN_ORE : Block.TIN_ORE;
 			case "NATIVE_COPPER", "MALACHITE", "TETRAHEDRITE" -> deep ? Block.DEEP_COPPER_ORE : Block.COPPER_ORE;
-			// Minecraft's only precious metal.
+			// The precious metals were all gold then, and aluminum still is.
 			case "NATIVE_GOLD", "NATIVE_SILVER", "HORN_SILVER", "NATIVE_PLATINUM", "NATIVE_ALUMINUM" ->
 				deep ? Block.DEEP_GOLD_ORE : Block.GOLD_ORE;
 			case "CINNABAR" -> deep ? Block.DEEP_REDSTONE_ORE : Block.REDSTONE_ORE;

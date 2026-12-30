@@ -108,6 +108,9 @@ public class MetalGameTest {
 			Quality quality = Workmanship.qualityOf(made);
 			check(quality == Quality.ORDINARY ? Workmanship.of(made) == null : Workmanship.of(made).maker().equals(player.getGameProfile().name()), "Nobody made it");
 			check(made.getMaxDamage() == quality.durability(new ItemStack(sword).getMaxDamage()), "It does not last as long as it should");
+			// The best things may have a trait, too, and that can add damage of its own.
+			check(Traits.of(made).grants().size() == (quality == Quality.MASTERWORK || !Traits.of(made).grants().isEmpty() && quality == Quality.EXCEPTIONAL ? 1 : 0), quality + " has " + Traits.of(made));
+			Traits.grant(made, Grant.MAKER, List.of());
 			player.setItemInHand(InteractionHand.MAIN_HAND, made);
 			double[] damage = {0};
 			made.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> damage[0] += attribute.is(Attributes.ATTACK_DAMAGE) ? modifier.amount() : 0);
@@ -200,6 +203,12 @@ public class MetalGameTest {
 		ServerPlayer player = smith(helper);
 		dig(helper, player, Metals.TIN_ORE, new ItemStack(Items.WOODEN_PICKAXE), null);
 		dig(helper, player, Metals.TIN_ORE, new ItemStack(Items.STONE_PICKAXE), "raw_tin");
+		for (Block late : Metals.LATE_ORES) {
+			String metal = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(late).getPath().replace("deepslate_", "").replace("_ore", "");
+			boolean hard = List.of("platinum", "silver", "bismuth").contains(metal);
+			dig(helper, player, late, new ItemStack(hard ? Items.STONE_PICKAXE : Items.WOODEN_PICKAXE), null);
+			dig(helper, player, late, new ItemStack(hard ? Items.IRON_PICKAXE : Items.STONE_PICKAXE), "raw_" + metal);
+		}
 		dig(helper, player, Metals.DEEPSLATE_TIN_ORE, new ItemStack(Items.STONE_PICKAXE), "raw_tin");
 		dig(helper, player, Metals.ADAMANTINE_ORE, new ItemStack(Items.IRON_PICKAXE), null);
 		dig(helper, player, Metals.ADAMANTINE_ORE, of("bronze_pickaxe"), null);

@@ -1,0 +1,252 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "dfworlds:block/crucible",
+		"clay": "dfworlds:block/crucible",
+		"inside": "dfworlds:block/crucible_inside",
+		"melt": "dfworlds:block/crucible_bars"
+	},
+	"elements": [
+		{
+			"from": [
+				3,
+				0,
+				3
+			],
+			"to": [
+				13,
+				2,
+				13
+			],
+			"faces": {
+				"down": {
+					"texture": "#clay"
+				},
+				"up": {
+					"texture": "#inside"
+				},
+				"north": {
+					"texture": "#clay"
+				},
+				"south": {
+					"texture": "#clay"
+				},
+				"west": {
+					"texture": "#clay"
+				},
+				"east": {
+					"texture": "#clay"
+				}
+			}
+		},
+		{
+			"from": [
+				2,
+				2,
+				2
+			],
+			"to": [
+				14,
+				12,
+				4
+			],
+			"faces": {
+				"down": {
+					"texture": "#clay"
+				},
+				"up": {
+					"texture": "#clay"
+				},
+				"north": {
+					"texture": "#clay"
+				},
+				"south": {
+					"texture": "#clay"
+				},
+				"west": {
+					"texture": "#clay"
+				},
+				"east": {
+					"texture": "#clay"
+				}
+			}
+		},
+		{
+			"from": [
+				2,
+				2,
+				12
+			],
+			"to": [
+				14,
+				12,
+				14
+			],
+			"faces": {
+				"down": {
+					"texture": "#clay"
+				},
+				"up": {
+					"texture": "#clay"
+				},
+				"north": {
+					"texture": "#clay"
+				},
+				"south": {
+					"texture": "#clay"
+				},
+				"west": {
+					"texture": "#clay"
+				},
+				"east": {
+					"texture": "#clay"
+				}
+			}
+		},
+		{
+			"from": [
+				2,
+				2,
+				4
+			],
+			"to": [
+				4,
+				12,
+				12
+			],
+			"faces": {
+				"down": {
+					"texture": "#clay"
+				},
+				"up": {
+					"texture": "#clay"
+				},
+				"north": {
+					"texture": "#clay"
+				},
+				"south": {
+					"texture": "#clay"
+				},
+				"west": {
+					"texture": "#clay"
+				},
+				"east": {
+					"texture": "#clay"
+				}
+			}
+		},
+		{
+			"from": [
+				12,
+				2,
+				4
+			],
+			"to": [
+				14,
+				12,
+				12
+			],
+			"faces": {
+				"down": {
+					"texture": "#clay"
+				},
+				"up": {
+					"texture": "#clay"
+				},
+				"north": {
+					"texture": "#clay"
+				},
+				"south": {
+					"texture": "#clay"
+				},
+				"west": {
+					"texture": "#clay"
+				},
+				"east": {
+					"texture": "#clay"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				8,
+				6
+			],
+			"to": [
+				2,
+				10,
+				10
+			],
+			"faces": {
+				"down": {
+					"texture": "#clay"
+				},
+				"up": {
+					"texture": "#clay"
+				},
+				"north": {
+					"texture": "#clay"
+				},
+				"south": {
+					"texture": "#clay"
+				},
+				"west": {
+					"texture": "#clay"
+				},
+				"east": {
+					"texture": "#clay"
+				}
+			}
+		},
+		{
+			"from": [
+				14,
+				8,
+				6
+			],
+			"to": [
+				16,
+				10,
+				10
+			],
+			"faces": {
+				"down": {
+					"texture": "#clay"
+				},
+				"up": {
+					"texture": "#clay"
+				},
+				"north": {
+					"texture": "#clay"
+				},
+				"south": {
+					"texture": "#clay"
+				},
+				"west": {
+					"texture": "#clay"
+				},
+				"east": {
+					"texture": "#clay"
+				}
+			}
+		},
+		{
+			"from": [
+				4,
+				2,
+				4
+			],
+			"to": [
+				12,
+				9,
+				12
+			],
+			"faces": {
+				"up": {
+					"texture": "#melt"
+				}
+			}
+		}
+	]
+}

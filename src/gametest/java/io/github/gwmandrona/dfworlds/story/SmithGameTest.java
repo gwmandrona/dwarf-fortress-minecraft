@@ -6,6 +6,14 @@ import io.github.gwmandrona.dfworlds.civic.Purse;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.smithing.Traits;
+import io.github.gwmandrona.dfworlds.smithing.Smith;
+import io.github.gwmandrona.dfworlds.smithing.Melting;
+import io.github.gwmandrona.dfworlds.smithing.Ring;
+import io.github.gwmandrona.dfworlds.smithing.Cast;
+import io.github.gwmandrona.dfworlds.smithing.Metal;
+import io.github.gwmandrona.dfworlds.smithing.Addition;
+import io.github.gwmandrona.dfworlds.smithing.Arms;
 import io.github.gwmandrona.dfworlds.smithing.Metals;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
@@ -45,7 +53,8 @@ public class SmithGameTest {
 			HistoricalFigure smith = Smiths.smithOf(level, story, home).orElseThrow(() -> new IllegalStateException("No smith"));
 			check(Smiths.reply(player, story, smith, home).isPresent(), "The smith takes no orders");
 			check(scene.people().stream().filter(p -> Smiths.smithOf(level, story, home).filter(s -> s.id() == Inhabitants.figureId(p)).isPresent()).count() == 1, "More than one smith");
-			check(Smiths.answer(player, story, smith, home, "forge").replies().size() == 6, "Something cannot be ordered");
+			check(Smiths.answer(player, story, smith, home, "forge").replies().size() == 3, "The smith offers nothing");
+			check(Smiths.answer(player, story, smith, home, "forge:weapons").replies().size() + Smiths.answer(player, story, smith, home, "forge:others").replies().size() == Arms.values().length, "Something cannot be ordered");
 			Answer metals = Smiths.answer(player, story, smith, home, "forge:SWORD");
 			String choice = metals.replies().getFirst().id();
 			check(Smiths.answer(player, story, smith, home, "forge:SWORD:LEAD").replies().equals(metals.replies()), "Lead is a metal for swords");
@@ -77,6 +86,26 @@ public class SmithGameTest {
 			ItemStack sword = player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(Metals.item("bronze_sword"))).findFirst().orElseThrow();
 			check(sword.has(DataComponents.CUSTOM_NAME) && !sword.get(DataComponents.LORE).lines().isEmpty(), "It has no name or no story");
 			check(Workmanship.of(sword).maker().equals(Names.title(smith.name())) && Workmanship.qualityOf(sword).compareTo(Quality.ORDINARY) > 0, "Poor work");
+			check(Traits.level(sword, Smith.hand(smith.id())) > 0, "Nobody can tell whose work it is");
+
+			// The smith teaches for money, but not without end.
+			Melting.forget(player);
+			Smiths.answer(player, story, smith, home, "forge:lesson");
+			check(Melting.notes(player).facts().size() == 1, "Learned " + Melting.notes(player).facts());
+			Money.give(player, Coins.silver(200));
+			for (int i = 0; i < 20; i++) Smiths.answer(player, story, smith, home, "forge:lesson");
+			int known = Melting.notes(player).facts().size();
+			check(known >= Ring.SIZE / 2 + 1 && known <= Ring.SIZE / 2 + 5, "One smith knows " + known + " things");
+
+			// Of an alloy that the player brought.
+			Cast alloy = Cast.of(Melting.ring(level).melt(Metal.BRONZE, Addition.ZINC, null));
+			player.addItem(Cast.bars(Melting.ring(level).melt(Metal.BRONZE, Addition.ZINC, null), 6));
+			check(Smiths.answer(player, story, smith, home, "forge:HAMMER").replies().stream().anyMatch(r -> r.id().equals("forge:HAMMER:BRONZE:" + alloy.name())), "The smith does not see the alloy");
+			Smiths.answer(player, story, smith, home, "forge:HAMMER:BRONZE:" + alloy.name());
+			OrderData.Order hammer = OrderData.of(level).all().getFirst();
+			check(Smiths.make(level, story, hammer, "Urist").get(Cast.TYPE).equals(alloy), "The hammer is of plain bronze");
+			check(player.getInventory().getNonEquipmentItems().stream().filter(s -> alloy.equals(Cast.of(s))).mapToInt(ItemStack::getCount).sum() == 1, "The bars were not taken");
+			OrderData.of(level).remove(hammer);
 		}).thenExecute(scene::close).thenSucceed();
 	}
 

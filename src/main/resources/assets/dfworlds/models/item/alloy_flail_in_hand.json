@@ -1,0 +1,7 @@
+{
+	"parent": "dfworlds:item/large_flail",
+	"textures": {
+		"layer0": "dfworlds:item/alloy_flail_in_hand",
+		"layer1": "dfworlds:item/alloy_flail_in_hand_grip"
+	}
+}

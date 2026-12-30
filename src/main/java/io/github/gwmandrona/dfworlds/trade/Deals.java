@@ -19,6 +19,7 @@ import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.scar.ScarPlan;
+import io.github.gwmandrona.dfworlds.smithing.Arsenal;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
 import io.github.gwmandrona.dfworlds.story.Property;
@@ -69,6 +70,9 @@ public final class Deals {
 	private static final int SCARCE = 3;
 	/** Waxed hoods in a town near a cursed land. */
 	private static final int HOODS = 3;
+
+	/** One in so many of the things that a good smith made is of an alloy. */
+	private static final int ALLOYED = 4;
 
 	private Deals() {
 	}
@@ -137,7 +141,12 @@ public final class Deals {
 		}
 		Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(what));
 		ItemStack one = new ItemStack(item);
-		return goods.quality() == Quality.ORDINARY || !one.isDamageableItem() ? one : Workmanship.mark(one, goods.quality(), "");
+		if (goods.quality() != Quality.ORDINARY && one.isDamageableItem()) {
+			Workmanship.mark(one, goods.quality(), "");
+			// Large halls get alloys from far away, too.
+			return random.nextInt(ALLOYED) == 0 ? Arsenal.ofSomeAlloy(level, one, random) : one;
+		}
+		return one;
 	}
 
 	private static Optional<EntityType<?>> typeOf(String animal) {

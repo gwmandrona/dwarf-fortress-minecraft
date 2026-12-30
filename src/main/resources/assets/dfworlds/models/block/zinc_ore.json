@@ -1,0 +1,86 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "minecraft:block/stone",
+		"rock": "minecraft:block/stone",
+		"specks": "dfworlds:block/zinc_specks"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"down": {
+					"texture": "#rock",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#rock",
+					"cullface": "up"
+				},
+				"north": {
+					"texture": "#rock",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#rock",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#rock",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#rock",
+					"cullface": "east"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"down": {
+					"texture": "#specks",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#specks",
+					"cullface": "up"
+				},
+				"north": {
+					"texture": "#specks",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#specks",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#specks",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#specks",
+					"cullface": "east"
+				}
+			}
+		}
+	]
+}

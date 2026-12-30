@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.smithing.Metal;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Smith;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +14,7 @@ import java.util.Random;
 
 /** Thinks up what is found. Things that are one of a kind come from history, so the game makes those. */
 public final class Finder {
-	private static final List<Arms> WEAPONS = List.of(Arms.SWORD, Arms.AXE, Arms.SPEAR);
+	private static final List<Arms> WEAPONS = Arrays.stream(Arms.values()).filter(Arms::isWeapon).toList();
 
 	private record Treasure(String item, int count, String kind) {
 		Find find(Tier tier) {
@@ -46,9 +47,9 @@ public final class Finder {
 
 	private static Find arms(Tier tier, Arms arms, Random random) {
 		Metal metal = switch (tier) {
-			case FINE -> random.nextBoolean() ? Metal.BRONZE : Metal.IRON;
-			case RARE -> random.nextInt(4) == 0 ? Metal.IRON : Metal.STEEL;
-			default -> random.nextInt(6) == 0 ? Metal.ADAMANTINE : Metal.STEEL;
+			case FINE -> List.of(Metal.BRONZE, Metal.IRON, Metal.SILVER).get(random.nextInt(3));
+			case RARE -> random.nextInt(4) == 0 ? List.of(Metal.IRON, Metal.SILVER, Metal.PLATINUM).get(random.nextInt(3)) : Metal.STEEL;
+			default -> List.of(Metal.ADAMANTINE, Metal.PLATINUM, Metal.STEEL, Metal.STEEL, Metal.STEEL, Metal.STEEL).get(random.nextInt(6));
 		};
 		Quality quality = switch (tier) {
 			case FINE -> random.nextBoolean() ? Quality.FINELY_CRAFTED : Quality.SUPERIOR;
@@ -64,6 +65,9 @@ public final class Finder {
 		Map<String, Integer> all = new LinkedHashMap<>(switch (arms) {
 			case SWORD -> Map.of("sharpness", 4, "looting", 2, "fire_aspect", 1, "unbreaking", 3);
 			case AXE -> Map.of("sharpness", 4, "efficiency", 3, "unbreaking", 3);
+			case GREATSWORD -> Map.of("sharpness", 4, "looting", 2, "fire_aspect", 1, "unbreaking", 3);
+			case DAGGER, HALBERD -> Map.of("sharpness", 4, "looting", 2, "unbreaking", 3);
+			case HAMMER, FLAIL -> Map.of("sharpness", 4, "fire_aspect", 1, "unbreaking", 3);
 			case SPEAR -> Map.of("sharpness", 4, "looting", 2, "unbreaking", 3);
 			case PICK -> Map.of("efficiency", 4, "fortune", 2, "unbreaking", 3);
 			case HELM -> Map.of("protection", 3, "respiration", 2, "unbreaking", 3);

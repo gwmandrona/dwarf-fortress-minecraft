@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Role;
+import io.github.gwmandrona.dfworlds.smithing.Cast;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import java.util.Comparator;
@@ -329,7 +330,7 @@ public final class Affliction {
 		WereKind kind = victim instanceof Mob mob && mob.entityTags().contains(Curses.WERE_TAG) ? kindOf(mob)
 			: victim instanceof ServerPlayer player && isChanged(player) ? beastOf(player).orElse(null) : null;
 		ItemStack weapon = kind == null ? null : source.getWeaponItem();
-		boolean burns = weapon != null && kind.weakness().isMadeInto(BuiltInRegistries.ITEM.getKey(weapon.getItem()).getPath());
+		boolean burns = weapon != null && (kind.weakness().isMadeInto(BuiltInRegistries.ITEM.getKey(weapon.getItem()).getPath()) || Cast.metalsOf(weapon).contains(kind.weakness().word()));
 		if (burns && victim.level() instanceof ServerLevel level) {
 			level.sendParticles(ParticleTypes.LAVA, victim.getX(), victim.getY() + victim.getBbHeight() / 2, victim.getZ(), 6, 0.3, 0.3, 0.3, 0);
 		}

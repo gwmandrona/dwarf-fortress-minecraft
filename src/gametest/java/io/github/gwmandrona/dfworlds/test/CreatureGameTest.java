@@ -19,6 +19,7 @@ import io.github.gwmandrona.dfworlds.model.Fields;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
+import io.github.gwmandrona.dfworlds.smithing.Forge;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
@@ -380,7 +381,7 @@ public class CreatureGameTest {
 		prepare(helper);
 		ServerPlayer player = survivor(helper, 6.5, 6.5);
 		Mob leader = bandit(helper, 1, 1, 61, figure(43, "tuka crimsonhall", "HUMAN"));
-		helper.assertTrue(leader.getMainHandItem().is(Items.IRON_AXE), "The leader has no axe");
+		helper.assertTrue(leader.getMainHandItem().is(Forge.METALWORK) && leader.getMainHandItem().getCustomName() != null, "The leader has no weapon of their own");
 		helper.assertTrue(leader.entityTags().contains("dfworlds.figure.43"), "The figure tag is missing");
 		helper.succeedWhen(() -> {
 			helper.assertTrue(leader.getTarget() == player, "The bandit ignores the player");

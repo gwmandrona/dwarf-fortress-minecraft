@@ -5,6 +5,9 @@ import io.github.gwmandrona.dfworlds.alchemy.Vial;
 import io.github.gwmandrona.dfworlds.coin.Mint;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
+import io.github.gwmandrona.dfworlds.smithing.Arsenal;
+import io.github.gwmandrona.dfworlds.smithing.Cast;
+import io.github.gwmandrona.dfworlds.smithing.Chronicle;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.ArrayList;
@@ -159,12 +162,13 @@ public final class Appraisal {
 		if (stack.isDamageableItem()) {
 			worth *= RUINED + (1 - RUINED) * (stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage();
 		}
+		worth += Arsenal.worth(stack);
 		int spells = spells(stack);
 		worth += SPELL * spells;
 		if (tier != null) {
 			worth = Math.max(worth, least(tier));
 		}
-		return new Value(worth, tier != null, tier != null || spells > 0 || stack.has(DataComponents.CUSTOM_NAME) || Workmanship.qualityOf(stack).ordinal() > 1, "");
+		return new Value(worth, tier != null, tier != null || spells > 0 || stack.has(Cast.TYPE) || stack.has(Chronicle.TYPE) || stack.has(DataComponents.CUSTOM_NAME) || Workmanship.qualityOf(stack).ordinal() > 1, "");
 	}
 
 	private static int spells(ItemStack stack) {

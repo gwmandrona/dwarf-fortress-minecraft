@@ -121,6 +121,11 @@ final class Geology {
 
 	/** The rock at a point, or the ore of a vein that crosses it. Each vein stays inside its own cell. */
 	Block veinOr(Rocks rocks, int x, int y, int z, Block rock) {
+		return veinOr(rocks, x, y, z, rock, false);
+	}
+
+	/** @param old as it was when tin and adamantine were the only ores of the mod */
+	Block veinOr(Rocks rocks, int x, int y, int z, Block rock, boolean old) {
 		int cx = Math.floorDiv(x, VEIN_CELL);
 		int cy = Math.floorDiv(y, VEIN_CELL);
 		int cz = Math.floorDiv(z, VEIN_CELL);
@@ -137,7 +142,11 @@ final class Geology {
 			return rock;
 		}
 		double roll = ((h >> 42) & 1023) / 1024.0;
-		return rocks.real != null ? rocks.real.vein(rocks.depth(y), roll) : ore(rocks.kind(y), rock, roll);
+		if (rocks.real != null) {
+			return rocks.real.vein(rocks.depth(y), roll, old);
+		}
+		Block late = old ? null : lateOre(rocks.kind(y), rock, roll);
+		return late != null ? late : ore(rocks.kind(y), rock, roll);
 	}
 
 	/** What stands in older land in place of this block, or null if it is the same there. Tin came to the mod late. */
@@ -152,6 +161,22 @@ final class Geology {
 	/** Whether ore in this rock looks right as deepslate ore. */
 	static boolean isDeep(Block rock) {
 		return rock == Block.SLATE || rock == Block.GABBRO || rock == Block.BASALT;
+	}
+
+	/** The veins that hold one of the newer metals, in place of what {@link #ore} says. Null for the others. */
+	private static Block lateOre(Kind kind, Block rock, double roll) {
+		boolean deep = isDeep(rock);
+		return switch (kind) {
+			// Sphalerite and galena, in place of a little coal and iron.
+			case SEDIMENTARY -> roll < 0.06 ? pick(deep, Block.ZINC_ORE, Block.DEEP_ZINC_ORE) : roll >= 0.66 && roll < 0.72 ? pick(deep, Block.LEAD_ORE, Block.DEEP_LEAD_ORE) : null;
+			// Native silver and bismuthinite.
+			case EXTRUSIVE -> roll < 0.82 ? null : roll < 0.91 ? pick(deep, Block.SILVER_ORE, Block.DEEP_SILVER_ORE) : roll < 0.97 ? pick(deep, Block.BISMUTH_ORE, Block.DEEP_BISMUTH_ORE) : null;
+			case METAMORPHIC -> roll < 0.7 ? null : roll < 0.77 ? pick(deep, Block.SILVER_ORE, Block.DEEP_SILVER_ORE) : roll < 0.84 ? pick(deep, Block.ZINC_ORE, Block.DEEP_ZINC_ORE)
+				: roll < 0.91 ? pick(deep, Block.LEAD_ORE, Block.DEEP_LEAD_ORE) : null;
+			// Garnierite, bismuthinite, and native platinum, the rarest of them.
+			case INTRUSIVE -> roll < 0.84 ? null : roll < 0.92 ? pick(deep, Block.NICKEL_ORE, Block.DEEP_NICKEL_ORE) : roll < 0.97 ? pick(deep, Block.BISMUTH_ORE, Block.DEEP_BISMUTH_ORE)
+				: pick(deep, Block.PLATINUM_ORE, Block.DEEP_PLATINUM_ORE);
+		};
 	}
 
 	private static Block ore(Kind kind, Block rock, double roll) {

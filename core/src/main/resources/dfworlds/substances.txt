@@ -68,6 +68,12 @@ metals | dfworlds:bronze_ingot
 metals | dfworlds:steel_ingot
 metals | netherite_scrap | potent
 metals | dfworlds:adamantine_strand | potent
+metals | dfworlds:zinc_ingot
+metals | dfworlds:nickel_ingot
+metals | dfworlds:bismuth_ingot
+metals | dfworlds:silver_ingot
+metals | dfworlds:lead_ingot
+metals | dfworlds:platinum_ingot | potent
 
 beasts | feather
 beasts | leather

@@ -56,7 +56,7 @@ public class SettingsClientTest implements FabricClientGameTest {
 			picture(context, "settings-changed");
 			// The page about wounds shows up beside the others.
 			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + 40));
-			for (int i = 0; i < 6; i++) {
+			for (int i = 0; i < 7; i++) {
 				context.getInput().scroll(-1);
 				context.waitTick();
 			}

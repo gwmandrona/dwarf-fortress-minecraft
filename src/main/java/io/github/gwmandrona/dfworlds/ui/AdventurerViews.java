@@ -253,7 +253,7 @@ public final class AdventurerViews {
 			if (visited) lines.addAll(Smiths.describe(player, story, id));
 			if (visited) lines.addAll(Jobs.describe(player, story, id));
 			places.add(new AdventurerView.Place(id, Names.title(place.site().name()), place.site().type().toLowerCase(Locale.ROOT),
-				!visited ? "You have only heard of it." : founding != null ? founding.kind() == Deed.Kind.FOUNDED ? "Founded by " + founding.player() + "." : "Its people have come home." : place.plan().fate().describe(history),
+				!visited ? "You have only heard of it." : founding != null ? founding.kind() == Deed.Kind.FOUNDED ? "Founded by " + founding.player() + "." : "Its people have come home." : StoryModule.describe(player.level(), story, place),
 				place.plan().fate().kind().ruined() && founding == null, visited, place.centerX(), place.centerZ(), direction(id), lines));
 		}
 		return places;

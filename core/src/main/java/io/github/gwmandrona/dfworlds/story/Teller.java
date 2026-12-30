@@ -171,6 +171,7 @@ public final class Teller {
 			case "created site" -> player + " founded " + site;
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
 			case "hf freed" -> alone(e, "hfid", " came home to " + site + " out of the lair of " + figure(e, "captor_hfid") + ", thanks to " + player);
+			case Events.CLEARED -> player + " put an end to what kept watch below " + site;
 			case Events.BROUGHT_HOME -> player + " brought the bones of " + figure(e, "hfid") + " home to " + site;
 			case "artifact given" -> player + " was given " + artifact(e) + place(e);
 			case "underworld opened" -> player + (e.fields().has("again") ? " broke the seal on the underworld near " + site
@@ -602,6 +603,7 @@ public final class Teller {
 			case "trade passed on" -> 3;
 			case "faith founded", "cult exposed" -> 8;
 			case "prophet arose", "faith persecuted", "ruler converted" -> 7;
+			case Events.CLEARED -> 8;
 			case Events.BROUGHT_HOME -> 5;
 			case "town converted" -> e.fields().has("player") ? 8 : 7;
 			case "holy town chosen", "faith spared" -> 6;

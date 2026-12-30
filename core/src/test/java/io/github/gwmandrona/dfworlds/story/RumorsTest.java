@@ -50,7 +50,8 @@ class RumorsTest {
 				assertFalse(rumor.words().contains("forgotten") && !rumor.words().contains("forgotten beast"), rumor.words());
 			}
 		}
-		assertEquals(EnumSet.allOf(Rumors.Kind.class), kinds);
+		// Nobody of rank lies in a tomb in this small world. DungeonTest asks where somebody does.
+		assertEquals(EnumSet.complementOf(EnumSet.of(Rumors.Kind.DUNGEON)), kinds);
 	}
 
 	@Test

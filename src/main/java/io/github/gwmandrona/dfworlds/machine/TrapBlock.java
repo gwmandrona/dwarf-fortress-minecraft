@@ -12,7 +12,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -41,7 +40,7 @@ abstract class TrapBlock extends BaseEntityBlock {
 	/** Whether this is something for the trap. */
 	abstract boolean accepts(ItemStack stack);
 
-	abstract void spring(ServerLevel level, BlockPos pos, TrapBlockEntity trap, Mob victim);
+	abstract void spring(ServerLevel level, BlockPos pos, TrapBlockEntity trap, LivingEntity victim);
 
 	/** What it says when someone looks at it with an empty hand. */
 	abstract String describe(TrapBlockEntity trap);
@@ -73,9 +72,9 @@ abstract class TrapBlock extends BaseEntityBlock {
 
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean isPrecise) {
-		if (level instanceof ServerLevel land && state.getValue(LOADED) && entity instanceof Mob mob && land.getBlockEntity(pos) instanceof TrapBlockEntity trap && trap.isReady(land)
-				&& Foes.isFoe(mob, trap.owner())) {
-			spring(land, pos, trap, mob);
+		if (level instanceof ServerLevel land && state.getValue(LOADED) && entity instanceof LivingEntity walker && land.getBlockEntity(pos) instanceof TrapBlockEntity trap && trap.isReady(land)
+				&& Foes.springs(land, pos, walker, trap.owner())) {
+			spring(land, pos, trap, walker);
 		}
 	}
 

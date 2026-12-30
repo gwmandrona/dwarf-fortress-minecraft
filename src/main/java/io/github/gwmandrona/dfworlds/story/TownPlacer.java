@@ -39,6 +39,8 @@ public final class TownPlacer {
 			ChunkWriter out = new ChunkWriter(chunk);
 			Doorsteps.blocks(level, placed, out::set);
 		}
+		// After the building above, because the stair goes through its floor.
+		for (PlacedDungeon dungeon : level.dungeonsIn(chunk.getPos())) dungeon.lay(chunk.getPos().pack(), new ChunkWriter(chunk)::set);
 		// After the gate, because the stair goes through its floor.
 		for (StoryLevel.PlacedSite site : level.hallsIn(chunk.getPos())) {
 			ChunkWriter out = new ChunkWriter(chunk);

@@ -36,8 +36,9 @@ public final class Inhabitants {
 
 	static void wakeNearbySites(ServerLevel level, StoryLevel story, ServerPlayer player) {
 		for (StoryLevel.PlacedSite place : story.places()) {
-			if (place.distance(player.getBlockX(), player.getBlockZ()) > place.plan().radius() + WAKE_DISTANCE) continue;
+			if (place.distance(player.getBlockX(), player.getBlockZ()) > story.reach(place) + WAKE_DISTANCE) continue;
 			List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
+			if (story.dungeonOf(place.site().id()).isPresent() && !level.isLoaded(Delving.home(story, place.site().id(), 0).orElseThrow())) continue;
 			if (plots.isEmpty() || !plots.stream().allMatch(p -> level.isLoaded(p.at(0, 1, 0)))) continue;
 			StoryModule.livingOf(level).ifPresent(living -> living.upkeep().visit(level, story, place));
 		}
@@ -66,6 +67,8 @@ public final class Inhabitants {
 				if (grave.plot().use() == TownPlan.Use.TOMB) Mummies.spawn(level, grave.at(0, 1, 0));
 			}
 		}
+		// What lies below is locked until its master is gone.
+		if (story.dungeonOf(site).isPresent()) return;
 		Stores.fill(level, story, place);
 		for (Artifact artifact : treasuresOf(story, place)) {
 			hide(level, plots.get(next++ % plots.size()).at(1, 1, -1), artifact, story.history());
@@ -79,7 +82,7 @@ public final class Inhabitants {
 		// Anyone history wants dealt with has to be there to be found, even in a ruin.
 		Set<HistoricalFigure> all = new LinkedHashSet<>();
 		for (Quest quest : story.questMaker().open(data.deeds())) {
-			if (quest.kind() != Quest.Kind.RECOVER_ARTIFACT && quest.targetSiteId() == site) {
+			if (quest.kind() != Quest.Kind.RECOVER_ARTIFACT && quest.kind() != Quest.Kind.CLEAR_DUNGEON && quest.targetSiteId() == site) {
 				story.history().figure(quest.targetId()).ifPresent(all::add);
 			}
 		}
@@ -124,7 +127,9 @@ public final class Inhabitants {
 		// Beasts are too big for a house, so they wait outside the door.
 		BlockPos pos = Beasts.isBeast(figure) && home.plot().use() != TownPlan.Use.DEN && home.plot().use() != TownPlan.Use.TOMB
 			? surface(story, home.at(0, 0, home.plot().depth() / 2 + 3)) : home.at(0, 1, 0);
-		embody(level, story, place, figure, pos);
+		BlockPos below = Delving.home(story, place.site().id(), next).orElse(null);
+		Mob body = embody(level, story, place, figure, below == null ? pos : below);
+		if (below != null && body != null) Delving.settle(story, body, figure, place.site().id());
 	}
 
 	private static Optional<StoryLevel.PlacedPlot> tombFor(List<StoryLevel.PlacedPlot> plots, int next) {

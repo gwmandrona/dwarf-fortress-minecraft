@@ -47,6 +47,10 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> FORGOTTEN_BEASTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("forgotten_beasts"));
 	public static final GameRule<Strength> FORGOTTEN_BEAST_STRENGTH = strength("forgotten_beast_strength");
 
+	/** Whether somebody keeps watch in tombs, vaults and other old places, and their traps work. */
+	public static final GameRule<Boolean> DUNGEONS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("dungeons"));
+	public static final GameRule<Strength> DUNGEON_STRENGTH = strength("dungeon_strength");
+
 	/** Whether some people feed beasts in secret, at the cost of others. */
 	public static final GameRule<Boolean> CULTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cults"));
 	public static final GameRule<Strength> CULT_STRENGTH = strength("cult_strength");
@@ -148,6 +152,7 @@ public final class WorldSettings {
 			case CAVERNS -> CAVERN_CREATURES;
 			case PROWLERS -> PROWLERS;
 			case FORGOTTEN_BEASTS -> FORGOTTEN_BEASTS;
+			case DUNGEONS -> DUNGEONS;
 			case CULTS -> CULTS;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
@@ -184,6 +189,7 @@ public final class WorldSettings {
 			case CAVERNS -> CAVERN_CREATURE_STRENGTH;
 			case PROWLERS -> PROWLER_STRENGTH;
 			case FORGOTTEN_BEASTS -> FORGOTTEN_BEAST_STRENGTH;
+			case DUNGEONS -> DUNGEON_STRENGTH;
 			case CULTS -> CULT_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};

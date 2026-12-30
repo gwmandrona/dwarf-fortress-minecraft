@@ -59,7 +59,7 @@ public record Dungeon(int site, Make make, int danger, int lord, int seed, Shaft
 		List<Lore.Burial> buried = make == Make.TOMB ? lore.buriedAt(site.id()) : List.of();
 		Random dice = new Random(seed);
 		Riddle riddle = make.isBuilt() ? lore.riddle(site, make, lord, dice) : null;
-		int danger = dangerOf(lore, make, lord, buried.size());
+		int danger = dangerOf(history, make, lord, buried.size());
 		List<Wanted> wanted = wanted(make, danger, buried.stream().map(b -> b.figure().id()).filter(id -> lord == null || id != lord.id()).limit(MOST_CRYPTS).toList(), lord, riddle != null);
 		for (int i = 0; i < LAYOUTS; i++) {
 			Floorplan plan = Floorplan.of(wanted, new Random(seed + 31L * i), make == Make.DEN);
@@ -106,8 +106,19 @@ public record Dungeon(int site, Make make, int danger, int lord, int seed, Shaft
 		};
 	}
 
-	private static int dangerOf(Lore lore, Make make, HistoricalFigure lord, int buried) {
-		int kills = lord == null ? 0 : lore.history().killsBy(lord.id()).size();
+	/** The same for a place whose rooms nobody needs to know. */
+	public static int dangerOf(History history, Site site) {
+		Make make = makeOf(site);
+		if (make == null) return 1;
+		return dangerOf(history, make, switch (make) {
+			case TOMB -> null;
+			case VAULT -> Lore.keeperOf(history, site).orElse(null);
+			default -> Lore.occupant(history, site).orElse(null);
+		}, make == Make.TOMB ? Lore.burials(history, site.id()).size() : 0);
+	}
+
+	private static int dangerOf(History history, Make make, HistoricalFigure lord, int buried) {
+		int kills = lord == null ? 0 : history.killsBy(lord.id()).size();
 		return Math.clamp(switch (make) {
 			case TOMB -> 2 + (buried > 1 ? 1 : 0) + (buried > 3 ? 1 : 0);
 			case VAULT -> lord != null && lord.isAlive() ? 5 : 4;

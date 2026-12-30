@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.dungeon.Dungeon;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Site;
@@ -28,11 +29,11 @@ import net.minecraft.world.level.storage.LevelResource;
  * leave broken houses, so each place is all of one kind. The answer is written into the save before any new land is made.
  */
 final class FirstBuildings {
-	private static final String FILE = "dfworlds_first_buildings.properties", SITES = "sites", HALLLESS = "without_trading_halls", VILLAGES = "villages", OLDER = "older";
+	private static final String FILE = "dfworlds_first_buildings.properties", SITES = "sites", HALLLESS = "without_trading_halls", SHALLOW = "without_dungeons", VILLAGES = "villages", OLDER = "older";
 	private static final Pattern REGION = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
 	private static final int CHUNKS = 1024, SIDE = 32;
 	/** Blocks from the middle of a place. Halls in the rock and the tunnels below them reach further. */
-	private static final int NEAR = 104, NEAR_HALLS = 152;
+	private static final int NEAR = 104, NEAR_HALLS = 152, NEAR_DUNGEONS = DungeonMap.REACH + 16;
 
 	private final Path file, regions;
 	private Properties saved;
@@ -63,6 +64,12 @@ final class FirstBuildings {
 		return numbers(HALLLESS);
 	}
 
+	/** The places that were seen before there were dungeons. Nobody finds a stair where there was none. */
+	synchronized Set<Integer> withoutDungeons(DfWorld world) {
+		load(world);
+		return numbers(SHALLOW);
+	}
+
 	private Set<Integer> numbers(String key) { return Stream.of(saved.getProperty(key, "").split(",")).filter(s -> !s.isBlank()).map(Integer::valueOf).collect(Collectors.toUnmodifiableSet()); }
 
 	/** Villages that settlers founded before keep theirs too. Gives the highest number of those. */
@@ -83,9 +90,11 @@ final class FirstBuildings {
 				try (var in = Files.newInputStream(file)) {
 					found.load(in);
 				}
-				if (found.getProperty(HALLLESS) == null) {
-					// The first start with trading halls.
-					found.setProperty(HALLLESS, seen(world, chunks(regions)));
+				if (found.getProperty(HALLLESS) == null || found.getProperty(SHALLOW) == null) {
+					// The first start with trading halls, or with dungeons.
+					Set<Long> chunks = chunks(regions);
+					if (found.getProperty(HALLLESS) == null) found.setProperty(HALLLESS, seen(world, chunks, false));
+					found.setProperty(SHALLOW, seen(world, chunks, true));
 					saved = found;
 					save();
 				}
@@ -93,9 +102,10 @@ final class FirstBuildings {
 				return;
 			}
 			Set<Long> chunks = chunks(regions);
-			String seen = seen(world, chunks);
+			String seen = seen(world, chunks, false);
 			found.setProperty(SITES, seen);
 			found.setProperty(HALLLESS, seen);
+			found.setProperty(SHALLOW, seen(world, chunks, true));
 			found.setProperty(OLDER, Boolean.toString(!chunks.isEmpty()));
 			saved = found;
 			save();
@@ -106,10 +116,10 @@ final class FirstBuildings {
 		}
 	}
 
-	/** The numbers of all places with land around them. */
-	private static String seen(DfWorld world, Set<Long> chunks) {
+	/** The numbers of all places with land around them, or only of those that may have a dungeon. */
+	private static String seen(DfWorld world, Set<Long> chunks, boolean dungeons) {
 		WorldScale scale = WorldScale.of(world);
-		return world.sites().stream().filter(site -> isNear(scale, site, chunks)).map(Site::id).sorted().map(String::valueOf).collect(Collectors.joining(","));
+		return world.sites().stream().filter(site -> (!dungeons || Dungeon.makeOf(site) != null) && isNear(scale, site, chunks, dungeons ? NEAR_DUNGEONS : TownPlan.isUnderground(site) ? NEAR_HALLS : NEAR)).map(Site::id).sorted().map(String::valueOf).collect(Collectors.joining(","));
 	}
 
 	private void save() {
@@ -123,10 +133,10 @@ final class FirstBuildings {
 		}
 	}
 
-	private static boolean isNear(WorldScale scale, Site site, Set<Long> chunks) {
+	private static boolean isNear(WorldScale scale, Site site, Set<Long> chunks, int near) {
 		if (chunks.isEmpty()) return false;
 		WorldScale.Area area = scale.areaOf(site);
-		int x = (area.minX() + area.maxX() + 1) / 2, z = (area.minZ() + area.maxZ() + 1) / 2, near = TownPlan.isUnderground(site) ? NEAR_HALLS : NEAR;
+		int x = (area.minX() + area.maxX() + 1) / 2, z = (area.minZ() + area.maxZ() + 1) / 2;
 		for (int cx = x - near >> 4; cx <= x + near >> 4; cx++) for (int cz = z - near >> 4; cz <= z + near >> 4; cz++) if (chunks.contains(pack(cx, cz))) return true;
 		return false;
 	}

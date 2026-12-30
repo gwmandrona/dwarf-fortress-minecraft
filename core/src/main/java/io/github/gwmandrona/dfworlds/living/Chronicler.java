@@ -404,6 +404,7 @@ public final class Chronicler {
 			}
 			case GIFTED -> happen(GIVEN, "artifact_id", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			case BROUGHT_HOME -> happen(BROUGHT_HOME, "hfid", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
+			case CLEARED -> happen(CLEARED, "site_id", deed.siteId(), PLAYER, deed.player());
 			case SEALED -> happen(CLOSED, "hfid", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			case UNSEALED -> happen(OPENED, "hfid", deed.subjectId(), "site_id", deed.siteId(), AGAIN, true, PLAYER, deed.player());
 			// Written down when it happened, or known only to the player.

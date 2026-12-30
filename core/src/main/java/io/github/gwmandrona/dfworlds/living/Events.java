@@ -21,6 +21,8 @@ public final class Events {
 
 	/** A player brought the bones of someone home to their family. */
 	public static final String BROUGHT_HOME = "bones brought home";
+	/** A player put an end to what kept watch in a tomb or another old place. */
+	public static final String CLEARED = "dungeon cleared";
 	public static final String DIED = "hf died";
 	/** Two people marry. Dwarf Fortress uses the same type for every tie between two figures. */
 	public static final String LINKED = "add hf hf link";

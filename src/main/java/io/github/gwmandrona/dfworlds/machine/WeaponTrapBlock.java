@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -37,7 +37,7 @@ final class WeaponTrapBlock extends TrapBlock {
 	}
 
 	@Override
-	void spring(ServerLevel level, BlockPos pos, TrapBlockEntity trap, Mob victim) {
+	void spring(ServerLevel level, BlockPos pos, TrapBlockEntity trap, LivingEntity victim) {
 		trap.rest(level, REST);
 		double sum = 0;
 		for (int slot = 0; slot < TrapBlockEntity.ROOM; slot++) {
@@ -49,7 +49,7 @@ final class WeaponTrapBlock extends TrapBlock {
 		}
 		level.playSound(null, pos, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.BLOCKS, 1, 0.8F);
 		level.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY() + victim.getBbHeight() / 2, victim.getZ(), 3, 0.3, 0.2, 0.3, 0);
-		Foes.harm(level, victim, (float) sum, trap.owner());
+		Foes.trap(level, pos, victim, (float) sum, trap.owner());
 		if (!victim.isAlive() && level.getRandom().nextInt(JAMS) == 0) {
 			trap.setJammed(true);
 			level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.4F, 1.5F);

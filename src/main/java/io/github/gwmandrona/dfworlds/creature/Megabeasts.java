@@ -120,6 +120,9 @@ public final class Megabeasts {
 		LOADED.put(mob, barOf(mob, mob.getName().getString() + title));
 	}
 
+	/** Gives a health bar to somebody who is no beast. */
+	static void crown(Mob mob) { LOADED.computeIfAbsent(mob, m -> barOf(m, m.getName().getString())); }
+
 	private static ServerBossEvent barOf(Mob mob, String name) {
 		return new ServerBossEvent(mob.getUUID(), Component.literal(name), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
 	}

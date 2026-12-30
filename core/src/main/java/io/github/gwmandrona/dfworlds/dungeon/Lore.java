@@ -39,20 +39,16 @@ public final class Lore {
 	public Lore(History history) {
 		this.history = history;
 		teller = new Teller(history);
-		for (HistoricalEvent event : history.world().events()) {
-			if (!event.isType(BURIED) || !History.text(event, "body_state").equals("entombed at site")) continue;
-			HistoricalFigure dead = history.world().figure(History.id(event, "hfid"));
-			int site = History.id(event, History.SITE);
-			if (dead == null || dead.isAlive() || dead.name().isBlank() || site < 0) continue;
-			List<Burial> here = burials.computeIfAbsent(site, k -> new ArrayList<>());
-			if (here.stream().noneMatch(b -> b.figure().id() == dead.id())) here.add(new Burial(dead, event.year()));
+		for (Site site : history.world().sites()) {
+			List<Burial> here = burials(history, site.id());
+			if (!here.isEmpty()) burials.put(site.id(), here);
 		}
 		Set<Integer> known = new HashSet<>();
 		burials.values().forEach(all -> all.forEach(b -> known.add(b.figure().id())));
 		for (Site site : history.world().sites()) {
 			if (SiteFate.of(history, site).kind() != SiteFate.Kind.WILD) continue;
 			history.livingAt(site.id()).forEach(f -> known.add(f.id()));
-			keeperOf(site).ifPresent(f -> known.add(f.id()));
+			keeperOf(history, site).ifPresent(f -> known.add(f.id()));
 		}
 		for (HistoricalEvent event : history.world().events()) {
 			Set<Integer> named = new HashSet<>();
@@ -65,11 +61,23 @@ public final class Lore {
 
 	public History history() { return history; }
 
+	/** Who was laid to rest in a place, the first one first. */
+	public static List<Burial> burials(History history, int site) {
+		List<Burial> here = new ArrayList<>();
+		for (HistoricalEvent event : history.eventsAt(site)) {
+			if (!event.isType(BURIED) || !History.text(event, "body_state").equals("entombed at site")) continue;
+			HistoricalFigure dead = history.world().figure(History.id(event, "hfid"));
+			if (dead == null || dead.isAlive() || dead.name().isBlank()) continue;
+			if (here.stream().noneMatch(b -> b.figure().id() == dead.id())) here.add(new Burial(dead, event.year()));
+		}
+		return here;
+	}
+
 	/** Who really lies in this place, the first one first. */
 	public List<Burial> buriedAt(int site) { return burials.getOrDefault(site, List.of()); }
 
 	/** The demon who left a slab in a vault. It may be dead by now. */
-	public Optional<HistoricalFigure> keeperOf(Site site) {
+	public static Optional<HistoricalFigure> keeperOf(History history, Site site) {
 		for (Artifact artifact : history.world().artifacts()) {
 			if (artifact.siteId() != site.id()) continue;
 			for (HistoricalEvent event : history.eventsAbout(artifact)) {
@@ -82,11 +90,16 @@ public final class Lore {
 
 	/** Whom the last room belongs to: the greatest of the dead, whoever left the slab, or what lives there. */
 	Optional<HistoricalFigure> lordOf(Site site, Make make) {
-		if (make == Make.VAULT) return keeperOf(site);
+		if (make == Make.VAULT) return keeperOf(history, site);
 		if (make == Make.TOMB) {
 			return buriedAt(site.id()).stream().max(Comparator.comparingInt((Burial b) -> offices(b.figure()).size()).thenComparingInt(b -> life(b.figure().id()).size())
 				.thenComparing(Comparator.comparingInt((Burial b) -> b.figure().id()).reversed())).map(Burial::figure);
 		}
+		return occupant(history, site);
+	}
+
+	/** Who lives in a lair, a labyrinth or a place older than history right now, the most dreadful one first. */
+	public static Optional<HistoricalFigure> occupant(History history, Site site) {
 		return history.livingAt(site.id()).stream().filter(f -> f.isAlive() && (Beasts.isBeast(f) || Beasts.isGuardian(f)))
 			.max(Comparator.comparingInt((HistoricalFigure f) -> Beasts.guardianRank(f)).thenComparingInt(f -> history.killsBy(f.id()).size()).thenComparing(Comparator.comparingInt(HistoricalFigure::id).reversed()));
 	}

@@ -67,16 +67,16 @@ final class Upkeep {
 				welcome(level, story, told, place);
 			}
 			StoryLevel today = story;
-			level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> Inhabitants.homeId(m) == site).forEach(m -> Inhabitants.grow(level, today, m));
+			level.getEntitiesOfClass(Mob.class, areaOf(level, story, place), m -> Inhabitants.homeId(m) == site).forEach(m -> Inhabitants.grow(level, today, m));
 			living.monuments().raise(place);
-			Garrison.update(level, story, living, place, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
+			Garrison.update(level, story, living, place, level.getEntitiesOfClass(Mob.class, areaOf(level, story, place)));
 			data.see(site, new LivingData.Seen(living.seasons(), shown, shown == halls, banners));
 		}
 		if (level.getGameTime() % 100 == 0) {
 			dismiss(level, story, place);
 			living.scarcity().update(story, place);
 			living.festivities().update(story, place);
-			List<Mob> here = level.getEntitiesOfClass(Mob.class, areaOf(level, place));
+			List<Mob> here = level.getEntitiesOfClass(Mob.class, areaOf(level, story, place));
 			Garrison.recall(level, place, here);
 			living.growing().relieve(here);
 		}
@@ -113,9 +113,9 @@ final class Upkeep {
 		for (HistoricalFigure figure : Inhabitants.peopleOf(story, told, site)) {
 			if (told.isGone(figure.id()) || data.bodyOf(figure.id()) == site) continue;
 			// Someone who came back may still have a body here from before.
-			if (!isHere(level, place, figure)) {
+			if (!isHere(level, story, place, figure)) {
 				// Families stay together.
-				Mob parent = Inhabitants.parentAmong(story, figure, level.getEntitiesOfClass(Mob.class, areaOf(level, place)));
+				Mob parent = Inhabitants.parentAmong(story, figure, level.getEntitiesOfClass(Mob.class, areaOf(level, story, place)));
 				if (parent == null) Inhabitants.embody(level, story, place, figure, next++);
 				else Inhabitants.embody(level, story, place, figure, parent.blockPosition());
 			}
@@ -124,7 +124,9 @@ final class Upkeep {
 		List<StoryLevel.PlacedPlot> all = story.plotsOf(site), kept = all.stream().filter(p -> !story.isOwned(p)).toList(), plots = kept.isEmpty() ? all : kept;
 		for (Artifact artifact : Inhabitants.treasuresOf(story, place)) {
 			if (data.treasures().contains(artifact.id())) continue;
-			Inhabitants.hide(level, plots.get(next++ % plots.size()).at(1, 1, -1), artifact, story.history());
+			PlacedDungeon below = story.dungeonOf(site).orElse(null);
+			if (below != null) Delving.keep(level, story, below, artifact);
+			else Inhabitants.hide(level, plots.get(next++ % plots.size()).at(1, 1, -1), artifact, story.history());
 			data.placeTreasure(artifact.id());
 		}
 	}
@@ -132,7 +134,7 @@ final class Upkeep {
 	/** Takes away the bodies of people who died or moved somewhere else in the meantime. */
 	private void dismiss(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
 		boolean fallen = place.plan().fate().kind().ruined();
-		for (Mob mob : level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> isGone(story, m) || living.raids().isLeftOver(m)
+		for (Mob mob : level.getEntitiesOfClass(Mob.class, areaOf(level, story, place), m -> isGone(story, m) || living.raids().isLeftOver(m)
 				|| Garrison.isRelieved(story, living, place, m) || fallen && m.entityTags().contains(Stores.STAFF_TAG))) {
 			// Not a death: that would frighten those around it.
 			if (level.getNearestPlayer(mob, IN_SIGHT) != null) continue;
@@ -141,13 +143,13 @@ final class Upkeep {
 		}
 	}
 
-	private static boolean isHere(ServerLevel level, StoryLevel.PlacedSite place, HistoricalFigure figure) {
-		return !level.getEntitiesOfClass(Mob.class, areaOf(level, place), m -> m.isAlive()
+	private static boolean isHere(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, HistoricalFigure figure) {
+		return !level.getEntitiesOfClass(Mob.class, areaOf(level, story, place), m -> m.isAlive()
 			&& Inhabitants.figureId(m) == figure.id() && (Inhabitants.homeId(m) < 0 || Inhabitants.homeId(m) == place.site().id())).isEmpty();
 	}
 
-	private static AABB areaOf(ServerLevel level, StoryLevel.PlacedSite place) {
-		int r = place.plan().radius() + 32;
+	private static AABB areaOf(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		int r = story.reach(place) + 32;
 		return new AABB(place.centerX() - r, level.getMinY(), place.centerZ() - r, place.centerX() + r, level.getMaxY(), place.centerZ() + r);
 	}
 

@@ -1,6 +1,9 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.beast.Telling;
+import io.github.gwmandrona.dfworlds.dungeon.Dungeon;
+import io.github.gwmandrona.dfworlds.dungeon.Lore;
+import io.github.gwmandrona.dfworlds.dungeon.Make;
 import io.github.gwmandrona.dfworlds.lore.Scribe;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.night.Experiments;
@@ -12,7 +15,7 @@ import java.util.*;
  * them is really there, because beasts and treasures come from open quests, which decide what is put into the world.
  */
 public final class Rumors {
-	public enum Kind { BEAST, BANDITS, TREASURE, RUIN, NECROMANCER }
+	public enum Kind { BEAST, BANDITS, TREASURE, RUIN, NECROMANCER, DUNGEON }
 
 	/** World tiles that word travels. */
 	private static final int REACH = 12;
@@ -35,18 +38,19 @@ public final class Rumors {
 	/** @param deeds what players have done, so nobody talks about a beast that is dead */
 	public Rumors(History history, QuestMaker quests, Collection<Deed> deeds) {
 		this.history = history;
-		Map<Integer, Quest> beasts = new HashMap<>(), treasures = new HashMap<>();
+		Map<Integer, Quest> beasts = new HashMap<>(), treasures = new HashMap<>(), dungeons = new HashMap<>();
 		// The most renowned come first, and only those count.
 		for (Quest quest : quests.open(deeds)) {
 			if (quest.kind() == Quest.Kind.SLAY_BEAST) beasts.putIfAbsent(quest.targetSiteId(), quest);
 			if (quest.kind() == Quest.Kind.RECOVER_ARTIFACT) treasures.putIfAbsent(quest.targetSiteId(), quest);
+			if (quest.kind() == Quest.Kind.CLEAR_DUNGEON) dungeons.putIfAbsent(quest.targetSiteId(), quest);
 		}
 		Set<Integer> reclaimed = new HashSet<>();
 		deeds.stream().filter(d -> d.kind() == Deed.Kind.SLEW).forEach(d -> slain.add(d.subjectId()));
 		deeds.stream().filter(d -> d.kind() == Deed.Kind.RECLAIMED).forEach(d -> reclaimed.add(d.subjectId()));
 		for (Site site : history.world().sites()) {
 			if (reclaimed.contains(site.id())) continue;
-			Rumor rumor = rumor(site, beasts.get(site.id()), treasures.get(site.id()));
+			Rumor rumor = rumor(site, beasts.get(site.id()), treasures.get(site.id()), dungeons.get(site.id()));
 			if (rumor != null) bySite.put(site.id(), rumor);
 		}
 	}
@@ -71,7 +75,7 @@ public final class Rumors {
 	}
 
 	private int effort(Site town, Rumor rumor) {
-		return distance(town, rumor) + (rumor.kind() == Kind.BEAST || rumor.kind() == Kind.NECROMANCER ? BEAST_DETOUR : 0);
+		return distance(town, rumor) + (rumor.kind() == Kind.BEAST || rumor.kind() == Kind.NECROMANCER || rumor.kind() == Kind.DUNGEON ? BEAST_DETOUR : 0);
 	}
 
 	private int distance(Site town, Rumor rumor) {
@@ -79,7 +83,7 @@ public final class Rumors {
 		return Math.max(Math.abs(there.x() - town.coord().x()), Math.abs(there.y() - town.coord().y()));
 	}
 
-	private Rumor rumor(Site site, Quest beast, Quest treasure) {
+	private Rumor rumor(Site site, Quest beast, Quest treasure, Quest dungeon) {
 		SiteFate fate = SiteFate.of(history, site);
 		String place = history.siteName(site.id());
 		if (beast != null) {
@@ -107,6 +111,7 @@ public final class Rumors {
 					+ place + " and do as they are told. They say it can be learned there, but nobody decent would."
 					+ (Experiments.kindsOf(history.world(), necromancer.id()).isEmpty() ? "" : " Things that went wrong in there crawl around outside at night.")));
 		}
+		if (dungeon != null) return dungeon(site, treasure);
 		if (treasure != null) {
 			return new Rumor(site.id(), Kind.TREASURE, label("treasure", site), Names.sentences(treasure(treasure) + " is said to lie in " + place + "."
 					+ (fate.kind().ruined() ? " " + fate.describe(history) : "") + guarded(site) + " Nobody has brought it back."));
@@ -116,6 +121,17 @@ public final class Rumors {
 					+ " There may be something left worth finding."));
 		}
 		return null;
+	}
+
+	/** Who lies there, and how dangerous it is. */
+	private Rumor dungeon(Site site, Quest treasure) {
+		Make make = Dungeon.makeOf(site);
+		String place = history.siteName(site.id());
+		List<Lore.Burial> dead = make == Make.TOMB ? Lore.burials(history, site.id()) : List.of();
+		String who = make == Make.VAULT ? place + " is a vault that somebody sealed long ago." : dead.isEmpty() ? "the dead of " + place + " do not rest, whoever they were."
+			: history.figureName(dead.getFirst().figure().id()) + (dead.size() > 1 ? " and others lie in " : " lies in ") + place + ", but not in peace.";
+		String what = treasure != null ? " They say " + treasure(treasure).replaceAll(",$", "") + " is down there, too." : make == Make.VAULT ? " Nobody seals a vault for nothing." : " They were not buried with empty hands.";
+		return new Rumor(site.id(), Kind.DUNGEON, label(make.word(), site), Names.sentences(who + what + " " + Dungeon.word(Dungeon.dangerOf(history, site)) + ", people say."));
 	}
 
 	/** People know who was taken, and that they can still be saved. */

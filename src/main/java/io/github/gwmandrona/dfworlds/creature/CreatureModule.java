@@ -35,6 +35,7 @@ public final class CreatureModule {
 		Megabeasts.init();
 		ForgottenBeasts.init();
 		Mummies.init();
+		Warders.init();
 		Necromancy.init();
 		Necromancers.init();
 		NightDangers.init();

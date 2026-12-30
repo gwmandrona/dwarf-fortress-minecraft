@@ -46,7 +46,7 @@ public class GrowthGameTest {
 			level.getDataStorage().set(LivingData.TYPE, new LivingData());
 			level.getDataStorage().set(GrowthData.TYPE, new GrowthData());
 			level.getDataStorage().set(StoryData.TYPE, new StoryData());
-			exported = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> GROUND, (x, z) -> GROUND, (x, z) -> OptionalInt.empty(), Set.of(), hallless);
+			exported = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> GROUND, (x, z) -> GROUND, (x, z) -> OptionalInt.empty(), Set.of(), hallless, Set.of());
 		}
 
 		private void write(String type, Object... fields) {

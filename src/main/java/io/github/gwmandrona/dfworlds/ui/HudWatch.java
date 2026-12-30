@@ -22,6 +22,7 @@ import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
+import io.github.gwmandrona.dfworlds.story.Property;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -156,7 +157,7 @@ public final class HudWatch {
 			case STRANGER -> HudView.Mood.PLAIN;
 			case RESPECTED, HONORED -> HudView.Mood.GOOD;
 		};
-		String ruler = Names.title(story.history().entityName(civ)), holds = StoryModule.holds(player, here.site().id());
+		String ruler = Names.title(story.history().entityName(civ)), own = Property.here(player), holds = own.isEmpty() ? StoryModule.holds(player, here.site().id()) : own;
 		if (!holds.isEmpty()) {
 			return new HudView.Place(name, type + (ruler.isBlank() ? "" : " of " + ruler), holds, HudView.Mood.GOOD, season);
 		}
@@ -209,6 +210,9 @@ public final class HudWatch {
 			if (!crimes.isEmpty()) {
 				all.add(new HudView.Condition("Wanted here", "For " + crimes, HudView.Mood.BAD));
 			}
+		}
+		if (Property.isRested(player)) {
+			all.add(new HudView.Condition("Well rested", "You slept at home, and learn faster", HudView.Mood.GOOD));
 		}
 		if (story != null) {
 			all.addAll(StoryModule.cares(player));

@@ -80,7 +80,7 @@ public class CreedClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		if (shown) picture(context, "faith-you");
 		// The lower right one of the four buttons on the right page.
-		click(context, Look.WIDTH - 45, Look.HEIGHT - 20);
+		click(context, Look.WIDTH - 81, Look.HEIGHT - 20);
 		context.waitTicks(10);
 	}
 

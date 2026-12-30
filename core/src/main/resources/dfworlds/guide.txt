@@ -456,6 +456,19 @@ Any enemy may carry something rare, and great beasts always do. Creatures from s
 == Bankers
 Every town has one, in its trading hall if there is one. Any banker gives back what you left with another, also to whoever you play next. They buy emeralds, too.
 
+== Land and houses
+Whoever speaks for a town sells houses, and plots where you can build what you like. The notice board tells you who that is.
+
+- The better the town fares, the more it costs. Wait for hard times, or make friends first.
+
+- On a plot, townspeople can build a house for you.
+
+- Sleep in your own bed to heal, and to learn faster for a day.
+
+- To sell, talk to the same person.
+
+See {journal}, You, Homes. Conquerors may not care what you bought.
+
 = Secrets | enchanted_book
 
 == Books

@@ -41,7 +41,9 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 		/** or broke open again. */
 		UNSEALED,
 		/** Subject is a figure who fell long ago, and whose bones the player brought to their family. */
-		BROUGHT_HOME
+		BROUGHT_HOME,
+		/** The player bought their first house or land in a town. Subject is the site. */
+		SETTLED
 	}
 
 	public String tell(History history) {
@@ -65,6 +67,7 @@ public record Deed(Kind kind, int subjectId, int siteId, int year, String player
 			case LEARNED_SECRETS -> player + " learned the secrets of life and death"
 					+ history.artifact(subjectId).map(history::artifactName).filter(n -> !n.isEmpty()).map(n -> " from " + n).orElse("");
 			case BREACHED -> player + " dug too deep near " + site + ", and opened the underworld";
+			case SETTLED -> player + " bought a place of their own in " + site;
 			case SEALED -> player + " sealed the underworld near " + site;
 			case UNSEALED -> player + " broke the seal on the underworld near " + site;
 		} + ".";

@@ -58,6 +58,15 @@ public final class Prices {
 
 	public static final int WOUND = 2, ROUND = 5, BOOK = 4, DRINK = 1;
 
+	/** For a plot with room for one house, in a hamlet, a village and a town. Something to save for: a house in a town takes many hours. */
+	public static final int[] LAND = {20, 40, 80};
+	/** A plot with room for four costs so many times as much. */
+	public static final int LARGE_LAND = 3;
+	/** For each block of floor in a house, in the same places. */
+	public static final int[] FLOOR_COPPER = {4, 6, 9};
+	/** The part of its price that a town pays to have land or a house back, and that conquerors ask to leave it to its owner. */
+	public static final double RESALE = 0.75, RANSOM = 0.25;
+
 	// --- Gathering, which is steady but slow -------------------------------------------------------------------------
 
 	/**

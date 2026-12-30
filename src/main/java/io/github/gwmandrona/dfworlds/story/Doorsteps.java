@@ -56,6 +56,8 @@ final class Doorsteps {
 	/** The same in a town that was generated without steps. Only touches what nature put there. */
 	static void repair(ServerLevel level, StoryLevel story, StoryLevel.PlacedPlot placed) {
 		blocks(story, placed, (pos, state) -> {
+			// Whatever a neighbor needs, the land of a player stays as it is.
+			if (Property.isOwned(level, pos)) return;
 			BlockState now = level.getBlockState(pos);
 			if (!now.equals(state) && (isNatural(now) || now.isAir() && !state.isAir())) level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
 		});

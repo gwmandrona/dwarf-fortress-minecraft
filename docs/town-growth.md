@@ -36,3 +36,7 @@ A mountain hall has no room for more homes, so its people build houses around th
 - The numbers of people are guesses from the type of each place, because the export does not give them.
 - New houses need dry ground with a slope of at most four blocks, so a town in steep mountains grows little.
 - Villages founded far away look finished when you first get there. Only one founded within the last year is still being built.
+
+## Land of players
+
+Land and houses that players bought are left alone: nothing is built there, nobody lives there, and they neither empty out nor fall with the town. See [Land and houses](land-and-houses.md).

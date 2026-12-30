@@ -71,6 +71,7 @@ final class Spoils {
 		// The garrison's fire.
 		if (!deep) out.put(ground(story, place, CORNER, 0), Blocks.CAMPFIRE.defaultBlockState());
 		for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) {
+			if (story.isOwned(placed)) continue;
 			TownPlan.Plot plot = placed.plot();
 			// They take the best houses in town, and some of the others.
 			if (plot.use() == TownPlan.Use.HOME && Math.floorMod(plot.x() * 7 + plot.z(), 3) != 0) continue;
@@ -85,6 +86,7 @@ final class Spoils {
 		BlockState[] things = {Blocks.HAY_BLOCK.defaultBlockState(), Blocks.OAK_SLAB.defaultBlockState(), Blocks.COBWEB.defaultBlockState(),
 			Palette.of(story, place).rubble().defaultBlockState(), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false)};
 		for (StoryLevel.PlacedPlot placed : story.plotsOf(place.site().id())) {
+			if (story.isOwned(placed)) continue;
 			TownPlan.Plot plot = placed.plot();
 			int luck = Math.floorMod(plot.x() * 31 + plot.z() * 17, 97);
 			for (int side = -1; side <= 1; side += 2) {

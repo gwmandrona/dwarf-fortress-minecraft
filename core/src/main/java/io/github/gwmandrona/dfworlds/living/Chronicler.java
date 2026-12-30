@@ -407,7 +407,7 @@ public final class Chronicler {
 			case SEALED -> happen(CLOSED, "hfid", deed.subjectId(), "site_id", deed.siteId(), PLAYER, deed.player());
 			case UNSEALED -> happen(OPENED, "hfid", deed.subjectId(), "site_id", deed.siteId(), AGAIN, true, PLAYER, deed.player());
 			// Written down when it happened, or known only to the player.
-			case EXPOSED, BREACHED, FOUNDED, BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS -> { }
+			case EXPOSED, BREACHED, FOUNDED, BECAME_VILLAGE, BECAME_TOWN, LEARNED_SECRETS, SETTLED -> { }
 		}
 	}
 

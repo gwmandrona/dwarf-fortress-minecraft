@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature;
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.model.Entity;
+import io.github.gwmandrona.dfworlds.story.Property;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +69,16 @@ public final class Crime {
 		container.setAttached(OWNER, civId);
 	}
 
+	/** Whoever has this container now may take what is in it. */
+	public static void release(BlockEntity container) {
+		container.removeAttached(OWNER);
+	}
+
+	/** The people who mind if this player takes things from here, or -1. */
+	private static int ownerOf(ServerPlayer player, BlockEntity block) {
+		return isOwned(block) ? block.getAttached(OWNER) : Property.guardedAgainst(player, block.getBlockPos());
+	}
+
 	/** True if taking things from this block is theft. */
 	public static boolean isOwned(BlockEntity block) {
 		return block.hasAttached(OWNER);
@@ -121,9 +132,12 @@ public final class Crime {
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
 			if (player instanceof ServerPlayer thief && CreatureModule.isDfLevel(thief.level())
-					&& blockEntity != null && isOwned(blockEntity) && (blockEntity instanceof Container container && !container.isEmpty()
+					&& blockEntity != null && ownerOf(thief, blockEntity) >= 0 && (blockEntity instanceof Container container && !container.isEmpty()
 						|| blockEntity instanceof LecternBlockEntity lectern && lectern.hasBook())) {
-				report(thief, blockEntity.getAttached(OWNER), Reputation.Deed.THEFT, null);
+				if (!isOwned(blockEntity)) {
+					Property.robbed(thief, pos);
+				}
+				report(thief, ownerOf(thief, blockEntity), Reputation.Deed.THEFT, null);
 			}
 			return true;
 		});
@@ -222,15 +236,18 @@ public final class Crime {
 			boolean tookSomething = open.before().entrySet().stream()
 				.anyMatch(entry -> after.getOrDefault(entry.getKey(), 0) < entry.getValue());
 			if (tookSomething) {
+				if (open.container() instanceof BlockEntity block && !isOwned(block)) {
+					Property.robbed(player, block.getBlockPos());
+				}
 				report(player, open.owner(), Reputation.Deed.THEFT, null);
 			}
 			open = null;
 		}
 		if (open == null && menu != player.inventoryMenu && !menu.slots.isEmpty()
-				&& menu.slots.getFirst().container instanceof BlockEntity block && block.hasAttached(OWNER)
-				&& block.getLevel() instanceof ServerLevel level && CreatureModule.isDfLevel(level)) {
+				&& menu.slots.getFirst().container instanceof BlockEntity block
+				&& block.getLevel() instanceof ServerLevel level && CreatureModule.isDfLevel(level) && ownerOf(player, block) >= 0) {
 			Container container = menu.slots.getFirst().container;
-			OPEN.put(player, new OpenContainer(menu, container, block.getAttached(OWNER), contents(container)));
+			OPEN.put(player, new OpenContainer(menu, container, ownerOf(player, block), contents(container)));
 		}
 	}
 

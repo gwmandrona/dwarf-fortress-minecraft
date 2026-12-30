@@ -49,6 +49,11 @@ final class RealmPage {
 				open.work().view = show.view();
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(RealmPayloads.ShowHomes.TYPE, (show, context) -> {
+			if (context.client().gui.screen() instanceof JournalScreen open) {
+				open.homes().view = show.view();
+			}
+		});
 	}
 
 	void refresh() {

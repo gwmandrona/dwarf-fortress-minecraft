@@ -144,7 +144,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitForScreen(TalkScreen.class);
 			context.waitTicks(3);
 			picture(context, "talk");
-			context.getInput().pressKey(InputConstants.KEY_1);
+			reply(context, "accept:" + promise);
 			context.waitTicks(10);
 			picture(context, "talk-promised");
 			game.getServer().runOnServer(server -> {
@@ -152,9 +152,9 @@ public class InterfaceClientTest implements FabricClientGameTest {
 				check(StoryData.of(player.level()).journal(player.getUUID()).accepted().contains(promise), "the promise was not kept in mind");
 				check(PromiseMarks.wanted(player, story(server)).size() == 3, "a promise has no mark");
 			});
-			// The offer is gone, so asking about the place is now first.
+			// The offer is gone, so ask about the place.
 			int known = game.getServer().computeOnServer(server -> known(server));
-			context.getInput().pressKey(InputConstants.KEY_1);
+			reply(context, "story");
 			context.waitTicks(10);
 			picture(context, "talk-story");
 			check(game.getServer().computeOnServer(server -> known(server)) == known + 1, "the story taught nothing");

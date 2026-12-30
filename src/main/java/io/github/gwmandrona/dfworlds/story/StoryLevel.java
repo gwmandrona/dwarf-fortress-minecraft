@@ -87,9 +87,10 @@ public final class StoryLevel {
 	 * @param houses   finished ones, which are not in the {@link TownPlan}
 	 * @param deserted the {@link #key} of each house that nobody lives in
 	 * @param wall     how many rings of plots its wall goes around, or 0 if it has none
+	 * @param owned    the key of each house that belongs to a player
 	 */
-	public record Growth(List<TownPlan.Plot> houses, Set<Integer> deserted, int wall) {
-		static final Growth NONE = new Growth(List.of(), Set.of(), 0);
+	public record Growth(List<TownPlan.Plot> houses, Set<Integer> deserted, int wall, Set<Integer> owned) {
+		static final Growth NONE = new Growth(List.of(), Set.of(), 0, Set.of());
 	}
 
 	/** How far roofs, chimneys and branches reach over the edge of a plot. */
@@ -275,6 +276,9 @@ public final class StoryLevel {
 
 	/** True for a house that nobody lives in any more. */
 	public boolean isDeserted(PlacedPlot placed) { return growthOf(placed.place().site().id()).deserted().contains(key(placed)); }
+
+	/** True for a house that a player bought. Nobody else lives there, and what history does to the town leaves it alone. */
+	public boolean isOwned(PlacedPlot placed) { return growthOf(placed.place().site().id()).owned().contains(key(placed)); }
 
 	/** The next gateway on the way, or the end of it if no town wall lies between. */
 	Vec3 throughGate(Vec3 from, Vec3 to) {

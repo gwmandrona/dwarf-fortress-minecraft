@@ -59,7 +59,7 @@ final class Upkeep {
 				place = story.place(site).orElseThrow();
 			}
 			StoryLevel grown = story;
-			story.plotsOf(site).forEach(placed -> Doorsteps.repair(level, grown, placed));
+			story.plotsOf(site).stream().filter(placed -> !grown.isOwned(placed)).forEach(placed -> Doorsteps.repair(level, grown, placed));
 			if (told.markPopulated(site)) {
 				Inhabitants.populate(level, story, place);
 				remember(story, told, place);
@@ -121,7 +121,7 @@ final class Upkeep {
 			}
 			data.embody(figure.id(), site);
 		}
-		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site);
+		List<StoryLevel.PlacedPlot> all = story.plotsOf(site), kept = all.stream().filter(p -> !story.isOwned(p)).toList(), plots = kept.isEmpty() ? all : kept;
 		for (Artifact artifact : Inhabitants.treasuresOf(story, place)) {
 			if (data.treasures().contains(artifact.id())) continue;
 			Inhabitants.hide(level, plots.get(next++ % plots.size()).at(1, 1, -1), artifact, story.history());

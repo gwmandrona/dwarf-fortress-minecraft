@@ -94,6 +94,7 @@ public final class StoryModule {
 		Wilds.init();
 		Reigns.init();
 		Jobs.init();
+		Property.init();
 		Creeds.init();
 		Shelves.init();
 		ChunkDecorator.register(new ChunkDecorator() {

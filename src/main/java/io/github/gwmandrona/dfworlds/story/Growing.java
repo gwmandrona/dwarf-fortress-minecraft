@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
+import io.github.gwmandrona.dfworlds.property.Holding;
 import io.github.gwmandrona.dfworlds.society.Routines;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -57,11 +58,14 @@ final class Growing {
 	private static final int LARGEST_WALL = 6;
 	/** Places for a trading hall are saved among the houses, with numbers from here on. */
 	static final int HALLS = 1000;
+	/** The same for houses that players had built on their land, with the number of the {@link PropertyData.Commission}. */
+	static final int BUILDS = 2000;
 
-	/** Where a town can build: houses by their number in {@link Expansion#lots}, and halls by {@link #HALLS} and their number in {@link Expansion#halls}. */
-	private record Lots(List<TownPlan.Plot> houses, List<TownPlan.Plot> halls) {
+	/** Where a town can build: houses by their number in {@link Expansion#lots}, halls by {@link #HALLS} and their number in {@link Expansion#halls}, and what players ordered. */
+	private record Lots(List<TownPlan.Plot> houses, List<TownPlan.Plot> halls, Map<Integer, TownPlan.Plot> builds) {
 		/** Null if there is no such lot any more. */
 		TownPlan.Plot get(int number) {
+			if (number >= BUILDS) return builds.get(number - BUILDS);
 			List<TownPlan.Plot> from = number < HALLS ? houses : halls;
 			int index = number < HALLS ? number : number - HALLS;
 			return index < from.size() ? from.get(index) : null;
@@ -102,21 +106,89 @@ final class Growing {
 	/** What {@link StoryLevel#with} needs to know. */
 	Map<Integer, StoryLevel.Growth> growth(StoryLevel story) {
 		Map<Integer, StoryLevel.Growth> all = new HashMap<>();
-		data.towns().forEach((site, town) -> {
+		Map<Integer, Set<Integer>> owned = PropertyData.of(level).houses();
+		GrowthData.Town untouched = new GrowthData.Town();
+		Set<Integer> sites = new HashSet<>(data.towns().keySet());
+		sites.addAll(owned.keySet());
+		sites.forEach(site -> {
+			GrowthData.Town town = data.towns().getOrDefault(site, untouched);
+			Set<Integer> players = owned.getOrDefault(site, Set.of());
 			StoryLevel.PlacedSite place = story.place(site).orElse(null);
 			if (place == null) return;
-			if (town.houses.isEmpty() && town.deserted.isEmpty() && town.rings == 0) return;
+			if (town.houses.isEmpty() && town.deserted.isEmpty() && town.rings == 0 && players.isEmpty()) return;
 			Lots lots = lots(story, place);
 			List<TownPlan.Plot> houses = town.houses.entrySet().stream().filter(e -> e.getValue() == GrowthData.DONE).map(e -> lots.get(e.getKey())).filter(Objects::nonNull).toList();
-			if (!houses.isEmpty() || !town.deserted.isEmpty() || town.rings > 0) all.put(site, new StoryLevel.Growth(houses, Set.copyOf(town.deserted.keySet()), town.fallen ? 0 : town.rings));
+			if (!houses.isEmpty() || !town.deserted.isEmpty() || town.rings > 0 || !players.isEmpty()) all.put(site, new StoryLevel.Growth(houses, Set.copyOf(town.deserted.keySet()), town.fallen ? 0 : town.rings, players));
 		});
 		return all;
 	}
 
-	private static Lots lots(StoryLevel story, StoryLevel.PlacedSite place) {
+	private Lots lots(StoryLevel story, StoryLevel.PlacedSite place) {
 		TownPlan built = story.built().place(place.site().id()).orElse(place).plan();
 		boolean village = story.isVillage(place.site());
-		return new Lots(Expansion.lots(built, village), village ? List.of() : Expansion.halls(built, place.site(), TownPlan.lookOf(story.built().history(), place.site())));
+		Map<Integer, TownPlan.Plot> builds = new HashMap<>();
+		PropertyData.of(level).commissions().stream().filter(c -> c.site() == place.site().id()).forEach(c -> builds.put(c.id(), Parcels.house(built, c.x(), c.z())));
+		return new Lots(Expansion.lots(built, village), village ? List.of() : Expansion.halls(built, place.site(), TownPlan.lookOf(story.built().history(), place.site())), builds);
+	}
+
+	// --- What players own --------------------------------------------------------------------------------------------
+
+	/** Where something stands or is being built that was not there at the export. */
+	List<TownPlan.Plot> accepted(StoryLevel story, StoryLevel.PlacedSite place) {
+		GrowthData.Town town = data.towns().get(place.site().id());
+		return town == null ? List.of() : lots(story, place).accepted(town);
+	}
+
+	/** Rings of plots inside its wall, or 0 if it has none or it fell. */
+	int wallOf(int site) {
+		GrowthData.Town town = data.towns().get(site);
+		return town == null || town.fallen ? 0 : town.rings;
+	}
+
+	private List<Holding> holdings(int site) { return PropertyData.of(level).at(site); }
+
+	/** True for land that a player owns, wherever its middle is from the centre of the site. */
+	private static boolean isTaken(List<Holding> holdings, StoryLevel.PlacedSite place, TownPlan.Plot lot) {
+		return holdings.stream().anyMatch(h -> h.touches(place.centerX() + lot.x(), place.centerZ() + lot.z(), lot.reachX(), lot.reachZ()));
+	}
+
+	/** An empty house is made fit to live in again, because somebody bought it. */
+	void open(StoryLevel.PlacedPlot house) {
+		int key = StoryLevel.key(house);
+		GrowthData.Town town = data.towns().get(house.place().site().id());
+		SiteFate.Kind was = town == null ? null : town.deserted.remove(key);
+		if (was == null) return;
+		data.setDirty();
+		StoryLevel story = living.story();
+		Function<StoryLevel.PlacedPlot, SiteFate.Kind> others = p -> town.deserted.getOrDefault(StoryLevel.key(p), SiteFate.Kind.STANDING);
+		Aftermath.show(level, story, house.place(), SiteFate.Kind.STANDING, SiteFate.Kind.STANDING, p -> StoryLevel.key(p) == key ? was : others.apply(p), others);
+	}
+
+	/** Why they would not build this house, such as because somebody dug there, or an empty string. */
+	String refusal(StoryLevel.PlacedSite place, TownPlan.Plot house) {
+		if (!isAlive(place)) return "Nobody builds here any more.";
+		StoryLevel story = living.story();
+		BuildingSite site = BuildingSite.order(story, story.onSurface(place, house));
+		return switch (site.judge(level, place)) {
+			case FREE -> "";
+			case UNKNOWN -> "Come back when you have just been there, so that they know the ground.";
+			case TAKEN -> site.obstacle().map(at -> "Something of yours is in the way at " + at.getX() + " " + at.getY() + " " + at.getZ() + ".").orElse("The ground is too steep for them.");
+		};
+	}
+
+	/** Townspeople begin with this before anything of their own. */
+	void order(PropertyData.Commission commission) {
+		GrowthData.Town town = data.town(commission.site());
+		town.houses.put(BUILDS + commission.id(), 0);
+		data.setDirty();
+		works.remove(commission.site());
+		release(commission.site());
+	}
+
+	/** True while they are still at it. */
+	boolean isOpen(PropertyData.Commission commission) {
+		GrowthData.Town town = data.towns().get(commission.site());
+		return town != null && town.houses.getOrDefault(BUILDS + commission.id(), GrowthData.DONE) >= 0;
 	}
 
 	/** True if this town grows and shrinks by itself. */
@@ -162,7 +234,10 @@ final class Growing {
 		fell(story, place, town, now);
 		if (now != shown || now != halls || !was.equals(town.deserted)) {
 			Function<StoryLevel.PlacedPlot, SiteFate.Kind> before = p -> was.getOrDefault(StoryLevel.key(p), StoryLevel.isCarved(p) ? halls : shown);
-			Aftermath.show(level, story, place, halls, now, before, p -> town.deserted.getOrDefault(StoryLevel.key(p), now));
+			StoryLevel today = story;
+			// What a player owns stays as they left it.
+			Aftermath.show(level, story, place, halls, now, p -> today.isOwned(p) ? SiteFate.Kind.STANDING : before.apply(p),
+				p -> today.isOwned(p) ? SiteFate.Kind.STANDING : town.deserted.getOrDefault(StoryLevel.key(p), now));
 		}
 		living.townsChanged();
 		town.time = level.getGameTime();
@@ -191,18 +266,22 @@ final class Growing {
 			if (town.rings == 0) {
 				int built = story.plotsOf(site).stream().mapToInt(p -> Expansion.ringOf(p.plot())).max().orElse(0);
 				int begun = town.houses.entrySet().stream().filter(e -> e.getValue() >= 0 && all.get(e.getKey()) != null).mapToInt(e -> Expansion.ringOf(all.get(e.getKey()))).max().orElse(0);
-				town.rings = Math.clamp(Math.max(built, begun) + 1, 2, LARGEST_WALL);
+				// Land that players bought is inside too.
+				int sold = holdings(site).stream().mapToInt(h -> (Math.max(Math.abs(h.x() - place.centerX()), Math.abs(h.z() - place.centerZ())) + TownPlan.CELL / 2) / TownPlan.CELL).max().orElse(0);
+				town.rings = Math.clamp(Math.max(Math.max(built, begun) + 1, sold), 2, LARGEST_WALL);
 			}
 			for (int i = 0; i < TownWall.stretches(town.rings); i++) town.wall.putIfAbsent(i, 0);
 		}
 		planHall(story, place, town, all);
+		List<Holding> sold = holdings(site);
 		long homes = story.built().plotsOf(site).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).count();
 		int wanted = Expansion.homesFor(place.site(), village ? Expansion.VILLAGE_HOMES : (int) homes, living.population().get(site)) - (village ? 0 : (int) homes);
 		if (homes == 0 && !village) return;
 		for (int i = 0; i < lots.size() && i < Expansion.MOST * 3; i++) {
 			if (accepted(town.houses) >= wanted) return;
 			TownPlan.Plot lot = lots.get(i);
-			if (all.accepted(town).stream().anyMatch(p -> p.use() == TownPlan.Use.TRADE && Expansion.overlap(p, lot))) continue;
+			if (all.accepted(town).stream().anyMatch(p -> p.use() == TownPlan.Use.TRADE && Expansion.overlap(p, lot)) || isTaken(sold, place, lot)
+				|| all.builds().values().stream().anyMatch(p -> Expansion.overlap(p, lot))) continue;
 			if (town.houses.containsKey(i) || town.rings > 0 && !town.fallen && Expansion.ringOf(lot) > town.rings) continue;
 			switch (BuildingSite.house(story, story.onSurface(place, lot)).judge(level, place)) {
 				case FREE -> town.houses.put(i, 0);
@@ -219,7 +298,8 @@ final class Growing {
 		if (there.stream().anyMatch(p -> p.use() == TownPlan.Use.TRADE)) return;
 		for (int i = 0; i < lots.halls().size(); i++) {
 			TownPlan.Plot hall = lots.halls().get(i);
-			if (town.houses.containsKey(HALLS + i) || town.rings > 0 && !town.fallen && Expansion.ringOf(hall) > town.rings || there.stream().anyMatch(p -> Expansion.overlap(p, hall))) continue;
+			if (town.houses.containsKey(HALLS + i) || town.rings > 0 && !town.fallen && Expansion.ringOf(hall) > town.rings || there.stream().anyMatch(p -> Expansion.overlap(p, hall))
+				|| isTaken(holdings(place.site().id()), place, hall)) continue;
 			switch (BuildingSite.house(story, story.onSurface(place, hall)).judge(level, place)) {
 				case FREE -> {
 					town.houses.put(HALLS + i, 0);
@@ -256,7 +336,7 @@ final class Growing {
 	/** Moves people out of houses that nobody needs, or back in. */
 	private void desert(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town, SiteFate.Kind look) {
 		int site = place.site().id();
-		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site);
+		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site).stream().filter(p -> !story.isOwned(p)).toList();
 		int homes = story.isVillage(place.site()) ? Expansion.VILLAGE_HOMES
 			: (int) story.built().plotsOf(site).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).count();
 		Set<Integer> residents = story.residents().of(site).stream().map(f -> f.id()).collect(Collectors.toSet());
@@ -361,8 +441,14 @@ final class Growing {
 	/** The first thing that is not done yet, or null. Houses go before walls. */
 	private Work next(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town) {
 		Lots lots = lots(story, place);
-		for (Map.Entry<Integer, Integer> house : town.houses.entrySet()) {
-			if (house.getValue() >= 0 && lots.get(house.getKey()) != null) return new Work(false, house.getKey(), BuildingSite.house(story, story.onSurface(place, lots.get(house.getKey()))));
+		// Whoever paid comes first.
+		List<Map.Entry<Integer, Integer>> houses = new ArrayList<>(town.houses.entrySet());
+		houses.sort(Comparator.comparingInt(h -> h.getKey() >= BUILDS ? 0 : 1));
+		for (Map.Entry<Integer, Integer> house : houses) {
+			if (house.getValue() >= 0 && lots.get(house.getKey()) != null) {
+				StoryLevel.PlacedPlot placed = story.onSurface(place, lots.get(house.getKey()));
+				return new Work(false, house.getKey(), house.getKey() >= BUILDS ? BuildingSite.order(story, placed) : BuildingSite.house(story, placed));
+			}
 		}
 		if (town.fallen) return null;
 		for (Map.Entry<Integer, Integer> stretch : List.copyOf(town.wall.entrySet())) {
@@ -379,8 +465,11 @@ final class Growing {
 	private void run(StoryLevel.PlacedSite place, GrowthData.Town town, Work work, int count, boolean unseen) {
 		Map<Integer, Integer> progress = work.wall ? town.wall : town.houses;
 		int step = progress.get(work.number), looked = 0;
+		// Nobody lays their doorstep on land that a player owns.
+		List<Holding> others = holdings(place.site().id()).stream().filter(h -> !h.contains(work.site.middle().getX(), work.site.middle().getZ())).toList();
 		while (step < work.site.length() && count > 0 && (unseen || looked++ < MOST_STEPS)) {
-			if (!work.site.isOpen(level, step)) {
+			BlockPos at = work.site.at(step);
+			if (!work.site.isOpen(level, step) || others.stream().anyMatch(h -> h.contains(at.getX(), at.getY(), at.getZ()))) {
 				step++;
 				continue;
 			}
@@ -424,6 +513,11 @@ final class Growing {
 		living.townsChanged();
 		StoryLevel story = living.story();
 		TownPlan.Plot plot = lots(story, place).get(lot);
+		if (lot >= BUILDS) {
+			Property.finished(level, story, story.onSurface(place, plot));
+			living.townsChanged();
+			return;
+		}
 		if (plot.use() != TownPlan.Use.TAVERN) return;
 		story.plotsOf(place.site().id()).stream().filter(p -> p.plot().equals(plot)).findFirst()
 			.ifPresent(p -> Stores.shop(level, p, Goods.peopleOf(story.history(), place.site()), Goods.civilizationOf(story.history(), place.site())));

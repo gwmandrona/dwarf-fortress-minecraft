@@ -62,6 +62,7 @@ public class DfWorldsClient implements ClientModInitializer {
 		RealmPage.register();
 		AnimalScreen.register();
 		TradeScreen.register();
+		PropertyScreen.register();
 		ClientSeason.init();
 		AdventurerHud.init();
 		Sounds.init();

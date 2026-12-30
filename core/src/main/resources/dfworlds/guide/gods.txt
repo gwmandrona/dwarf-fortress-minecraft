@@ -1,0 +1,78 @@
+= Gods and faith | minecraft:candle
+
+== Gods
+id: gods
+picture: temple | An altar
+words: pray, altar, temple, shrine, blessing, offering, die, favor, bless, religion
+opens: did prayed
+docs: shrines.md
+code: faith
+Ask people who they pray to, and they show you the way to an altar. Right-click it. Pray once a day, and from the second day on, you are blessed.
+
+- Offer precious things, or what that god likes. A god of farming takes wheat.
+- The bar shows how much the god favors you. From 60 on, blessings last longer, and the god has [[your-own-faith|chosen you]].
+- Cast the die once a week, if you feel lucky. Do not ask twice.
+
+Never break an altar, and shed no blood in a temple. Gods stay angry for three days. Offerings end a curse sooner.
+
+== Blessings
+id: blessings
+icon: minecraft:glowstone_dust
+words: strength, haste, speed, night vision, water breathing, gift, curse, god of
+opens: did prayed
+docs: shrines.md
+What a blessing does follows from what the god is a god of. The altar tells you, and so do people who pray there.
+
+| War, fortresses | Strength
+| Metals, mountains, crafts | Haste
+| Plants, animals, birth | More health
+| Water, rain, fish | Water breathing
+| Sun, fire, light | Fire resistance
+| Death, night, dreams | Night vision
+| Wind, sky, travelers | Speed
+| Mercy, justice, family | Resistance
+| Luck, trade, art | Better prices
+
+A curse is the other side of it, and lasts three days.
+
+== Faiths
+id: faiths
+icon: minecraft:white_banner
+picture: prophet | A prophet on the square
+words: prophet, religion, preach, follow, convert, believer, holy war, sermon
+opens: did follows-faith
+docs: living-faiths.md
+Prophets go from town to town and speak on the square. Listen to one, or ask someone who they pray to, and say that you want to follow. You get a banner of the faith.
+
+- Tell others about it when you ask about their gods. Friends and those in trouble listen more. The same person listens again after three days.
+- If enough people in a town believe it, its temple changes hands. A banner beside the altar shows that.
+- You can also argue with a prophet, before everyone. It goes one way or the other.
+
+Rulers fear new faiths. They drive people out, and some wars are holy. A ruler who trusts you may listen.
+
+{open journal FAITH | Your faith}
+
+== What a faith asks
+id: ways-of-faith
+icon: minecraft:book
+words: sword, bread, road, hearth, veil, way, calling
+opens: did follows-faith
+docs: living-faiths.md
+Each faith goes one of five ways. Do what yours asks, and its god thinks better of you.
+
+| The sword | Fight for the god. Holy wars come easily to it. Battles count.
+| Shared bread | Feed the hungry. Help towns that run short.
+| The open road | Carry the word. Win people over, and guard caravans.
+| The old hearth | Keep what your parents kept. Defend towns, and bring back ruins.
+| The veil | Speak of it to nobody who has not sworn.
+
+== A faith of your own
+id: your-own-faith
+icon: minecraft:beacon
+words: found, prophet, chosen, religion, favor
+docs: living-faiths.md
+A god that has chosen you lets you found a faith of your own. It takes 60 favor at one of its altars, from prayers and offerings. Then open Faith in your journal.
+
+You pick which of the [[ways-of-faith|five ways]] it goes. After that it spreads as you win people over, and by itself. History will call you a prophet.
+
+{open journal FAITH | Your faith}

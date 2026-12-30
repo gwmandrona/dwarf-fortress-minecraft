@@ -10,6 +10,8 @@ import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.Wildlife;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -381,6 +383,9 @@ public final class Animals {
 		food.consume(1, player);
 		boolean drilled = training != null && training.drilled();
 		boolean went = teach(mob, player.getUUID(), PlayerSkills.of(player).bonus(Skill.ANIMAL_TRAINER));
+		if (went) {
+			Progress.did(player, Milestone.TAUGHT_ANIMAL);
+		}
 		if (EverydaySkills.learns(player)) {
 			PlayerSkills.practice(player, Skill.ANIMAL_TRAINER, went ? GOOD_LESSON : BAD_LESSON);
 		}

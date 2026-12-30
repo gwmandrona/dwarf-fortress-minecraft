@@ -51,7 +51,7 @@ public class DfWorldsClient implements ClientModInitializer {
 			new KeyMapping("key.dfworlds.legends", InputConstants.KEY_B, KeyMapping.Category.GAMEPLAY));
 		LibraryScreen.register();
 		WoundFigure.init();
-		GuideScreen.register();
+		GuideKeys.register();
 		ShrineScreen.register();
 		FoundingScreen.register();
 		FortressPage.register();

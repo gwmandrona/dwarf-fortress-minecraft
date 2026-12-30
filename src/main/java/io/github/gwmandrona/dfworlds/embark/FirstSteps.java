@@ -6,6 +6,8 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -43,6 +45,7 @@ public final class FirstSteps {
 	/** Someone with a name spoke with the player. */
 	public static void talked(ServerPlayer player) {
 		player.setAttached(HAS_TALKED, true);
+		Progress.did(player, Milestone.TALKED);
 	}
 
 	/** A new character of the same player begins without any of this. */

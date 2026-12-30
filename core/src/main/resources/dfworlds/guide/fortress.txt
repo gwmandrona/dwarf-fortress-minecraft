@@ -1,0 +1,117 @@
+= Your own fortress | minecraft:bell
+
+== Founding a place
+id: founding
+picture: fortress | The first days
+words: fortress, found, village, town, bell, beds, settle, base, colony, build
+opens: did founded-place
+docs: fortress.md
+code: fortress
+Put a bell and at least three beds in the wild, within 32 blocks of each other and away from other places. Ring the bell, and give your place a name. One settler comes for each bed, up to seven.
+
+They walk in from the edge of the land, and bring bread, ale and seeds for the first days. After that, they need:
+
+- [[rooms|Rooms]] with a roof and a door,
+- food, best from a field and a cook,
+- something against those who [[sieges|come to take it]].
+
+Each day, more people come if there are free beds and food to spare, until there are 30. If there is too little food for three days, someone leaves.
+
+While you are away, time stands still for your place. Nobody eats, works or leaves.
+
+{open journal FORTRESS | Your fortress}
+
+== Rooms
+id: rooms
+icon: minecraft:oak_door
+words: bedroom, dormitory, storeroom, kitchen, brewery, smithy, workshop, great hall, barracks, build
+docs: fortress.md
+A room is a closed space with a roof and a door. What stands in it decides what it is, and one room can be several things.
+
+| Bedroom | One bed, and no work in it
+| Dormitory | More beds
+| Storeroom | A chest or a barrel, and no bed. Everyone takes from it and brings to it.
+| Kitchen | A furnace, smoker or campfire
+| Brewery | A cauldron or brewing stand
+| Smithy | A blast furnace, anvil or smithing table
+| Mason's workshop | A stonecutter
+| Carpenter's workshop | A crafting table
+| Great hall | Four stairs to sit on, and 20 free blocks of floor. It cheers everyone up.
+| Barracks | A grindstone. Guards gather here.
+
+Chests and barrels within 3 blocks of the bell are stores, too. What is in others stays private.
+
+== Settlers and work
+id: settlers
+icon: minecraft:wheat
+picture: settlers | The page Your fortress
+words: job, work, farmer, miner, woodcutter, cook, brewer, smith, mason, carpenter, mechanic, animal trainer, guard, happy, mood
+docs: fortress.md
+Open Your fortress in the journal, and click the arrows beside a job to change it. Everyone works in daylight. The page says what each one made last, and in red what keeps them from working.
+
+| Farmers | Harvest ripe crops and plant them again. Lay out the fields yourself.
+| Miners, woodcutters | Bring in stone, some ore, and logs. They leave your land as it is, unless you mark it.
+| Cooks, brewers | Turn crops and raw meat into meals and ale.
+| Smiths | Make what your guards lack, and smelt metal.
+| Masons, carpenters | Make bricks and planks.
+| Animal trainers | Give your animals their lessons.
+| Mechanics | Look after your traps, and make mechanisms.
+| Guards | Take the best gear from the stores, and fight.
+
+They have families, moods and tastes, like everyone else. A room of their own, good food and a great hall make them happy. Practice makes them better.
+
+{open journal FORTRESS | Your fortress}
+
+== Giving orders
+id: orders
+icon: minecraft:brush
+picture: orders | A house, marked with the rod
+words: marking rod, order, dig, tunnel, stairs, house, wall, floor, bridge, designate, plan, fell trees
+docs: fortress.md
+Your settlers dig and build where you want. Open Your fortress, click Orders, and take a marking rod. Click two corners with it, and choose what to do there. The lines show it before you give the order.
+
+- They dig pits, tunnels and stairs, build houses, walls and floors, fill up holes and fell trees.
+- Miners dig. Masons build with stone, and carpenters with wood, all of it from your stores.
+- They never touch anything that you built, nor anything outside of the lines. They keep away from water and lava.
+- The page says what is missing if they stop.
+- Each order can be 32 blocks a side. You can have 12 at once.
+
+Use the rod in the air to start over.
+
+== Deals and nobles
+id: deals-and-nobles
+icon: minecraft:emerald
+words: trade deal, caravan, baron, count, demand, noble, traders, contract
+docs: fortress.md
+About every half hour that you spend there, a caravan rests by your bell. Talk to its leader and choose "Let us make a deal for every visit". From then on, your settlers trade by themselves, at about 30% less than at the stall.
+
+Once 12 people live there, a noble may want to move in. That takes a free bed, and a room with a single bed.
+
+- With a noble, you can have four deals instead of two, and later six, and caravans come more often.
+- They do no work, and want something in most weeks. Put it in a storeroom.
+- If they do not get it, they sulk, or have someone beaten.
+- To be rid of them, talk to them about their stay. To have none, turn off Nobles under World settings.
+
+== Sieges
+id: sieges
+icon: minecraft:iron_door
+words: attack, siege, defend, army, wall, enemy, guards, doors
+docs: fortress.md
+Once five people live there, an army or a beast may come. The more people, the likelier it is, and the more of them. You are warned before they arrive. They make for the bell.
+
+- Walls and iron doors keep them out. Wooden doors do not hold for long.
+- Your guards meet them. Everyone else runs.
+- [[gates-and-bridges|Drawbridges]] and [[traps|traps]] hold them up. A siege alarm can set those off by itself.
+- If you drive them off, or none is near the bell after five minutes, your place has held.
+- If they win, they take a third of what is in the stores. Your place is never destroyed.
+
+Settlers who fall are gone for good. To have no sieges, set Raids and armies to Off under World settings.
+
+== Reclaiming a ruin
+id: reclaiming
+icon: minecraft:mossy_stone_bricks
+words: reclaim, restore, resettle, ruin, repair
+docs: fortress.md
+Put six beds in a [[ruins|ruin]] and ring a bell there. People whose forebears built it move in, and it is no longer a ruin. Their people think better of you for it.
+
+From then on, you run it like a place that you founded. If nobody knows whose ruin it was, the settlers who come have no names, and you cannot give them work.

@@ -1,0 +1,171 @@
+= People | minecraft:poppy
+
+== Talking
+id: talking
+picture: talk | Pick what to say
+about: CITIZEN
+words: conversation, speak, ask, villager, npc, dialogue, reply
+docs: towns-and-stories.md, town-life.md
+code: society
+Right-click anyone with a name. Pick what to say with the mouse or the number keys. They stand still until you are done. Sneak and right-click to trade right away, if they have something to sell.
+
+- "Have you heard any rumors?" sends you [[rumors|somewhere worth going]].
+- "What news is there?" tells what happened lately.
+- "Tell me about yourself." is how [[friends|friendships]] begin.
+- "Who do you pray to?" leads to the nearest [[gods|altar]].
+
+What people know depends on where they live and what they have been through. Ask more than one.
+
+== Rumors and news
+id: rumors
+icon: minecraft:map
+words: quest, where to go, bored, adventure, marker, color
+opens: did heard-rumor
+Ask "Have you heard any rumors?" and you get somewhere to go: a beast, a camp, a ruin or a treasure. It goes on your map and on the compass. Closer and easier places come first.
+
+| Red | A beast
+| Orange | Bandits, or a camp in the caverns
+| Purple | A treasure, or an army that would not attack you
+| White | A ruin
+
+Caravans, armies, festivals and towns in need come up first, because they do not wait. If there is nothing left to tell in one town, ask in the next.
+
+Ask "What news is there?" to hear what happened lately. It all goes into your journal.
+
+== Promises
+id: promises
+icon: minecraft:writable_book
+picture: promise | Someone needs help
+words: quest, mission, task, reward, help, gold mark
+opens: did gave-word
+docs: towns-and-stories.md
+Some people need help: a beast killed, a murder avenged, a treasure brought back. Give your word, and it is in your journal. A gold mark on the compass shows the way.
+
+Once it is done, the mark leads back to whoever asked. Go and tell them, or you will not be paid.
+
+- You are told what it pays before you agree: 12 to 75 silver. Hard ones also let you pick one of three things.
+- There is no hurry. What you promised to deal with waits for you.
+- Look at what you are promising. A killer of kings is no work for a stone sword.
+- [[trading-halls|Notice boards]] list who needs help, in the town and around it.
+
+{open journal PROMISES | Your promises}
+
+== What people think
+id: standing
+icon: minecraft:white_banner
+words: reputation, standing, respect, enemy, honored, opinion, trust, hostile, faction
+docs: creatures-and-combat.md
+Each people has an opinion of you, from -100 to 100. See the page You in your journal. It rises when you keep promises, bring back ruins or fight their enemies. It falls when you steal, strike or kill, if someone sees it.
+
+| -50 | You are an enemy. Guards attack you, and nobody trades with you.
+| 10 | People will travel with you.
+| 25 | Respected. Smiths ask half, and a ruler takes you into their service.
+| 40 and more | Rulers may give you land.
+
+| Kill a goblin, troll or soldier | +2 with everyone at war with them
+| Let someone go who gave up | +10 with their people
+| Strike somebody | -10
+| Take what belongs to a town | -15
+| Kill somebody | -40
+
+Two peoples at war notice whose side you take.
+
+== Friends
+id: friends
+icon: minecraft:cake
+picture: relationships | What someone thinks of you, and why
+words: relationship, gift, friendship, like, taste, present
+opens: did talked
+docs: town-life.md
+Apart from their people's opinion, each person has their own. Talk with them now and then, bring gifts, and keep your promises to them. See Relationships in your journal.
+
+To give a gift, hold it in your hand and ask them about themselves. Find out what they like most: that counts three times as much.
+
+| Talk, once a day | +2
+| A gift, once a day | +4, or +12 for what they like most
+| Travel together | +10
+| Keep a promise to them | +30
+| Help them in a [[strange-moods|strange mood]] | +40
+
+Friends will travel with you even if their people hardly know you. Those you have hurt remember it, and so do their families. Someone who hates you still takes a gift.
+
+{open journal RELATIONSHIPS | Relationships}
+
+== Their daily lives
+id: town-days
+icon: minecraft:clock
+words: mood, day, quarrel, peace, neighbors, overhear, rival, gossip, chat
+docs: town-life.md
+People pray in the morning, work, look for friends in the afternoon, and fill the tavern in the evening. When two of them meet, they talk, and within 10 blocks you overhear it.
+
+- Green sparkles mean neighbors, hearts mean family or friends, and storm clouds mean a quarrel.
+- You can end a quarrel. Ask someone who is close to them. If they have a rival in town, ask them to make peace. Both have to be friendly with you, and both like you better for it.
+- Somebody who lost someone, or saw their town fall, brings it up by themselves.
+
+Overheard talk is a setting, if you would rather have a quiet chat.
+
+== Families
+id: families
+icon: minecraft:oak_sapling
+picture: family | A family tree
+words: children, parents, heir, marriage, inherit, grudge, feud, age, grow up
+docs: family-lines.md
+Children grow up. At 18 they take up work, often a parent's, and the eldest may inherit an office. Ask who is close to someone, and Relationships shows their family tree.
+
+Families pass on what they think of you. Someone you never met may already like you, or know who killed their mother.
+
+Quarrels are inherited, too. If an enemy is dead, their eldest child may have to answer for it.
+
+Nobody can harm a child. A year is four seasons, so generations pass only if you play for long, or [[time|make time go faster]].
+
+== Companions
+id: companions
+icon: minecraft:shield
+picture: companions | A new companion
+words: party, follower, hire, team, ally, equip, wait, follow
+opens: did has-company
+docs: creatures-and-combat.md
+Ask someone to come with you. They say yes if they are your friend, or if their people trust you. One kept promise is often enough. Rulers stay home, and so do children.
+
+You can lead two, or three once a people honors you.
+
+- Sneak and use a weapon, armor or food on them to hand it over. You do not see armor on them, but it protects them. They give it back when you part.
+- Those who know archery bring a bow. They never run out of arrows, and never hit you.
+- Tell them to wait or follow on the journal's page Party, from up to 48 blocks away.
+- Badly hurt, they stop fighting. They heal slowly between fights, and faster with food.
+
+They can die, and then they are gone for good.
+
+{open journal PARTY | Your party}
+
+== Your legend
+id: your-legend
+icon: minecraft:player_head
+picture: statue | A town remembers
+words: fame, byname, title, statue, deeds, renown, famous, song
+opens: did has-byname
+docs: legend.md
+code: legend
+People remember what you do, good and bad. Beasts slain, towns defended, plots uncovered, treasures returned, places founded. Open You in your journal and click Your legend.
+
+- Do enough, and you get a byname. It follows from what you did most. Those who mostly do harm get one too.
+- Singers in taverns sing of you.
+- A town that owes you a lot puts up a statue, with something in its hand that fits your greatest deed there. Use its base to hear the story.
+
+[[rise-to-power|Rulers]] ask for fame before they give anyone land.
+
+{open journal LEGEND | Your legend}
+
+== Retiring
+id: retiring
+icon: minecraft:red_bed
+words: retire, new character, another, end, successor, old things
+opens: did has-byname
+docs: legend.md
+Had enough of this life? Open Your legend and click Retire, twice. Your character settles down in a town and lives on there as a person like any other. You make someone new in the same world.
+
+- Visit who you were, and they hand over your old things.
+- What you saved with a banker, your land, your tamed animals and your map markers stay yours.
+- The old friends stay friends with them. The new one knows nobody.
+- Ring the bell of your old [[founding|fortress]] to lead it again.
+- If you retire on a throne, your old character goes on ruling, and the new one can serve them.

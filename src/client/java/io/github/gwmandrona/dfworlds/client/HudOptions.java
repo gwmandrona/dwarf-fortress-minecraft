@@ -42,6 +42,9 @@ final class HudOptions {
 	private static final Set<Part> SHOWN = EnumSet.allOf(Part.class);
 	private static AdventurerHud.Zoom zoom = AdventurerHud.Zoom.MIDDLE;
 
+	/** Whether the guide shows what the player has not come across yet. */
+	private static boolean unsealed;
+
 	private HudOptions() {
 	}
 
@@ -68,6 +71,15 @@ final class HudOptions {
 		save();
 	}
 
+	static boolean unsealed() {
+		return unsealed;
+	}
+
+	static void toggleSeals() {
+		unsealed = !unsealed;
+		save();
+	}
+
 	static void load() {
 		if (!Files.exists(FILE)) {
 			return;
@@ -76,6 +88,7 @@ final class HudOptions {
 		try (Reader in = Files.newBufferedReader(FILE)) {
 			saved.load(in);
 			zoom = AdventurerHud.Zoom.valueOf(saved.getProperty("minimap", zoom.name()));
+			unsealed = Boolean.parseBoolean(saved.getProperty("guide_unsealed", "false"));
 			for (Part part : Part.values()) {
 				if (!Boolean.parseBoolean(saved.getProperty(part.key(), "true"))) {
 					SHOWN.remove(part);
@@ -89,6 +102,7 @@ final class HudOptions {
 	private static void save() {
 		Properties saved = new Properties();
 		saved.setProperty("minimap", zoom.name());
+		saved.setProperty("guide_unsealed", String.valueOf(unsealed));
 		for (Part part : Part.values()) {
 			saved.setProperty(part.key(), String.valueOf(shows(part)));
 		}

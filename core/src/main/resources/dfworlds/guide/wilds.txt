@@ -1,0 +1,70 @@
+= Wild lands | minecraft:oak_sapling
+
+== The wild
+id: wild-land
+picture: hunting-ground | Something hunts here
+about: GRAZER
+words: hunting ground, claim, territory, evil land, spread, heal, claw marks, bones, savage
+opens: did on-hunting-ground
+docs: wild-lands.md, terrain.md
+code: wild, wilds, terrain
+The land between the towns changes. Great beasts take some of it to hunt on: look for claw marks, scorched ground or bones. When everything falls silent, you have ten seconds.
+
+- A beast on its own hunting ground is the same one that lives in the lair. Kill it here, and the lair is empty.
+- It keeps away from houses and camps, and goes home if it finds nobody.
+- Evil spreads around the towers of necromancers. Kill the necromancer, and it heals within a year. Or slay 30 of the dead there.
+- When you come back to land that is different, you are told what changed, who did it and what helps.
+
+Nothing changes close to what you built, or where your bed is. The world map shows hunting grounds and withered land that you have seen.
+
+== Hunting
+id: hunting
+icon: minecraft:bow
+words: animals, food, meat, scarce, deer, cow, sheep, livestock, feed, extinct
+docs: wild-lands.md, creatures-and-combat.md
+Wild cows, sheep, pigs and goats run from people. Sneak up on them, or hold the food they like. Feeding one tames it for good.
+
+If you hunt much in one place, animals grow wary and then rare. After fourteen or so, the land is hunted out, and hungry predators attack groups too. It recovers in a few days.
+
+Animals close to a town belong to its people, even if nobody says so.
+
+== Cursed lands
+id: cursed-lands
+icon: dfworlds:waxed_hood
+picture: cursed-land | Something creeps over the ground
+about: dfworlds:waxed_hood
+words: evil, rain, blood, cloud, slime, husk, fog, weather, curse, mask, hood
+opens: did on-cursed-land, item dfworlds:waxed_hood
+docs: cursed-lands.md
+code: blight
+Every evil land has a curse of its own: foul rain, clouds that creep over the ground, or dead who get up again. You are warned half a minute before, and it is over in about three minutes. Get under a roof.
+
+- The chat tells you what the curse does when you first come there. Towns close by know it, too, and when it comes next.
+- Trees keep off the rain, but no clouds.
+- Water washes off what is on your skin.
+- Clouds come with the wind, at a third of your walking speed. They reach nine blocks up. Walk around them.
+- Whoever falls may get up again. Fire or a shovel keeps them down.
+
+A waxed hood keeps off more than half. It wears out after four minutes of bad weather. Mend it with honeycomb.
+
+{recipe dfworlds:waxed_hood}
+
+What you built and planted is safe.
+
+Something is worth going in for. See [[sliver-barbs|Sliver barbs]].
+
+== Sliver barbs
+id: sliver-barbs
+icon: dfworlds:sliver_barb
+about: dfworlds:sliver_barb, dfworlds:gutter_cruor
+words: plant, herb, potion, dead, undead, disguise, cruor
+opens: item dfworlds:sliver_barb, item dfworlds:gutter_cruor
+docs: cursed-lands.md
+Sliver barbs grow only on cursed land. Up to three come up around you when a spell of bad weather ends and you are still there. Pick them before you go, because they wither behind you.
+
+They sell well. Three of them and a glass bottle make gutter cruor.
+
+{recipe dfworlds:gutter_cruor}
+
+--- item dfworlds:sliver_barb, item dfworlds:gutter_cruor | What it is good for, you learn once you hold one.
+Whoever drinks gutter cruor smells like one of the dead. For three minutes, they let you pass, everywhere in the world. Those you hit fight back.

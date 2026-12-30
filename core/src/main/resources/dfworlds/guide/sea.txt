@@ -1,0 +1,84 @@
+= At sea | dfworlds:ship_helm
+
+== Harbors and ships
+id: ships
+picture: harbor | Traders in a harbor
+about: dfworlds:ship
+words: boat, harbor, harbour, buy ship, cutter, cog, carrack, passage, port, harbormaster, sea
+opens: did sailed, entity dfworlds:ship
+docs: seas-and-ships.md
+code: ship
+Many towns by the sea have a harbor. The harbormaster on the quay sells ships, repairs yours, and takes you to other harbors for a few silver.
+
+| Cutter | 25 gold. Fast, 15 blocks long, two barrels.
+| Cog | 120 gold. 25 blocks, eight barrels, a cabin, a ballista.
+| Carrack | 400 gold. 39 blocks, a deep hold, four ballistas. Only in large harbors.
+
+They also know which ships are expected, and have [[freight|freight]] for you. That is a good way to earn your first ship.
+
+Your ship is marked on your map, wherever you leave her.
+
+== Sailing
+id: sailing
+icon: minecraft:white_wool
+picture: ship | Traders under full sail
+words: helm, steer, sail, rudder, anchor, moor, repair, planks, sink, sleep
+opens: did sailed
+docs: seas-and-ships.md
+Use any part of a ship to climb aboard. You walk about on her as on land, also while she sails. Use the helm to steer: W and S set the sails, A and D are the rudder, and Jump lets go.
+
+- Barrels, chests and doors work as usual.
+- Planks, used on her, mend the hull.
+- Friends, pets and animals on a lead come aboard with you.
+- A name tag on the helm gives her another name.
+- Keep off shallows and thick ice. Running aground at speed hurts her.
+- You cannot sleep on board, nor build while she sails.
+
+To make real blocks of her again, moor her: sneak and use the helm twice, in open water.
+
+== Building a ship
+id: shipbuilding
+icon: dfworlds:ship_helm
+about: dfworlds:ship_helm, dfworlds:ballista, dfworlds:ballista_bolt
+words: build ship, helm, hull, own ship, shipyard, ballista, bolt, weapon, wool, float
+opens: item dfworlds:ship_helm, item dfworlds:ballista, item dfworlds:ballista_bolt
+docs: seas-and-ships.md
+Build any hull that floats free, with a deck above the water. Put a ship's helm on it, facing the bow, and use it. Wool makes the sails.
+
+- Keep one block of water between her and the land or a quay.
+- She can have up to 5,000 blocks.
+- More sail for less wood is faster.
+- You can also buy a ship, moor her, change what you like, and use the helm again.
+
+{recipe dfworlds:ship_helm}
+
+A ballista shoots where you look. It needs bolts, and a moment to wind up again.
+
+{recipe dfworlds:ballista}
+
+{recipe dfworlds:ballista_bolt}
+
+== Carrying freight
+id: freight
+icon: dfworlds:freight
+about: dfworlds:freight
+words: cargo, crate, trade, captain, guard, passage, sail along, merchant ship
+opens: item dfworlds:freight
+docs: seas-and-ships.md
+Harbormasters have crates that need to go to another harbor. Put them in your hold or in your pockets, and the harbormaster over there pays you, more for long ways. You can have three such jobs.
+
+If you lose a crate, you lose its share. With crates on you, you cannot use fast travel or book a passage.
+
+Other ships are on their way, too. Use the captain to trade, to sail along for free, or to guard them for pay. Be there for at least half of the way. You can also rob them, and everyone will hear of it.
+
+== Pirates
+id: pirates
+icon: minecraft:black_banner
+picture: pirates | Black sails
+words: boarding, ballista, attack, treasure map, sea battle, hook, black sails
+docs: seas-and-ships.md
+Far from harbors, black sails may come for you, sooner if you carry freight. Run for a harbor, shoot, or fight them on deck. They want your freight, so they stop shooting before you sink.
+
+If you beat them, their coins are yours, and so is their ship: take her helm.
+
+Sometimes their captain has a map with a red cross. Sail there, and dig.

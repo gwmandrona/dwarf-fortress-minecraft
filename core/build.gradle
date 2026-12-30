@@ -19,4 +19,7 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
 	useJUnitPlatform()
+	// GuideCoverageTest looks for what the guide leaves out, in all of the mod.
+	inputs.files(fileTree('../docs') { include '*.md' }, fileTree('../src') { include 'main/java/**', '**/assets/**', '**/data/dfworlds/recipe/**', '**/JournalScreen.java' })
+		.withPropertyName('whatTheGuideCovers').withPathSensitivity(PathSensitivity.RELATIVE)
 }

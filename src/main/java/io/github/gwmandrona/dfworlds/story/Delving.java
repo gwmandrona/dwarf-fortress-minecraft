@@ -247,7 +247,7 @@ public final class Delving {
 			}
 			if (!sealed && !state.opened) open(level, living, placed, state, players);
 		}
-		if (!sealed || !isOn(level)) return;
+		if (!sealed) return;
 		if (placed.dungeon().make().isBuilt()) darts(level, placed, players);
 		for (Mob mob : Warders.of(level, placed.site(), around(placed))) {
 			if (Mummies.isAsleep(mob)) continue;

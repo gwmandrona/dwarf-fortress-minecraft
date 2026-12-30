@@ -12,7 +12,7 @@ Below tombs, vaults, labyrinths, places older than history and the lairs of beas
 
 ## Before you go in
 
-- A stone stands in front, with a sign that says how bad it is: **Quiet**, and four steps up to **Few ever came back**. Use it to read who lies below.
+- A stone stands in front, with a sign that says how bad it is: from **A few dangers** in five steps up to **Few ever came back**. Use it to read who lies below.
 - The same words are in the chat when you arrive, on the journal's page of places, in rumors and in quests.
 - The danger follows from history: how many lie in the tomb, how many the beast has killed, and what guards the place. It decides how long the way down is, how strong the guards are and how much there is to find.
 - Tombs and vaults have quests of their own: be the first to come back out. They are in conversations and on notice boards.

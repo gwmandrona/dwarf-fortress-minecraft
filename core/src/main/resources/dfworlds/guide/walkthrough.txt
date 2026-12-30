@@ -125,6 +125,11 @@ done: did linked-machine
 page: mechanisms
 Make mechanisms from stone and iron, and let a lever open something far away.
 
+== Brew something of your own
+done: did brewed
+page: first-brew
+Make an alembic, and boil two or three things that grow near you. What comes out is different in every world.
+
 == Go to sea
 done: did sailed
 page: ships

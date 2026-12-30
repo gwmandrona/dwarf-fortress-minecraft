@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.alchemy.Samples;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Market;
 import io.github.gwmandrona.dfworlds.coin.Prices;
@@ -82,6 +83,8 @@ final class Shelves {
 				if (hoard == null) hoard = Stores.chest(level, Stores.hoardAt(story, place));
 				if (hoard != null) Stores.put(hoard, Books.create(book));
 			}
+			// Whoever kept books often kept a recipe too.
+			if (hoard != null) Stores.put(hoard, Samples.of(level, Samples.PAGE, new Random(site.id() * 613L)));
 			return;
 		}
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site.id());

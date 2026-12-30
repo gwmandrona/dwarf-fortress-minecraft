@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.alchemy.Samples;
 import io.github.gwmandrona.dfworlds.coin.Loot;
 import io.github.gwmandrona.dfworlds.creature.Mummies;
 import io.github.gwmandrona.dfworlds.creature.Warders;
@@ -412,10 +413,12 @@ public final class Delving {
 			case CACHE -> {
 				Container chest = chest(level, pos, spot.side());
 				Goods.cache(random).forEach(s -> Stores.put(chest, Stores.item(s)));
+				if (random.nextInt(3) == 0) Stores.put(chest, Samples.any(level, random));
 			}
 			case SECRET_CACHE -> {
 				Container chest = chest(level, pos, spot.side());
 				Stores.put(chest, item("dfworlds:silver_coin", 8 + 3 * dungeon.danger()));
+				Stores.put(chest, Samples.of(level, Samples.PAGE, random));
 				Stores.put(chest, Loot.stack(level, pos, Finder.of(dungeon.danger() >= 4 ? Tier.RARE : Tier.FINE, random), random));
 			}
 			case HOARD -> chest(level, pos, spot.side());

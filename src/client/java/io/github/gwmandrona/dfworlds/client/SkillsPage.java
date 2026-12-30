@@ -73,7 +73,8 @@ final class SkillsPage {
 		if (level < SkillLevels.LEGENDARY) {
 			y = part(graphics, "At Legendary", chosen.effect(SkillLevels.LEGENDARY), x, y, width);
 		}
-		part(graphics, "How to practice", chosen.practice(), x, y, width);
+		y = part(graphics, "How to practice", chosen.practice(), x, y, width);
+		if (chosen == Skill.ALCHEMIST) journal.button(graphics, "Open your notes", x, y, width, AlchemyScreen::openNotes);
 	}
 
 	private int part(GuiGraphicsExtractor graphics, String title, String words, int x, int y, int width) {

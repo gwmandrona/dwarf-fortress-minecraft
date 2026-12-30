@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.alchemy.Powers;
 import io.github.gwmandrona.dfworlds.blight.Growths;
 import io.github.gwmandrona.dfworlds.creature.Childhood;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
@@ -31,6 +32,8 @@ abstract class LivingEntityMixin {
 	@Inject(method = "canAttack", at = @At("RETURN"), cancellable = true)
 	private void dfworlds$keepPeace(LivingEntity target, CallbackInfoReturnable<Boolean> result) {
 		LivingEntity self = (LivingEntity) (Object) this;
+		// Whoever is mad knows no friends.
+		if (Powers.isMad(self)) return;
 		if (Childhood.isChild(target) || target.entityTags().contains(MobRoles.HELD_TAG) || Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
 				// A stray blow turns neither the dead against whoever called them, nor soldiers against whoever fights beside them.
 				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player) || Soldiers.isComrade(self, target)) {
@@ -57,6 +60,7 @@ abstract class LivingEntityMixin {
 	/** Skilled ambushers are noticed from a shorter distance while they sneak. */
 	@Inject(method = "getVisibilityPercent", at = @At("RETURN"), cancellable = true)
 	private void dfworlds$hideAmbusher(ServerLevel level, Entity watcher, CallbackInfoReturnable<Double> result) {
+		result.setReturnValue(result.getReturnValue() * Powers.visibility((LivingEntity) (Object) this));
 		if ((Object) this instanceof ServerPlayer player) {
 			result.setReturnValue(result.getReturnValue() * PlayerSkills.visibility(player));
 		}

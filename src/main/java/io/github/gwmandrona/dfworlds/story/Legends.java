@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.alchemy.Alchemy;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.cavern.Tribes;
@@ -327,6 +328,7 @@ public final class Legends {
 		EmbarkModule.forget(player);
 		GuideBook.forget(player);
 		Loot.forget(player);
+		Alchemy.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);
 		player.setRespawnPosition(null, false);

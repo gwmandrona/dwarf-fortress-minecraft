@@ -1,0 +1,132 @@
+= Alchemy | dfworlds:alembic
+== Your first brew
+id: first-brew
+icon: dfworlds:alembic
+about: dfworlds:alembic
+words: potion, brew, still, distill, alchemist, copper
+opens: block dfworlds:alembic
+picture: alchemy-bench | An alembic at work
+docs: alchemy.md
+code: alchemy
+added: 2026-12-30
+
+Plants, stones and parts of beasts have hidden powers. An alembic brings them out. In every world they are different, so nobody can tell you the recipes. You have to find them.
+
+{recipe dfworlds:alembic}
+
+- Use the alembic and click two to four different substances in your pack.
+- Click something to boil them with. A glass bottle gives you a draught.
+- Light it, and [[brew-heat|keep the heat right]] until it is done.
+
+What you can use is bright, everything else is dark. Whatever comes out is written in [[brew-notes|your notes]].
+
+The usual brewing stand still works as you know it.
+
+== Keeping the heat
+id: brew-heat
+icon: campfire
+words: fire, bellows, damper, explode, blow up, burst, simmer, pure, crude
+picture: alchemy-boiling | The green band is where it simmers
+docs: alchemy.md
+code: alchemy
+added: 2026-12-30
+
+The bellows make the fire hotter and the damper cooler. The mouse wheel does the same. The heat follows slowly, so do not wait too long.
+
+- Too cold, and nothing happens.
+- Where it simmers, the brew gets better. It takes about twelve seconds.
+- Where it spits, you have less than three seconds before it blows up.
+
+Each essence simmers at its own heat. Once you know it, you see a green band.
+
+A brew can be crude, plain, fine or pure. The better it is, the longer it works. If you walk away, the fire only goes out. Light it again to go on.
+
+== Eight essences
+id: essences
+icon: amethyst_shard
+about: dfworlds:beast_ichor
+words: rules, recipe, mixture, opposite, unsettled, gray water, potent
+docs: alchemy.md
+code: alchemy
+added: 2026-12-30
+
+These rules hold in every world:
+
+- Every substance holds one essence, and a trace of the one that its whole family shares.
+- What you put in first counts a little more. Potent things, like the ichor of great beasts, count more as well.
+- Each essence has an opposite. They destroy each other.
+- The strongest essence decides what the brew does, the second one how it does it.
+- The more of the strongest is left, the stronger the brew.
+
+If two are equally strong, they fight, and everything blows up. It hurts, but it does not kill. If hardly anything is left, you get gray water.
+
+To make a strong brew, look for two or three things with the same essence.
+
+== Finding things out
+id: brew-notes
+icon: writable_book
+words: taste, notes, guess, learn, discover, substances, dot, ring
+opens: item dfworlds:alchemists_page
+about: dfworlds:alchemists_page
+picture: alchemy-notes | A full dot is certain, a ring is a guess
+docs: alchemy.md
+code: alchemy
+added: 2026-12-30
+
+- Taste something: right-click it in the alembic's screen. It is unpleasant, but tells you what it holds and what that is good for. You can do it once a day, and more often as your skill grows.
+- Watch the smoke. It tells you which two essences are strongest.
+- Compare. If you change one thing in a mixture, whatever changes comes from that.
+- Pencil in what you suspect. Your notes find out by themselves what must be true.
+- Read old recipe pages. They lie in ruins and dungeons, and [[apothecaries]] sell them.
+
+Your notes are at the alembic, and in your journal ({journal}) under the skill Alchemist.
+
+== Draughts and salves
+id: draughts
+icon: dfworlds:brewed_draught
+about: dfworlds:brewed_draught, dfworlds:brewed_salve
+words: drink, potion, heal, salve, honeycomb, companion, powers, buff
+docs: alchemy.md
+code: alchemy
+added: 2026-12-30
+
+A glass bottle makes a draught. Honeycomb or a raw porkchop makes a salve, which is weaker but works three times as long.
+
+Drink the draught. Rub the salve on yourself, or use it on a companion, an animal or a villager.
+
+You cannot hold more than three powers at once. A new one drives out the one that would end first. As long as you have a power, its bad side cannot harm you.
+
+== Flasks and oils
+id: flasks
+icon: dfworlds:brewed_flask
+about: dfworlds:brewed_flask, dfworlds:brewed_oil, dfworlds:thrown_flask
+words: bomb, throw, poison, coat, blade, sword, bow, arrow, weapon, gunpowder, slime
+picture: alchemy-flask | A flask of Burning Blood
+docs: alchemy.md
+code: alchemy
+added: 2026-12-30
+
+Gunpowder makes flasks to throw. They take everyone close by, you and your friends as well, unless the flask is merciful.
+
+A slimeball, a quarry bush or a sunflower makes an oil. Hold a weapon in your other hand and use the oil. The next hits carry it. On a bow, the arrows do.
+
+Great beasts cannot be held fast, blinded, driven mad or lifted. Everything else works half as long on them.
+
+Some bandits have flasks, too. They throw them from a distance, so get close or keep moving.
+
+== Apothecaries
+id: apothecaries
+icon: honey_bottle
+words: town, villager, teach, order, sell, silver, page
+docs: alchemy.md
+added: 2026-12-30
+
+Almost every town has an apothecary, often in a temple, a library or a tavern. Goblins have none. For silver, they
+
+- teach you something about this world's alchemy,
+- tell you what is in the thing in your hand,
+- sell you an old recipe.
+
+Every few days they need a brew that they cannot make, and pay well for it. The notice board in the trading hall says what it is.
+
+Trading halls sell brews and alembics, and buy yours.

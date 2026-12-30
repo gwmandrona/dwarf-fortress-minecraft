@@ -1,0 +1,143 @@
+= Machines | dfworlds:gear_box
+
+== Mechanisms
+id: mechanisms
+icon: dfworlds:mechanism
+picture: mechanism | A lever, and what it is linked to
+about: dfworlds:mechanism
+words: link, lever, wireless, redstone, remote, button, door, connect
+opens: item dfworlds:mechanism, did linked-machine
+docs: machines.md
+code: machine
+A mechanism links a lever to a machine up to 128 blocks away, through rock and without a wire. Hold mechanisms, click the lever, then click what it should work.
+
+{recipe dfworlds:mechanism}
+
+- Anything that gives a signal will do: levers, buttons, plates, targets.
+- It works the machines of this chapter, and also doors, pistons, lamps, dispensers, bells, hoppers, rails and TNT.
+- While you hold a mechanism, you see all links around you.
+- Click both ends again to take a link off. Sneak and click one end to take off all of its links. You get the mechanisms back.
+
+== Power
+id: power
+icon: dfworlds:water_wheel
+picture: water-wheel | A wheel, a mill race and three millstones
+about: dfworlds:water_wheel, dfworlds:windmill, dfworlds:axle, dfworlds:gear_box
+words: water wheel, windmill, axle, gear, energy, turn, river, wind, spin, stopped
+opens: item dfworlds:water_wheel, item dfworlds:windmill, item dfworlds:axle, item dfworlds:gear_box
+docs: machines.md
+Water wheels and windmills give power, and axles and gear boxes carry it to pumps and millstones. Click any part with an empty hand to see how much is in use, or why it does not turn.
+
+| Water wheel | Gives 90. Needs flowing water that touches it, and 3 by 3 blocks of room.
+| Windmill | Gives 20, or 40 high up and in rain. Needs open sky, and 7 by 7 blocks of room in front.
+| Axle | Takes 1. Runs straight.
+| Gear box | Takes 5. Joins on all sides. A signal takes it out of the line, so one lever can stop everything behind it.
+| Screw pump, millstone | Take 10 each.
+
+If the parts that hang together need more than they get, everything stands still.
+
+{recipe dfworlds:water_wheel}
+
+{recipe dfworlds:windmill}
+
+{recipe dfworlds:axle}
+
+{recipe dfworlds:gear_box}
+
+== Pumps
+id: pumps
+icon: dfworlds:screw_pump
+picture: pump | Water on its way up
+about: dfworlds:screw_pump, dfworlds:pump_screw
+words: water, lava, drain, moat, basin, flood, empty, fill, screw
+opens: item dfworlds:screw_pump
+docs: machines.md
+A screw pump lifts water or lava from up to 16 blocks below. It takes 10 power, and joins on every side but the front and below. Sneak and click it with an empty hand to choose what it does.
+
+| Stream | Pours it out in front for as long as it runs. Good for a moat, or lava at the gate.
+| Fill | Fills the basin in front, up to the height of the pump. The basin must have no hole.
+| Drain | Empties what is below, up to 4,096 blocks. The sea stays where it is.
+
+A signal stops it. Water never runs out, but a lake of lava does.
+
+{recipe dfworlds:screw_pump}
+
+== Millstone
+id: millstone
+icon: dfworlds:millstone
+about: dfworlds:millstone
+words: grind, flour, sand, gravel, bone meal, dye, sugar, crush, mill
+opens: item dfworlds:millstone
+docs: machines.md
+A millstone grinds what you or a hopper put in, one every two and a half seconds. It takes 10 power, and joins on all sides. Take the result out with an empty hand, or with a hopper below.
+
+| Cobblestone | Gravel, and that becomes sand
+| Sandstone | 4 sand
+| Bone, bone block | 5 or 12 bone meal
+| Blaze rod | 3 blaze powder
+| Sugar cane | 2 sugar
+| Flowers, cactus | More dye than by hand
+
+{recipe dfworlds:millstone}
+
+== Gates and bridges
+id: gates-and-bridges
+icon: dfworlds:drawbridge
+picture: drawbridge | A drawbridge
+about: dfworlds:drawbridge, dfworlds:floodgate, dfworlds:gate_section, dfworlds:bridge_section
+words: drawbridge, floodgate, portcullis, gate, moat, bridge, door, entrance
+opens: item dfworlds:drawbridge, item dfworlds:floodgate
+docs: machines.md
+Put a drawbridge at the edge of a moat, and it lies down to the other side, at most 8 blocks away. Put a floodgate above an opening, and it lets down an iron grille. A signal pulls either of them up.
+
+- A raised bridge stands as a wall in front of the way in. Enemies on it are thrown off.
+- A floodgate keeps out water, lava, arrows and enemies. It is at most 8 blocks high.
+- Up to 32 of them side by side move as one, and one lever is enough.
+- Both strike enemies that they come down on.
+
+{recipe dfworlds:drawbridge}
+
+{recipe dfworlds:floodgate}
+
+== Traps
+id: traps
+icon: dfworlds:weapon_trap
+picture: traps | Not a good place to stand
+about: dfworlds:stone_fall_trap, dfworlds:weapon_trap, dfworlds:floor_spikes, dfworlds:dwarven_pressure_plate, dfworlds:siege_alarm
+words: trap, spikes, stone-fall, weapon trap, pressure plate, alarm, defense, defend, jammed, enemy
+opens: item dfworlds:stone_fall_trap, item dfworlds:weapon_trap, item dfworlds:floor_spikes, item dfworlds:siege_alarm
+docs: machines.md
+Traps hurt only those who would attack you or your settlers. You, your people and traders walk over them unharmed. What they kill counts as killed by you.
+
+| Stone-fall trap | Holds 5 stones and drops one at a time.
+| Weapon trap | Holds 5 weapons and strikes with all of them. One kill in six jams it, until you click it.
+| Floor spikes | A signal pushes them up, and that is when they stab.
+| Pressure plate | Click it to choose if it feels enemies, anyone, water or lava.
+| Siege alarm | Gives a signal while your place is attacked. Link it to your drawbridge.
+
+{recipe dfworlds:stone_fall_trap}
+
+{recipe dfworlds:weapon_trap}
+
+{recipe dfworlds:floor_spikes}
+
+{recipe dfworlds:dwarven_pressure_plate}
+
+{recipe dfworlds:siege_alarm}
+
+== Hauling
+id: hauling
+icon: dfworlds:hauling_stop
+picture: hauling | Loading by itself
+about: dfworlds:hauling_stop
+words: minecart, cart, rail, transport, sort, logistics, chest, load, unload, track
+opens: item dfworlds:hauling_stop
+docs: machines.md
+A hauling stop is a rail that loads and unloads carts by itself. Put one at both ends of a track, with chests beside them, and put a minecart with a chest on it. It goes back and forth, uphill too, without powered rails.
+
+- Click a stop with an empty hand to choose if it loads or unloads.
+- Click it with a thing in your hand to move only that. Sneak and click with an empty hand to move everything again.
+- The cart leaves when it is full, or when nothing more has come for 3 seconds.
+- A signal holds it at the stop.
+
+{recipe dfworlds:hauling_stop}

@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.machine;
 
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -74,6 +76,7 @@ final class Mechanisms {
 			say(player, "Took off the link.");
 		} else {
 			links.add(start.pos(), pos);
+			Progress.did(player, Milestone.LINKED_MACHINE);
 			player.getMainHandItem().consume(1, player);
 			say(player, "Linked. Click the next thing that it should work, too.");
 			level.playSound(null, pos, Machines.RATTLE, SoundSource.BLOCKS, 1, 0.8F);

@@ -1,0 +1,124 @@
+= On the road | minecraft:filled_map
+
+== Fast travel
+id: fast-travel
+icon: minecraft:leather_boots
+picture: world-map | The world map in the journal
+words: teleport, journey, walk, distance, horse, boat, ambush
+opens: did traveled
+docs: travel.md
+code: travel
+Open World map in your journal, click a place you have been to, and press Travel here. You see how long it takes, how dangerous it is and who comes along. The first visit is always on foot.
+
+- Time passes, and you get hungry, as on a walk.
+- Roads are safer and quicker. On a horse you are more than half again as fast.
+- You need a boat with you to cross water.
+- Companions within 48 blocks come along, and so do pets and animals on a lead.
+- You can also travel to your own markers, on land that you have seen.
+
+You cannot leave underground, in the air, or while someone is after you.
+
+Something may ambush you on the way. Once you are safe, open the map to travel on. The skill Ambusher helps you to stay unseen.
+
+{open journal MAP | World map}
+
+== Caravans
+id: caravans
+icon: minecraft:lead
+picture: caravan | Traders on the road
+words: trader, merchant, guard, rob, road, escort, wagon
+opens: did guards-caravan
+docs: caravans.md
+code: caravan
+Traders walk from town to town. Rumors tell you of one, and its mark moves with it. Sneak and use the trader to see their goods. One is always something fine.
+
+- Ask "Do you need another guard?", and you are paid when you arrive. Stay within 48 blocks. Guarded caravans are attacked more often, so be ready.
+- You can also rob them. Companions beside you scare off their guards. Everyone hears of it.
+- Help one without being asked, and they will thank you.
+
+A caravan that arrives brings a part of what a town is [[shortages|short of]]. One that never does is missed.
+
+What bandits take ends up in the chest of their camp.
+
+== Armies
+id: armies
+icon: minecraft:red_banner
+picture: army | An army makes camp
+about: SOLDIER
+words: war, battle, soldier, captain, fight, march, camp, scout, warn
+opens: did fights-for-army, role SOLDIER
+docs: armies.md
+code: army
+Peoples at war send armies along the roads. Rumors tell you where they march. Use the captain, who walks in front, to hear whose war it is, and offer to fight. You are paid after each battle that your side wins.
+
+- Stay within 160 blocks, or you were not there.
+- Look at the enemy for your captain, and the attack goes better. Get within 56 blocks, then report.
+- Or warn the town they are after. The attack will find it ready.
+- Each soldier you beat takes a share of the army along. When two thirds have fallen, the rest goes home.
+
+Their enemy will hold it against you.
+
+Soldiers of any people but goblins leave you alone until you hit one. Goblin armies attack everyone.
+
+A few soldiers stand for the whole army. However it ends, people will tell of it.
+
+== Raids
+id: raids
+icon: minecraft:goat_horn
+words: attack, siege, defend, horn, war, invasion, conquered
+opens: did under-attack
+docs: living-world.md
+code: living
+In a town at war, an army may come while you are there. You are warned a minute before. Stay and fight beside the guards, or go indoors. Raiders do not open doors in a town.
+
+- 6 to 14 of them march on the middle of the town. If two thirds fall or give up, it holds.
+- After five minutes, whoever has the upper hand has won. The same goes if you leave.
+- A great beast can come instead. It leaves when it is badly hurt.
+
+If the town holds and you helped, its people will not forget it. If it falls, it may belong to someone else tomorrow.
+
+Leave early enough, and you can meet them on the road. Every one you beat there is missing in the attack.
+
+== Old battlefields
+id: battlefields
+icon: minecraft:bone
+picture: grave | What the bones tell
+words: grave, bones, bury, monument, tomb, dead, relative, shovel, track, body
+docs: scars-of-history.md
+code: scar
+What happened in your world has left its marks: graves, bones that nobody buried, the tracks of a beast. Use anything there with an empty hand to learn who lies there, and why.
+
+- Ask people about themselves, and then what they have lived through. Some lost someone there and want them home.
+- Give your word, and find the right bones. Use a shovel on them, and go back to the family.
+- Bones without a living family can be laid to rest on the spot.
+
+Battles that happen while you play leave the same marks.
+
+== Ruins
+id: ruins
+icon: minecraft:mossy_cobblestone
+picture: ruin | Older than anyone remembers
+words: ruin, abandoned, destroyed, treasure, explore, chest
+opens: did in-ruin
+docs: towns-and-stories.md, buildings.md
+You can see how a ruin ended. A sacked town has holes in its walls, one that a beast destroyed is roofless and scorched, and an abandoned one is overgrown. Somewhere in it is a chest with what was left behind.
+
+Look for a book there, too. It may tell of the last days.
+
+A ruin can live again: see [[reclaiming|Bringing back a ruin]].
+
+Places with a stone and a sign in front have more [[dungeons|below them]].
+
+== Bandit camps
+id: bandits
+icon: minecraft:campfire
+about: BANDIT
+words: outlaw, camp, gang, tent, robber, leader
+opens: role BANDIT
+docs: towns-and-stories.md
+A camp has tents around a fire, a leader with a name, and a gang. They attack everyone but each other, and killing one is no crime. When most have fallen, the rest run.
+
+- Somewhere in the camp is a chest, with whatever they robbed.
+- Towns pay 24 silver if the leader of a gang on their road dies.
+
+A camp may also hold people who fled from a destroyed town. It looks the same, but they do you no harm. Look before you strike.

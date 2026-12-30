@@ -10,6 +10,8 @@ import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
@@ -208,6 +210,7 @@ public final class Jobs {
 			return "You have " + worker.posts().size() + " jobs already, and only two hands. Leave one of them first.";
 		}
 		data.put(player.getUUID(), new Post(job, town.id(), Optional.empty()));
+		Progress.did(player, Milestone.HAS_JOB);
 		HistoricalFigure boss = Bosses.of(town, job).orElseThrow();
 		Rank rank = worker.rank(job);
 		return "You are " + (rank == Rank.APPRENTICE ? "the new " + job.title() : "a " + rank.title().toLowerCase(java.util.Locale.ROOT) + " " + job.title()) + " of " + town.name() + ". "

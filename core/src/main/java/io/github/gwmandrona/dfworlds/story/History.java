@@ -20,7 +20,7 @@ public final class History {
 	/** On a figure whom a villain keeps hidden: the villain. Whoever has it cannot be found at home. */
 	public static final String CAPTIVE = "held_captive_by";
 
-	static final String[] VICTIM = {"hfid", "victim_hf"};
+	public static final String[] VICTIM = {"hfid", "victim_hf"};
 	static final String[] SLAYER = {"slayer_hfid", "slayer_hf"};
 	public static final String[] SITE = {"site_id", "site"};
 	static final String[] ARTIFACT = {"artifact_id", "artifact"};

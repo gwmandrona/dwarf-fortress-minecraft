@@ -36,7 +36,7 @@ class HuntTest {
 	@Test
 	void aWorldNeverChanges() {
 		Weaknesses world = new Weaknesses("The Realms of Soul");
-		assertEquals("PIN", String.join(" ", List.of("wolf", "zombie", "dragon", "spider").stream().map(Species::of)
+		assertEquals("wolf/ABOVE/FROST/null zombie/BACK/MENDING/BRONZE dragon/HEAD/BLOOD/IRON spider/BACK/LIFTING/null", String.join(" ", List.of("wolf", "zombie", "dragon", "spider").stream().map(Species::of)
 			.map(s -> s.id() + "/" + world.opening(s) + "/" + world.frailty(s) + "/" + world.bane(s)).toList()));
 	}
 

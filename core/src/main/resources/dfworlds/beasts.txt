@@ -50,6 +50,8 @@ husk | dried dead | dried dead | UNDEAD | husk | ROT | WET, BACK, RECOVERING | n
 drowned | drowned | drowned | UNDEAD | drowned | OOZE | LIGHT, HEAD, BACK | nothing | grave_wax*2, slime_core, !pale_eye | rivers and seas | Waits on the ground of deep water, and walks ashore at night.
 skeleton | skeleton | skeletons | UNDEAD | skeleton, stray, bogged, parched | BONE | BACK, ABOVE, RECOVERING, HEAD | nothing | marrow*3, !great_bone | graveyards, evil lands and near necromancers | Keeps its distance, and steps back when somebody comes close. Its bow takes a moment.
 wither_skeleton | black skeleton | black skeletons | UNDEAD | wither_skeleton | BONE | ABOVE, BACK, WET | nothing | marrow*3, !great_bone | fortresses in the fire below | Whoever it cuts rots alive.
+frostbite | frozen dead | frozen dead | UNDEAD | frostbite | ROT | HEAD, BACK, LIGHT, RECOVERING | nothing | grave_wax*2, marrow, !shadow_wisp | snow and ice | Throws ice from afar, and freezes whoever it gets hold of. Powder snow does not hold it up.
+zombified_piglin | fallen piglin | fallen piglins | UNDEAD | zombified_piglin | ROT | WET, BACK, HEAD, ABOVE | nothing | grave_wax*3, !fang | the fire below | Bothers nobody, until somebody strikes one. Then all of them come.
 ghoul_horse | dead horse | dead horses | UNDEAD | skeleton_horse, zombie_horse | BONE | BACK, HEAD, ABOVE | nothing | marrow*2, great_bone | where lightning struck | Stands still for years. It does not have to breathe.
 
 # --- What comes at night
@@ -86,6 +88,7 @@ magma_cube | magma crab | magma crabs | FIRE | magma_cube | SHELL | WET, ABOVE, 
 ghast | howler | howlers | FIRE | ghast | SOFT | HEAD, RECOVERING, WET | nothing | shadow_wisp*2, slime_core, !ember_gland | above seas of lava | Closes its eyes when it does not see anybody.
 zoglin | dead hoglin | dead hoglins | FIRE | zoglin | ROT | RECOVERING, BACK, WET | nothing | grave_wax*2, thick_hide, !horn | where hoglins were led out of the fire | Attacks whatever moves.
 breeze | wind imp | wind imps | FIRE | breeze | SHADE | RECOVERING, BACK, HEAD | nothing | shadow_wisp, !great_feather | old trial chambers | Throws arrows back. It takes a long breath before it leaps.
+shulker | shell lurker | shell lurkers | DEEP | shulker | SHELL | RECOVERING, HEAD, LIGHT | nothing | chitin*3, !shadow_wisp | cities at the end of the world | Sits still in its shell and looks like a part of the wall. It only opens up to shoot.
 
 # --- The sea
 guardian | guardian | guardians | SEA | guardian, elder_guardian | SHELL | RECOVERING, LIGHT, HEAD | meat | chitin*2, !pale_eye | sunken temples | Stares at whoever comes near, and then it burns them. Its spikes go down while it swims.

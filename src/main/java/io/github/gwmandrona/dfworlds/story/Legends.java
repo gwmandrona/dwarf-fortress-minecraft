@@ -29,6 +29,7 @@ import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.NameMaker;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
+import io.github.gwmandrona.dfworlds.hunt.HuntersBook;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
@@ -329,6 +330,7 @@ public final class Legends {
 		GuideBook.forget(player);
 		Loot.forget(player);
 		Alchemy.forget(player);
+		HuntersBook.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);
 		player.setRespawnPosition(null, false);

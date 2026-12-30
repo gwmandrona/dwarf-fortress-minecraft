@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"minecraft:wheat",
+		"minecraft:apple",
+		"dfworlds:musk"
+	],
+	"result": {
+		"id": "dfworlds:green_bait",
+		"count": 4
+	}
+}

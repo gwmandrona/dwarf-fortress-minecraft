@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.creature.Soldiers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.TribeLaw;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
+import io.github.gwmandrona.dfworlds.hunt.Fittings;
 import io.github.gwmandrona.dfworlds.husbandry.Obedience;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,7 +63,7 @@ abstract class LivingEntityMixin {
 	private void dfworlds$hideAmbusher(ServerLevel level, Entity watcher, CallbackInfoReturnable<Double> result) {
 		result.setReturnValue(result.getReturnValue() * Powers.visibility((LivingEntity) (Object) this));
 		if ((Object) this instanceof ServerPlayer player) {
-			result.setReturnValue(result.getReturnValue() * PlayerSkills.visibility(player));
+			result.setReturnValue(result.getReturnValue() * PlayerSkills.visibility(player) * Fittings.visibility(player));
 		}
 	}
 }

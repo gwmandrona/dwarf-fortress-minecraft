@@ -23,9 +23,6 @@ public enum Condition {
 	/** The chance to get its finest part without spoiling it, before skill and knowledge add to it. */
 	public double luck() { return luck; }
 
-	/** One worse, for those who cut it up with a sword. */
-	public Condition worse() { return values()[Math.max(0, ordinal() - 1)]; }
-
 	/**
 	 * @param health   what it had when it was well
 	 * @param blows    how many times it was hit. A few good ones leave more than many small ones.

@@ -10,13 +10,16 @@ public final class Pages {
 	/** @param known false for a gap, whose text says how to fill it */
 	public record Line(String title, String text, boolean known) {}
 
+	/** What helps in a fight comes first. */
+	private static final List<Fact> ORDER = List.of(Fact.OPENING, Fact.BANE, Fact.FRAILTY, Fact.HIDE, Fact.HABITS, Fact.PARTS);
+
 	private Pages() {}
 
 	/** The page about one kind. */
 	public static List<Line> of(Bestiary book, Weaknesses world, Species species) {
 		List<Line> lines = new ArrayList<>();
-		for (Fact fact : species.facts()) {
-			if (fact == Fact.LOOKS) continue;
+		for (Fact fact : ORDER) {
+			if (!species.facts().contains(fact)) continue;
 			boolean known = book.knows(species, fact);
 			lines.add(new Line(fact.title(), known ? tell(world, species, fact, book.knows(species, Fact.OPENING)) : gap(book, world, species, fact), known));
 		}

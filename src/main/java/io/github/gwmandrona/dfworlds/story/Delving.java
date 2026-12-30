@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.machine.MachineModule;
+import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.settings.Strength;
@@ -418,7 +419,7 @@ public final class Delving {
 			case SECRET_CACHE -> {
 				Container chest = chest(level, pos, spot.side());
 				Stores.put(chest, item("dfworlds:silver_coin", 8 + 3 * dungeon.danger()));
-				Stores.put(chest, Samples.of(level, Samples.PAGE, random));
+				Stores.put(chest, random.nextInt(3) == 0 ? HuntersPage.create(level, random) : Samples.of(level, Samples.PAGE, random));
 				Stores.put(chest, Loot.stack(level, pos, Finder.of(dungeon.danger() >= 4 ? Tier.RARE : Tier.FINE, random), random));
 			}
 			case HOARD -> chest(level, pos, spot.side());

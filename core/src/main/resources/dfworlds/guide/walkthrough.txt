@@ -125,6 +125,11 @@ done: did linked-machine
 page: mechanisms
 Make mechanisms from stone and iron, and let a lever open something far away.
 
+== Know your prey
+done: did butchered, did knows-weakness
+page: hunting-beasts
+Watch a beast from afar until you know its weak moment. Make a skinning knife, and see what you can cut out of it.
+
 == Brew something of your own
 done: did brewed
 page: first-brew

@@ -2,7 +2,6 @@ package io.github.gwmandrona.dfworlds.hunt;
 
 import io.github.gwmandrona.dfworlds.creature.Behemoth;
 import io.github.gwmandrona.dfworlds.creature.CavernBodies;
-import io.github.gwmandrona.dfworlds.creature.ExportedWorld;
 import io.github.gwmandrona.dfworlds.creature.LegendaryBeast;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
@@ -16,6 +15,8 @@ import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.night.Nightfolk;
 import io.github.gwmandrona.dfworlds.story.Names;
+import io.github.gwmandrona.dfworlds.story.StoryLevel;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -48,9 +49,9 @@ public final class Quarries {
 
 	private static Species made(ServerLevel level, Behemoth beast) {
 		if (beast.entityTags().contains(NightSpawner.BOGEYMAN_TAG)) return Species.of("bogeyman");
-		DfWorld world = ExportedWorld.of(level).world();
-		HistoricalFigure figure = world.figure(NamedCreatures.figureId(beast));
-		if (figure != null) return of(world, figure, beast.form());
+		StoryLevel story = StoryModule.storyOf(level).or(() -> StoryModule.storyOf(level.getServer().overworld())).orElse(null);
+		HistoricalFigure figure = story == null ? null : story.world().figure(NamedCreatures.figureId(beast));
+		if (figure != null) return of(story.world(), figure, beast.form());
 		String name = beast.hasCustomName() ? beast.getCustomName().getString() : "Nameless beast";
 		// Whatever comes out at night is one of a kind of which there are more, and goes by the name of its kind.
 		return beast.form().size().isGreat() ? Species.lone(Integer.toHexString(beast.form().write().hashCode()), name, beast.form()) : Species.ofNight(name, name.toLowerCase(java.util.Locale.ROOT), name, beast.form(), false);

@@ -1,0 +1,166 @@
+= Hunting | dfworlds:skinning_knife
+== Know your prey
+id: hunting-beasts
+icon: spyglass
+words: monster, beast, weakness, weak, watch, study, observe, track, bestiary, spyglass
+picture: hunt-page | What you know about a beast
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+Every kind of beast has a weak moment, and most have more weaknesses than that. In every world they are different. Watch a beast before you fight it, and write down nothing: your [[bestiary|journal]] does that for you.
+
+- Look at a beast from up to 32 blocks away. Every second teaches you something.
+- A spyglass doubles that, and works from farther away. So does staying unseen, crouched or at a distance.
+- Fighting teaches you too, but slowly and painfully.
+
+First you learn its habits, with a hint at its weak moment. Then what its hide does to weapons, and at last the weak moment itself. You can also find out sooner by trying.
+
+{open journal BEASTS | Your beasts}
+
+== The bestiary
+id: bestiary
+icon: bone
+words: journal, beasts, known, kills, named, page, lair
+picture: hunt-list | Beasts in the journal
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+The journal has a page for every kind of beast that you have looked at. What you do not know yet says how you could find out.
+
+There is more than one way to learn:
+- Watch it, fight it, or cut it up.
+- Read a hunter's page. They lie in old hiding places, and some trading halls sell them.
+- Ask whoever [[hunters-in-town|hands out the hunters' work]] in a town.
+
+Beasts that are one of a kind have a page of their own, with whom they killed and where they live. Of dragons and other great beasts you find the worst ones by name.
+
+== Weak moments
+id: weak-moments
+icon: target
+words: opening, critical, behind, head, wet, rain, light, jump, unaware, damage
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+A blow at the right moment does nearly half as much damage again. You see sparks and hear a deep crack.
+
+| From behind | It hardly ever looks behind itself.
+| After its blow | You have a second and a half to hit back.
+| Before it notices | Crouch up to it, or shoot from ten blocks away or more.
+| Over food | Put down [[bait|bait]], and strike while it eats.
+| In the head | Aim high.
+| In bright light | By day, or beside lamps.
+| While wet | In water, or in the rain.
+| From above | Jump, or drop onto it.
+
+Each kind has one of these in your world. Its habits give a hint.
+
+== Hides, metals and brews
+id: hides-and-metals
+icon: iron_axe
+words: scale, shell, bone, sword, axe, mace, spear, silver, copper, iron, gold, bronze, oil, reel, bane
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+The same weapon is not good against everything. This is the same in all worlds, and easy to see:
+- Shells and bones break under heavy things: a mace, or even a shovel.
+- Scales turn blades. A spear or an arrow goes between them.
+- Rotting flesh and slime want a blade.
+
+The dead, creatures of the night, giants, wyrms and whatever lives in the deep or in fire cannot bear one metal. Each of these clans has its own. Try weapons of different metals. What does nothing is crossed out in your journal.
+
+Every kind also has one brew that does the most to it. Watching tells you four that it could be. Use an [[flasks|oil or a flask]] of the right one, and it lasts twice as long, even on great beasts.
+
+The right metal and the right brew make a beast reel for six seconds. It uses none of its tricks, does not heal, is slow and hits more weakly. After that it stands firm for ten seconds.
+
+== Cutting up beasts
+id: butchering
+icon: dfworlds:skinning_knife
+about: dfworlds:skinning_knife
+words: skin, knife, body, corpse, carcass, parts, loot, sinew, fang, heart, flawless
+picture: hunt-body | A body, ready to be cut up
+opens: item dfworlds:skinning_knife
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+Carry a skinning knife, and the beasts that you kill stay where they fall for five minutes. Hold the knife and use it on the body to cut something out.
+
+{recipe dfworlds:skinning_knife}
+
+How it died decides how much there is to take. A few good blows leave a flawless body with four cuts, many small ones a ruined body with one. Fire, explosions and poison spoil it. A last blow at its weak moment helps. Great beasts have twice as many cuts.
+
+Crouch to go for its finest part. That takes luck, and if you slip, the cut is lost. A better body, the Hunter skill and knowing all of its parts help.
+
+Without a knife, beasts leave what they always did.
+
+== What parts are for
+id: beast-parts
+icon: dfworlds:fang
+about: dfworlds:sinew, dfworlds:fang, dfworlds:claw, dfworlds:horn, dfworlds:venom_sac, dfworlds:great_bone, dfworlds:thick_hide, dfworlds:chitin, dfworlds:wyrm_scale, dfworlds:grave_wax, dfworlds:great_feather, dfworlds:shadow_wisp, dfworlds:pale_eye, dfworlds:great_heart, dfworlds:musk, dfworlds:marrow, dfworlds:ember_gland, dfworlds:slime_core
+words: bind, fasten, upgrade, weapon, armor, bow, fitting
+opens: item dfworlds:sinew, item dfworlds:fang, item dfworlds:thick_hide, item dfworlds:chitin
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+Bind a part to your gear with a sinew. Hold the part, have the gear in your other hand, and use the part. In your pack, take the part and right-click the gear. A piece of gear holds one part, and a new one replaces it.
+
+On weapons:
+- A great fang bites deeper into whatever has lost half of its health.
+- A hooked claw makes more of weak moments.
+- A beast horn hits harder while you run.
+- A great bone does more to beasts larger than you.
+- A venom sac poisons with one blow in four.
+
+On bows, two sinews make arrows hit harder.
+
+On armor, the pieces add up:
+- Thick hide helps against blows and bites, a chitin plate against arrows, a wyrm scale against fire, and grave wax against the dead.
+- A great feather softens falls. A shadow wisp hides you. A pale eye protects you in the dark.
+- A great heart gives you two more hearts, once.
+
+The others are for [[bait|bait]] and for the [[first-brew|alembic]], where many parts work as well. Trading halls buy all of them.
+
+== Bait and tracks
+id: bait
+icon: dfworlds:meat_bait
+about: dfworlds:meat_bait, dfworlds:green_bait
+words: lure, trap, footprints, follow, find, trail, quarry
+opens: item dfworlds:meat_bait, item dfworlds:green_bait, item dfworlds:musk
+picture: hunt-tracks | Tracks that lead to a beast
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+To find a beast, open its page in your journal and click Track. You have to know its habits first. Then crouch: footprints on the ground lead to the nearest one, and words tell you how fresh they are. If there is none, you learn where to look.
+
+Bait brings beasts to you. Musk glands make it smell.
+
+{recipe dfworlds:meat_bait}
+
+{recipe dfworlds:green_bait}
+
+Put it on the ground and hide. Beasts that eat such things come from up to 40 blocks away, as long as they are not after somebody. While they eat, for eight seconds, they notice nothing at all.
+
+== Hunters in town
+id: hunters-in-town
+icon: dfworlds:hunters_page
+about: dfworlds:hunters_page
+words: learn, teach, lesson, ask, page, buy, silver
+opens: item dfworlds:hunters_page
+docs: hunting.md
+code: hunt
+added: 2026-12-30
+
+Whoever hands out the [[jobs|hunters' work]] in a town knows beasts well. Ask them about beasts. You do not have to work for them.
+
+- For 4 silver they tell you something about a beast that you have met.
+- For 6 silver they tell you more about the one that you track.
+
+A hunter's page tells you two things about one kind of beast. Use it to read it. It only helps in the world that it was written in.
+
+The town also pays its hunters for sinew, venom and teeth.

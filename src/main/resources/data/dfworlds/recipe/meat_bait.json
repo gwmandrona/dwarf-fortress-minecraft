@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"#minecraft:meat",
+		"#minecraft:meat",
+		"dfworlds:musk"
+	],
+	"result": {
+		"id": "dfworlds:meat_bait",
+		"count": 4
+	}
+}

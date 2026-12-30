@@ -140,7 +140,7 @@ public final class Wounds {
 		return all;
 	}
 
-	private static boolean isOpen(ServerLevel level, Mob beast, ServerPlayer player, DamageSource source, Opening opening) {
+	static boolean isOpen(ServerLevel level, Mob beast, ServerPlayer player, DamageSource source, Opening opening) {
 		State state = state(beast);
 		long now = level.getGameTime();
 		boolean arrow = source.getDirectEntity() != player;

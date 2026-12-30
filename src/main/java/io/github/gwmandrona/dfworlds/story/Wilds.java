@@ -42,6 +42,7 @@ final class Wilds {
 	/** How many of the dead have to fall on evil land until it is free. */
 	static final int CLEANSED = 30;
 	/** Evil creeps back this many world tiles from its source. */
+	static final String HUNTING_GROUND = "Hunting ground of ";
 	private static final int CREEP = 4;
 	/** Nobody is told twice about the same beast or evil within this many ticks. */
 	private static final int QUIET = 12_000;
@@ -213,7 +214,7 @@ final class Wilds {
 	/** What is wrong with the land where the player stands, or an empty string. */
 	String troubleAt(ServerPlayer player) {
 		State state = stateOf(Landscape.tileAt(level, player.getBlockX(), player.getBlockZ()));
-		return state.beast() >= 0 ? "Hunting ground of " + nameOf(state.beast()) : state.evil() ? Optional.of(CursedLands.brief(player)).filter(curse -> !curse.isEmpty()).orElse("Evil land") : "";
+		return state.beast() >= 0 ? HUNTING_GROUND + nameOf(state.beast()) : state.evil() ? Optional.of(CursedLands.brief(player)).filter(curse -> !curse.isEmpty()).orElse("Evil land") : "";
 	}
 
 	private void tell(ServerPlayer player, String first, HistoricalEvent cause) {

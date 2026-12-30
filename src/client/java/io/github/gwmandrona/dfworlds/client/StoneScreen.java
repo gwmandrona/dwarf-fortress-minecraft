@@ -73,6 +73,14 @@ abstract class StoneScreen extends Screen {
 		hits.add(new Hit(x, y, width, height, action, otherAction));
 	}
 
+	/** The same for something that may reach out of the part of the screen where it can be seen. */
+	protected void clickableWithin(int from, int to, int x, int y, int width, int height, Runnable action) {
+		int upper = Math.max(from, y), lower = Math.min(to, y + height);
+		if (lower > upper) {
+			clickable(x, upper, width, lower - upper, action);
+		}
+	}
+
 	protected static boolean hovered(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
 		return graphics.mouseX() >= x && graphics.mouseX() < x + width && graphics.mouseY() >= y && graphics.mouseY() < y + height;
 	}

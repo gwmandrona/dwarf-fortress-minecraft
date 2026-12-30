@@ -405,3 +405,7 @@ animal:beak_dog 250
 animal:cave_crawler 200
 animal:giant_cave_spider 1200
 animal:cave_dragon 2400
+
+# --- Alchemy. What a brew is worth follows from how strong it is.
+dfworlds:beast_ichor 60
+dfworlds:alchemists_page 45

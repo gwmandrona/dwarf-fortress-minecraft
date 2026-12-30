@@ -6,6 +6,8 @@ import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Ingredient;
@@ -340,6 +342,7 @@ final class Moods {
 
 	/** So that the player finds the way back with what they went to get. */
 	private void mark(ServerPlayer player, HistoricalFigure speaker) {
+		Progress.did(player, Milestone.MOOD_NEAR);
 		Struggle now = data.struggle().orElseThrow();
 		String id = player.getUUID().toString();
 		Mob body = bodyOf(speaker.id());

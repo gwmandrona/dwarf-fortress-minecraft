@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.trade;
 
+import io.github.gwmandrona.dfworlds.alchemy.Samples;
 import io.github.gwmandrona.dfworlds.blight.Growths;
 import io.github.gwmandrona.dfworlds.blight.Neighbors;
 import io.github.gwmandrona.dfworlds.coin.Coins;
@@ -9,6 +10,8 @@ import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.husbandry.Animals;
 import io.github.gwmandrona.dfworlds.husbandry.Species;
 import io.github.gwmandrona.dfworlds.job.Jobs;
@@ -132,6 +135,9 @@ public final class Deals {
 		}
 		if (what.startsWith(Stock.POTION)) {
 			return BuiltInRegistries.POTION.get(Identifier.withDefaultNamespace(rest)).map(potion -> PotionContents.createItemStack(Items.POTION, potion)).orElse(ItemStack.EMPTY);
+		}
+		if (what.startsWith(Stock.BREW)) {
+			return Samples.of(level, rest, random);
 		}
 		Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(what));
 		ItemStack one = new ItemStack(item);
@@ -313,6 +319,7 @@ public final class Deals {
 		}
 		ItemStack sold = things.removeItem(slot, count);
 		Money.give(player, pay);
+		Progress.did(player, Milestone.SOLD_SOMETHING);
 		if (!value.isRare()) {
 			Market.earnedInHall(player, place.site(), pay);
 		}
@@ -391,6 +398,7 @@ public final class Deals {
 		}
 		beast.discard();
 		Money.give(player, pay);
+		Progress.did(player, Milestone.SOLD_SOMETHING);
 		Market.earnedInHall(player, place.site(), pay);
 		finish(player, pay);
 		return "I will look after it. Here are " + Coins.words(pay) + ".";

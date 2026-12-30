@@ -1,0 +1,160 @@
+= Money and work | minecraft:gold_ingot
+
+== Coins
+id: coins
+icon: dfworlds:gold_coin
+about: dfworlds:copper_coin, dfworlds:silver_coin, dfworlds:gold_coin, dfworlds:coin_pouch
+words: money, purse, currency, emerald, cash, wallet
+opens: item dfworlds:copper_coin, item dfworlds:silver_coin
+docs: coins-and-loot.md
+code: coin
+Ten copper make one silver, and ten silver make one gold. Coins go into your purse, which takes up no room. The lower right corner of the screen shows what you carry.
+
+If you die, your whole purse falls where you stood. It glows, and stays there until somebody picks it up.
+
+When you trade, the coins you need are laid out by themselves, and you get exact change back.
+
+A coin pouch is for giving coins away, or for putting them in a chest. Bankers fill them. Use one to empty it into your purse.
+
+== What pays
+id: what-pays
+icon: dfworlds:silver_coin
+words: income, earn, rich, profit, best, silver, reward, farm
+docs: coins-and-loot.md
+Promises, battles and dangerous jobs pay best. Selling what you gather is steady work, but the more a town got from you today, the less it pays until tomorrow.
+
+| A promise kept | 12 to 75 silver
+| Stopping a villain | 50 silver
+| Killing a vampire | 30 silver
+| Freeing a captive | 25 or 40 silver
+| Freeing a road | 24 silver
+| A battle | up to 60 silver
+| Guarding a caravan | 6 silver, and 1 for each 100 blocks
+| A job | 2 to 14 silver a task, and more once you are good
+
+Anything rare that you find is worth a good deal in a [[trading-halls|trading hall]].
+
+== Bankers
+id: bankers
+icon: minecraft:chest
+picture: banker | A banker
+words: bank, save, deposit, withdraw, safe, emerald, inherit
+docs: coins-and-loot.md
+Every town has a banker, in its trading hall if there is one. Leave your silver with them, and it is safe if you die. Any banker gives back what you left with another.
+
+Without a hall, look in the hall of the rulers, the market, the tavern, or on the square.
+
+- Whoever you play next inherits it.
+- They buy emeralds, for a silver coin each.
+- They fill pouches with coins.
+
+== Trading halls
+id: trading-halls
+icon: minecraft:emerald
+picture: trading-hall | Stalls in a trading hall
+about: minecraft:villager
+words: shop, buy, sell, market, trader, merchant, price, stall, store, notice board, goods
+opens: did sold-something
+docs: trading-halls.md
+code: trade, market
+Large towns have a hall with six stalls, a bank and a notice board. It is the largest building in town. Traders buy nearly everything, at any stall. Use one to begin.
+
+- You get a third of what a thing is worth. Good work and rare finds bring more, and so does whatever the town is short of.
+- Hold Shift to sell a whole stack.
+- What you sold stays on the shelf for a few days, so you can buy it back.
+- To sell an animal, lead it to the counter.
+- New goods come every three days.
+
+Smaller places have one trader, in the market, in the tavern or on the square.
+
+The notice board tells who needs help and what they pay, which [[jobs|jobs]] there are, and who sells [[land-and-houses|land]]. Use it to make a promise right there.
+
+The skill Appraiser helps you both ways.
+
+== Jobs
+id: jobs
+icon: minecraft:iron_pickaxe
+picture: job-board | Work on the notice board
+words: work, employer, hire, wage, task, miner, farmer, hunter, smith, guard, courier, innkeeper, bounty
+opens: did has-job
+docs: town-jobs.md
+code: job
+Notice boards say what a town is looking for. Take a job there, or talk to whoever hands out the work. Then get tasks from the board or from them.
+
+- Do them your own way and in your own time. Only an express letter has to arrive in time. New ones come each day.
+- The compass shows where to go in blue.
+- You can have two jobs, and a master may have three.
+- Leave when you like, but not in the middle of a task. They would remember it.
+
+What each one is like is on the page [[eight-jobs|The eight jobs]].
+
+| Apprentice | To begin with. Two tasks to choose from.
+| Journeyman | After 5 tasks. A quarter more pay, and new kinds of work.
+| Expert | After 15. Half as much again, special orders, and cheaper goods in town.
+| Master | After 35. Three quarters more, a third job, and once a masterwork as a gift.
+
+Your rank stays with you, also in another town. A special order counts twice.
+
+{open journal WORK | Your work}
+
+== The eight jobs
+id: eight-jobs
+icon: minecraft:iron_hoe
+words: miner, farmer, hunter, smith, town guard, watch, bounty hunter, courier, innkeeper, tavern, letters, outlaw
+opens: did has-job
+docs: town-jobs.md
+Every town looks for other people: a hungry one for farmers and hunters, one at war for guards and smiths. Here is what each job is about.
+
+| Miner | Find veins of ore around the town. You keep what comes out.
+| Farmer | Find animals that belong to nobody, and lead them into town alive.
+| Hunter | Follow the trail of a beast, sign by sign, until you stand before it.
+| Smith | Make something for a certain person. The better it is, the more they pay.
+| Guard | Walk through the town and deal with what you find. At night, hold off monsters.
+| Bounty hunter | Find an outlaw in the wild and beat them until they give up. Tie their hands and lead them back: alive pays half as much again.
+| Courier | Carry letters across town, or to other towns. Good news and bad news are taken differently.
+| Innkeeper | Wait on the guests of the tavern. They only hint at what they want. Quick and right service brings tips.
+
+Most jobs also ask for goods now and then. Nobody asks where you got them.
+
+Elves dig no mines and light no forges. Goblins hire nobody.
+
+== Rare finds
+id: rare-finds
+icon: minecraft:diamond
+picture: finds | What a curio dealer may have
+words: loot, drop, treasure, artifact, legendary, fine, rare, storied, unique, farm, spawner
+docs: coins-and-loot.md
+code: loot
+Any enemy may carry something rare, and great beasts always do. It comes about once in an hour of fighting. The longer you had none, the likelier it is.
+
+| Fine | Good gear with a spell on it, or a small treasure
+| Rare | Better. It glows, and does not vanish.
+| Storied | Masterful gear with a name. It tells who carried it, and who killed them.
+| One of a kind | An artifact. History remembers that you won it.
+
+- Those with a name are more likely to have something than those without.
+- Creatures from spawners carry nothing, and many kills in one spot bring less and less.
+- Every hoard in a lair, a camp or a ruin holds a find.
+
+== Land and houses
+id: land-and-houses
+icon: minecraft:oak_door
+picture: house | Your own house, in the style of the town
+words: buy house, plot, home, property, real estate, own, build, bed, rest, estate
+opens: did owns-property
+docs: land-and-houses.md
+code: property
+Whoever speaks for a town sells houses, and plots where you can build what you like. The notice board tells you who that is. Ask them, and you see a map of what is for sale.
+
+- A plot costs 20 to 80 silver, and a small house from about 60.
+- The better the town fares, the more it costs. Wait for hard times, or make friends first.
+- On a plot, townspeople can build a house for you.
+- Sleep in your own bed to heal, and to learn faster for a day.
+- What is in your chests there is yours, and no monsters appear on your land.
+- You can own three places in each town.
+
+To sell, talk to the same person. You get three quarters of what it is worth today, but never more than you paid.
+
+If somebody conquers the town, they may not care what you bought. Pay the new rulers, win their respect, or help the old ones back.
+
+{open journal HOMES | Your homes}

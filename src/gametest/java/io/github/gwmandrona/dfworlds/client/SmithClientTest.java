@@ -59,6 +59,9 @@ public class SmithClientTest implements FabricClientGameTest {
 			InterfaceClientTest.reply(context, "forge");
 			context.waitTicks(10);
 			picture(context, "metals-order-arms");
+			InterfaceClientTest.reply(context, "forge:weapons");
+			context.waitTicks(10);
+			picture(context, "metals-order-weapons");
 			InterfaceClientTest.reply(context, "forge:SWORD");
 			context.waitTicks(10);
 			picture(context, "metals-order-metals");

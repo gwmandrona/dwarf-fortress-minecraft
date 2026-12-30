@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.alchemy.Alchemy;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.cavern.Tribes;
@@ -32,11 +33,11 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.society.Regard;
+import io.github.gwmandrona.dfworlds.smithing.Melting;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import io.github.gwmandrona.dfworlds.ui.LegendPayloads;
 import io.github.gwmandrona.dfworlds.underworld.UnderworldData;
-import io.github.gwmandrona.dfworlds.smithing.Melting;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -329,6 +330,7 @@ public final class Legends {
 		GuideBook.forget(player);
 		Loot.forget(player);
 		Melting.forget(player);
+		Alchemy.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);
 		player.setRespawnPosition(null, false);

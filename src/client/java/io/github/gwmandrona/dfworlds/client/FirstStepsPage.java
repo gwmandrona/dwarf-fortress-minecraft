@@ -2,12 +2,17 @@ package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.embark.EmbarkPayloads;
 import io.github.gwmandrona.dfworlds.embark.Introduction;
+import io.github.gwmandrona.dfworlds.guide.Guide;
+import io.github.gwmandrona.dfworlds.guide.Walkthrough;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
-/** The journal's page for newcomers: who they are on the left, and what to try first on the right. */
+/**
+ * The journal's page for newcomers: who they are on the left, and what to try first on the right. Once they have done all
+ * that, the right side shows where they are on the guide's walkthrough.
+ */
 final class FirstStepsPage {
 	private final JournalScreen journal;
 	private boolean asked;
@@ -15,6 +20,8 @@ final class FirstStepsPage {
 	private Introduction introduction;
 	/** The step that is explained, or -1 for the first one still to do. */
 	private int chosen = -1;
+	/** The stage of the walkthrough that is shown, or -1 for the first steps. */
+	private int stage = -1;
 
 	FirstStepsPage(JournalScreen journal) {
 		this.journal = journal;
@@ -37,8 +44,8 @@ final class FirstStepsPage {
 			}
 		}
 		journal.heading(graphics, "Who you are", left, top + 1, width);
-		journal.heading(graphics, "First steps", right, top + 1, width);
 		if (introduction == null) {
+			journal.heading(graphics, "First steps", right, top + 1, width);
 			return;
 		}
 		int y = top + 18;
@@ -50,6 +57,18 @@ final class FirstStepsPage {
 		}
 
 		List<Introduction.Step> steps = introduction.steps();
+		Walkthrough.Stage reached = null;
+		if (steps.stream().allMatch(Introduction.Step::done)) {
+			Walkthrough way = Walkthrough.way();
+			int current = way.current(GuideKeys.done());
+			if (current != stage) {
+				stage = current;
+				chosen = -1;
+			}
+			reached = way.stages().get(current);
+			steps = reached.steps().stream().map(step -> new Introduction.Step(step.title(), step.how(), step.isDone(GuideKeys.done()))).toList();
+		}
+		journal.heading(graphics, reached == null ? "First steps" : "Next: " + reached.title(), right, top + 1, width);
 		int next = 0;
 		while (next < steps.size() && steps.get(next).done()) {
 			next++;
@@ -72,11 +91,11 @@ final class FirstStepsPage {
 			journal.clickable(right - 3, y - 3, width + 6, tall, () -> chosen = index);
 			y += tall + 1;
 		}
-		String key = DfWorldsClient.journalKey().getTranslatedKeyMessage().getString();
-		String end = next < steps.size() ? "The guide in your pack explains the rest. " + key + " closes this journal."
-			: "You know your way around now. The rest is yours to find.";
-		int endY = bottom - height(end, width);
-		if (y <= endY) {
+		Guide.Page page = reached == null || shown >= steps.size() ? null : Guide.book().page(reached.steps().get(shown).page()).orElse(null);
+		journal.button(graphics, page == null ? "Open the guide" : "Read more in the guide", right, bottom - 16, width, () -> GuideScreen.open(page));
+		String end = "The guide explains the rest. " + GuideKeys.nameOf("guide") + " opens it at any time.";
+		int endY = bottom - 20 - height(end, width);
+		if (reached == null && y <= endY) {
 			journal.lines(graphics, end, right, endY, width, Look.FAINT);
 		}
 	}

@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.smithing;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
@@ -101,6 +103,9 @@ public final class Melting {
 		keep(player, notes);
 		if (isNew) {
 			player.sendSystemMessage(Component.literal("You found out how to make " + alloy.name().toLowerCase(Locale.ROOT) + ": " + words(alloy.traits()) + ".").withStyle(ChatFormatting.GOLD));
+		}
+		if (!alloy.isSpoiled()) {
+			Progress.did(player, Milestone.MADE_ALLOY);
 		}
 		if (!knewRing && notes.isRingKnown()) {
 			player.sendSystemMessage(Component.literal("Now you know how all the metals of this world stand to each other. Look at your notes.").withStyle(ChatFormatting.GOLD));

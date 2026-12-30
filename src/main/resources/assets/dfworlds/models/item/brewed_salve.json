@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "dfworlds:item/brewed_salve_liquid",
+		"layer1": "dfworlds:item/brewed_salve"
+	}
+}

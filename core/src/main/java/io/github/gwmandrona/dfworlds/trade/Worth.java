@@ -118,7 +118,8 @@ public final class Worth {
 	}
 
 	/** Without notes and empty lines. */
-	static List<String> lines(String file) {
+	/** The lines of a file of the mod, without comments and empty ones. */
+	public static List<String> lines(String file) {
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(Worth.class.getResourceAsStream("/dfworlds/" + file), StandardCharsets.UTF_8))) {
 			return reader.lines().map(String::strip).filter(line -> !line.isEmpty() && !line.startsWith("#")).toList();
 		} catch (IOException e) {

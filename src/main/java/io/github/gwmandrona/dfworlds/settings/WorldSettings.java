@@ -64,6 +64,8 @@ public final class WorldSettings {
 
 	/** Whether a character who dies is gone, so that the player goes on as someone else. */
 	public static final GameRule<Boolean> FINAL_DEATH = GameRuleBuilder.forBoolean(false).category(GameRuleCategory.PLAYER).buildAndRegister(id("final_death"));
+	/** Whether alchemy can hurt those who try it, and bandits use it. */
+	public static final GameRule<Boolean> ALCHEMY = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.PLAYER).buildAndRegister(id("risky_alchemy"));
 	/** Whether raiders and patrols come with riders and war dogs. */
 	public static final GameRule<Boolean> WAR_ANIMALS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("war_animals"));
 	/** Whether trained animals go wild again without lessons. */
@@ -165,6 +167,7 @@ public final class WorldSettings {
 			case PIRATES -> PIRATES;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
+			case ALCHEMY -> ALCHEMY;
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
 			case WILD_LANDS -> HistoryRules.WILD_LANDS;
 			case CARAVANS -> HistoryRules.CARAVANS;

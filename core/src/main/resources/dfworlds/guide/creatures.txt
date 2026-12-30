@@ -1,0 +1,107 @@
+= Monsters | minecraft:creeper_head
+
+== Legendary monsters
+id: legendary-monsters
+icon: minecraft:dragon_breath
+picture: legendary-monsters | Six of the eight
+about: dfworlds:legendary_beast, dfworlds:boulder
+words: dragon, hydra, roc, bronze colossus, giant, cyclops, ettin, minotaur, weakness, how to beat, boss
+opens: entity dfworlds:legendary_beast
+docs: legendary-monsters.md
+code: monster
+Dragons, hydras, rocs, giants and their like show what they are about to do. Watch them, then move. They live in lairs, hunt on the land around them, and attack towns.
+
+- Run sideways from a dragon's fire, and bring a shield.
+- A hydra heals when you rest.
+- A cyclops has only one eye.
+- Bring a mace for a bronze colossus.
+- Stand before a wall when a minotaur charges, and step aside.
+
+--- entity dfworlds:legendary_beast | More about how each one fights is here once you have seen one of them.
+| Dragon | 300 health. When it coils up, step back 3 blocks from its tail. Fire and lava do nothing to it.
+| Hydra | 240 health. One head goes limp with every seventh of it. After five seconds without a wound, it heals fast.
+| Roc | 200 health. It dives, carries you up and lets go. A raised shield turns the claws away. Sneak, or hit it hard, to be dropped early.
+| Bronze colossus | 240 health. Jump when the shock of its blow reaches you. Arrows, fire and poison do nothing, blades little, and a mace or an explosion much.
+| Giant | 180 health. It sweeps a tree at everyone before it, and kicks whoever stands at its feet. Get behind it.
+| Cyclops | 160 health. It throws boulders, but they break no blocks. An arrow in the eye blinds it for five seconds.
+| Ettin | 180 health. Left, right, and then both clubs. Step back before the third blow.
+| Minotaur | 150 health. Once it has run into a wall, it is dazed, and takes half as much again.
+
+== Forgotten beasts
+id: forgotten-beasts
+icon: minecraft:spider_eye
+picture: forgotten-beasts | No two are alike
+about: dfworlds:behemoth
+words: titan, demon, unique, material, salt, ice, metal, glass, weakness, trick, beware
+opens: entity dfworlds:behemoth
+docs: unique-beasts.md
+Some beasts are one of a kind: forgotten beasts, titans and demons. They wait in the caverns, and now and then one takes a lair above ground. The chat tells you what you see, and all of it is true.
+
+"Beware its" names its one trick. It rears up for a second before it uses that, so step aside.
+
+What it is made of matters. A pickaxe breaks stone and salt, a mace metal and glass, fire melts ice, and water puts out flames.
+
+--- entity dfworlds:behemoth | More about tricks and materials is here once you have seen one.
+Its trick, and what helps against it:
+
+| Fire, vapor | A stream up to 11 blocks far. Run sideways, or use a shield.
+| Gas | It hangs in the air for 10 seconds. Move on.
+| Dust | Hurts everyone within 6 blocks. Step away when it rears up.
+| Spittle | Three shots. Keep moving.
+| Webs | Bring shears or a sword to cut yourself free.
+| Secretions | Do not touch it. Use a spear or a bow.
+| Bite, sting | A shield and armor.
+| Hunger for blood | It heals with each hit. Do not let it hit anyone.
+
+What it is made of:
+
+| Stone, metal, gems | Blades and arrows do little. Use a pickaxe on stone, and a mace on metal and gems.
+| Salt, coal, amber, coral | A pickaxe
+| Glass | A mace
+| Ice, snow | Fire, three times as much
+| Flame | Water, and bottles of it. Fire feeds it.
+| Mud, ash, water, steam | Arrows go right through. It has less health.
+
+Poison only works on flesh.
+
+== Night trolls
+id: night-trolls
+icon: minecraft:wither_rose
+picture: night-troll | It has somebody
+words: kidnapped, captive, abducted, troll, lair, missing, rescue, dogs
+docs: night-creatures.md
+Night trolls come into towns for people. When the dogs fall silent, look around: eight seconds later, one is at the edge of the town. Hurt it until it lets go of whoever it holds.
+
+- It cannot get into a house, but it calls people out with a voice they know.
+- The guards do nothing while it holds someone. They might hit the wrong one.
+- If it gets away, the chat tells you where its lair is, and the family asks for help.
+- There, kill the troll, or use the captive with an empty hand to cut them loose. It notices, if it is close.
+- Do not wait too long. After a year, a captive can become like the one who took them.
+
+It never takes children, and never you.
+
+== Out in the dark
+id: bogeymen
+icon: minecraft:soul_lantern
+picture: experiments | What got away from a tower
+words: giggle, shadow, evil land, tower, necromancer, alone, night, experiment
+docs: night-creatures.md
+Bogeymen hunt those who are alone outside at night in evil lands. You hear them 15 seconds before they come. Get under a roof, or join somebody, and they are gone. They also vanish at dawn.
+
+Experiments are what necromancers made and could not keep. They roam around towers after dark, under the open sky. They keep away from houses, and leave their maker alone.
+
+Now and then a large one gets away for good and takes a lair, like any other beast.
+
+== Necromancers
+id: necromancers
+icon: minecraft:wither_skeleton_skull
+picture: raised-dead | They serve whoever raised them
+words: tower, undead, zombie, skeleton, slab, evoker, raise, mummy
+docs: creatures-and-combat.md, books-and-secrets.md
+Whoever dies near a necromancer gets up again, so do not bring a crowd. They live in towers, and people tell rumors about those. The dead guard them.
+
+- Each keeps about six servants. Go for the necromancer first.
+- The land around a tower turns evil. Once its master is dead, it [[wild-land|heals]].
+- They were not born this way. Some of them carry a slab, and it still works. See [[slabs|Old slabs]].
+
+Some of the dead in old tombs sleep until somebody opens a chest close by.

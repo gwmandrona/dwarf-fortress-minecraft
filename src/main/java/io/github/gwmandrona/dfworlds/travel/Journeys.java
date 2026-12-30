@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.travel;
 
 import io.github.gwmandrona.dfworlds.embark.Arrival;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.story.Compass;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
@@ -175,6 +177,7 @@ public final class Journeys {
 			return;
 		}
 		UNDERWAY.remove(player.getUUID());
+		Progress.did(player, Milestone.TRAVELED);
 		Company company = Company.of(player);
 		Route.Stop before = plan.route().stops().get(journey.lastStop() - 1);
 		// Facing the way they were going, or the middle of town.

@@ -1,0 +1,195 @@
+# What to do next, for those who want to be told. The format is that of the pages, see contents.txt.
+#   = Stage | item_for_its_picture     at most 6 steps in each
+#   == Step
+#   done: did kept-word                what ticks it off. Several with commas between them: any one will do.
+#   page: promises                     the page that explains it
+#   One paragraph, short enough for the journal.
+
+= Find your feet | minecraft:lantern
+
+== Talk to someone
+done: did talked
+page: talking
+Right-click anyone with a name, and ask what they have heard. You learn more from three people than from one.
+
+== Hear a rumor
+done: did heard-rumor
+page: rumors
+Ask "Have you heard any rumors?" Each one puts a place on your map, and there is always something at the end of it.
+
+== Make a promise
+done: did gave-word
+page: promises
+Somebody needs help. Give your word, and a gold mark on the compass shows the way.
+
+== Find company
+done: did has-company
+page: companions
+Ask someone to come with you. People go with those they trust, so keep a promise to their town first if they say no.
+
+== See more of the world
+done: did saw-places
+page: towns
+Visit three places. Leave in the morning, and be under a roof by dark.
+
+= Earn your keep | dfworlds:silver_coin
+
+== Keep a promise
+done: did kept-word
+page: promises
+Do what you said you would, and go back to whoever asked. That earns silver, and their people think better of you.
+
+== Sell something
+done: did sold-something
+page: trading-halls
+Take whatever you have too much of to a trading hall, or to the trader of a small place.
+
+== Take a job
+done: did has-job
+page: jobs
+Read the notice board in a trading hall. Any of the eight jobs will do, and you can leave whenever you like.
+
+== Save 20 silver
+done: did earned-silver
+page: coins
+Carry 20 silver at once. Then take it to a banker, because your purse falls when you do.
+
+== Travel the quick way
+done: did traveled
+page: fast-travel
+Open the world map in your journal, click a place you have been to, and press Travel here.
+
+= Arm yourself | dfworlds:steel_sword
+
+== Forge bronze
+done: item dfworlds:bronze_ingot
+page: bronze
+Tin ore lies in most rock. One copper ingot and one tin ingot make two bars that last longer than iron.
+
+== Have something made
+done: did ordered-gear
+page: made-to-order
+Bring a smith bars and silver, and get a weapon with a name of its own half a day later.
+
+== Get good at something
+done: did skilled
+page: skills
+Reach level 5 in any skill. You get better at whatever you do.
+
+== Forge steel
+done: item dfworlds:steel_ingot
+page: steel
+Iron, coal and a flux stone. Steel digs what diamond digs.
+
+== Slay a great beast
+done: did slew-beast
+page: great-beasts
+Ask for rumors of one that you can handle, read up on it, and bring friends.
+
+= Live among people | minecraft:bell
+
+== Pray at an altar
+done: did prayed
+page: gods
+Ask anyone who they pray to, and go there. From the second day on, you are blessed.
+
+== Read a book of this world
+done: did read-book
+page: books
+Libraries and halls have books about what really happened. What you read is in your journal afterwards.
+
+== Celebrate a festival
+done: did at-festival
+page: festivals
+Every town has one in each season. Rumors tell you of those nearby.
+
+== Train a wild animal
+done: did taught-animal
+page: taming
+Catch one in a cage trap, or offer a gentle one the food it likes.
+
+== Buy land or a house
+done: did owns-property
+page: land-and-houses
+Whoever speaks for a town sells it. Or found a place of your own instead, which comes next.
+
+= Build to last | minecraft:crafting_table
+
+== Found a place of your own
+done: did founded-place
+page: founding
+Three beds and a bell in the wild are enough. Settlers move in and work for you.
+
+== Link a machine
+done: did linked-machine
+page: mechanisms
+Make mechanisms from stone and iron, and let a lever open something far away.
+
+== Brew something of your own
+done: did brewed
+page: first-brew
+Make an alembic, and boil two or three things that grow near you. What comes out is different in every world.
+
+== Go to sea
+done: did sailed
+page: ships
+Buy a ship from a harbormaster, or put a helm on one that you built, and take the helm.
+
+== Stand your ground
+done: did under-attack
+page: raids
+Be there when a town or your own place is attacked. Someone has to hold the gate.
+
+= Dare the depths | dfworlds:waxed_hood
+
+== Enter a dungeon
+done: did in-dungeon
+page: dungeons
+Below tombs, vaults and lairs is more than you see from outside. The stone in front says how bad it is.
+
+== Silence a dungeon
+done: did cleared-dungeon
+page: dungeon-hoards
+Beat whoever keeps watch in the last room. The hoard opens when they fall.
+
+== Walk on cursed land
+done: did on-cursed-land
+page: cursed-lands
+Every evil land has a curse of its own. Take a waxed hood, and know where the next roof is.
+
+== Go down to the caverns
+done: did in-cavern
+page: caverns
+Three of them lie below each other. A stair leads down from many dwarven halls.
+
+== Find adamantine
+done: item dfworlds:raw_adamantine
+page: adamantine
+It is far below, in spires of black glass. You need a pick of steel or diamond, and some restraint.
+
+= Make history | minecraft:golden_helmet
+
+== Get a byname
+done: did has-byname
+page: your-legend
+Do enough, and people call you something. What it is depends on what you did.
+
+== Catch who is behind it
+done: did caught-villain, did unmasked-vampire
+page: plots
+Follow a trail of clues to its end, or find out who kills in the night.
+
+== Decide a war
+done: did fights-for-army
+page: armies
+Peoples at war send armies along the roads. Offer a captain your help.
+
+== Serve a ruler
+done: did serves-ruler
+page: rise-to-power
+Swear to one who trusts you. After that come land, taxes, and perhaps a throne.
+
+== Rule
+done: did wears-crown, did holds-land
+page: ruling
+Hold a town of your own. What you decide there, everyone else has to live with.

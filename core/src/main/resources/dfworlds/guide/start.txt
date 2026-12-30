@@ -1,0 +1,152 @@
+= Getting started | minecraft:lantern
+
+== Welcome
+id: welcome
+picture: town | A town of humans
+words: begin, start, new, beginner, tutorial, help, dwarf fortress, world, goal
+docs: playing.md
+code: embark
+Everything here comes from a Dwarf Fortress world: the land, the towns, the people, and what they did to each other. It goes on without you. While you play, rulers die, towns fall and new trouble begins.
+
+There is no goal but your own. Help people, hunt beasts, get rich, take a throne, or build a home and let others move in.
+
+Mining, crafting and building work as in any Minecraft world. What is new is who lives here.
+
+- New here? Read [[first-day|Your first day]], and then follow the Walkthrough. That is the first tab of this guide.
+- Looking for something? Type it into the search field.
+- Far into the game? Look into the tab New for pages about things you have met.
+
+== Your first day
+id: first-day
+words: begin, start, first steps, night, home, spawn
+docs: embark.md
+Press {journal} to open your journal. Its page First steps names people and places near you to begin with. Then talk to someone with a name, and ask for rumors.
+
+- Get wood, stone tools and food, as in any Minecraft world.
+- Be under a roof by dark. Towns are the safest place. Most nights outside are worse than you may be used to: see [[the-night|The night]].
+- Make someone a promise, and follow the gold mark.
+- Do not take things from barrels and shelves in a town. They belong to someone.
+
+You have a standing with every people from the start. Your own respects you, their enemies are yours, and everyone else waits to see. See [[standing|What people think of you]].
+
+{open journal FIRST_STEPS | First steps}
+
+== Your character
+id: character
+words: embark, race, people, dwarf, human, elf, goblin, outsider, hometown, points, goods, name
+opens: did talked
+docs: embark.md
+Before you set out, you choose a people, a hometown, skills and goods. Skills and goods come out of the same 50 points. If you do not care, everything is filled in already.
+
+| Your own people | They respect you from the start, and may join you right away.
+| Their enemies | Their guards attack you. One good deed is a first step out of it.
+| Outsiders | They belong nowhere, and nobody has anything against them.
+| Goblins | They attack nearly everyone. If you are one of them, they spare you.
+
+You know a few stories of your hometown. If you die and have no bed, you wake up there. An outsider wakes up where the world begins.
+
+Later you can retire and play someone else in the same world. See [[retiring|Retiring]].
+
+== Your journal
+id: journal
+icon: minecraft:writable_book
+picture: journal | The page You
+words: tabs, pages, history, places, promises
+docs: interface.md
+Press {journal}. The journal keeps what you learn by itself: who you are, whom you know, what you promised, and every place you have been to or heard of.
+
+| You | Your skills, and what each people thinks of you. Buttons lead to your legend, realm, faith, work and homes.
+| Skills | What each skill gives you, and how to practice it.
+| Party | Who travels with you, and orders for them.
+| Relationships | Everyone you have talked with, and why they like you or do not.
+| Promises | What you agreed to do, for whom, and where.
+| Places and history | What you know of each place. Crimes, demands and jobs are there, too.
+| World map | The land, who holds it, and [[fast-travel|fast travel]].
+| Your fortress | The place that you founded.
+| World settings | How harsh the world is.
+
+This guide tells how things work. The journal tells how things stand.
+
+{open journal CHARACTER | Open the journal}
+
+== Your screen
+id: screen
+icon: minecraft:spyglass
+picture: screen | A town, and what the screen says about it
+words: hud, hearts, bars, health, food, icons, interface, display
+docs: interface.md
+The bars at the bottom are your health, food, armor and air. The thin green one is experience. Press {hud} to hide any part of the screen, or to get Minecraft's hearts back.
+
+| Left | What is wrong: wounds, curses, charges against you, gear about to break. It is empty when all is well. Your companions are below.
+| Right | Where you are, who rules there and what they think of you. Below are your promises, the nearest first.
+| Bottom right | Your purse, and skills that you just practiced.
+| Top | The compass, and potion effects with the time they have left.
+
+{open screen | Choose what the screen shows}
+
+== Compass and maps
+id: compass-and-maps
+icon: minecraft:compass
+picture: compass | Promises and enemies on the compass
+words: minimap, mini-map, marker, waypoint, pin, diamond, triangle, direction, lost
+docs: interface.md
+The strip at the top is your compass. Gold diamonds are promises, other diamonds are places you pinned, and red triangles are enemies you know of. Press {minimap} to zoom or hide the small map.
+
+- Look toward a mark to read its name and how far away it is.
+- An arrow at either end means that something is behind you, on that side.
+- On the small map, blue dots are people, green ones companions and red ones enemies.
+- An enemy shows only once you have seen it or it has hurt you.
+
+The whole world is in the journal, under World map. Right-click there to put down a marker of your own, and press Pin to compass to follow it. Markers can have six colors.
+
+You can give the compass a key of its own under Options, Controls. Yours is: {compass}.
+
+{open journal MAP | World map}
+
+== The legends
+id: legends
+icon: minecraft:bookshelf
+picture: legends | What the legends say about a dragon
+words: library, history, look up, search, encyclopedia, wiki, who is, people, wars
+docs: legends.md
+code: archive
+Press {legends} to look up the history of this world: people, beasts, gods, places, wars, treasures, and all that happened since you came.
+
+- Search for part of a name, or for words such as "dwarf queen" or "town ruins".
+- Names in gold lead to their own page.
+- Places that are on your map have a button that shows them there.
+
+What somebody hides is not in there: who the vampire is, who pays the thieves, where a captive is kept. That is for you to find out.
+
+Rather find out everything by yourself? Turn off Open legends under World settings. Then you can only look up what your character has come across.
+
+{open legends | Open the legends}
+
+== If you die
+id: dying
+icon: minecraft:skeleton_skull
+words: death, respawn, lose, items, purse, grave, final death, hardcore
+docs: legend.md
+You wake up in your hometown, or in the last bed you slept in. Your things and your purse stay where you fell. Skills, friends and promises stay with you.
+
+- The purse glows and never vanishes, but anyone can pick it up. A [[bankers|banker]] keeps your silver safe.
+- A curse does not end when you die. A wound does.
+
+With Death is final, under World settings, it is different: you are buried with everything you had, history writes down who killed you, and you go on as someone new. They can visit the grave.
+
+== This guide
+id: this-guide
+icon: minecraft:knowledge_book
+words: book, craft, lost, key, lectern, search
+docs: guide.md
+code: guide
+Press {guide} to open this guide anywhere. The book does the same. Lost it? Make another from one log and one plank, anywhere in the crafting grid.
+
+{recipe dfworlds:guide}
+
+- Press {guide} while you point at an item in your inventory, and the guide opens on its page.
+- When something new crosses your way, a line in the lower right corner names the page about it. Press {guide} then to read it.
+- Backspace takes you back to the page before. The arrow keys turn pages.
+- Some pages have sealed parts about things that are more fun to find out. They open by themselves. If you would rather know now, use Show sealed parts under the tab New.
+
+On a lectern, the book has the first lines of each page, for everyone to read.

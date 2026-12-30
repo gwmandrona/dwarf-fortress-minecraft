@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.ship;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -739,6 +741,7 @@ public final class Ship extends Entity {
 		}
 		keys = player.getLastClientInput();
 		entityData.set(HELMSMAN, player.getId());
+		Progress.did(player, Milestone.SAILED);
 		player.sendOverlayMessage(Component.literal("W and S: sails.  A and D: rudder.  Jump: let go of the helm."));
 	}
 

@@ -51,6 +51,8 @@ public enum Setting {
 		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
 	FINAL_DEATH(Group.DANGERS, "Death is final", "What happens when your character dies.",
 		onOff(false, "They are buried with everything they had, and you go on as someone new in the same world.", "You come back at your bed, as in any Minecraft world.")),
+	ALCHEMY(Group.DANGERS, "Risky alchemy", "What can go wrong in an alembic, and what bandits throw at you.",
+		onOff(true, "Bad mixtures and too much heat blow up, and some bandits carry flasks.", "A failed brew is only wasted, tasting is harmless, and bandits have no flasks.")),
 
 	SEASON(Group.WORLD, "Season length", "How long you play until a season of history has passed. Seasons bring news, wars and births.",
 		new Choices(3, List.of(new Choice("Endless", "History stands still. So do raids, vampires, moods and new quests."), season(240), season(120), season(60), season(30), season(15)))),

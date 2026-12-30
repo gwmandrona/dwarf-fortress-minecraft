@@ -145,7 +145,6 @@ class RealRockTest {
 			int blocks = found.getOrDefault(Block.valueOf(metal + "_ORE"), 0) + found.getOrDefault(Block.valueOf("DEEP_" + metal + "_ORE"), 0);
 			assertTrue(blocks > 0, "No " + metal + " in " + found);
 		}
-		System.out.println("Late ores in 24 chunks: " + found);
 	}
 
 	@Test

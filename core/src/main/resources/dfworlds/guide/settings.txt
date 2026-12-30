@@ -1,0 +1,109 @@
+= Settings | minecraft:comparator
+
+== Danger levels
+id: dangers
+icon: minecraft:comparator
+picture: settings | World settings
+words: difficulty, options, turn off, disable, easier, harder, game rule, danger, peaceful, config
+docs: settings.md
+code: settings
+World settings is a page of your journal. Point at a setting to read what it does, and click the arrows beside it. Changes count at once, and you can always change them back. All dangers changes the whole first column together.
+
+| Raids and armies | [[raids|Attacks]] on the town you are in, [[armies|armies]] on the roads, and [[sieges|sieges]]
+| Ambushes | What stops you during [[fast-travel|fast travel]]
+| Night hunters | Kobolds and [[bogeymen|bogeymen]]
+| Night creatures | [[night-trolls|Night trolls]] and experiments
+| Vampires | [[vampires|Deaths in the night]]
+| Werebeasts | [[werebeasts|The full moon]]
+| Demons | What comes out if someone digs [[too-deep|too deep]]
+| Villains | [[plots|Plots]], and the killers they send
+| Cavern beasts | How many wait in the [[caverns|caverns]]. Off gives them back to Minecraft's monsters.
+| Hunting beasts | [[wild-land|Beasts]] that come for you on their land
+| Forgotten beasts | [[forgotten-beasts|Those]] that find you in the caverns, or come up
+| Dungeons | Guards and traps in [[dungeons|dungeons]]
+| Cults | [[lights-at-night|Lights at night]]
+| Cursed lands | Weather and dead in [[cursed-lands|evil lands]]
+| Pirates | [[pirates|Black sails]]
+| Risky alchemy | Stills that blow up, tasting that hurts, and bandits with flasks. See [[brew-heat|Keeping the heat]].
+| Lasting injuries | Off unless you want them. See [[wounds|Healers and wounds]].
+| Death is final | Off unless you want it. See [[dying|If you die]].
+
+On Peaceful, most of it stays away whatever you pick.
+
+On a server, only operators can change the settings.
+
+{open journal SETTINGS | World settings}
+
+== What may change
+id: world-settings
+icon: minecraft:oak_sapling
+words: options, turn off, disable, history, chat, towns, freeze, legends
+docs: settings.md
+The second column of World settings decides how much the world does by itself. Turn off what you do not like.
+
+| Season length | How fast [[time|time]] goes
+| Towns change | Whether [[growing-towns|towns]] you have seen grow, shrink and are damaged
+| Wild lands change | Whether beasts take [[wild-land|land]], and evil spreads
+| Caravans | Traders on the [[caravans|road]] and at [[ships|sea]]
+| Shortages | Whether towns [[shortages|run short]] of food or metal
+| Seasons | [[seasons|Snow]], leaves and hard winters
+| Festivals | [[festivals|Holidays]] in towns
+| Living faiths | Whether people change what they [[faiths|believe]]
+| Nobles | Whether one moves into [[deals-and-nobles|your fortress]]
+| Unrest | Whether people rise against you when you [[ruling|rule]] badly
+| Strange moods | Whether people near you can be [[strange-moods|struck]]
+| Overheard talk | Whether the chat shows what people near you say
+| War animals | Whether raiders have [[war-animals|mounts and war dogs]]
+| Animals forget | Whether [[taming|trained animals]] need more lessons
+| Fast travel | Whether you can [[fast-travel|travel]] from the map
+| Travel anywhere | Whether that also works for places you have never been to
+| Open legends | Whether the [[legends|legends]] tell everything, or only what you have come across
+
+{open journal SETTINGS | World settings}
+
+== How fast time goes
+id: time
+icon: minecraft:clock
+words: season length, speed, year, stop, pause, slow, fast, endless, history
+docs: living-world.md, settings.md
+code: living
+One season passes for each hour that you play. Under World settings, make it anything from 15 minutes to 4 hours.
+
+Endless stops history: no news, raids or wars, no vampires, villains or moods, and no new quests.
+
+While you are out of the game, nothing happens. Fast travel moves history on by at most one season.
+
+{open journal SETTINGS | World settings}
+
+== Sounds
+id: sounds
+icon: minecraft:note_block
+words: music, volume, mute, song, horn, drums, loud, quiet, ambience, tavern music
+docs: sound.md
+code: sound
+Press {hud} and choose Sounds. Songs, towns, horns and drums, sounds below the ground and background music each have a volume of their own. Click a bar to set it, or a name to turn it off.
+
+- Every people has its own songs. Listen in taverns in the evening.
+- A horn means that a town is attacked, that two armies meet, or that someone has won. Each people has its own call.
+- If the drums go on, somebody near you is still fighting.
+
+{open sounds | Set the volume}
+
+== Keys
+id: keys
+icon: minecraft:name_tag
+words: controls, shortcut, hotkey, keyboard, bind, button
+docs: interface.md
+You can change every key under Options, Controls, under Gameplay.
+
+| {journal} | Your journal
+| {guide} | This guide. Over an item in your inventory, the page about that item.
+| {legends} | The legends
+| {minimap} | Zoom or hide the small map
+| {hud} | Choose what the screen shows, and set the sounds
+| {compass} | Hide or show the compass
+
+- Sneak and use a trader on the road to see their goods at once.
+- Sneak and use a companion with gear in your hand to give it to them.
+- Sneak and use your animal with an empty hand to give it orders.
+- Hold Shift and click in a trading hall to sell a whole stack.

@@ -1,0 +1,64 @@
+# The guide of the game: the book, the screen behind it, and the walkthrough.
+#
+# HOW TO ADD A PAGE
+#   Put it into the file of its chapter, or start a new file and add its name to the list at the end of this one.
+#   There is no limit to the number of pages. Several short ones are easier to find than one long one.
+#   ./gradlew -p core test tells you if something is missing: every block, item, creature, setting, key, file in docs/ and
+#   package of the mod has to be covered by some page.
+#
+# A CHAPTER
+#   = Title | minecraft:item_for_its_picture
+#
+# A PAGE
+#   == Title
+#   id: small-letters                    never change it, links and saved games use it
+#   icon: dfworlds:mechanism             optional, the chapter's picture otherwise
+#   picture: name | A caption            optional, textures/guide/name.png, made with tools/make_guide_pictures.py
+#   about: dfworlds:mechanism, GUARD     everything it explains: items, blocks, creatures, and roles of creatures
+#   words: gear, lever                   optional, what else people may search for
+#   opens: item dfworlds:mechanism       optional, when the game points to this page. See "What can open something".
+#   docs: machines.md                    files in docs/ that it covers
+#   code: machine                        packages that it covers
+#   added: 2026-12-30                    the day you write it. The newest pages are listed under "New".
+#
+#   The first paragraph says what it is and how to begin. Minecraft's own book shows only that much, so it has to do
+#   on its own.
+#
+#   After that, paragraphs with an empty line between them.
+#   - A line like this is an entry of a list.
+#   | Name | Words about one of several things, like a row of a table
+#   {recipe dfworlds:mechanism}
+#   {open journal WORK | Your work}      a button: "journal" and a tab, "legends", "screen" or "sounds"
+#
+#   [[page-id|words]] leads to another page. {journal}, {legends}, {minimap}, {compass}, {hud} and {guide} become the keys
+#   that the player has set.
+#
+#   --- did on-trail | You will learn more once you follow a trail.
+#   What comes after such a line is sealed until then. Use it for what is more fun to find out, and never for something
+#   that a stuck player needs. A line with only --- ends it.
+#
+# WHAT CAN OPEN SOMETHING
+#   item, block or entity and an id, role and a name from creature/Role, or did and a name from guide/Milestone.
+#   Several with commas between them: any one will do.
+#
+# STYLE
+#   Say how things work in plain words, and what to do first. Hint at surprises. Check each number in the code.
+
+start
+people
+town
+money
+travel
+fighting
+creatures
+secrets
+gods
+crafts
+alchemy
+wilds
+deep
+power
+fortress
+machines
+sea
+settings

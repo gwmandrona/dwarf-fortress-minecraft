@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.lore.Book;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
@@ -101,6 +103,7 @@ final class Books {
 	/** The player looks into a book: what it tells of goes into their journal. */
 	static void opened(ServerPlayer player, ItemStack stack) {
 		if (!isOurs(stack)) return;
+		Progress.did(player, Milestone.READ_BOOK);
 		if (teaches(stack)) LESSONS.put(player, new Lesson(Relics.idOf(stack), player.level().getGameTime() + REMEMBERED_TICKS));
 		StoryLevel story = StoryModule.storyOf(player.level()).orElse(null);
 		if (story == null) return;

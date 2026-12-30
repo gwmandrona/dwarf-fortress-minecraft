@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.faith;
 
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -78,6 +80,7 @@ final class Shrine {
 	}
 
 	String pray() {
+		Progress.did(player, Milestone.PRAYED);
 		Devotion.Prayer prayer = devotion().pray(day);
 		Faith.set(player, god.id(), prayer.after());
 		return switch (prayer.answer()) {

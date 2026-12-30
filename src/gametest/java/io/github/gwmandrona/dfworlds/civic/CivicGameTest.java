@@ -1,5 +1,10 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.alchemy.Alchemy;
+import io.github.gwmandrona.dfworlds.alchemy.AlchemyScenes;
+import io.github.gwmandrona.dfworlds.alchemy.Lessons;
+import io.github.gwmandrona.dfworlds.alchemy.Orders;
+import io.github.gwmandrona.dfworlds.trade.NoticeBoard;
 import com.mojang.serialization.DynamicOps;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Loot;
@@ -156,6 +161,44 @@ public class CivicGameTest {
 			around.forEach(chunk -> visit.town().level().setChunkForced(chunk.x(), chunk.z(), false));
 			visit.leave(helper);
 		});
+	}
+
+	@GameTest(environment = "dfworlds-test:alchemy_towns", maxTicks = 3000)
+	public void apothecariesTeachAndPay(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		ServerLevel level = visit.town().level();
+		AABB town = new AABB(player.blockPosition()).inflate(200, 100, 200);
+		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(player.blockPosition()), 4).toList();
+		around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
+		helper.startSequence().thenWaitUntil(() -> {
+			List<Villager> all = level.getEntitiesOfClass(Villager.class, town, Apothecaries::isApothecary);
+			helper.assertTrue(all.size() == 1, "There are " + all);
+			helper.assertTrue(all.getFirst().getHomePosition().closerThan(all.getFirst().blockPosition(), 8) && !all.getFirst().isInWall(), "Not at their post: " + all.getFirst().blockPosition());
+		}).thenExecute(() -> {
+			player.getInventory().clearContent();
+			Money.take(player, Money.of(player));
+			int before = Lessons.price(player);
+			helper.assertTrue(Apothecaries.answer(player, visit.town(), "alchemy.teach").startsWith("Knowledge has its price"), "Teaches beggars");
+			Money.give(player, Coins.silver(100));
+			String told = Apothecaries.answer(player, visit.town(), "alchemy.teach");
+			helper.assertTrue(told.endsWith(".") && Money.of(player) == Coins.silver(100 - before), "Told " + told + " and left " + Money.of(player));
+			Money.take(player, Money.of(player));
+			Money.give(player, Coins.silver(20));
+			Apothecaries.answer(player, visit.town(), "alchemy.page");
+			helper.assertTrue(player.getInventory().contains(s -> s.is(Alchemy.PAGE)) && Money.of(player) == Coins.silver(5), "No recipe");
+			Orders.Order order = Orders.at(level, visit.town().id());
+			helper.assertTrue(Apothecaries.answer(player, visit.town(), "alchemy.fill") == null, "Pays for nothing");
+			player.addItem(AlchemyScenes.brew(order.form(), order.virtue(), order.strength()));
+			helper.assertTrue(Apothecaries.replies(player, visit.town()).getFirst().id().equals("alchemy.fill"), "Does not see the brew");
+			helper.assertTrue(NoticeBoard.at(level, visit.town().story(), visit.town().id(), player).stream().anyMatch(n -> n.title().equals("Brew wanted")), "Not on the board");
+			Apothecaries.answer(player, visit.town(), "alchemy.fill");
+			helper.assertValueEqual(Coins.silver(5 + order.pay()), Money.of(player), "after the pay");
+			player.addItem(AlchemyScenes.brew(order.form(), order.virtue(), order.strength()));
+			helper.assertTrue(Apothecaries.answer(player, visit.town(), "alchemy.fill") == null, "Pays twice");
+			around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), false));
+			visit.leave(helper);
+		}).thenSucceed();
 	}
 
 	@GameTest(environment = CIVIC)

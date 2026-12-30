@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds;
 
+import io.github.gwmandrona.dfworlds.alchemy.Alchemy;
 import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.cavern.CavernModule;
 import io.github.gwmandrona.dfworlds.civic.CivicModule;
@@ -80,6 +81,7 @@ public class DfWorldsMod implements ModInitializer {
 		SmithingModule.init();
 		CoinModule.initItems();
 		CursedLands.initItems();
+		Alchemy.initItems();
 		TerrainModule.init();
 		CreatureModule.init();
 		Injuries.init();
@@ -104,6 +106,7 @@ public class DfWorldsMod implements ModInitializer {
 		ShipModule.init();
 		SoundModule.init();
 		CoinModule.init();
+		Alchemy.init();
 		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

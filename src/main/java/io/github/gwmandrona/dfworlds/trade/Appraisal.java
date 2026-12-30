@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.trade;
 
+import io.github.gwmandrona.dfworlds.alchemy.PageItem;
+import io.github.gwmandrona.dfworlds.alchemy.Vial;
 import io.github.gwmandrona.dfworlds.coin.Mint;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
@@ -36,6 +38,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 /** What a trader thinks of a thing. Knows quality, wear, spells and finds, besides what the thing is. */
 public final class Appraisal {
 	private static final double SPELL = 20, POTION = 25, QUALITY_STEP = 0.2;
+	private static final double BREW = 8, TEMPERED = 5;
 	private static final int ARROWS = 8;
 	/** What is left of the worth of a thing that is about to break. */
 	private static final double RUINED = 0.3;
@@ -148,6 +151,10 @@ public final class Appraisal {
 		if (stack.is(Items.ENCHANTED_BOOK)) {
 			worth = worth(level.getServer()).of("book");
 		}
+		Vial vial = stack.get(Vial.TYPE);
+		if (vial != null) {
+			worth = BREW * vial.brew().strength() + (vial.brew().temper().isPresent() ? TEMPERED : 0);
+		}
 		if (worth <= 0 && tier == null) {
 			return Value.refused("Nobody here deals in this.");
 		}
@@ -201,7 +208,7 @@ public final class Appraisal {
 
 	/** The stall that a thing sold by a player ends up at. */
 	static Stall stallOf(ItemStack stack, Value value) {
-		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS)) {
+		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS) || stack.has(Vial.TYPE) || stack.has(PageItem.TYPE)) {
 			return Stall.RARITIES;
 		}
 		if (stack.has(DataComponents.FOOD) || wareOf(stack) == Ware.FOOD) {

@@ -1,0 +1,6 @@
+{
+	"parent": "dfworlds:item/large_greatsword",
+	"textures": {
+		"layer0": "dfworlds:item/silver_greatsword_in_hand"
+	}
+}

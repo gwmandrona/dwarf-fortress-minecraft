@@ -1,0 +1,7 @@
+{
+	"parent": "dfworlds:item/large_war_hammer",
+	"textures": {
+		"layer0": "dfworlds:item/alloy_war_hammer_in_hand",
+		"layer1": "dfworlds:item/alloy_war_hammer_in_hand_grip"
+	}
+}

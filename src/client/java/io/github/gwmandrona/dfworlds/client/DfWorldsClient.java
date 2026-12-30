@@ -63,6 +63,7 @@ public class DfWorldsClient implements ClientModInitializer {
 		AnimalScreen.register();
 		TradeScreen.register();
 		PropertyScreen.register();
+		CrucibleScreen.register();
 		ClientSeason.init();
 		CursedSky.init();
 		AdventurerHud.init();

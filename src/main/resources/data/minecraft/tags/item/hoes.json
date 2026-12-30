@@ -2,6 +2,8 @@
 	"values": [
 		"dfworlds:bronze_hoe",
 		"dfworlds:steel_hoe",
-		"dfworlds:adamantine_hoe"
+		"dfworlds:adamantine_hoe",
+		"dfworlds:silver_hoe",
+		"dfworlds:platinum_hoe"
 	]
 }

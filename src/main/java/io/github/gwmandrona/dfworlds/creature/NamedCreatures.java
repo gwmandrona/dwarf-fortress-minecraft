@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.monster.Breed;
+import io.github.gwmandrona.dfworlds.smithing.Arsenal;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import io.github.gwmandrona.dfworlds.underworld.Fiend;
 import java.util.List;
@@ -190,7 +191,11 @@ public final class NamedCreatures {
 		}
 		mob.setAttached(CreatureData.ROLE, role);
 		MobRoles.joinCivilization(mob, civId, race);
-		mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(shoots ? Items.CROSSBOW : axe));
+		if (shoots || axe == Items.NETHERITE_AXE) {
+			mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(shoots ? Items.CROSSBOW : axe));
+		} else {
+			Arsenal.arm(level, mob, new ItemStack(axe), race, figure == null ? -1 : figure.id());
+		}
 		if (figure == null) {
 			mob.setCustomName(Component.literal(title));
 		} else {

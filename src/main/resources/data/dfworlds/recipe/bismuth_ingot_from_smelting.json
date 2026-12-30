@@ -1,0 +1,10 @@
+{
+	"type": "minecraft:smelting",
+	"category": "misc",
+	"ingredient": "dfworlds:raw_bismuth",
+	"result": {
+		"id": "dfworlds:bismuth_ingot"
+	},
+	"cookingtime": 200,
+	"experience": 1
+}

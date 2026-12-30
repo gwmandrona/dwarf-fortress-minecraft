@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.creature.mixin.AbstractArrowAccessor;
+import io.github.gwmandrona.dfworlds.smithing.Blows;
 import io.github.gwmandrona.dfworlds.story.Property;
 import java.util.Map;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -133,16 +134,16 @@ public final class PlayerSkills {
 	}
 
 	static Skill weaponSkill(ItemStack held) {
-		if (held.is(ItemTags.SWORDS)) {
+		if (held.is(ItemTags.SWORDS) || Blows.isBlade(held)) {
 			return Skill.SWORDSMAN;
 		}
-		if (held.is(ItemTags.AXES)) {
+		if (held.is(ItemTags.AXES) || Blows.isHalberd(held)) {
 			return Skill.AXEMAN;
 		}
 		if (held.is(ItemTags.SPEARS) || held.is(Items.TRIDENT)) {
 			return Skill.SPEARMAN;
 		}
-		return held.is(Items.MACE) ? Skill.MACEMAN : null;
+		return held.is(Items.MACE) || Blows.isBlunt(held) ? Skill.MACEMAN : null;
 	}
 
 	private static void boostArrow(AbstractArrow arrow, ServerLevel level) {

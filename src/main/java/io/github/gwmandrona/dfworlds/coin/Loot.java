@@ -12,6 +12,7 @@ import io.github.gwmandrona.dfworlds.loot.Find;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Odds;
 import io.github.gwmandrona.dfworlds.loot.Tier;
+import io.github.gwmandrona.dfworlds.smithing.Arsenal;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
 import io.github.gwmandrona.dfworlds.story.Names;
@@ -94,6 +95,10 @@ public final class Loot {
 		mob.setAttached(WORTHLESS, true);
 	}
 
+	public static boolean isWorthless(Mob mob) {
+		return mob.getAttachedOrElse(WORTHLESS, false);
+	}
+
 	/** For the next character. */
 	public static void forget(ServerPlayer player) {
 		player.removeAttached(LUCK);
@@ -124,7 +129,7 @@ public final class Loot {
 	}
 
 	private static boolean hasAnything(Mob mob, ServerPlayer player) {
-		return !mob.getAttachedOrElse(WORTHLESS, false) && !mob.isBaby() && !(mob instanceof AbstractVillager)
+		return !isWorthless(mob) && !mob.isBaby() && !(mob instanceof AbstractVillager)
 			&& MobRoles.of(mob) != Role.CITIZEN && MobRoles.of(mob) != Role.GUARD && !(mob instanceof TamableAnimal pet && pet.isTame())
 			&& !Companions.isCompanionOf(mob, player) && !Necromancers.isServantOf(mob, player);
 	}
@@ -170,6 +175,7 @@ public final class Loot {
 			find.enchantments().forEach((id, strength) -> all.set(known.getOrThrow(ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(id))), strength));
 			stack.set(DataComponents.ENCHANTMENTS, all.toImmutable());
 		}
+		Arsenal.enrich(level, stack, find.tier(), find.name(), random);
 		if (find.name().isEmpty()) {
 			// Plain things have to stack with others of their kind.
 			if (stack.getMaxStackSize() == 1) {

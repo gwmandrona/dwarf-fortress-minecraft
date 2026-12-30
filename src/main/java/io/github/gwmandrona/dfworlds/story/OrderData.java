@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.smithing.Arms;
+import io.github.gwmandrona.dfworlds.smithing.Cast;
 import io.github.gwmandrona.dfworlds.smithing.Metal;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import java.util.ArrayList;
@@ -25,7 +26,11 @@ final class OrderData extends SavedData {
 	 * @param ready   the time of day, counted from the world's beginning, when it is done
 	 * @param told    true once the player knows that it is
 	 */
-	record Order(UUID player, int smith, int site, Arms arms, Metal metal, String name, Quality quality, int year, long ready, boolean told) {
+	record Order(UUID player, int smith, int site, Arms arms, Metal metal, String name, Quality quality, int year, long ready, boolean told, Optional<Cast> alloy) {
+		Order(UUID player, int smith, int site, Arms arms, Metal metal, String name, Quality quality, int year, long ready, boolean told) {
+			this(player, smith, site, arms, metal, name, quality, year, ready, told, Optional.empty());
+		}
+
 		private static final Codec<Order> CODEC = RecordCodecBuilder.create(i -> i.group(
 			UUIDUtil.STRING_CODEC.fieldOf("player").forGetter(Order::player),
 			Codec.INT.fieldOf("smith").forGetter(Order::smith),
@@ -36,12 +41,13 @@ final class OrderData extends SavedData {
 			Codec.STRING.xmap(Quality::valueOf, Quality::name).fieldOf("quality").forGetter(Order::quality),
 			Codec.INT.fieldOf("year").forGetter(Order::year),
 			Codec.LONG.fieldOf("ready").forGetter(Order::ready),
-			Codec.BOOL.optionalFieldOf("told", false).forGetter(Order::told)
+			Codec.BOOL.optionalFieldOf("told", false).forGetter(Order::told),
+			Cast.TYPE.codecOrThrow().optionalFieldOf("alloy").forGetter(Order::alloy)
 		).apply(i, Order::new));
 
 		boolean isReady(ServerLevel level) { return level.getDefaultClockTime() >= ready; }
-		Order announced() { return new Order(player, smith, site, arms, metal, name, quality, year, ready, true); }
-		Order due(long time) { return new Order(player, smith, site, arms, metal, name, quality, year, time, told); }
+		Order announced() { return new Order(player, smith, site, arms, metal, name, quality, year, ready, true, alloy); }
+		Order due(long time) { return new Order(player, smith, site, arms, metal, name, quality, year, time, told, alloy); }
 	}
 
 	static final Codec<OrderData> CODEC = Order.CODEC.listOf().xmap(OrderData::new, data -> data.orders);

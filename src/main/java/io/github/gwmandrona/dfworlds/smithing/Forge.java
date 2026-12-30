@@ -6,9 +6,11 @@ import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.story.Legends;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,15 +48,44 @@ public final class Forge {
 			// Two put together are only as good as the worse of them.
 			ItemStack worst = repaired.stream().min(Comparator.comparing(Workmanship::qualityOf)).orElseThrow();
 			Workmanship.mark(made, Workmanship.qualityOf(worst), Workmanship.of(worst) == null ? "" : Workmanship.of(worst).maker());
+			join(repaired, worst, made);
 			return;
 		}
 		int bars = (int) grid.stream().filter(part -> part.is(ConventionalItemTags.INGOTS)).count();
 		Quality quality = Quality.roll(PlayerSkills.of(smith).level(Skill.METALSMITH), ThreadLocalRandom.current());
 		Workmanship.mark(made, quality, Legends.nameOf(smith));
+		boolean isInspired = quality == Quality.MASTERWORK || quality == Quality.EXCEPTIONAL && ThreadLocalRandom.current().nextInt(3) == 0;
+		if (isInspired) {
+			Trait trait = Trait.values()[ThreadLocalRandom.current().nextInt(Trait.values().length)];
+			Traits.grant(made, Grant.MAKER, trait, 1);
+			smith.sendSystemMessage(Component.literal("This one came out " + trait.title().toLowerCase(Locale.ROOT) + ".").withStyle(ChatFormatting.AQUA));
+		}
 		if (quality == Quality.MASTERWORK) {
 			smith.sendSystemMessage(Component.literal("You have created a masterpiece! ").withStyle(ChatFormatting.GOLD).append(made.getDisplayName()));
 			smith.level().playSound(null, smith.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 1, 0.7F);
 		}
 		EverydaySkills.smithed(smith, bars);
+	}
+
+	/** What two things have in common stays in what is made of both, and so does the greater past. */
+	private static void join(List<ItemStack> parts, ItemStack worst, ItemStack made) {
+		Cast alloy = Cast.of(worst);
+		if (alloy != null && parts.stream().allMatch(part -> alloy.equals(Cast.of(part)))) {
+			alloy.stamp(made);
+		}
+		ItemStack famous = parts.stream().max(Comparator.comparingDouble(part -> Chronicle.of(part).renown())).orElseThrow();
+		for (ItemStack kept : List.of(worst, famous)) {
+			String source = kept == worst ? Grant.MAKER : Grant.DEEDS;
+			List<Grant> given = Traits.of(kept).grants().stream().filter(grant -> grant.source().equals(source)).toList();
+			if (!given.isEmpty()) {
+				Traits.grant(made, source, given);
+			}
+		}
+		if (famous.has(Chronicle.TYPE)) {
+			made.set(Chronicle.TYPE, famous.get(Chronicle.TYPE));
+			if (famous.has(DataComponents.CUSTOM_NAME)) {
+				made.set(DataComponents.CUSTOM_NAME, famous.get(DataComponents.CUSTOM_NAME));
+			}
+		}
 	}
 }

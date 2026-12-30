@@ -1,0 +1,10 @@
+{
+	"type": "minecraft:blasting",
+	"category": "misc",
+	"ingredient": "dfworlds:raw_platinum",
+	"result": {
+		"id": "dfworlds:platinum_ingot"
+	},
+	"cookingtime": 100,
+	"experience": 1
+}

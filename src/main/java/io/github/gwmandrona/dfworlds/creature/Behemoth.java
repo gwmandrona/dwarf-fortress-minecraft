@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.beast.Shape;
 import io.github.gwmandrona.dfworlds.beast.Stuff;
 import io.github.gwmandrona.dfworlds.beast.Telling;
+import io.github.gwmandrona.dfworlds.smithing.Blows;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -322,8 +323,8 @@ public final class Behemoth extends Monster implements Marvel {
 		boolean arrow = source.is(DamageTypeTags.IS_PROJECTILE);
 		if (weapon != null && !arrow && !weapon.isEmpty()) {
 			if (weapon.is(ItemTags.PICKAXES) && stuff.weakness() == Stuff.Weakness.PICK) return PICKED;
-			if (weapon.is(Items.MACE) && (stuff.weakness() == Stuff.Weakness.MACE || stuff.isHard())) return SMASHED;
-			if (weapon.is(ItemTags.PICKAXES) || weapon.is(Items.MACE)) return 1;
+			if (weapon.is(Blows.CRUSHING) && (stuff.weakness() == Stuff.Weakness.MACE || stuff.isHard())) return SMASHED;
+			if (weapon.is(ItemTags.PICKAXES) || weapon.is(Blows.CRUSHING)) return 1;
 		}
 		if (source.is(DamageTypeTags.IS_EXPLOSION)) return stuff.weakness() == Stuff.Weakness.MACE || stuff.weakness() == Stuff.Weakness.PICK ? SMASHED : 1;
 		return !stuff.isHard() || source.is(DamageTypeTags.BYPASSES_ARMOR) ? 1 : arrow ? GLANCED : source.getDirectEntity() instanceof LivingEntity ? BLUNTED : 1;

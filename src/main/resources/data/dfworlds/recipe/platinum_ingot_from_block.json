@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"dfworlds:platinum_block"
+	],
+	"result": {
+		"id": "dfworlds:platinum_ingot",
+		"count": 9
+	}
+}

@@ -31,6 +31,7 @@
 			"io.github.gwmandrona.dfworlds.story.MoodGameTest",
 			"io.github.gwmandrona.dfworlds.story.SmithGameTest",
 			"io.github.gwmandrona.dfworlds.smithing.MetalGameTest",
+			"io.github.gwmandrona.dfworlds.smithing.AlloyGameTest",
 			"io.github.gwmandrona.dfworlds.story.CurseGameTest",
 			"io.github.gwmandrona.dfworlds.story.PlotGameTest",
 			"io.github.gwmandrona.dfworlds.underworld.UnderworldGameTest",

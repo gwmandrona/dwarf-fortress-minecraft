@@ -41,6 +41,13 @@ metals | dfworlds:tin_ingot | 16-48 | 60 | hdg
 metals | dfworlds:bronze_ingot | 12-48 | 100 | *
 metals | gold_ingot | 4-16 | 70 | hdg
 metals | dfworlds:steel_ingot | 8-32 | 90 | d
+metals | dfworlds:zinc_ingot | 8-32 | 50 | *
+metals | dfworlds:nickel_ingot | 8-24 | 40 | hdg
+metals | dfworlds:bismuth_ingot | 8-24 | 40 | hde
+metals | dfworlds:silver_ingot | 8-24 | 50 | *
+metals | dfworlds:lead_ingot | 8-32 | 50 | hdg
+metals | dfworlds:platinum_ingot | 1-6 | 25 | d
+metals | dfworlds:crucible | 1-2 | 60 | hdg
 metals | redstone | 24-64 | 70 | hdg
 metals | lapis_lazuli | 12-32 | 60 | *
 metals | quartz | 16-48 | 50 | hdg
@@ -56,6 +63,11 @@ metals | anvil | 1-1 | 50 | hd
 arms | sword~ | 1-2 | 100 | * | small
 arms | spear~ | 1-2 | 70 | *
 arms | axe~ | 1-2 | 90 | hdg
+arms | dagger~ | 1-2 | 70 | *
+arms | greatsword~ | 1-1 | 50 | hdg
+arms | war_hammer~ | 1-1 | 60 | hd
+arms | halberd~ | 1-1 | 50 | hde
+arms | flail~ | 1-1 | 50 | hg
 arms | pickaxe~ | 1-2 | 90 | hdg | small
 arms | shovel~ | 1-1 | 50 | hdg
 arms | hoe~ | 1-1 | 40 | he

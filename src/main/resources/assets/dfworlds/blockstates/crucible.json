@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"contents=empty": {
+			"model": "dfworlds:block/crucible"
+		},
+		"contents=bars": {
+			"model": "dfworlds:block/crucible_bars"
+		},
+		"contents=molten": {
+			"model": "dfworlds:block/crucible_molten"
+		}
+	}
+}

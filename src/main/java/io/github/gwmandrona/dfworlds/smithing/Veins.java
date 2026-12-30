@@ -33,8 +33,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 public final class Veins {
 	private static final int ORES = 1;
 	private static final int GROWTH = 2;
+	/** Zinc, nickel, bismuth, silver, lead and platinum. */
+	private static final int LATE_ORES = 3;
 	/** Raise this if there is something new again, and look for it in {@link #search}. */
-	private static final int NOW = GROWTH;
+	private static final int NOW = LATE_ORES;
 	/** The caverns have some light of their own. A torch gives more near it. */
 	private static final int TORCHLIGHT = 9;
 	private static final AttachmentType<Integer> DONE = AttachmentRegistry.createPersistent(Metals.id("ores"), Codec.INT);
@@ -110,6 +112,9 @@ public final class Veins {
 			}
 			if (had < GROWTH) {
 				changes.addAll(terrain.newGrowth(chunk.x(), chunk.z()));
+			}
+			if (had < LATE_ORES) {
+				changes.addAll(terrain.lateOres(chunk.x(), chunk.z()));
 			}
 			return changes;
 		}, Util.backgroundExecutor());

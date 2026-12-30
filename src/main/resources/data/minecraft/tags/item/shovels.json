@@ -2,6 +2,8 @@
 	"values": [
 		"dfworlds:bronze_shovel",
 		"dfworlds:steel_shovel",
-		"dfworlds:adamantine_shovel"
+		"dfworlds:adamantine_shovel",
+		"dfworlds:silver_shovel",
+		"dfworlds:platinum_shovel"
 	]
 }

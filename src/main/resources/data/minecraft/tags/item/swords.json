@@ -2,6 +2,14 @@
 	"values": [
 		"dfworlds:bronze_sword",
 		"dfworlds:steel_sword",
-		"dfworlds:adamantine_sword"
+		"dfworlds:adamantine_sword",
+		"dfworlds:iron_greatsword",
+		"dfworlds:bronze_greatsword",
+		"dfworlds:silver_sword",
+		"dfworlds:silver_greatsword",
+		"dfworlds:platinum_sword",
+		"dfworlds:platinum_greatsword",
+		"dfworlds:steel_greatsword",
+		"dfworlds:adamantine_greatsword"
 	]
 }

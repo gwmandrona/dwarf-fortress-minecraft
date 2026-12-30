@@ -1,0 +1,10 @@
+{
+	"type": "minecraft:smelting",
+	"category": "misc",
+	"ingredient": "dfworlds:raw_zinc",
+	"result": {
+		"id": "dfworlds:zinc_ingot"
+	},
+	"cookingtime": 200,
+	"experience": 0.7
+}

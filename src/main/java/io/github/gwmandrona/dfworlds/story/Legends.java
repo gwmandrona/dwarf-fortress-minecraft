@@ -36,6 +36,7 @@ import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import io.github.gwmandrona.dfworlds.ui.LegendPayloads;
 import io.github.gwmandrona.dfworlds.underworld.UnderworldData;
+import io.github.gwmandrona.dfworlds.smithing.Melting;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -327,6 +328,7 @@ public final class Legends {
 		EmbarkModule.forget(player);
 		GuideBook.forget(player);
 		Loot.forget(player);
+		Melting.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);
 		player.setRespawnPosition(null, false);

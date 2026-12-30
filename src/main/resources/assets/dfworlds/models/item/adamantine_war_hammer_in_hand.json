@@ -1,0 +1,6 @@
+{
+	"parent": "dfworlds:item/large_war_hammer",
+	"textures": {
+		"layer0": "dfworlds:item/adamantine_war_hammer_in_hand"
+	}
+}

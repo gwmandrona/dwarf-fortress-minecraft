@@ -2,6 +2,18 @@
 	"values": [
 		"dfworlds:tin_ore",
 		"dfworlds:deepslate_tin_ore",
-		"dfworlds:adamantine_ore"
+		"dfworlds:adamantine_ore",
+		"dfworlds:zinc_ore",
+		"dfworlds:deepslate_zinc_ore",
+		"dfworlds:nickel_ore",
+		"dfworlds:deepslate_nickel_ore",
+		"dfworlds:bismuth_ore",
+		"dfworlds:deepslate_bismuth_ore",
+		"dfworlds:silver_ore",
+		"dfworlds:deepslate_silver_ore",
+		"dfworlds:lead_ore",
+		"dfworlds:deepslate_lead_ore",
+		"dfworlds:platinum_ore",
+		"dfworlds:deepslate_platinum_ore"
 	]
 }

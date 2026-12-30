@@ -81,6 +81,21 @@ class DungeonTest {
 	}
 
 	@Test
+	void peopleTalkAboutATombUntilItIsSilent() {
+		QuestMaker maker = new QuestMaker(realms, new Residents(realms), site -> all.containsKey(site));
+		List<Quest> open = maker.open(List.of()).stream().filter(q -> q.kind() == Quest.Kind.CLEAR_DUNGEON).toList();
+		assertEquals(6, open.stream().map(Quest::targetSiteId).distinct().count(), open.toString());
+		Quest quest = open.stream().filter(q -> q.targetSiteId() == TOMB).findFirst().orElseThrow();
+		Rumors.Rumor rumor = new Rumors(realms, maker, List.of()).about(TOMB).orElseThrow();
+		assertEquals(Rumors.Kind.DUNGEON, rumor.kind());
+		assertTrue(rumor.words().contains(Dungeon.word(all.get(TOMB).danger())), rumor.words());
+		Deed deed = quest.deed(601, "Tester");
+		assertEquals(Deed.Kind.CLEARED, deed.kind());
+		assertTrue(maker.open(List.of(deed)).stream().noneMatch(q -> q.targetSiteId() == TOMB));
+		assertTrue(new Rumors(realms, maker, List.of(deed)).about(TOMB).filter(r -> r.kind() == Rumors.Kind.DUNGEON).isEmpty());
+	}
+
+	@Test
 	void noTwoHaveTheSamePlan() {
 		Set<String> plans = all.values().stream().map(d -> d.rooms().stream().map(r -> r.x() + "/" + r.z()).collect(Collectors.joining(" "))).collect(Collectors.toSet());
 		assertEquals(all.size(), plans.size());

@@ -15,6 +15,7 @@
 			"io.github.gwmandrona.dfworlds.story.WildsGameTest",
 			"io.github.gwmandrona.dfworlds.story.ScarGameTest",
 			"io.github.gwmandrona.dfworlds.story.NightCreatureGameTest",
+			"io.github.gwmandrona.dfworlds.story.DungeonGameTest",
 			"io.github.gwmandrona.dfworlds.story.LegendGameTest",
 			"io.github.gwmandrona.dfworlds.story.CreedGameTest",
 			"io.github.gwmandrona.dfworlds.story.ReignGameTest",

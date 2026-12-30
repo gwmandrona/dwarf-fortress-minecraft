@@ -24,6 +24,7 @@ World settings is a page of your journal. Point at a setting to read what it doe
 | Cults | [[lights-at-night|Lights at night]]
 | Cursed lands | Weather and dead in [[cursed-lands|evil lands]]
 | Pirates | [[pirates|Black sails]]
+| Risky alchemy | Stills that blow up, tasting that hurts, and bandits with flasks. See [[brew-heat|Keeping the heat]].
 | Lasting injuries | Off unless you want them. See [[wounds|Healers and wounds]].
 | Death is final | Off unless you want it. See [[dying|If you die]].
 

@@ -1,6 +1,8 @@
 package io.github.gwmandrona.dfworlds.alchemy;
 
 import com.mojang.serialization.Codec;
+import io.github.gwmandrona.dfworlds.guide.Milestone;
+import io.github.gwmandrona.dfworlds.guide.Progress;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -189,6 +191,7 @@ final class AlembicBlockEntity extends BlockEntity {
 		if (player == null) return List.of();
 		List<Notes.Fact> learned = Notebook.observe(player, new Trial(parts.stream().map(Alchemy::nameOf).toList(), Form.of(Alchemy.nameOf(base)), outcome, false));
 		Workbench.tellLearned(player, learned, "");
+		if (outcome.kind() == Outcome.Kind.BREW) Progress.did(player, Milestone.BREWED);
 		if (watchers.contains(player)) AlchemyPayloads.sendNotes(player);
 		return learned;
 	}

@@ -62,6 +62,7 @@ public final class AlchemyScenes {
 		put(level, 0, 1, -6, Alchemy.ALEMBIC.defaultBlockState().setValue(AlembicBlock.LIT, true).setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
 		put(level, 0, 5, -2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
 		for (int x = -4; x <= 4; x += 4) put(level, x, 4, -4, Blocks.LIGHT);
+		put(level, 0, 4, 4, Blocks.LIGHT);
 		put(level, -5, 0, -2, Blocks.WATER_CAULDRON.defaultBlockState().setValue(BlockStateProperties.LEVEL_CAULDRON, 3));
 		player.teleportTo(level, room.getX() + 1.1, room.getY(), room.getZ() - 3.1, Set.of(), 156, 14, true);
 		player.getInventory().clearContent();

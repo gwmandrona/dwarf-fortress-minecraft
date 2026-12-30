@@ -54,6 +54,7 @@ creatures
 secrets
 gods
 crafts
+alchemy
 wilds
 deep
 power

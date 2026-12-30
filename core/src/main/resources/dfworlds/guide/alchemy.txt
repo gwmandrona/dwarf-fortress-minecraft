@@ -119,7 +119,6 @@ id: apothecaries
 icon: honey_bottle
 words: town, villager, teach, order, sell, silver, page
 docs: alchemy.md
-code: civic/Apothecaries
 added: 2026-12-30
 
 Almost every town has an apothecary, often in a temple, a library or a tavern. Goblins have none. For silver, they

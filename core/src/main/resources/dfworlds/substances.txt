@@ -1,0 +1,106 @@
+# What an alchemist can put into the still. Every world deals its essences to these anew, see Rules in the package alchemy.
+#
+# family | item | potent, if it is rare and works harder than others
+#
+# Only ever add lines at the end of a family. An item's place in its family decides what is in it, so moving or removing a
+# line would change the recipes of worlds that people already play. Six in a row share out the six essences that their
+# family can have, so the first six of each should be easy to find.
+
+flowers | dandelion
+flowers | poppy
+flowers | azure_bluet
+flowers | oxeye_daisy
+flowers | cornflower
+flowers | allium
+flowers | blue_orchid
+flowers | lily_of_the_valley
+flowers | red_tulip
+flowers | lilac
+flowers | rose_bush
+flowers | peony
+flowers | pink_petals
+flowers | torchflower
+flowers | open_eyeblossom
+flowers | wither_rose | potent
+
+fungi | brown_mushroom
+fungi | red_mushroom
+fungi | glow_lichen
+fungi | dfworlds:plump_helmet
+fungi | dfworlds:dimple_cup
+fungi | nether_wart
+fungi | crimson_fungus
+fungi | warped_fungus
+fungi | shroomlight
+
+herbs | wheat_seeds
+herbs | sugar_cane
+herbs | sweet_berries
+herbs | pumpkin_seeds
+herbs | vine
+herbs | beetroot
+herbs | cactus
+herbs | cocoa_beans
+herbs | glow_berries
+herbs | dfworlds:pig_tail
+herbs | dfworlds:sweet_pod
+herbs | dfworlds:cave_wheat
+herbs | chorus_fruit
+herbs | dfworlds:sliver_barb | potent
+
+stones | flint
+stones | clay_ball
+stones | redstone
+stones | lapis_lazuli
+stones | quartz
+stones | amethyst_shard
+stones | glowstone_dust
+stones | calcite
+stones | cinnabar
+stones | obsidian
+stones | echo_shard | potent
+
+metals | copper_nugget
+metals | iron_nugget
+metals | gold_nugget
+metals | dfworlds:tin_ingot
+metals | dfworlds:bronze_ingot
+metals | dfworlds:steel_ingot
+metals | netherite_scrap | potent
+metals | dfworlds:adamantine_strand | potent
+
+beasts | feather
+beasts | leather
+beasts | spider_eye
+beasts | string
+beasts | egg
+beasts | rabbit_foot
+beasts | armadillo_scute
+beasts | magma_cream
+beasts | blaze_powder
+beasts | phantom_membrane
+beasts | breeze_rod
+beasts | dragon_breath | potent
+beasts | dfworlds:beast_ichor | potent
+
+remains | bone
+remains | rotten_flesh
+remains | cobweb
+remains | soul_sand
+remains | ender_pearl
+remains | skeleton_skull
+remains | sculk
+remains | ghast_tear
+remains | wither_skeleton_skull | potent
+
+waters | kelp
+waters | seagrass
+waters | lily_pad
+waters | ink_sac
+waters | sea_pickle
+waters | pufferfish
+waters | tropical_fish
+waters | prismarine_crystals
+waters | glow_ink_sac
+waters | turtle_scute
+waters | nautilus_shell | potent

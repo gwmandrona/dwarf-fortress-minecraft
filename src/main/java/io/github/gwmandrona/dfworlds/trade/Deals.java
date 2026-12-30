@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.trade;
 
+import io.github.gwmandrona.dfworlds.alchemy.Samples;
 import io.github.gwmandrona.dfworlds.blight.Growths;
 import io.github.gwmandrona.dfworlds.blight.Neighbors;
 import io.github.gwmandrona.dfworlds.coin.Coins;
@@ -128,6 +129,9 @@ public final class Deals {
 		}
 		if (what.startsWith(Stock.POTION)) {
 			return BuiltInRegistries.POTION.get(Identifier.withDefaultNamespace(rest)).map(potion -> PotionContents.createItemStack(Items.POTION, potion)).orElse(ItemStack.EMPTY);
+		}
+		if (what.startsWith(Stock.BREW)) {
+			return Samples.of(level, rest, random);
 		}
 		Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(what));
 		ItemStack one = new ItemStack(item);

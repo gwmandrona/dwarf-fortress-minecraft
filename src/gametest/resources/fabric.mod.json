@@ -66,6 +66,7 @@
 			"io.github.gwmandrona.dfworlds.sound.SoundGameTest",
 			"io.github.gwmandrona.dfworlds.story.ReadingGameTest",
 			"io.github.gwmandrona.dfworlds.test.LookoutGameTest",
+			"io.github.gwmandrona.dfworlds.alchemy.AlchemyGameTest",
 			"io.github.gwmandrona.dfworlds.test.ListeningGameTest",
 			"io.github.gwmandrona.dfworlds.test.LoadingGameTest",
 			"io.github.gwmandrona.dfworlds.test.TravelGameTest",
@@ -118,7 +119,8 @@
 			"io.github.gwmandrona.dfworlds.client.EmbarkClientTest",
 			"io.github.gwmandrona.dfworlds.client.SoundClientTest",
 			"io.github.gwmandrona.dfworlds.client.HudClientTest",
-			"io.github.gwmandrona.dfworlds.client.InterfaceClientTest"
+			"io.github.gwmandrona.dfworlds.client.InterfaceClientTest",
+			"io.github.gwmandrona.dfworlds.client.AlchemyClientTest"
 		]
 	},
 	"depends": {

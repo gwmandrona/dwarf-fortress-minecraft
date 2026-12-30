@@ -18,6 +18,7 @@
 		"dfworlds:siege_alarm",
 		"dfworlds:hauling_stop",
 		"dfworlds:pump_screw",
-		"dfworlds:gate_section"
+		"dfworlds:gate_section",
+		"dfworlds:alembic"
 	]
 }

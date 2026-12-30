@@ -144,6 +144,8 @@ At night, trolls come into towns and carry people off. You can stop them, or get
 
 Evil lands have foul rain, clouds that make husks, or dead who get up again. You get a warning, and there is something to gain. See [Cursed lands](cursed-lands.md).
 
+Plants, stones and parts of beasts have hidden powers that differ in every world. Find them out with an alembic, and brew draughts, flasks, oils and salves. See [Alchemy](alchemy.md).
+
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
 
 You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.

@@ -1,0 +1,13 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "dfworlds:item/brewed_salve",
+		"tints": [
+			{
+				"type": "minecraft:custom_model_data",
+				"index": 0,
+				"default": -7358248
+			}
+		]
+	}
+}

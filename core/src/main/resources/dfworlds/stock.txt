@@ -150,3 +150,16 @@ rarities | echo_shard | 1-2 | 20 | dg
 rarities | music_disc_wait | 1-1 | 20 | *
 rarities | totem_of_undying | 1-1 | 5 | *
 rarities | elytra | 1-1 | 3 | *
+
+# For alchemists. What starts with brew: is made for the world that it is sold in.
+rarities | brew:draught | 1-3 | 70 | hed
+rarities | brew:flask | 2-4 | 60 | *
+rarities | brew:oil | 1-3 | 50 | *
+rarities | brew:salve | 1-3 | 60 | hed
+rarities | brew:page | 1-1 | 40 | hed
+rarities | dfworlds:alembic | 1-1 | 60 | hed
+rarities | dfworlds:beast_ichor | 1-2 | 25 | *
+materials | redstone | 8-24 | 50 | hd
+materials | amethyst_shard | 4-12 | 40 | ed
+materials | glowstone_dust | 4-12 | 40 | *
+materials | blaze_powder | 2-6 | 30 | dg

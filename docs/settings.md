@@ -26,6 +26,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Pirates** | Nobody attacks ships | Half as often, smaller crews | See [Seas and ships](seas-and-ships.md#pirates) | Twice as often, larger crews |
 
 - **Death is final** is off unless you turn it on. Then your character stays dead, and you go on as someone new. See [Your own legend](legend.md#when-death-is-final).
+- **Risky alchemy** is on or off. Off, stills and tasting hurt nobody, and bandits throw no flasks. See [Alchemy](alchemy.md).
 - **Cults** also need Living faiths, which is under The world.
 - **Lasting injuries** are on or off. See [Lasting injuries](injuries.md).
 - A lone beast that raids a town stays a lone beast. On High it only comes more often.
@@ -78,6 +79,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Pirates | `dfworlds:pirates`, `dfworlds:pirate_strength` |
 | Lasting injuries | `dfworlds:injuries` |
 | Death is final | `dfworlds:final_death` |
+| Risky alchemy | `dfworlds:risky_alchemy` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |
 | Towns change | `dfworlds:change_seen_towns` |
 | Wild lands change | `dfworlds:wild_lands` |

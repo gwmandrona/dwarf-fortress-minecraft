@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"/": "minecraft:stick",
+		"P": "#minecraft:planks",
+		"I": "minecraft:iron_ingot",
+		"L": "#minecraft:logs"
+	},
+	"pattern": [
+		"/P/",
+		"PIP",
+		"/L/"
+	],
+	"result": {
+		"id": "dfworlds:ship_helm",
+		"count": 1
+	}
+}

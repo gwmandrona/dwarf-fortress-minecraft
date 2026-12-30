@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.machine.MachineModule;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.season.Seasons;
+import io.github.gwmandrona.dfworlds.ship.ShipModule;
 import io.github.gwmandrona.dfworlds.smithing.SmithingModule;
 import io.github.gwmandrona.dfworlds.society.SocietyModule;
 import io.github.gwmandrona.dfworlds.sound.SoundModule;
@@ -75,6 +76,7 @@ public class DfWorldsMod implements ModInitializer {
 		CavernModule.initBlocks();
 		HusbandryModule.initBlocks();
 		MachineModule.initBlocks();
+		ShipModule.initBlocks();
 		SmithingModule.init();
 		CoinModule.initItems();
 		CursedLands.initItems();
@@ -99,6 +101,7 @@ public class DfWorldsMod implements ModInitializer {
 		CavernModule.init();
 		HusbandryModule.init();
 		MachineModule.init();
+		ShipModule.init();
 		SoundModule.init();
 		CoinModule.init();
 		WorldSettings.init();

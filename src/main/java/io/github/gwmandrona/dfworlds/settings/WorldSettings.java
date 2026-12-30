@@ -54,6 +54,9 @@ public final class WorldSettings {
 	/** Whether some people feed beasts in secret, at the cost of others. */
 	public static final GameRule<Boolean> CULTS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cults"));
 	public static final GameRule<Strength> CULT_STRENGTH = strength("cult_strength");
+	/** Whether ships can meet pirates. */
+	public static final GameRule<Boolean> PIRATES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("pirates"));
+	public static final GameRule<Strength> PIRATE_STRENGTH = strength("pirate_strength");
 
 	/** Whether evil lands have foul weather, clouds that turn the living, and dead who get up. */
 	public static final GameRule<Boolean> CURSED_LANDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cursed_lands"));
@@ -159,6 +162,7 @@ public final class WorldSettings {
 			case DUNGEONS -> DUNGEONS;
 			case CULTS -> CULTS;
 			case CURSED_LANDS -> CURSED_LANDS;
+			case PIRATES -> PIRATES;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
 			case WAR_DAMAGE -> HistoryRules.CHANGE_SEEN_TOWNS;
@@ -197,6 +201,7 @@ public final class WorldSettings {
 			case DUNGEONS -> DUNGEON_STRENGTH;
 			case CULTS -> CULT_STRENGTH;
 			case CURSED_LANDS -> CURSED_LAND_STRENGTH;
+			case PIRATES -> PIRATE_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};
 	}

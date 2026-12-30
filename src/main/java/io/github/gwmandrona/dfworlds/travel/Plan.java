@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.geo.WorldLookup;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
+import io.github.gwmandrona.dfworlds.ship.Harbormaster;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Outlaws;
 import io.github.gwmandrona.dfworlds.story.SiteFate;
@@ -125,7 +126,7 @@ record Plan(TravelView view, Route route, double speed, StoryLevel.PlacedSite to
 		boolean hasBoat = player.getInventory().contains(item -> item.is(ItemTags.BOATS) || item.is(ItemTags.CHEST_BOATS));
 		Route route = new Pathfinder(story.world()).find(player.getBlockX(), player.getBlockZ(), aim.getX(), aim.getZ(), hasBoat).orElse(null);
 		if (route == null) {
-			return refused(goal, name, "Only water leads there. Bring a boat.");
+			return refused(goal, name, "Only water leads there. Sail, or book a passage in a harbor.");
 		}
 		Company company = Company.of(player);
 		double speed = company.mount() == null ? 1 : RIDING;
@@ -153,6 +154,9 @@ record Plan(TravelView view, Route route, double speed, StoryLevel.PlacedSite to
 		}
 		if (!player.isAlive() || player.isSpectator() || player.isSleeping()) {
 			return "You cannot travel now.";
+		}
+		if (Harbormaster.hasFreight(player)) {
+			return "You carry freight for a harbor. Take it there by ship.";
 		}
 		if (player.isPassenger() && Company.of(player).mount() == null) {
 			return "Get out first, and travel from firm ground.";

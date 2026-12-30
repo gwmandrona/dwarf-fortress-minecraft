@@ -32,6 +32,7 @@ public class SettingsClientTest implements FabricClientGameTest {
 				WorldSettings.set(server.overworld().getGameRules(), Setting.NIGHT_CREATURES, Setting.NIGHT_CREATURES.usual(), server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.CULTS, Setting.CULTS.usual(), server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.CURSED_LANDS, Setting.CURSED_LANDS.usual(), server);
+				WorldSettings.set(server.overworld().getGameRules(), Setting.PIRATES, Setting.PIRATES.usual(), server);
 			});
 			context.waitTicks(60);
 			context.getInput().pressKey(InputConstants.KEY_J);
@@ -57,7 +58,7 @@ public class SettingsClientTest implements FabricClientGameTest {
 			picture(context, "settings-changed");
 			// The page about wounds shows up beside the others.
 			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + 40));
-			for (int i = 0; i < 8; i++) {
+			for (int i = 0; i < 9; i++) {
 				context.getInput().scroll(-1);
 				context.waitTick();
 			}

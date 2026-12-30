@@ -23,6 +23,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Dungeons** | No traps, no guards, and nobody lies awake in tombs and vaults. Beasts in their dens stay. | Weaker guards and milder traps | [Tombs, vaults and lairs](dungeons.md) are guarded | Stronger guards and harder traps |
 | **Cults** | None begin | Half as often | See [Living faiths](living-faiths.md) | Twice as often |
 | **Cursed lands** | Evil land is only grim | Half as often, two thirds as many dead | See [Cursed lands](cursed-lands.md) | More often, half again as many dead |
+| **Pirates** | Nobody attacks ships | Half as often, smaller crews | See [Seas and ships](seas-and-ships.md#pirates) | Twice as often, larger crews |
 
 - **Death is final** is off unless you turn it on. Then your character stays dead, and you go on as someone new. See [Your own legend](legend.md#when-death-is-final).
 - **Cults** also need Living faiths, which is under The world.
@@ -74,6 +75,7 @@ Every setting is a game rule, so `/gamerule` and the game rules on the screen fo
 | Dungeons | `dfworlds:dungeons`, `dfworlds:dungeon_strength` |
 | Cults | `dfworlds:cults`, `dfworlds:cult_strength` |
 | Cursed lands | `dfworlds:cursed_lands`, `dfworlds:cursed_land_strength` |
+| Pirates | `dfworlds:pirates`, `dfworlds:pirate_strength` |
 | Lasting injuries | `dfworlds:injuries` |
 | Death is final | `dfworlds:final_death` |
 | Season length | `dfworlds:season_minutes`, with any number of minutes |

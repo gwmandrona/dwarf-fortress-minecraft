@@ -58,7 +58,7 @@ Traders also come to [a place you founded](fortress.md) or brought back, about e
 ## Limits
 
 - It needs an export that says who holds each town. See [The living world](living-world.md#limits).
-- Caravans go only where there is a way over land, and never by ship.
+- Caravans go only where there is a way over land. Trade over water goes by [ship](seas-and-ships.md).
 - When something blocks them for 15 seconds, they are moved a few steps on.
 - While you are out of the game, time stands still for them.
 - Every number here is a first guess, and has not been tried in long play.

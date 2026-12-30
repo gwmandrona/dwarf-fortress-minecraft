@@ -231,5 +231,11 @@
 	"gamerule.dfworlds.cursed_land_strength": "How often cursed lands show what they can do",
 	"gamerule.dfworlds.cursed_land_strength.low": "Low",
 	"gamerule.dfworlds.cursed_land_strength.usual": "Usual",
-	"gamerule.dfworlds.cursed_land_strength.high": "High"
+	"gamerule.dfworlds.cursed_land_strength.high": "High",
+	"block.dfworlds.ship_helm": "Ship's Helm",
+	"block.dfworlds.ballista": "Ballista",
+	"item.dfworlds.ballista_bolt": "Ballista Bolt",
+	"item.dfworlds.freight": "Sealed Freight",
+	"entity.dfworlds.ship": "Ship",
+	"entity.dfworlds.ballista_bolt": "Ballista Bolt"
 }

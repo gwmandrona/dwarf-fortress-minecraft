@@ -70,6 +70,7 @@ public class DfWorldsClient implements ClientModInitializer {
 		BehemothRenderer.register();
 		MonsterRenderer.register();
 		BoulderRenderer.register();
+		ShipClient.init();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (journalKey.consumeClick()) {
 				if (client.player != null) {

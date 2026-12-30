@@ -59,7 +59,11 @@ public enum Stuff {
 	/** The metal of a colossus, green with age. */
 	BRONZE(true),
 	/** A sheet of paper on a board, which can be written on. */
-	NOTICE(false);
+	NOTICE(false),
+	/** The wheel of a ship. Whoever steers looks to its side. */
+	HELM(false),
+	/** Shoots to its side. */
+	BALLISTA(false);
 
 	/** True if a full block of it is a wall that things can lean on. */
 	public final boolean solid;

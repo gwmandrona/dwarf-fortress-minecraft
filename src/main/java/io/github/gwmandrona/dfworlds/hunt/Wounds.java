@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.hunt;
 
 import io.github.gwmandrona.dfworlds.alchemy.Virtue;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.smithing.Blows;
+import io.github.gwmandrona.dfworlds.smithing.Cast;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -9,14 +11,11 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -24,7 +23,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -41,8 +39,6 @@ public final class Wounds {
 	public static final int REELS = 120, STEADY = 200;
 	private static final float REELING = 0.7F;
 
-	public static final TagKey<Item> CUTTING = tag("cutting"), PIERCING = tag("piercing"), CRUSHING = tag("crushing");
-
 	/** What is special about a blow, until it is known if it lands. */
 	private record Blow(DamageSource source, LivingEntity victim, Species species, boolean open, boolean burns, Set<Metal> metals) {}
 
@@ -56,8 +52,6 @@ public final class Wounds {
 	private static Blow last;
 
 	private Wounds() {}
-
-	private static TagKey<Item> tag(String name) { return TagKey.create(Registries.ITEM, Hunt.id(name)); }
 
 	private static State state(LivingEntity beast) { return STATES.computeIfAbsent(beast, b -> new State()); }
 
@@ -107,7 +101,7 @@ public final class Wounds {
 		if (damage <= 0 || !CreatureModule.isDfLevel(level)) return damage;
 		if (source.getEntity() instanceof LivingEntity attacker && isReeling(attacker)) damage *= REELING;
 		if (victim instanceof ServerPlayer player) return damage * (float) Fittings.shelter(player, source);
-		if (!(source.getEntity() instanceof ServerPlayer player) || !(source.getDirectEntity() == player || source.getDirectEntity() instanceof AbstractArrow)) return damage;
+		if (!(source.getEntity() instanceof ServerPlayer player) || !(Blows.isBlow(source) || source.getDirectEntity() instanceof AbstractArrow)) return damage;
 		boolean arrow = source.getDirectEntity() != player;
 		ItemStack weapon = source.getWeaponItem() == null ? ItemStack.EMPTY : source.getWeaponItem();
 		Species species = Quarries.of(victim);
@@ -129,14 +123,14 @@ public final class Wounds {
 	}
 
 	public static Hide.Blow kindOf(ItemStack weapon) {
-		return weapon.is(CUTTING) ? Hide.Blow.CUT : weapon.is(PIERCING) || weapon.is(ItemTags.PICKAXES) ? Hide.Blow.PIERCE : weapon.is(CRUSHING) || weapon.is(ItemTags.SHOVELS) ? Hide.Blow.CRUSH : Hide.Blow.OTHER;
+		return weapon.is(Blows.CUTTING) ? Hide.Blow.CUT : weapon.is(Blows.PIERCING) || weapon.is(ItemTags.PICKAXES) ? Hide.Blow.PIERCE : weapon.is(Blows.CRUSHING) || weapon.is(ItemTags.SHOVELS) ? Hide.Blow.CRUSH : Hide.Blow.OTHER;
 	}
 
-	/** The metals in something, as far as beasts care. */
+	/** The metals in something, as far as beasts care. An alloy has several. */
 	public static Set<Metal> metalsOf(ItemStack stack) {
 		Set<Metal> all = EnumSet.noneOf(Metal.class);
-		String name = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-		for (Metal metal : Metal.values()) if (name.startsWith(metal == Metal.GOLD ? "golden_" : metal.word() + "_")) all.add(metal);
+		Set<String> names = Cast.metalsOf(stack);
+		for (Metal metal : Metal.values()) if (names.contains(metal.word())) all.add(metal);
 		return all;
 	}
 

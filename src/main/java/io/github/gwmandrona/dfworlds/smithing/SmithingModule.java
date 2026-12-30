@@ -10,6 +10,12 @@ public final class SmithingModule {
 	public static void init() {
 		Metals.init();
 		Veins.init();
+		Blows.init();
+		Melting.init();
+		// The last one that is added stands first.
+		ItemComponentTooltipProviderRegistry.addFirst(Chronicle.TYPE);
+		ItemComponentTooltipProviderRegistry.addFirst(Traits.TYPE);
+		ItemComponentTooltipProviderRegistry.addFirst(Cast.TYPE);
 		ItemComponentTooltipProviderRegistry.addFirst(Workmanship.TYPE);
 	}
 }

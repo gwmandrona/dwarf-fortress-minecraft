@@ -19,6 +19,7 @@ import io.github.gwmandrona.dfworlds.market.Want;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.season.Season;
+import io.github.gwmandrona.dfworlds.smithing.Trials;
 import io.github.gwmandrona.dfworlds.travel.Journeys;
 import io.github.gwmandrona.dfworlds.underworld.UnderworldModule;
 import java.util.List;
@@ -37,7 +38,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
-/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, land, moon, underworld, coins, job and loot. */
+/** /df story, quests, journal, realm, power, faith, learn, found, rod, order, news, accept, give, pass, raid, caravan, shortage, season, festival, mood, vampire, plot, wild, land, moon, underworld, coins, job, metals and loot. */
 final class StoryCommands {
 	@FunctionalInterface
 	private interface Action {
@@ -71,6 +72,9 @@ final class StoryCommands {
 				.then(Commands.argument("silver", IntegerArgument.integer(1, 100_000)).executes(c -> run(c, (story, player) ->
 					Money.give(player, Coins.silver(IntegerArgument.getInteger(c, "silver")))))))
 			.then(jobs(Commands.literal("job").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))))
+			.then(Commands.literal("metals").executes(c -> run(c, (story, player) -> Trials.print(player)))
+				.then(Commands.literal("learn").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER))).executes(c -> run(c, (story, player) -> Trials.learn(player))))
+				.then(Commands.literal("sample").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER))).executes(c -> run(c, (story, player) -> Trials.sample(player)))))
 			.then(loot(Commands.literal("loot").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))))
 			.then(Commands.literal("faith").executes(c -> run(c, (story, player) -> StoryModule.livingOf(player.level()).orElseThrow().creeds().print(player)))
 				.then(faith("prophet")).then(faith("sermon")).then(faith("cult")).then(faith("rite")).then(faith("war"))

@@ -1,0 +1,10 @@
+{
+	"type": "minecraft:smelting",
+	"category": "misc",
+	"ingredient": "dfworlds:raw_silver",
+	"result": {
+		"id": "dfworlds:silver_ingot"
+	},
+	"cookingtime": 200,
+	"experience": 1
+}

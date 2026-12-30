@@ -1,0 +1,6 @@
+{
+	"parent": "dfworlds:item/large_flail",
+	"textures": {
+		"layer0": "dfworlds:item/adamantine_flail_in_hand"
+	}
+}

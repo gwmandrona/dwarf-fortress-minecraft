@@ -21,7 +21,7 @@ You start with a guide that walks you through everything, with pictures, recipes
 - **People to know.** Talk, trade, follow rumors, make promises, hire companions, or uncover who is plotting against whom.
 - **A place to rise.** Found your own fortress, serve a ruler, or take the throne.
 - **Things to fear.** Dragons, hydras, forgotten beasts that look different in every world, vampires with false names, and what waits below the deepest caverns.
-- **Things to build.** Water wheels, pumps, drawbridges and traps, new metals, and smiths who make weapons to order.
+- **Things to build.** Water wheels, pumps, drawbridges and traps, new metals, alloys to discover, new kinds of weapons, and smiths who make weapons to order.
 - **Your own pace.** Combat stays close to normal Minecraft. A settings page in the journal turns raids, vampires, beasts and other dangers up, down or off.
 
 ## Bring your own world

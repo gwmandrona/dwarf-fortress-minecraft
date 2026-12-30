@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.creature.Behemoth;
 import io.github.gwmandrona.dfworlds.creature.LegendaryBeast;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
+import io.github.gwmandrona.dfworlds.smithing.Blows;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -181,10 +182,10 @@ public final class Injuries {
 			return null;
 		}
 		ItemStack weapon = attacker.getMainHandItem();
-		if (weapon.is(ItemTags.SWORDS) || weapon.is(ItemTags.AXES) || weapon.is(ItemTags.SPEARS) || weapon.is(Items.TRIDENT)) {
+		if (weapon.is(ItemTags.SWORDS) || Blows.isBlade(weapon) || Blows.isHalberd(weapon) || weapon.is(ItemTags.AXES) || weapon.is(ItemTags.SPEARS) || weapon.is(Items.TRIDENT)) {
 			return Blow.SHARP;
 		}
-		boolean heavy = weapon.is(Items.MACE) || attacker.getType() == EntityTypes.RAVAGER || attacker.getType() == EntityTypes.IRON_GOLEM
+		boolean heavy = weapon.is(Blows.CRUSHING) || attacker.getType() == EntityTypes.RAVAGER || attacker.getType() == EntityTypes.IRON_GOLEM
 			|| attacker.getType() == EntityTypes.WARDEN || attacker.getType() == EntityTypes.HOGLIN || attacker instanceof Behemoth || attacker instanceof LegendaryBeast;
 		return heavy ? Blow.HEAVY : Blow.NATURAL;
 	}

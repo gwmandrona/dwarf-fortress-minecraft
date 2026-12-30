@@ -2,6 +2,8 @@
 	"values": [
 		"dfworlds:bronze_spear",
 		"dfworlds:steel_spear",
-		"dfworlds:adamantine_spear"
+		"dfworlds:adamantine_spear",
+		"dfworlds:silver_spear",
+		"dfworlds:platinum_spear"
 	]
 }

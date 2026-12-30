@@ -122,9 +122,6 @@ recipe("green_bait", ["minecraft:wheat", "minecraft:apple", "dfworlds:musk"], 4,
 # --- Tags ---------------------------------------------------------------------------------------------------------------
 
 write(DATA / "tags/item/beast_parts.json", {"values": [f"dfworlds:{name}" for name in PARTS]})
-write(DATA / "tags/item/cutting.json", {"values": ["#minecraft:swords", "#minecraft:axes"]})
-write(DATA / "tags/item/piercing.json", {"values": ["#minecraft:spears", "minecraft:trident"]})
-write(DATA / "tags/item/crushing.json", {"values": ["minecraft:mace"]})
 
 lang = ASSETS / "lang/en_us.json"
 write(lang, json.loads(lang.read_text()) | {f"item.dfworlds.{name}": title for name, title in titles.items()})

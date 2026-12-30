@@ -1,6 +1,12 @@
 {
 	"values": [
 		"dfworlds:raw_tin",
-		"dfworlds:raw_adamantine"
+		"dfworlds:raw_adamantine",
+		"dfworlds:raw_zinc",
+		"dfworlds:raw_nickel",
+		"dfworlds:raw_bismuth",
+		"dfworlds:raw_silver",
+		"dfworlds:raw_lead",
+		"dfworlds:raw_platinum"
 	]
 }

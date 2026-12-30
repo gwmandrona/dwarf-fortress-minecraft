@@ -163,6 +163,11 @@ final class Underground {
 		return now == Block.ADAMANTINE ? Block.OLD_ADAMANTINE : geology.before(rocks, y, now);
 	}
 
+	/** What stands in land from before the mod had zinc and the other newer ores. */
+	Block beforeLateOre(Geology.Rocks rocks, int x, int y, int z) {
+		return geology.veinOr(rocks, x, y, z, geology.rockAt(rocks, y), true);
+	}
+
 	Geology.Rocks rocks(int x, int z, int tile, int ground) {
 		return geology.rocks(x, z, tile, ground);
 	}

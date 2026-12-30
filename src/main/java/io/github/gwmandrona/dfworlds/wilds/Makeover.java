@@ -127,7 +127,7 @@ final class Makeover {
 			if (block instanceof LeavesBlock) return Kind.LEAVES;
 			if (usual.is(BlockTags.OVERWORLD_NATURAL_LOGS)) return Kind.LOG;
 			if (usual.is(BlockTags.SUBSTRATE_OVERWORLD)) return Kind.SOIL;
-			if (GROUND.stream().anyMatch(usual::is) || MORE_GROUND.contains(block)) return Kind.GROUND;
+			if (GROUND.stream().anyMatch(usual::is) || Metals.isLateOre(block) || MORE_GROUND.contains(block)) return Kind.GROUND;
 			if (usual.canBeReplaced() || usual.is(BlockTags.FLOWERS) || PLANTS.contains(block)) return usual.getFluidState().isEmpty() ? Kind.PLANT : Kind.OPEN;
 			return Kind.BUILT;
 		});

@@ -7,20 +7,26 @@ picture: metals | Bronze, steel and adamantine
 words: ore, smelt, ingot, bar, armor, weapon, tier, best, iron, diamond, netherite, compare
 docs: metals-and-smithing.md
 code: metal, smithing
-Three metals join those of Minecraft. Bronze comes early, steel replaces diamond, and adamantine beats everything else. You mine, smelt and craft as always.
+Five metals for weapons and armor join those of Minecraft, and four soft ones to melt into them. None is best at everything. You mine, smelt and craft as always.
 
 | [[bronze|Bronze]] | As good as iron, and lasts half again as long
 | [[steel|Steel]] | Digs what diamond digs, but lasts a little less long
-| [[adamantine|Adamantine]] | Better than netherite, and fireproof
+| [[silver|Silver]] | Soft and soon worn out, but the dead cannot bear it
+| [[platinum|Platinum]] | Slow and heavy. Nothing stands firmer
+| [[adamantine|Adamantine]] | Better than netherite, fireproof, and cuts through armor. It takes nothing else in
 
-Each makes a sword, spear, axe, pickaxe, shovel and hoe, and a full set of armor, with the usual recipes. Nine bars make a block.
+Each makes every tool, a full set of armor and [[weapon-types|all kinds of weapons]].
 
-How long a thing lasts and how hard it hits also depends on [[quality|who made it]].
+Three things make one sword different from the next:
+
+- What is melted into the metal. Start with [[crucible|the crucible]].
+- [[quality|Who made it]], and what it has been through. See [[famous-gear|Gear with a past]].
+- What it can do besides cutting. See [[traits|Traits]].
 
 == Bronze
 id: bronze
 icon: dfworlds:bronze_ingot
-about: dfworlds:raw_tin, dfworlds:tin_ingot, dfworlds:tin_ore, dfworlds:deepslate_tin_ore, dfworlds:bronze_ingot, dfworlds:bronze_block, dfworlds:bronze_sword, dfworlds:bronze_spear, dfworlds:bronze_axe, dfworlds:bronze_pickaxe, dfworlds:bronze_shovel, dfworlds:bronze_hoe, dfworlds:bronze_helmet, dfworlds:bronze_chestplate, dfworlds:bronze_leggings, dfworlds:bronze_boots
+about: dfworlds:raw_tin, dfworlds:tin_ingot, dfworlds:tin_ore, dfworlds:deepslate_tin_ore, dfworlds:bronze_ingot, dfworlds:bronze_block, dfworlds:bronze_sword, dfworlds:bronze_spear, dfworlds:bronze_axe, dfworlds:bronze_pickaxe, dfworlds:bronze_shovel, dfworlds:bronze_hoe, dfworlds:bronze_helmet, dfworlds:bronze_chestplate, dfworlds:bronze_leggings, dfworlds:bronze_boots, dfworlds:bronze_dagger, dfworlds:bronze_greatsword, dfworlds:bronze_war_hammer, dfworlds:bronze_halberd, dfworlds:bronze_flail
 words: tin, copper, alloy, early, ore
 opens: item dfworlds:raw_tin
 docs: metals-and-smithing.md
@@ -34,10 +40,12 @@ Bronze is as good as iron and lasts half again as long, so your iron is free for
 
 {recipe dfworlds:bronze_block}
 
+Bronze is also the best metal for a first [[crucible|alloy]]. It is a mixture itself, so metals that dislike each other do no harm in it.
+
 == Steel
 id: steel
 icon: dfworlds:steel_ingot
-about: dfworlds:pig_iron, dfworlds:steel_ingot, dfworlds:steel_block, dfworlds:steel_sword, dfworlds:steel_spear, dfworlds:steel_axe, dfworlds:steel_pickaxe, dfworlds:steel_shovel, dfworlds:steel_hoe, dfworlds:steel_helmet, dfworlds:steel_chestplate, dfworlds:steel_leggings, dfworlds:steel_boots
+about: dfworlds:pig_iron, dfworlds:steel_ingot, dfworlds:steel_block, dfworlds:steel_sword, dfworlds:steel_spear, dfworlds:steel_axe, dfworlds:steel_pickaxe, dfworlds:steel_shovel, dfworlds:steel_hoe, dfworlds:steel_helmet, dfworlds:steel_chestplate, dfworlds:steel_leggings, dfworlds:steel_boots, dfworlds:steel_dagger, dfworlds:steel_greatsword, dfworlds:steel_war_hammer, dfworlds:steel_halberd, dfworlds:steel_flail
 words: iron, coal, flux, calcite, dripstone, alloy, obsidian, pig iron
 opens: item dfworlds:bronze_ingot, item dfworlds:pig_iron, item dfworlds:steel_ingot
 docs: metals-and-smithing.md
@@ -53,11 +61,186 @@ Steel digs what diamond digs, obsidian and adamantine too. Among dwarves, armore
 
 {recipe dfworlds:steel_block}
 
+== Silver
+id: silver
+icon: dfworlds:silver_ingot
+about: dfworlds:raw_silver, dfworlds:silver_ingot, dfworlds:silver_ore, dfworlds:deepslate_silver_ore, dfworlds:silver_block, dfworlds:silver_sword, dfworlds:silver_spear, dfworlds:silver_axe, dfworlds:silver_pickaxe, dfworlds:silver_shovel, dfworlds:silver_hoe, dfworlds:silver_helmet, dfworlds:silver_chestplate, dfworlds:silver_leggings, dfworlds:silver_boots, dfworlds:silver_dagger, dfworlds:silver_greatsword, dfworlds:silver_war_hammer, dfworlds:silver_halberd, dfworlds:silver_flail
+words: undead, zombie, skeleton, vampire, werewolf, night, holy, enchant
+opens: item dfworlds:raw_silver
+docs: metals-and-smithing.md
+added: 2026-12-30
+Silver ore lies in rock that was lava once, and in slate and marble. Take an iron pickaxe or better. A silver blade does 4 more damage to the dead, to vampires and werebeasts, and to demons.
+
+{recipe dfworlds:silver_ingot_from_smelting}
+
+{recipe dfworlds:silver_sword}
+
+It is soft and wears out before iron does. Keep it for the nights and the tombs where you need it. It also takes spells almost as well as gold.
+
+Each piece of silver armor takes away 7% of the harm that such things do to you.
+
+{recipe dfworlds:silver_block}
+
+As a [[soft-metals|soft metal]], a little silver also changes others.
+
+== Platinum
+id: platinum
+icon: dfworlds:platinum_ingot
+about: dfworlds:raw_platinum, dfworlds:platinum_ingot, dfworlds:platinum_ore, dfworlds:deepslate_platinum_ore, dfworlds:platinum_block, dfworlds:platinum_sword, dfworlds:platinum_spear, dfworlds:platinum_axe, dfworlds:platinum_pickaxe, dfworlds:platinum_shovel, dfworlds:platinum_hoe, dfworlds:platinum_helmet, dfworlds:platinum_chestplate, dfworlds:platinum_leggings, dfworlds:platinum_boots, dfworlds:platinum_dagger, dfworlds:platinum_greatsword, dfworlds:platinum_war_hammer, dfworlds:platinum_halberd, dfworlds:platinum_flail
+words: heavy, knockback, rare, diamond, firm
+opens: item dfworlds:raw_platinum
+docs: metals-and-smithing.md
+added: 2026-12-30
+Platinum is the rarest ore outside the spires. It lies in granite and other deep rock, and it takes an iron pickaxe. Its weapons are slow, hit hard and push far. In its armor, hardly anything knocks you about.
+
+{recipe dfworlds:platinum_ingot_from_smelting}
+
+{recipe dfworlds:platinum_chestplate}
+
+{recipe dfworlds:platinum_war_hammer}
+
+The armor protects as well as diamond, and lasts a little less long. Unlike diamond, platinum can be [[crucible|alloyed]].
+
+{recipe dfworlds:platinum_block}
+
+== Kinds of weapons
+id: weapon-types
+icon: dfworlds:steel_greatsword
+picture: weapon-types | A greatsword of platinum
+about: dfworlds:iron_dagger, dfworlds:iron_greatsword, dfworlds:iron_war_hammer, dfworlds:iron_halberd, dfworlds:iron_flail
+words: dagger, greatsword, war hammer, halberd, flail, backstab, reach, two-handed, shield, armor, parry, sneak attack
+docs: metals-and-smithing.md
+added: 2026-12-30
+Five kinds of weapons join sword, axe and spear. Each asks for another way to fight. You can make them of iron, bronze, silver, steel, platinum and adamantine.
+
+| Dagger | Quick, with a short reach. Two and a half times the damage from behind, or before they notice you
+| Greatsword | Slow, with a long reach. Its sweep hurts everyone in front of you. Hold the use button to take half of the blows from the front
+| War hammer | Very slow. Ignores 40% of armor, makes enemies stagger, and breaks a shield's guard for four seconds
+| Halberd | The longest reach of all, but no use against whoever stands right before you. Keep stepping back
+| Flail | Swings around shields. One blow is weak and the next is terrible
+
+{recipe dfworlds:iron_dagger}
+
+{recipe dfworlds:iron_greatsword}
+
+{recipe dfworlds:iron_war_hammer}
+
+{recipe dfworlds:iron_halberd}
+
+{recipe dfworlds:iron_flail}
+
+Greatsword and halberd take both hands, so you cannot raise a shield beside them.
+
+Hammers and flails break stone, metal and glass like a mace does. That helps against [[great-beasts|great beasts]].
+
+Dagger and greatsword train you as a swordsman, the halberd as an axeman, hammer and flail as a maceman.
+
+== Soft metals
+id: soft-metals
+icon: dfworlds:bismuth_ingot
+picture: soft-metals | Notes, with some gaps left
+about: dfworlds:raw_zinc, dfworlds:zinc_ingot, dfworlds:zinc_ore, dfworlds:deepslate_zinc_ore, dfworlds:raw_nickel, dfworlds:nickel_ingot, dfworlds:nickel_ore, dfworlds:deepslate_nickel_ore, dfworlds:raw_bismuth, dfworlds:bismuth_ingot, dfworlds:bismuth_ore, dfworlds:deepslate_bismuth_ore, dfworlds:raw_lead, dfworlds:lead_ingot, dfworlds:lead_ore, dfworlds:deepslate_lead_ore
+words: zinc, nickel, bismuth, lead, copper, tin, silver, gold, ore, addition, notes
+opens: item dfworlds:raw_zinc, item dfworlds:raw_nickel, item dfworlds:raw_bismuth, item dfworlds:raw_lead
+docs: metals-and-smithing.md
+added: 2026-12-30
+Copper, tin, zinc, nickel, bismuth, silver, gold and lead are too soft for a blade. But a little of one changes a hard metal. What each of them does is different in every world, and you find it out with [[crucible|a crucible]].
+
+| Zinc | In sandstone, limestone and other layered rock, and in slate and marble
+| Lead | In the same places as zinc
+| Nickel | In granite and other deep rock
+| Bismuth | In granite, and in rock that was lava. Take an iron pickaxe
+
+{recipe dfworlds:zinc_ingot_from_smelting}
+
+{recipe dfworlds:nickel_ingot_from_smelting}
+
+{recipe dfworlds:bismuth_ingot_from_smelting}
+
+{recipe dfworlds:lead_ingot_from_smelting}
+
+Land that you explored before these ores existed gets them the next time you are near.
+
+Weaponsmiths, armorers and toolsmiths sell some of them, too.
+
+== The crucible
+id: crucible
+icon: dfworlds:crucible
+picture: crucible | Three crucibles, one of them at work
+about: dfworlds:crucible
+words: alloy, melt, mix, furnace, lava, heat, experiment, discover
+opens: item dfworlds:crucible, did made-alloy
+docs: metals-and-smithing.md
+added: 2026-12-30
+Make a crucible from seven bricks and set it on something hot: lava, magma, a fire, or a furnace that burns. Use it, put in a hard metal and one or two soft ones, and melt them.
+
+{recipe dfworlds:crucible}
+
+- The hard metal is bronze, silver, iron, steel or platinum, up to 16 bars at once.
+- One bar of a soft metal is enough for four of the hard one.
+- It takes ten seconds, as long as it stays hot.
+
+You get as many bars as you put in of the hard metal, in a color of their own. Craft with them as always. Every bar in a thing has to be of the same alloy, or it comes out plain.
+
+What you find out is written down in the tabs of the crucible. New alloys teach you a lot as a metalsmith.
+
+An alloy keeps everything that its hard metal can do. How to find the good ones is on the next page.
+
+== How metals mix
+id: alloys
+icon: dfworlds:nickel_ingot
+picture: alloys | Alloys of steel above, of bronze below
+words: alloy, ring, true alloy, wrought, tempered, rich, opposite, neighbors, recipe, rules, combination
+docs: metals-and-smithing.md
+added: 2026-12-30
+Each soft metal gives one [[traits|trait]], another one in every world. Try them one at a time first. Then try two together: some pairs belong together and make each other stronger, and some drive each other out.
+
+| One metal | Its trait
+| The same twice | Its trait at level II, but the thing lasts a quarter less long
+| Two that get on | Both traits
+| Two that do not like each other | Both traits, but the thing lasts a quarter less long
+| Two that belong together | Both traits at level II, and a name of its own, like Duskwrought
+| Two that drive each other out | A crack like thunder. The soft metals are gone, and the hard one is as it was
+
+--- did made-alloy | Make your first alloy, and you will read here how to reason it out.
+The eight stand in a ring. Those next to each other belong together, and those that face each other do not mix. So every pair that you try also tells you about pairs that you did not. Your notes draw these conclusions for you.
+
+Each metal has two neighbors, so there are eight alloys in each world that are better than the rest.
+---
+
+A smith tells you about the metals of this world for five silver. Each one knows only a part of it, so ask in more than one town.
+
+Bronze is forgiving. Pairs that would fail or wear out in another metal work in it.
+
+== Traits
+id: traits
+icon: minecraft:enchanted_book
+words: keen, nimble, heavy, thirsty, searing, wintry, hallowed, beastbane, warlike, stormy, living, wise, quiet, armor, effect, bonus, stack
+docs: metals-and-smithing.md
+added: 2026-12-30
+Weapons and armor can have traits, up to level III. They come from the metal, from what is melted into it, from the smith, and from what the thing went through. If several of them give the same trait, the levels add up.
+
+| Keen | Cuts through armor. Armor cuts whoever strikes you
+| Nimble | Quicker blows, or quicker feet
+| Heavy | More damage and a hard push, but slower. Armor keeps you standing
+| Thirsty | Heals you as you strike, or with each kill
+| Searing | Sets enemies on fire. Armor helps against fire and blasts
+| Wintry | Slows enemies
+| Hallowed | Against the dead and things of the night
+| Beastbane | Against beasts and monsters
+| Warlike | Against those who bear arms
+| Stormy | Sparks leap to other enemies
+| Living | Mends itself while you carry it in your hand or wear it
+| Wise | Kills teach you more
+| Quiet | More damage to those who have not noticed you. In armor, they notice you later
+
+Traits work beside spells, so you can still enchant the same thing. Point at it to see its numbers.
+
 == Adamantine
 id: adamantine
 icon: dfworlds:adamantine_wafer
 picture: spire | An open spire, seen from its ledge
-about: dfworlds:adamantine_ore, dfworlds:raw_adamantine, dfworlds:adamantine_strand, dfworlds:adamantine_wafer, dfworlds:adamantine_block, dfworlds:adamantine_sword, dfworlds:adamantine_spear, dfworlds:adamantine_axe, dfworlds:adamantine_pickaxe, dfworlds:adamantine_shovel, dfworlds:adamantine_hoe, dfworlds:adamantine_helmet, dfworlds:adamantine_chestplate, dfworlds:adamantine_leggings, dfworlds:adamantine_boots
+about: dfworlds:adamantine_ore, dfworlds:raw_adamantine, dfworlds:adamantine_strand, dfworlds:adamantine_wafer, dfworlds:adamantine_block, dfworlds:adamantine_sword, dfworlds:adamantine_spear, dfworlds:adamantine_axe, dfworlds:adamantine_pickaxe, dfworlds:adamantine_shovel, dfworlds:adamantine_hoe, dfworlds:adamantine_helmet, dfworlds:adamantine_chestplate, dfworlds:adamantine_leggings, dfworlds:adamantine_boots, dfworlds:adamantine_dagger, dfworlds:adamantine_greatsword, dfworlds:adamantine_war_hammer, dfworlds:adamantine_halberd, dfworlds:adamantine_flail
 words: spire, obsidian, best metal, candy, deep metal, wafer, strand, magma
 opens: item dfworlds:raw_adamantine
 docs: metals-and-smithing.md, underworld.md
@@ -71,7 +254,7 @@ Smelt it into strands. Three strands make a wafer.
 
 {recipe dfworlds:adamantine_wafer}
 
-It is better than netherite, and neither fire nor lava harms it.
+It is better than netherite, and neither fire nor lava harms it. Its blades cut through a quarter of any armor. No other metal can be melted into it.
 
 {recipe dfworlds:adamantine_chestplate}
 
@@ -95,11 +278,30 @@ Tools also dig faster, and armor is tougher.
 
 - Two damaged things put together are as good as the worse of the two.
 - A netherite upgrade and an anvil keep the quality.
+- A masterwork always has a [[traits|trait]] that nobody planned, and an exceptional thing has one a third of the time.
 - A beginner's work is ordinary five times out of six. About one in four things that a legendary smith makes is a masterwork.
 
 For good work without the practice, see [[made-to-order|Made to order]].
 
 {open journal SKILLS | Your skills}
+
+== Gear with a past
+id: famous-gear
+icon: minecraft:name_tag
+picture: heirloom | A sword that has seen a lot
+words: history, renown, name, legendary, heirloom, kills, deeds, owner, famous, trophy, rename
+docs: metals-and-smithing.md
+added: 2026-12-30
+Weapons and armor remember what they went through. Point at one to read whom it killed, and who carried it before you. Every kill makes a weapon better known, and strong or famous enemies count most.
+
+- After about 30 ordinary enemies, it earns a name.
+- Later it learns from them: whoever fights many of the dead ends up with a weapon that hurts the dead more. The same goes for beasts, and for those who bear arms.
+- Armor does the same with the blows that it takes.
+- A known thing is worth more in a [[trading-halls|trading hall]].
+
+Others have such things, too. Leaders of bandits, goblins and guards carry a weapon with a name, and leave it behind now and then. Rare finds in ruins often have a past.
+
+If you put two of a kind together to repair them, the better known one's past stays.
 
 == Made to order
 id: made-to-order
@@ -115,8 +317,11 @@ Every town has a smith who makes a weapon or a piece of armor for you. The journ
 - A trained smith's work is always at least superior.
 - People who respect you ask half.
 - One order at a time in each town.
+- Every smith has a hand of their own. Whatever they make has the same [[traits|trait]], and they tell you which before you pay.
+- Bring bars of an [[alloys|alloy]], and they work with that.
+- For five silver, they tell you about the metals of this world.
 
-Dwarves work every metal, adamantine too. Humans and others work bronze and iron, and elves only bronze.
+Dwarves work every metal, adamantine too. Humans and others work bronze, silver and iron, and elves bronze and silver.
 
 == Taming animals
 id: taming

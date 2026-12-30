@@ -3,6 +3,12 @@
 		"dfworlds:bronze_ingot",
 		"dfworlds:steel_ingot",
 		"dfworlds:adamantine_wafer",
-		"dfworlds:tin_ingot"
+		"dfworlds:tin_ingot",
+		"dfworlds:zinc_ingot",
+		"dfworlds:nickel_ingot",
+		"dfworlds:bismuth_ingot",
+		"dfworlds:lead_ingot",
+		"dfworlds:silver_ingot",
+		"dfworlds:platinum_ingot"
 	]
 }

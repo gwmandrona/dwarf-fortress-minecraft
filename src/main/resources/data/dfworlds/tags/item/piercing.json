@@ -1,6 +1,7 @@
 {
 	"values": [
 		"#minecraft:spears",
-		"minecraft:trident"
+		"minecraft:trident",
+		"#dfworlds:daggers"
 	]
 }

@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:item/spear_in_hand",
+	"textures": {
+		"layer0": "dfworlds:item/alloy_spear_in_hand",
+		"layer1": "dfworlds:item/alloy_spear_in_hand_grip"
+	}
+}

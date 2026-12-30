@@ -2,6 +2,8 @@
 	"values": [
 		"dfworlds:bronze_helmet",
 		"dfworlds:steel_helmet",
-		"dfworlds:adamantine_helmet"
+		"dfworlds:adamantine_helmet",
+		"dfworlds:silver_helmet",
+		"dfworlds:platinum_helmet"
 	]
 }

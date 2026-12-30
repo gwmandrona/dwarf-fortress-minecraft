@@ -34,6 +34,7 @@ import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.society.Regard;
+import io.github.gwmandrona.dfworlds.smithing.Melting;
 import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.terrain.Underworld;
 import io.github.gwmandrona.dfworlds.ui.LegendPayloads;
@@ -329,6 +330,7 @@ public final class Legends {
 		EmbarkModule.forget(player);
 		GuideBook.forget(player);
 		Loot.forget(player);
+		Melting.forget(player);
 		Alchemy.forget(player);
 		HuntersBook.forget(player);
 		player.setExperienceLevels(0);

@@ -3,6 +3,13 @@
 		"dfworlds:tin_ore",
 		"dfworlds:deepslate_tin_ore",
 		"dfworlds:bronze_block",
-		"dfworlds:steel_block"
+		"dfworlds:steel_block",
+		"dfworlds:zinc_ore",
+		"dfworlds:deepslate_zinc_ore",
+		"dfworlds:nickel_ore",
+		"dfworlds:deepslate_nickel_ore",
+		"dfworlds:lead_ore",
+		"dfworlds:deepslate_lead_ore",
+		"dfworlds:silver_block"
 	]
 }

@@ -107,8 +107,7 @@ public class HuntGameTest {
 		check(blow(player, bones, Items.TRIDENT) < 8, "A trident does too much to bones");
 		Species species = Quarries.of(bones);
 		Metal bane = Quarries.world(helper.getLevel()).bane(species);
-		// Bronze has no weapon that this can hold as easily.
-		List<Item> swords = List.of(Items.COPPER_SWORD, Items.IRON_SWORD, Items.GOLDEN_SWORD, BuiltInRegistries.ITEM.getValue(Identifier.parse("dfworlds:bronze_sword")));
+		List<Item> swords = List.of(Items.COPPER_SWORD, Items.IRON_SWORD, Items.GOLDEN_SWORD, BuiltInRegistries.ITEM.getValue(Identifier.parse("dfworlds:bronze_sword")), BuiltInRegistries.ITEM.getValue(Identifier.parse("dfworlds:silver_sword")));
 		for (Item sword : swords) {
 			hold(player, sword);
 			hit(player, bones, 5);

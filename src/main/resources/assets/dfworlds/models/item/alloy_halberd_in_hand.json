@@ -1,0 +1,7 @@
+{
+	"parent": "dfworlds:item/large_halberd",
+	"textures": {
+		"layer0": "dfworlds:item/alloy_halberd_in_hand",
+		"layer1": "dfworlds:item/alloy_halberd_in_hand_grip"
+	}
+}

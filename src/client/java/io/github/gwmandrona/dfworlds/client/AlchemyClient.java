@@ -30,7 +30,8 @@ final class AlchemyClient {
 	private static final int MOST = 160, PAUSE = 10;
 
 	private static final Map<String, Integer> COLORS = Map.ofEntries(Map.entry("coal", 0x7A7A80), Map.entry("iron", 0xE0B090), Map.entry("copper", 0xE07A50), Map.entry("gold", 0xFFD84A), Map.entry("redstone", 0xFF3A30),
-		Map.entry("lapis", 0x4A7AF0), Map.entry("diamond", 0x62F0E8), Map.entry("emerald", 0x3AE06A), Map.entry("tin", 0xB8C8D0), Map.entry("adamantine", 0x4AC8FF), Map.entry("quartz", 0xF4ECE4), Map.entry("ancient_debris", 0xA0705A));
+		Map.entry("lapis", 0x4A7AF0), Map.entry("diamond", 0x62F0E8), Map.entry("emerald", 0x3AE06A), Map.entry("tin", 0xB8C8D0), Map.entry("adamantine", 0x4AC8FF), Map.entry("quartz", 0xF4ECE4), Map.entry("ancient_debris", 0xA0705A),
+		Map.entry("zinc", 0x9CB6CC), Map.entry("nickel", 0xB8B486), Map.entry("bismuth", 0xC488CC), Map.entry("silver", 0xEEF2F8), Map.entry("lead", 0x7E84A0), Map.entry("platinum", 0xC9D3C6));
 
 	private record Ore(BlockPos pos, int color) {}
 

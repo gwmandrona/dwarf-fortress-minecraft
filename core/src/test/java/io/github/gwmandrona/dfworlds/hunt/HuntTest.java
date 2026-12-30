@@ -36,14 +36,14 @@ class HuntTest {
 	@Test
 	void aWorldNeverChanges() {
 		Weaknesses world = new Weaknesses("The Realms of Soul");
-		assertEquals("wolf/ABOVE/FROST/null zombie/BACK/MENDING/BRONZE dragon/HEAD/BLOOD/IRON spider/BACK/LIFTING/null", String.join(" ", List.of("wolf", "zombie", "dragon", "spider").stream().map(Species::of)
+		assertEquals("wolf/ABOVE/FROST/null zombie/BACK/MENDING/BRONZE dragon/HEAD/BLOOD/SILVER spider/BACK/LIFTING/null", String.join(" ", List.of("wolf", "zombie", "dragon", "spider").stream().map(Species::of)
 			.map(s -> s.id() + "/" + world.opening(s) + "/" + world.frailty(s) + "/" + world.bane(s)).toList()));
 	}
 
 	@Test
 	void aClanSharesItsMetalAndLoneBeastsDoNot() {
 		Set<Metal> lone = EnumSet.noneOf(Metal.class);
-		for (int i = 0; i < 30; i++) lone.add(WORLDS.getFirst().bane(lone(i)));
+		for (int i = 0; i < 80; i++) if (lone(i).dreadsMetal()) lone.add(WORLDS.getFirst().bane(lone(i)));
 		assertEquals(Metal.values().length, lone.size());
 		for (Weaknesses world : WORLDS) assertEquals(world.bane(Species.of("zombie")), world.bane(Species.of("skeleton")));
 	}

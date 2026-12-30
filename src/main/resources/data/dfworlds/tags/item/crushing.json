@@ -1,5 +1,7 @@
 {
 	"values": [
-		"minecraft:mace"
+		"minecraft:mace",
+		"#dfworlds:war_hammers",
+		"#dfworlds:flails"
 	]
 }

@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "dfworlds:item/alloy_spear",
+		"layer1": "dfworlds:item/alloy_spear_grip"
+	}
+}

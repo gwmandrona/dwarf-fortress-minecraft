@@ -81,6 +81,11 @@ done: item dfworlds:steel_ingot
 page: steel
 Iron, coal and a flux stone. Steel digs what diamond digs.
 
+== Discover an alloy
+done: did made-alloy
+page: crucible
+Set a crucible on something hot, and melt a little of a soft metal into a hard one. What it does is different in every world.
+
 == Slay a great beast
 done: did slew-beast
 page: great-beasts

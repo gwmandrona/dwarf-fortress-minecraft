@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.civic;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.fortress.Work;
+import io.github.gwmandrona.dfworlds.smithing.Cast;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -24,9 +25,9 @@ public final class Purse {
 		return BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
 	}
 
-	/** Things with a name of their own are keepsakes, too easily given away by mistake. */
+	/** Things with a name of their own are keepsakes, too easily given away by mistake. So are alloys. */
 	private static Predicate<ItemStack> plain(Item item) {
-		return stack -> stack.is(item) && !stack.has(DataComponents.CUSTOM_NAME) && !stack.isEnchanted();
+		return stack -> stack.is(item) && !stack.has(DataComponents.CUSTOM_NAME) && !stack.isEnchanted() && !stack.has(Cast.TYPE);
 	}
 
 	public static int count(ServerPlayer player, Item item) {

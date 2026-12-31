@@ -81,6 +81,19 @@ public class OldSaveGameTest {
 		check(FirstBuildings.at(file, regions).withoutDungeons(world).contains(lair.id()), "A lair that was seen before gets a dungeon");
 		check(FirstBuildings.at(file, regions).withoutHalls(world).equals(hallless), "Dungeons changed the halls");
 
+		// And for streets. A town that was seen while they were straight keeps them, and with them everything that players built around it.
+		Properties straight = new Properties();
+		try (var in = Files.newInputStream(file)) {
+			straight.load(in);
+		}
+		straight.remove("with_straight_streets");
+		try (var out = Files.newOutputStream(file)) {
+			straight.store(out, "");
+		}
+		Set<Integer> kept = FirstBuildings.at(file, regions).withStraightStreets(world);
+		check(kept.contains(lair.id()) && !kept.isEmpty() && FirstBuildings.at(file, regions).withoutDungeons(world).contains(lair.id()), "Straight streets: " + kept);
+		check(FirstBuildings.at(file, regions).withStraightStreets(world).equals(kept), "They changed their minds about streets");
+
 		DfTerrain terrain = new DfTerrain(world, 42);
 		StoryLevel story = new StoryLevel(world, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first);
 		for (StoryLevel.PlacedSite place : story.places()) check((place.plan().look() == null) == first.contains(place.site().id()), "Wrong buildings in " + place.site());

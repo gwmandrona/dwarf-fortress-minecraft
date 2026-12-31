@@ -241,7 +241,7 @@ public class SeasonGameTest {
 			check(Money.of(player) / 10 == Prices.CONTEST && Standing.of(player, scene.town().site().ownerId()) > standing[0], "No prize");
 			living.festivities().contests().enter(player, today[0], false);
 			check(Purse.count(player, Items.SNOWBALL) == Contests.THROWS, "Nothing to throw");
-			stand(player, Spoils.ground(living.story(), scene.town(), -6, -8));
+			stand(player, Spoils.ground(living.story(), scene.town(), -1, -9));
 			for (BlockPos target : Fairground.targets(living.story(), scene.town())) level.setBlockAndUpdate(target, Blocks.TARGET.defaultBlockState());
 		}).thenIdle(2);
 		for (int ball = 0; ball < Contests.THROWS; ball++) {

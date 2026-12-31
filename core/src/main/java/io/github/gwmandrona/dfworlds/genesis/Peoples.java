@@ -4,31 +4,35 @@ import io.github.gwmandrona.dfworlds.genesis.Annals.*;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.season.*;
 import java.util.*;
-import java.util.function.IntPredicate;
+import java.util.function.*;
 import java.util.stream.IntStream;
 
 /**
  * The first peoples of a new world: where they settle, whom they pray to, who rules them, and who lives in each of their towns,
- * with the wars, beasts and treasures of their first years. What happens after {@link #YEARS} is up to {@code living}.
+ * with the wars, beasts and treasures of their first years. What they live through is told by {@link Centuries}, and the last years by {@code living}.
  */
 final class Peoples {
-	/** How long the peoples have been in the world before its history goes on by itself. */
-	static final int YEARS = 60;
+	/** For how many years the peoples have been in the world before its history goes on by itself. */
+	private static final int FEWEST_YEARS = 200, MOST_YEARS = 300;
 	/** A settlement this close to another one would leave no land between them. */
 	private static final double APART = 2.2;
-	private static final int CAVERN_KINDS = 5;
+	private static final int CAVERN_KINDS = 5, MOST_GRAVES = 8;
 
-	private record Trade(String job, String skill) {
+	record Trade(String job, String skill) {
 	}
 
 	/** One civilization while it spreads. */
-	private static final class Nation {
+	static final class Nation {
 		final String race;
 		final Group group;
 		final int speech;
 		final List<Place> homes = new ArrayList<>(), ruins = new ArrayList<>();
 		final List<Person> gods = new ArrayList<>();
 		final List<Group> faiths = new ArrayList<>();
+		/** Those who ruled and are dead now. */
+		final List<Person> buried = new ArrayList<>();
+		/** Kinds of settlements it is going to found first of all. */
+		final Deque<String> plans = new ArrayDeque<>();
 		Person ruler;
 
 		Nation(String race, Group group, int speech) {
@@ -40,7 +44,7 @@ final class Peoples {
 		Place capital() { return homes.getFirst(); }
 	}
 
-	private static final Map<String, List<Trade>> TRADES = Map.of(
+	static final Map<String, List<Trade>> TRADES = Map.of(
 		"DWARF", trades("miner MINING mason MASONRY weaponsmith FORGE_WEAPON armorsmith FORGE_ARMOR metalsmith SMELT engraver DETAILSTONE jeweler CUTGEM carpenter CARPENTRY brewer BREWING farmer PLANT trader APPRAISAL mechanic MECHANICS hammerman HAMMER axeman AXE swordsman SWORD hammerman HAMMER"),
 		"HUMAN", trades("farmer PLANT farmer PLANT fisherman FISH hunter SNEAK carpenter CARPENTRY mason MASONRY blacksmith FORGE_WEAPON trader APPRAISAL trader APPRAISAL weaver WEAVING leatherworker LEATHERWORK cook COOK scholar WRITING swordsman SWORD spearman SPEAR bowman BOW"),
 		"ELF", trades("bowman BOW bowman BOW spearman SPEAR hunter SNEAK herbalist HERBALISM weaver WEAVING poet POETRY trader APPRAISAL bowyer BOWYER dancer DANCE"),
@@ -51,39 +55,42 @@ final class Peoples {
 		"fire volcanos", "trade wealth luck", "family marriage hospitality", "wisdom writing scholarship", "moon dreams night", "crafts labor creation", "justice laws order", "thunder lightning storms", "music song dance", "healing mercy", "darkness lies trickery",
 		"travelers freedom wind", "hunting animals", "jewels wealth beauty", "disease blight misery", "festivals revelry games", "oaths loyalty truth", "fate chaos gambling");
 	private static final List<String> FORCES = List.of("nature trees plants", "nature animals seasons", "rivers trees rain");
-	private static final Map<String, String[]> RULERS = Map.of("DWARF", new String[] {"king", "queen"}, "HUMAN", new String[] {"lord", "lady"}, "ELF", new String[] {"druid", "druid"},
+	static final Map<String, String[]> RULERS = Map.of("DWARF", new String[] {"king", "queen"}, "HUMAN", new String[] {"lord", "lady"}, "ELF", new String[] {"druid", "druid"},
 		"GOBLIN", new String[] {"master", "master"}, "KOBOLD", new String[] {"chief", "chief"});
-	private static final Map<String, String> LEADERS = Map.of("DWARF", "mayor", "HUMAN", "mayor", "ELF", "acorn elder", "GOBLIN", "overseer", "KOBOLD", "chieftain");
+	static final Map<String, String> LEADERS = Map.of("DWARF", "mayor", "HUMAN", "mayor", "ELF", "acorn elder", "GOBLIN", "overseer", "KOBOLD", "chieftain");
 
-	private final Lands land;
-	private final Tongue tongue;
-	private final Random dice;
-	private final Annals annals;
-	private final List<Nation> nations = new ArrayList<>();
-	private final Set<Integer> taken = new HashSet<>(), roads = new HashSet<>();
-	private final List<Person> beasts = new ArrayList<>();
+	final int years;
+	final Lands land;
+	final Tongue tongue;
+	final Random dice;
+	final Annals annals;
+	final List<Nation> nations = new ArrayList<>();
+	final Set<Integer> taken = new HashSet<>(), roads = new HashSet<>();
+	final List<Person> beasts = new ArrayList<>();
 	private final List<Creature> creatures = new ArrayList<>();
+	private final Centuries centuries;
 	/** Luck of each tile. */
 	private final double[] wish;
 
-	Peoples(Lands land, Tongue tongue, long seed) {
+	/** @param passing is told each year as it begins */
+	Peoples(Lands land, Tongue tongue, long seed, IntConsumer passing) {
 		this.land = land;
 		this.tongue = tongue;
 		dice = new Random(seed);
+		years = between(FEWEST_YEARS, MOST_YEARS);
 		annals = new Annals(dice);
 		wish = IntStream.range(0, land.size * land.size).mapToDouble(i -> dice.nextDouble()).toArray();
 		creatures();
 		settle();
 		nations.forEach(this::believe);
-		nations.forEach(this::rule);
-		for (Nation nation : nations) nation.homes.forEach(home -> inhabit(nation, home));
-		nations.forEach(this::pray);
-		connect();
 		wild();
-		wars();
-		raids();
+		centuries = new Centuries(this);
+		centuries.pass(passing);
+		for (Nation nation : nations) nation.homes.forEach(home -> inhabit(nation, home));
+		nations.forEach(this::serve);
+		connect();
 		outcasts();
-		treasures();
+		regalia();
 		graves();
 	}
 
@@ -92,8 +99,8 @@ final class Peoples {
 	void into(DfWorld.Builder world) {
 		annals.into(world);
 		world.creatures = List.copyOf(creatures);
-		world.currentYear = YEARS;
-		world.eras = List.of(new Era(tongue.age("Beginnings"), -1), new Era(tongue.age("Settlers"), 1));
+		world.currentYear = years;
+		world.eras = centuries.ages();
 	}
 
 	private static List<Trade> trades(String text) {
@@ -101,12 +108,12 @@ final class Peoples {
 		return IntStream.range(0, words.length / 2).mapToObj(i -> new Trade(words[2 * i].replace('_', ' '), words[2 * i + 1])).toList();
 	}
 
-	private <T> T pick(List<T> from) { return from.get(dice.nextInt(from.size())); }
+	<T> T pick(List<T> from) { return from.get(dice.nextInt(from.size())); }
 
-	private boolean chance(double share) { return dice.nextDouble() < share; }
+	boolean chance(double share) { return dice.nextDouble() < share; }
 
 	/** Both included. */
-	private int between(int least, int most) { return most <= least ? least : least + dice.nextInt(most - least + 1); }
+	int between(int least, int most) { return most <= least ? least : least + dice.nextInt(most - least + 1); }
 
 	// --- Where they live -------------------------------------------------------------------------------------------------
 
@@ -114,7 +121,7 @@ final class Peoples {
 		return !land.isSea(tile) && !land.lake[tile] && land.peak[tile] == WorldTile.Peak.NONE && taken.stream().noneMatch(t -> land.distance(t, tile) < apart);
 	}
 
-	private boolean near(int tile, double reach, IntPredicate what) {
+	boolean near(int tile, double reach, IntPredicate what) {
 		int far = (int) Math.ceil(reach);
 		for (int y = Math.max(0, land.y(tile) - far); y <= Math.min(land.size - 1, land.y(tile) + far); y++) for (int x = Math.max(0, land.x(tile) - far); x <= Math.min(land.size - 1, land.x(tile) + far); x++) {
 			int other = y * land.size + x;
@@ -161,11 +168,12 @@ final class Peoples {
 	}
 
 	/** @return the best tile for one more settlement of these people, not far from the others they have, or -1 */
-	private int next(Nation nation, String type) {
+	int next(Nation nation, String type) {
+		int heart = (nation.homes.isEmpty() ? nation.ruins.getLast() : nation.capital()).tile;
 		int best = -1;
 		double most = -4;
 		for (int i = 0; i < wish.length; i++) {
-			if (!isFree(i, APART) || land.landmass[i] != land.landmass[nation.capital().tile]) continue;
+			if (!isFree(i, APART) || land.landmass[i] != land.landmass[heart]) continue;
 			double like = liking(type, i);
 			if (like < 0) continue;
 			int tile = i;
@@ -181,7 +189,7 @@ final class Peoples {
 		return best;
 	}
 
-	private Place found(Nation nation, String type, int tile, int year) {
+	Place found(Nation nation, String type, int tile, int year) {
 		Place place = annals.place(type, tongue.place(nation.race), tile, land.coord(tile), nation.group.id, year);
 		place.council = annals.group(tongue.council(), nation.race, "sitegovernment", nation.group);
 		place.owner = place.council.id;
@@ -211,24 +219,14 @@ final class Peoples {
 			nations.add(nation);
 			nation.homes.add(found(nation, type, tile, 1));
 		}
-		// They take turns, so that nobody finds all the good land gone.
-		Map<Nation, Deque<String>> plans = new LinkedHashMap<>();
 		for (Nation nation : nations) {
-			plans.put(nation, new ArrayDeque<>(switch (nation.race) {
+			nation.plans.addAll(switch (nation.race) {
 				case "DWARF" -> plan("mountain halls", 1, "hillocks", between(2, 3), "fortress", between(0, 1), "hillocks", between(1, 2));
 				case "HUMAN" -> plan("hamlet", between(2, 3), "town", 1, "hamlet", between(2, 3), "town", between(0, 1), "hamlet", between(1, 2));
 				case "ELF" -> plan("forest retreat", between(2, 4));
 				case "GOBLIN" -> plan("dark pits", between(3, 4));
 				default -> plan("cave", between(0, 1));
-			}));
-		}
-		for (int turn = 0; plans.values().stream().anyMatch(p -> !p.isEmpty()); turn++) {
-			for (Map.Entry<Nation, Deque<String>> entry : plans.entrySet()) {
-				if (entry.getValue().isEmpty()) continue;
-				String type = entry.getValue().pop();
-				int tile = next(entry.getKey(), type);
-				if (tile >= 0) entry.getKey().homes.add(found(entry.getKey(), type, tile, Math.min(YEARS - 15, 3 + 5 * turn + dice.nextInt(5))));
-			}
+			});
 		}
 	}
 
@@ -238,7 +236,7 @@ final class Peoples {
 		return all;
 	}
 
-	private static boolean isLarge(Place place) { return Set.of("town", "fortress", "mountain halls", "dark fortress").contains(place.type); }
+	static boolean isLarge(Place place) { return Set.of("town", "fortress", "mountain halls", "dark fortress").contains(place.type); }
 
 	// --- Who they are ----------------------------------------------------------------------------------------------------
 
@@ -255,63 +253,12 @@ final class Peoples {
 			nation.gods.add(god);
 			nation.group.worship.add(god.id);
 		}
-		List<Act> acts = new ArrayList<>(List.of(Act.values()));
-		for (int i = 0; i < 2; i++) {
-			Collections.shuffle(acts, dice);
-			nation.group.fields.addAll(List.of(Occasion.FIELD, new Occasion(i, tongue.holiday(), List.copyOf(acts.subList(0, between(2, 3)))).toString()));
-		}
 	}
 
-	private Person born(Nation nation, int year) {
+	Person born(Nation nation, int year) {
 		Person person = annals.person(tongue.person(nation.speech), nation.race, year);
 		if (!nation.gods.isEmpty() && chance(0.75)) annals.link(person, "deity", pick(nation.gods), between(10, 100));
 		return person;
-	}
-
-	/** A line of rulers from the first year to now. Those who live forever, or nearly so, rule until somebody kills them. */
-	private void rule(Nation nation) {
-		String[] title = RULERS.get(nation.race);
-		Place seat = nation.capital();
-		if (nation.race.equals("GOBLIN") && nations.stream().filter(n -> n.race.equals("GOBLIN")).findFirst().orElseThrow() == nation) {
-			Person demon = annals.being(tongue.beast(), "DEMON_1", "torture", "darkness", "lies");
-			annals.join(demon, nation.group, false);
-			annals.settle(demon, seat, "seat of power", -1, 1);
-			annals.appoint(demon, nation.group, title[0], title[1], 1);
-			nation.ruler = demon;
-			beasts.add(demon);
-			return;
-		}
-		int year = 1;
-		Person ruler = born(nation, -between(20, 35));
-		while (true) {
-			int end = switch (nation.race) {
-				case "HUMAN", "KOBOLD" -> ruler.birth + between(58, 80);
-				case "DWARF" -> chance(0.6) ? year + between(18, 40) : YEARS + 1;
-				default -> chance(0.3) ? year + between(20, 45) : YEARS + 1;
-			};
-			boolean last = end >= YEARS - 2;
-			int crowned = year;
-			if (last) {
-				annals.join(ruler, nation.group, false);
-				annals.appoint(ruler, nation.group, title[0], title[1], crowned);
-				annals.settle(ruler, seat, "seat of power", -1, Math.max(crowned, 1));
-				nation.ruler = ruler;
-				marry(nation, ruler, seat);
-				return;
-			}
-			annals.join(ruler, nation.group, true);
-			annals.settle(ruler, seat, "seat of power", -1, Math.max(crowned, 1));
-			seat.people.remove(ruler);
-			ruler.places.clear();
-			boolean mortal = nation.race.equals("HUMAN") || nation.race.equals("KOBOLD");
-			annals.die(ruler, null, seat, end, mortal ? "old age" : "struck", -1);
-			annals.appoint(ruler, nation.group, title[0], title[1], crowned);
-			Person heir = born(nation, Math.max(ruler.birth + 18, end - between(19, 34)));
-			annals.link(ruler, "child", heir, 100);
-			annals.link(heir, ruler.sex == HistoricalFigure.MALE ? "father" : "mother", ruler, 100);
-			ruler = heir;
-			year = end;
-		}
 	}
 
 	/** Finds someone to share a home with, and has children if they are old enough. @return everyone who joined */
@@ -322,14 +269,14 @@ final class Peoples {
 		annals.link(one, "spouse", other, 100);
 		annals.link(other, "spouse", one, 100);
 		List<Person> family = new ArrayList<>(List.of(other));
-		int birth = Math.max(one.birth, other.birth) + between(19, 26), until = Math.min(YEARS - 1, Math.max(one.birth, other.birth) + 42);
+		int birth = Math.max(one.birth, other.birth) + between(19, 26), until = Math.min(years - 1, Math.max(one.birth, other.birth) + 42);
 		for (int n = between(0, 3); n > 0 && birth <= until; n--, birth += between(2, 6)) {
 			Person child = born(nation, birth);
 			for (Person parent : List.of(one, other)) {
 				annals.link(parent, "child", child, 100);
 				annals.link(child, parent.sex == HistoricalFigure.MALE ? "father" : "mother", parent, 100);
 			}
-			if (YEARS - birth < 18) child.job = "child";
+			if (years - birth < 18) child.job = "child";
 			family.add(child);
 		}
 		for (Person person : family) if (home != null) moveIn(nation, person, home);
@@ -339,24 +286,24 @@ final class Peoples {
 	private void moveIn(Nation nation, Person person, Place home) {
 		annals.join(person, nation.group, false);
 		annals.join(person, home.council, false);
-		annals.settle(person, home, "home site building", -1, Math.clamp(person.birth, home.founded, YEARS));
+		annals.settle(person, home, "home site building", -1, Math.clamp(person.birth, Math.min(years, home.founded), years));
 	}
 
 	private int adultBirth(String race) {
-		return YEARS - switch (race) {
+		return years - switch (race) {
 			case "HUMAN", "KOBOLD" -> between(20, 48);
-			case "DWARF" -> between(22, 85);
+			case "DWARF" -> between(22, 110);
 			default -> between(22, 140);
 		};
 	}
 
-	private void learn(Nation nation, Person person) {
-		if (person.job.equals("child")) return;
+	void learn(Nation nation, Person person) {
+		if (!person.job.equals("standard")) return;
 		// Everybody has something they are good at, and grew better at it with the years.
 		Trade trade = pick(TRADES.get(nation.race));
 		person.job = trade.job;
-		int years = Math.min(40, YEARS - person.birth - 15);
-		person.skills.add(new HistoricalFigure.Skill(trade.skill, 100 * between(8, 20 + years * 5)));
+		int practice = Math.clamp(years - person.birth - 15, 0, 40);
+		person.skills.add(new HistoricalFigure.Skill(trade.skill, 100 * between(8, 20 + practice * 5)));
 		if (chance(0.3)) person.skills.add(new HistoricalFigure.Skill(pick(TRADES.get(nation.race)).skill, 100 * between(5, 60)));
 	}
 
@@ -368,6 +315,11 @@ final class Peoples {
 			case "forest retreat" -> 9;
 			default -> 7;
 		};
+		// Those whom history knows, and then everybody else.
+		for (Person person : centuries.livingIn(home)) {
+			if (years - person.birth < 18) person.job = "child";
+			moveIn(nation, person, home);
+		}
 		while (home.people.size() < most) {
 			Person one = born(nation, adultBirth(nation.race));
 			moveIn(nation, one, home);
@@ -375,9 +327,12 @@ final class Peoples {
 		}
 		for (Person person : home.people) if (person != nation.ruler) learn(nation, person);
 		List<Person> grown = home.people.stream().filter(p -> !p.job.equals("child") && p != nation.ruler).toList();
-		Person leader = grown.stream().min(Comparator.comparingInt(p -> p.birth)).orElseThrow();
-		String title = LEADERS.get(nation.race);
-		annals.appoint(leader, home.council, title, title, Math.max(home.founded, YEARS - between(1, 15)));
+		Person leader = home.leader;
+		if (leader == null) {
+			leader = grown.stream().min(Comparator.comparingInt(p -> p.birth)).orElseThrow();
+			String title = LEADERS.get(nation.race);
+			annals.appoint(leader, home.council, title, title, Math.max(home.founded, years - between(1, 15)));
+		}
 		for (int i = 0; i < grown.size() / 2; i++) {
 			Person one = pick(grown), other = pick(grown);
 			if (one == other || one.kin.stream().anyMatch(k -> k.figureId() == other.id) || one.feelings.stream().anyMatch(f -> f.figureId() == other.id)) continue;
@@ -387,7 +342,7 @@ final class Peoples {
 		build(nation, home, leader, grown);
 	}
 
-	private void build(Nation nation, Place home, Person leader, List<Person> grown) {
+	void build(Nation nation, Place home, Person leader, List<Person> grown) {
 		Person ruler = home == nation.capital() ? nation.ruler : leader;
 		boolean dwarves = nation.race.equals("DWARF");
 		switch (home.type) {
@@ -409,41 +364,20 @@ final class Peoples {
 		}
 	}
 
-	private void add(Nation nation, Place home, String type, Group faith, Person god, List<Person> residents) {
+	void add(Nation nation, Place home, String type, Group faith, Person god, List<Person> residents) {
 		home.buildings.add(new Structure(home.buildings.size(), type, tongue.house(), nation == null ? "" : tongue.word(nation.speech, 3), faith == null ? -1 : faith.id, god == null ? -1 : god.id,
 			residents.stream().map(p -> p.id).toList(), Fields.EMPTY));
-	}
-
-	/** Orders that keep the temples, each for one god. */
-	private void pray(Nation nation) {
-		if (nation.race.equals("GOBLIN") || nation.race.equals("KOBOLD")) return;
-		List<Place> seats = new ArrayList<>(nation.homes.stream().filter(h -> isLarge(h) || h.type.equals("forest retreat")).toList());
-		for (int i = 0; i < Math.min(nation.gods.size(), nation.race.equals("ELF") ? 1 : between(2, 3)); i++) {
-			Person god = nation.gods.get(i);
-			Place seat = seats.get(i % seats.size());
-			Group faith = annals.group(tongue.faith(), nation.race, "religion", nation.group);
-			faith.worship.add(god.id);
-			nation.faiths.add(faith);
-			int year = between(seat.founded, YEARS - 5);
-			Person priest = born(nation, adultBirth(nation.race));
-			priest.job = "priest";
-			moveIn(nation, priest, seat);
-			priest.kin.removeIf(k -> k.type().equals("deity"));
-			annals.link(priest, "deity", god, 100);
-			annals.appoint(priest, faith, "high priest", "high priestess", Math.max(year, Math.min(YEARS, priest.birth + 20)));
-			add(nation, seat, "temple", faith, god, List.of(priest));
-			if (seats.size() > i + 1 && chance(0.5)) add(nation, seats.get(i + 1), "temple", faith, god, List.of());
-			for (Place place : List.of(seat)) for (Person person : place.people) {
-				if (person != priest && person.kin.stream().anyMatch(k -> k.type().equals("deity") && k.figureId() == god.id) && chance(0.6)) annals.join(person, faith, false);
-			}
-		}
 	}
 
 	// --- Roads -----------------------------------------------------------------------------------------------------------
 
 	private void connect() {
 		List<Place> large = new ArrayList<>();
-		for (Nation nation : nations) if (nation.race.equals("DWARF") || nation.race.equals("HUMAN")) nation.homes.stream().filter(Peoples::isLarge).forEach(large::add);
+		for (Nation nation : nations) if (nation.race.equals("DWARF") || nation.race.equals("HUMAN")) {
+			nation.homes.stream().filter(Peoples::isLarge).forEach(large::add);
+			// Old roads still lead to what is gone.
+			nation.ruins.stream().filter(r -> isLarge(r) && centuries.lasted(r) >= 25).forEach(large::add);
+		}
 		Map<Integer, Integer> joined = new HashMap<>();
 		large.forEach(p -> joined.put(p.id, p.id));
 		record Pair(Place one, Place other, double far) {
@@ -472,7 +406,11 @@ final class Peoples {
 		List<Integer> way = land.way(from.tile, to.tile, roads);
 		if (way.isEmpty() || way.size() > 40) return false;
 		// Where there is a road already, only what is missing is built.
-		if (!roads.containsAll(way)) annals.roads.add(new WorldConstruction(annals.roads.size(), tongue.road(), "road", way.stream().map(land::coord).toList()));
+		if (!roads.containsAll(way)) {
+			annals.roads.add(new WorldConstruction(annals.roads.size(), tongue.road(), "road", way.stream().map(land::coord).toList()));
+			int year = Math.min(years, Math.max(from.founded, to.founded) + between(1, 20));
+			annals.note(year, "created world construction", "civ_id", from.civ, "site_civ_id", -1, "wcid", annals.roads.size() - 1, "master_wcid", -1, "site_id1", from.id, "site_id2", to.id);
+		}
 		roads.addAll(way);
 		return true;
 	}
@@ -533,7 +471,7 @@ final class Peoples {
 		return best;
 	}
 
-	private Place lair(String type, double apart, IntPredicate rather) {
+	Place lair(String type, double apart, IntPredicate rather) {
 		int tile = wilderness(apart, rather);
 		if (tile < 0) return null;
 		taken.add(tile);
@@ -546,6 +484,7 @@ final class Peoples {
 		if (chance(0.5)) kinds.add(new String[] {"DRAGON", "fire,wealth"});
 		if (chance(0.5)) kinds.add(new String[] {"GIANT", "-"});
 		if (chance(0.5)) kinds.add(new String[] {"TITAN_2", "nature,trees"});
+		for (String more : List.of("DRAGON fire,wealth", "HYDRA -", "CYCLOPS -", "ETTIN -", "GIANT -", "MINOTAUR -")) if (chance(0.6)) kinds.add(more.split(" "));
 		for (String[] kind : kinds) {
 			Place lair = lair(kind[0].equals("MINOTAUR") ? "labyrinth" : kind[0].startsWith("TITAN") ? "shrine" : "lair", 2.9, kind[0].equals("DRAGON") || kind[0].equals("BIRD_ROC") ? t -> near(t, 2, land::isMountain) : t -> land.savagery[t] >= 66);
 			if (lair == null) continue;
@@ -576,162 +515,16 @@ final class Peoples {
 		lair.people.add(beast);
 	}
 
-	private List<Nation> of(String... races) { return nations.stream().filter(n -> List.of(races).contains(n.race)).toList(); }
-
-	private Nation neighbour(Nation nation, List<Nation> among) {
-		return among.stream().filter(n -> n != nation).min(Comparator.comparingDouble((Nation n) -> land.distance(n.capital().tile, nation.capital().tile)).thenComparingInt(n -> n.group.id)).orElse(null);
-	}
-
-	/** Settlements that did not last. They lie in the land of the people who built them. */
-	private Place ruin(Nation nation, int founded) {
-		String type = nation.race.equals("DWARF") ? pick(List.of("fortress", "hillocks")) : nation.race.equals("ELF") ? "forest retreat" : nation.race.equals("GOBLIN") ? "dark pits" : pick(List.of("hamlet", "tower", "hamlet"));
-		int tile = next(nation, type);
-		if (tile < 0) return null;
-		Place place = found(nation, type, tile, founded);
-		place.owner = -1;
-		nation.ruins.add(place);
-		return place;
-	}
-
-	private Person fallen(Nation nation, Place home, int year) {
-		Person person = born(nation, year - between(19, 50));
-		Trade trade = pick(TRADES.get(nation.race));
-		person.job = trade.job;
-		annals.join(person, nation.group, true);
-		if (home != null && home.council != null) annals.join(person, home.council, true);
-		return person;
-	}
-
-	private void wars() {
-		for (Nation goblins : of("GOBLIN")) {
-			Nation enemy = neighbour(goblins, of("DWARF", "HUMAN", "ELF"));
-			if (enemy != null) war(goblins, enemy, between(18, 28), -1, 3);
-			Nation second = enemy == null ? null : neighbour(goblins, of("DWARF", "HUMAN", "ELF").stream().filter(n -> n != enemy).toList());
-			if (second != null && chance(0.7)) {
-				int start = between(20, 35);
-				war(goblins, second, start, start + between(6, 14), 2);
-			}
-		}
-		// Neighbours quarrel over land as well, but not forever.
-		List<Nation> others = of("HUMAN", "ELF", "DWARF");
-		Nation one = pick(others), other = neighbour(one, others);
-		int start = between(24, 44);
-		if (other != null) war(one, other, start, start + between(3, 9), 2);
-	}
-
-	private void war(Nation attackers, Nation defenders, int start, int end, int battles) {
-		int war = annals.affair("war", tongue.war(), start, end, attackers.group.id, defenders.group.id, -1, -1, List.of(), "aggressor_ent_id", attackers.group.id, "defender_ent_id", defenders.group.id);
-		annals.add(war, annals.note(start, "war declared", "aggressor_ent_id", attackers.group.id, "defender_ent_id", defenders.group.id, "site_id", -1, "reason", "", "target", -1));
-		int last = end < 0 ? YEARS - 6 : end;
-		for (int i = 0; i < battles; i++) {
-			int year = start + (last - start) * i / battles;
-			boolean razed = i == 0;
-			// The first blow falls on a place that is gone now. Later ones were beaten back.
-			List<Place> targets = defenders.homes.stream().filter(h -> h.founded < year && (isLarge(h) || !h.type.equals("cave"))).toList();
-			Place target = razed ? ruin(defenders, Math.max(2, start - between(6, 14))) : pick(targets);
-			if (target == null) target = pick(targets);
-			battle(war, attackers, defenders, target, year, razed && target.owner < 0);
-		}
-		if (end >= 0) annals.add(war, annals.note(end, "peace accepted", "topic", "peace", "source", defenders.group.id, "destination", attackers.group.id, "site_id", -1));
-	}
-
-	private void battle(int war, Nation attackers, Nation defenders, Place target, int year, boolean razed) {
-		int general = -1, losses = between(8, 30), fallen = between(14, 40);
-		List<Integer> events = new ArrayList<>();
-		Person hero = attackers.homes.getFirst().people.stream().filter(p -> p.isAlive() && p.birth + 18 <= year && !p.job.equals("child")).min(Comparator.comparingInt(p -> p.birth)).orElse(null);
-		if (hero != null) general = hero.id;
-		events.add(annals.note(year, "attacked site", "attacker_civ_id", attackers.group.id, "defender_civ_id", defenders.group.id, "site_civ_id", target.council.id, "site_id", target.id, "attacker_general_hfid", general, "defender_general_hfid", -1));
-		for (int i = between(3, 5); i > 0; i--) {
-			boolean defender = chance(razed ? 0.8 : 0.5);
-			Person victim = defender ? fallen(defenders, target, year) : fallen(attackers, null, year);
-			List<Person> able = (defender ? attackers : defenders).homes.stream().flatMap(h -> h.people.stream()).filter(p -> p.isAlive() && p.birth + 18 <= year && !p.job.equals("child")).toList();
-			if (able.isEmpty()) able = List.of(fallen(defender ? attackers : defenders, null, year));
-			events.add(annals.die(victim, pick(able), target, year, "struck", -1));
-		}
-		annals.affair("battle", tongue.battle(), year, year, attackers.group.id, defenders.group.id, target.id, war, events, "war_eventcol", war, "attacking_squad_race", attackers.race, "attacking_squad_number", losses + between(20, 90),
-			"attacking_squad_deaths", losses, "defending_squad_race", defenders.race, "defending_squad_number", fallen + between(5, 40), "defending_squad_deaths", fallen, "outcome", razed ? "attacker won" : "defender won",
-			"coords", target.at.x() + "," + target.at.y());
-		if (!razed) return;
-		int end = annals.note(year, "destroyed site", "attacker_civ_id", attackers.group.id, "defender_civ_id", defenders.group.id, "site_civ_id", target.council.id, "site_id", target.id);
-		annals.affair("site conquered", "", year, year, attackers.group.id, defenders.group.id, target.id, war, List.of(end), "war_eventcol", war, "ordinal", 1, "attacking_enid", attackers.group.id, "defending_enid", defenders.group.id);
-	}
-
-	/** What the beasts did. One of them destroyed a whole village. */
-	private void raids() {
-		List<Nation> victims = of("DWARF", "HUMAN", "ELF");
-		boolean ravaged = false;
-		for (Person beast : beasts) {
-			if (beast.places.isEmpty() || beast.race.startsWith("DEMON") || beast.race.startsWith("TITAN")) continue;
-			Place lair = annals.places.get(beast.places.getFirst().siteId() - 1);
-			Place near = victims.stream().flatMap(n -> n.homes.stream()).min(Comparator.comparingDouble((Place h) -> land.distance(h.tile, lair.tile)).thenComparingInt(h -> h.id)).orElseThrow();
-			Nation nation = victims.stream().filter(n -> n.homes.contains(near)).findFirst().orElseThrow();
-			for (int i = between(1, 3); i > 0; i--) {
-				int year = between(Math.min(near.founded + 1, YEARS - 2), YEARS - 1);
-				Place target = near;
-				boolean razed = !ravaged && beast.race.equals("DRAGON");
-				if (razed) {
-					year = between(20, 45);
-					Place gone = ruin(nation, between(4, 14));
-					razed = gone != null;
-					if (razed) target = gone;
-					ravaged = true;
-				}
-				List<Integer> events = new ArrayList<>(List.of(annals.note(year, "hf attacked site", "attacker_hfid", beast.id, "defender_civ_id", nation.group.id, "site_civ_id", target.council.id, "site_id", target.id)));
-				for (int dead = between(1, razed ? 4 : 2); dead > 0; dead--) {
-					events.add(annals.die(fallen(nation, target, year), beast, target, year, beast.race.equals("DRAGON") ? "burned in dragon fire" : "struck", -1));
-				}
-				if (razed) events.add(annals.note(year, "hf destroyed site", "attacker_hfid", beast.id, "defender_civ_id", nation.group.id, "site_civ_id", target.council.id, "site_id", target.id));
-				annals.affair("beast attack", "", year, year, -1, nation.group.id, target.id, -1, events, "defending_enid", nation.group.id, "ordinal", i, "attacker_hfid", beast.id);
-			}
-		}
-		// Not every village ends in fire. Some are just left.
-		Nation tired = pick(of("HUMAN", "DWARF"));
-		Place left = ruin(tired, between(3, 12));
-		if (left != null) annals.note(between(24, 50), "site died", "civ_id", tired.group.id, "site_civ_id", left.council.id, "site_id", left.id);
-	}
+	List<Nation> of(String... races) { return nations.stream().filter(n -> List.of(races).contains(n.race)).toList(); }
 
 	// --- Those who live apart --------------------------------------------------------------------------------------------
 
 	private void outcasts() {
-		List<Nation> humans = of("HUMAN");
-		for (int i = 0; i < 1 + dice.nextInt(2); i++) {
-			Place tower = lair("tower", 3, t -> land.evilness[t] >= 66);
-			if (tower == null) continue;
-			Nation nation = humans.get(i % humans.size());
-			int year = between(22, 38);
-			Group circle = annals.group(tongue.council(), nation.race, "outcast", null);
-			tower.civ = tower.owner = circle.id;
-			tower.council = circle;
-			tower.founded = year;
-			annals.note(year, "created site", "civ_id", circle.id, "site_civ_id", circle.id, "site_id", tower.id);
-			Person master = null;
-			for (int k = 0; k < 3; k++) {
-				Person one = born(nation, year - between(24, 40) + 6 * k);
-				one.kin.clear();
-				one.job = "necromancer";
-				one.fields.addAll(List.of("interaction_knowledge", "SECRET_1"));
-				one.skills.add(new HistoricalFigure.Skill("WRITING", 100 * between(40, 160)));
-				annals.join(one, circle, false);
-				annals.settle(one, tower, "home site building", 0, year + 3 * k);
-				if (master == null) {
-					annals.appoint(one, circle, "master", "mistress", year);
-					WrittenContent secret = write("The Secrets of Life and Death", "manual", one, List.of("serious"), new WrittenContent.Reference("INTERACTION", -1));
-					Artifact slab = annals.treasure(tongue.treasure(), "slab", "", "slate", "a slate slab", null, one, one, tower, year, secret);
-					annals.note(year - 1, "hf learns secret", "student_hfid", one.id, "teacher_hfid", -1, "artifact_id", slab.id(), "interaction", "SECRET_1");
-					master = one;
-				} else {
-					annals.link(one, "master", master, 100);
-					annals.link(master, "apprentice", one, 100);
-					annals.note(year + 3 * k, "hf learns secret", "student_hfid", one.id, "teacher_hfid", master.id, "artifact_id", -1, "interaction", "SECRET_1");
-				}
-			}
-			add(nation, tower, "tower", null, null, List.of(master));
-		}
-		for (int i = between(3, 5); i > 0; i--) {
+		for (int i = between(5, 9); i > 0; i--) {
 			Place camp = lair("camp", APART, roads::contains);
 			if (camp == null) continue;
-			Nation nation = pick(of("HUMAN", "HUMAN", "DWARF", "GOBLIN"));
-			int year = between(YEARS - 14, YEARS - 2);
+			Nation nation = pick(of("HUMAN", "DWARF", "GOBLIN").stream().filter(n -> !n.homes.isEmpty()).toList());
+			int year = between(years - 14, years - 2);
 			Group band = annals.group(tongue.gang(), nation.race, "nomadicgroup", null);
 			camp.civ = camp.owner = band.id;
 			camp.council = band;
@@ -753,7 +546,7 @@ final class Peoples {
 
 	// --- What they made --------------------------------------------------------------------------------------------------
 
-	private WrittenContent write(String title, String type, Person author, List<String> styles, WrittenContent.Reference... about) {
+	WrittenContent write(String title, String type, Person author, List<String> styles, WrittenContent.Reference... about) {
 		WrittenContent text = new WrittenContent(annals.writings.size(), title, type, author.id, styles, List.of(about));
 		annals.writings.add(text);
 		return text;
@@ -767,59 +560,55 @@ final class Peoples {
 		new Thing("helm", "helm", "a", METALS), new Thing("shield", "shield", "a", METALS), new Thing("crown", "", "a", FINE), new Thing("ring", "", "a", FINE), new Thing("amulet", "", "an", SOFT), new Thing("figurine", "", "a", SOFT), new Thing("goblet", "", "a", FINE));
 	private static final List<String> MARKS = List.of("it menaces with spikes of iron", "on it is an image of a mountain", "it is set with rubies", "it is decorated with bone", "on it is an image of a river and a gate", "it is encircled with bands of silver", "");
 
-	private void treasures() {
-		List<Nation> makers = of("DWARF", "DWARF", "HUMAN", "ELF");
-		Place hoard = beasts.stream().filter(b -> b.race.equals("DRAGON")).findFirst().map(b -> annals.places.get(b.places.getFirst().siteId() - 1)).orElse(null);
-		for (int i = 0; i < 18; i++) {
-			Nation nation = i < makers.size() ? makers.get(i) : pick(makers);
-			Place home = i < makers.size() ? nation.capital() : pick(nation.homes);
-			Thing thing = pick(THINGS);
-			String material = pick(thing.materials), kind = thing.subtype.isEmpty() ? thing.type : thing.subtype, mark = pick(MARKS);
-			int year = between(Math.max(home.founded, 12), YEARS - 1);
-			Person maker = home.people.stream().filter(p -> p.birth + 18 <= year && p.isAlive() && !p.job.equals("child")).findFirst().orElse(null);
-			if (maker == null) maker = fallen(nation, home, year);
-			if (maker.isAlive() && maker.places.isEmpty()) annals.die(maker, null, home, Math.min(YEARS - 1, year + between(0, 20)), "struck", -1);
-			Person holder = i < makers.size() ? nation.ruler : null;
-			Place kept = holder != null ? null : i == 5 && hoard != null ? hoard : home;
-			String article = "aeiou".indexOf(material.charAt(0)) >= 0 ? "an " : "a ";
-			annals.treasure(tongue.treasure(), thing.type, thing.subtype, material, article + material + " " + kind + (mark.isEmpty() ? "" : ". " + mark), kept, holder, maker, home, year, null);
-		}
-		List<Nation> writers = of("DWARF", "HUMAN", "ELF");
-		for (int i = 0; i < 12; i++) {
-			Nation nation = writers.get(i % writers.size());
-			Place home = nation.capital();
-			List<Person> able = home.people.stream().filter(p -> p.isAlive() && !p.job.equals("child")).toList();
-			Person author = pick(able);
-			int year = between(Math.min(YEARS - 1, Math.max(home.founded, author.birth + 20)), YEARS - 1);
-			Place fell = nations.stream().flatMap(n -> n.ruins.stream()).skip(i % 2).findFirst().orElse(home);
-			WrittenContent text = switch (i % 6) {
-				case 0 -> write("The Founding of " + Tongue.title(home.name), "chronicle", author, List.of("serious"), new WrittenContent.Reference("SITE", home.id));
-				case 1 -> write("The Last Days of " + Tongue.title(fell.name), "short story", author, List.of("melancholy"), new WrittenContent.Reference("SITE", fell.id));
-				case 2 -> write("Of Those Who Rule", "biography", author, List.of("florid"), new WrittenContent.Reference("HISTORICAL_FIGURE", nation.ruler.id));
-				case 3 -> write("What Lives in the Dark", "poem", author, List.of("cruel"), new WrittenContent.Reference("HISTORICAL_FIGURE", pick(beasts).id));
-				case 4 -> write("A Prayer for " + Tongue.title(nation.gods.getFirst().name), "poem", author, List.of("florid"), new WrittenContent.Reference("HISTORICAL_FIGURE", nation.gods.getFirst().id));
-				default -> write("Roads From " + Tongue.title(home.name), "atlas", author, List.of("mechanical"), nation.homes.stream().limit(4).map(h -> new WrittenContent.Reference("SITE", h.id)).toArray(WrittenContent.Reference[]::new));
-			};
-			annals.note(year, "written content composed", "wc_id", text.id(), "hist_figure_id", author.id, "site_id", home.id, "subregion_id", -1);
-			if (i < 6) annals.treasure(tongue.treasure(), "book", "", "calfskin", "a calfskin codex", home, null, author, home, year, text);
+	/** Something that is worth a name. @param maker someone who is grown up @param holder null if it stays in the place */
+	int forge(Person maker, Place madeAt, Person holder, int year, boolean weapon, Object... more) {
+		Thing thing = pick(weapon ? THINGS.subList(0, 4) : THINGS);
+		String material = pick(thing.materials), kind = thing.subtype.isEmpty() ? thing.type : thing.subtype, mark = pick(MARKS), article = "aeiou".indexOf(material.charAt(0)) >= 0 ? "an " : "a ";
+		return annals.treasure(tongue.treasure(), thing.type, thing.subtype, material, article + material + " " + kind + (mark.isEmpty() ? "" : ". " + mark), holder == null ? madeAt : null, holder, maker, madeAt, year, null, more).id();
+	}
+
+	/** What rulers wear today. */
+	private void regalia() {
+		for (Nation nation : of("DWARF", "HUMAN", "ELF")) {
+			if (nation.homes.isEmpty() || nation.ruler == null || !nation.ruler.holds.isEmpty() || chance(0.3)) continue;
+			Place seat = nation.capital();
+			Person maker = seat.people.stream().filter(p -> p.birth + 18 < years && p != nation.ruler).findFirst().orElse(nation.ruler);
+			forge(maker, seat, nation.ruler, between(Math.max(maker.birth + 18, seat.founded), years - 1), false);
 		}
 	}
 
 	/** Tombs for those who ruled, and for the best known of those who fell. */
 	private void graves() {
 		for (Nation nation : of("DWARF", "HUMAN")) {
-			List<Person> dead = annals.people.stream().filter(p -> !p.isAlive() && p.race.equals(nation.race) && p.groups.stream().anyMatch(g -> g.entityId() == nation.group.id)).toList();
-			List<Person> rulers = dead.stream().filter(p -> p.groups.size() == 1 && p.job.equals("standard")).toList();
-			List<Person> buried = new ArrayList<>(rulers);
-			dead.stream().filter(p -> !rulers.contains(p)).limit(4 - Math.min(3, rulers.size())).forEach(buried::add);
-			int tile = buried.isEmpty() ? -1 : next(nation, "hamlet");
+			if (nation.buried.isEmpty() || nation.homes.isEmpty() && chance(0.5)) continue;
+			int tile = next(nation, "hamlet");
 			if (tile < 0) continue;
 			taken.add(tile);
 			Place tomb = annals.place("tomb", tongue.place(nation.race), tile, land.coord(tile), nation.group.id, 2);
 			annals.note(2, "created site", "civ_id", nation.group.id, "site_civ_id", -1, "site_id", tomb.id);
 			add(nation, tomb, "tomb", null, null, List.of());
-			for (Person person : buried) {
+			for (Person person : nation.buried.subList(0, Math.min(MOST_GRAVES, nation.buried.size()))) {
 				annals.note(person.death, "change hf body state", "hfid", person.id, "body_state", "entombed at site", "site_id", tomb.id, "building_id", 0, "subregion_id", -1, "feature_layer_id", -1, "coords", tomb.at.x() + "," + tomb.at.y());
+			}
+		}
+	}
+
+	/** Every order has somebody who leads it today. */
+	private void serve(Nation nation) {
+		if (nation.homes.isEmpty()) return;
+		for (int i = 0; i < nation.faiths.size(); i++) {
+			Group faith = nation.faiths.get(i);
+			Person god = annals.people.get(faith.worship.getFirst());
+			Place seat = nation.homes.stream().filter(h -> h.buildings.stream().anyMatch(b -> b.entityId() == faith.id)).findFirst().orElse(null);
+			if (seat == null) continue;
+			Person priest = born(nation, adultBirth(nation.race));
+			priest.job = "priest";
+			moveIn(nation, priest, seat);
+			priest.kin.removeIf(k -> k.type().equals("deity"));
+			annals.link(priest, "deity", god, 100);
+			annals.appoint(priest, faith, "high priest", "high priestess", Math.min(years, priest.birth + 20));
+			for (Person person : seat.people) {
+				if (person != priest && person.kin.stream().anyMatch(k -> k.type().equals("deity") && k.figureId() == god.id) && chance(0.6)) annals.join(person, faith, false);
 			}
 		}
 	}

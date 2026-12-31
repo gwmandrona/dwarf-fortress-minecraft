@@ -17,8 +17,11 @@ import java.util.*;
  *
  * @param underground true if every plot but the gate is a room carved by {@link Halls}
  * @param radius blocks from the centre to the edge of the outermost plot
+ * @param ways its winding streets, or null for a place on a grid: one that players saw before there were any, or one without streets
  */
-public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean underground, int radius) {
+public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean underground, int radius, Ways ways) {
+	public TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean underground, int radius) { this(siteId, fate, plots, underground, radius, null); }
+
 	/** Distance between plot centres. Leaves a street of at least three blocks between buildings. */
 	static final int CELL = 16;
 	static final int MAX_WIDTH = 13;
@@ -112,10 +115,13 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 		return new Plot(Use.TRADE, "The Trading Hall of " + Names.title(site.name()), x, z, TradeFloor.SIZE, TradeFloor.SIZE, storeys, -1, lookOf(town, Kind.TRADING_HALL, x, z), facing);
 	}
 
-	public static TownPlan of(History history, Residents residents, Site site) { return of(history, residents, site, true); }
+	public static TownPlan of(History history, Residents residents, Site site) { return of(history, residents, site, true, true); }
 
-	/** @param trading false for a town that players saw before there were trading halls. Its people can still build one, see {@link Expansion#halls}. */
-	public static TownPlan of(History history, Residents residents, Site site, boolean trading) {
+	/**
+	 * @param trading false for a town that players saw before there were trading halls. Its people can still build one, see {@link Expansion#halls}.
+	 * @param winding false for a place that players saw while all streets were straight
+	 */
+	public static TownPlan of(History history, Residents residents, Site site, boolean trading, boolean winding) {
 		Look town = lookOf(history, site);
 		SiteFate fate = SiteFate.of(history, site);
 		if (fate.kind() == SiteFate.Kind.WILD) {
@@ -130,7 +136,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 			return new TownPlan(site.id(), fate, List.of(new Plot(Use.DEN, Names.title(site.name()), 0, 0, size, size, 1, -1, lookOf(town, kind, 0, 0), Side.SOUTH)), false, size / 2 + 1);
 		}
 		if (Outlaws.isCamp(site) || Outlaws.isRefuge(site)) return dressed(camp(history, residents, site, fate), town);
-		return new Layout(history, residents, site, fate, town).plan(trading && hasTradingHall(site));
+		return new Layout(history, residents, site, fate, town, winding).plan(trading && hasTradingHall(site));
 	}
 
 	/** The same plan with tents that have a look. */
@@ -147,6 +153,12 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 			return radius < 12 || plots.size() < 4 ? List.of() : List.of(new Open(Yard.SUPPLIES, -7, 8), new Open(Yard.WOODPILE, 7, 8));
 		}
 		List<Open> open = new ArrayList<>();
+		if (ways != null) {
+			List<Ways.Box> taken = new ArrayList<>();
+			plots.forEach(p -> ways.take(p, taken));
+			for (int[] at : ways.fields(2 + plots.size() / 5, Yard.REACH + 2, radius + 4, taken)) open.add(new Open(Yard.of(lookOf(town, Kind.HOME, at[0], at[1])), at[0], at[1]));
+			return open;
+		}
 		int rings = plots.stream().mapToInt(Expansion::ringOf).max().orElse(0);
 		for (int x = -rings; x <= rings; x++) {
 			for (int z = -rings; z <= rings; z++) {
@@ -222,7 +234,7 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 
 	/** The same plan with its buildings in another state of repair. */
 	TownPlan shownAs(SiteFate.Kind kind) {
-		return new TownPlan(siteId, new SiteFate(kind, -1, -1), plots, underground, radius);
+		return new TownPlan(siteId, new SiteFate(kind, -1, -1), plots, underground, radius, ways);
 	}
 
 	/** Tents around a fire. */

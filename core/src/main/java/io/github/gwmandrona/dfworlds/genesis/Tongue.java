@@ -191,5 +191,12 @@ final class Tongue {
 		}) + " of " + pick(THINGS));
 	}
 
+	/** A title in which a name that begins with "the" reads well: "The Fall of the Quiet Hall", and "The Quiet Hall in the Rain". */
+	static String headline(String text) {
+		String[] words = text.split(" ");
+		for (int i = 0; i < words.length; i++) if (i == 0 || !Set.of("the", "of", "and", "a", "in", "to", "on", "for", "at").contains(words[i])) words[i] = title(words[i]);
+		return String.join(" ", words);
+	}
+
 	static String title(String word) { return Character.toUpperCase(word.charAt(0)) + word.substring(1); }
 }

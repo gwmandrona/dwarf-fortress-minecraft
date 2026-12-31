@@ -2,7 +2,7 @@
 
 == Towns
 id: towns
-picture: towns-streets | A street of elves
+picture: towns-streets | A town whose streets grew with it
 about: GUARD
 words: town, city, village, hamlet, hall, gate, castle, building, house, architecture
 opens: did in-town
@@ -18,6 +18,7 @@ Every people builds in its own way.
 | Goblins | Dark towers. They attack strangers.
 
 - Right-click an engraving in the wall of a building, on the right as you come in, to learn what happened there.
+- Streets lead from the square in the middle to all sides, and lanes branch off. No two towns have the same ones.
 - An iron golem and some guards watch over each town.
 - Banners in the streets show who holds it. A conquered town flies those of its conqueror.
 
@@ -126,11 +127,11 @@ picture: festival | A festival at night
 words: party, holiday, dance, race, contest, throwing, fireworks, banner
 opens: did at-festival
 docs: seasons-and-festivals.md
-Every town that has enough to eat celebrates once in each season. Ask for rumors to hear of one nearby. Ask anyone there what they are celebrating.
+Every town that has enough to eat celebrates once in each season. Many holidays remember something that happened to its people, such as a battle or the death of a dragon. Ask for rumors to hear of one nearby. Ask anyone there what they are celebrating.
 
 - Ask for food, and you also learn how the [[recipes|dish of the town]] is made. Or take cake from a table. Here, that is no theft.
 - Hop or crouch 12 times beside the pole to dance. Everyone there likes you better.
-- The foot race goes from corner to corner around the streets. Beat the best runner for a banner and 8 silver.
+- The foot race goes from corner to corner around the square. Follow the green sparks. Beat the best runner for a banner and 8 silver.
 - For the throwing contest, hit the targets with 8 balls from at least 8 blocks away. The middle counts 15 points.
 - Shops ask a fifth less.
 

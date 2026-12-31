@@ -33,11 +33,14 @@ final class Layout {
 	private final Random random;
 	private final boolean underground;
 	private final int rings;
+	/** Null if the streets are straight. */
+	private final Ways ways;
+	private final List<Ways.Box> ground = new ArrayList<>();
 	private final List<int[]> free = new ArrayList<>();
 	private final Set<List<Integer>> taken = new HashSet<>();
 	private final List<Plot> plots = new ArrayList<>();
 
-	Layout(History history, Residents residents, Site site, SiteFate fate, Look town) {
+	Layout(History history, Residents residents, Site site, SiteFate fate, Look town, boolean winding) {
 		this.history = history;
 		this.residents = residents;
 		this.site = site;
@@ -47,6 +50,8 @@ final class Layout {
 		underground = TownPlan.isUnderground(site);
 		// The great hall takes up the first ring.
 		rings = TownPlan.rings(site) + (underground ? 1 : 0);
+		ways = winding ? new Ways(random.nextLong(), TownPlan.rings(site)) : null;
+		if (winding && !underground) return;
 		for (int[] cell : TownPlan.cells(random, rings)) if (!underground || Math.max(Math.abs(cell[0]), Math.abs(cell[1])) > CELL) free.add(new int[] {cell[0] / CELL, cell[1] / CELL});
 	}
 
@@ -72,18 +77,44 @@ final class Layout {
 		}
 		List<HistoricalFigure> people = residents.of(site.id());
 		int homes = TownPlan.homes(site.type()) + Math.min(people.size() / 3, 12);
+		if (ways != null) ways.branch(underground ? plots.subList(0, 1) : plots);
+		Ways.Row row = ways == null || underground ? null : row(ways, town, ground, rings, 2, random);
 		for (int i = 0; i < homes; i++) {
-			int[] cell = next();
-			if (cell == null) break;
+			int[] cell = row == null ? next() : null;
+			if (row == null && cell == null) break;
 			HistoricalFigure owner = i < people.size() ? people.get(i) : null;
 			Kind trade = owner == null ? TRADES[random.nextInt(TRADES.length)] : Kind.ofTrade(Goods.tradeOf(owner));
 			String title = owner == null ? "" : "Home of " + history.figureName(owner.id());
-			int x = cell[0] * CELL, z = cell[1] * CELL, id = owner == null ? -1 : owner.id();
+			int id = owner == null ? -1 : owner.id();
+			if (row != null) {
+				Plot house = house(row, town, title, id, trade, random);
+				if (house == null) break;
+				plots.add(house);
+				continue;
+			}
+			int x = cell[0] * CELL, z = cell[1] * CELL;
 			plots.add(underground ? new Plot(Use.HOME, title, x, z, 9 + 2 * random.nextInt(2), 9 + 2 * random.nextInt(2), ROOM, id, TownPlan.lookOf(town, trade, x, z), Side.SOUTH) : home(town, title, x, z, id, trade, random));
 		}
 		int radius = plots.stream().mapToInt(p -> Math.max(Math.abs(p.x()) + p.reachX(), Math.abs(p.z()) + p.reachZ())).max().orElse(0);
 		TownPlan plan = new TownPlan(site.id(), fate, List.copyOf(plots), underground, radius);
-		return underground ? new TownPlan(site.id(), fate, plan.plots(), true, Halls.reach(plan)) : plan;
+		if (ways != null) radius = ways.settle(underground ? 0 : radius, underground ? List.of() : plots);
+		return new TownPlan(site.id(), fate, plan.plots(), underground, underground ? Halls.reach(plan) : radius, ways);
+	}
+
+	/** Houses beside winding streets, as this people builds them. */
+	static Ways.Row row(Ways ways, Look town, List<Ways.Box> taken, int rings, int spare, Random random) {
+		int back = switch (town.culture()) { case ELF -> 6; case GOBLIN -> 4; case HUMAN -> 3; default -> 2; };
+		return ways.new Row(taken, rings, spare, back, town.wealth() == 0 ? 7 : town.wealth() == 1 ? 5 : 2, random);
+	}
+
+	/** The next house in this row, or null if there is no room for any. */
+	static Plot house(Ways.Row row, Look town, String name, int owner, Kind trade, Random random) {
+		Plot size = home(town, name, 0, 1, owner, trade, random);
+		Ways.Spot spot = row.next(size.width(), size.depth());
+		if (spot == null) return null;
+		Plot house = new Plot(Use.HOME, name, spot.x(), spot.z(), size.width(), size.depth(), size.storeys(), owner, TownPlan.lookOf(town, trade, spot.x(), spot.z()), spot.facing());
+		row.take(house);
+		return house;
 	}
 
 	static Plot home(Look town, String name, int x, int z, int owner, Kind trade, Random random) {
@@ -116,7 +147,7 @@ final class Layout {
 		};
 	}
 
-	private boolean isFull() { return free.stream().allMatch(c -> taken.contains(List.of(c[0], c[1]))); }
+	private boolean isFull() { return (ways == null || underground) && free.stream().allMatch(c -> taken.contains(List.of(c[0], c[1]))); }
 
 	private int[] next() {
 		for (int[] cell : free) if (taken.add(List.of(cell[0], cell[1]))) return cell;
@@ -140,13 +171,29 @@ final class Layout {
 		};
 		if (kind == Kind.MEAD_HALL && rings > 2) wide = new int[] {13, 27};
 		if (wide != null && spacious(kind, use, name, owner, wide[0], wide[1], storeys)) return;
+		if (ways != null) {
+			beside(kind, use, name, owner, width, depth, storeys);
+			return;
+		}
 		int[] cell = next();
 		if (cell == null) return;
 		add(use, name, cell[0] * CELL, cell[1] * CELL, width, depth, storeys, owner, kind, TownPlan.inwards(cell[0], cell[1]));
 	}
 
+	/** Beside a winding street, as close to the square as possible. */
+	private boolean beside(Kind kind, Use use, String name, int owner, int width, int depth, int storeys) {
+		Ways.Spot spot = null;
+		for (int more = 0; more <= 2 && spot == null; more++) spot = ways.first(width, depth, rings + more, ground);
+		if (spot == null) return false;
+		if (use == Use.TRADE) plots.add(TownPlan.tradingHall(town, site, spot.x(), spot.z(), storeys, spot.facing()));
+		else add(use, name, spot.x(), spot.z(), width, depth, storeys, owner, kind, spot.facing());
+		ways.take(plots.getLast(), ground);
+		return true;
+	}
+
 	/** The nearest free cells that lie together, without a main street between them. */
 	private boolean spacious(Kind kind, Use use, String name, int owner, int width, int depth, int storeys) {
+		if (ways != null && !underground) return beside(kind, use, name, owner, width, depth, storeys);
 		for (int[] cell : free) {
 			for (int turn = 0; turn < 2; turn++) {
 				boolean across = turn == 0;

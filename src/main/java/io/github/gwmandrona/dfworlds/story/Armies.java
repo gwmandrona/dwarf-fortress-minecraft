@@ -408,6 +408,8 @@ final class Armies {
 
 	/** Where it lays siege to the town. */
 	double linesOf(Army army) {
+		// The town that defenders are for is behind them.
+		if (army.is(Kind.DEFENDERS)) return army.way.length();
 		int radius = living.story().place(army.orders.target()).map(p -> p.plan().radius()).orElse(40);
 		return army.way.length() - Math.min(radius + (army.is(Kind.RAIDERS) ? SIEGE_LINES / 2 : SIEGE_LINES), army.way.length() / 2);
 	}

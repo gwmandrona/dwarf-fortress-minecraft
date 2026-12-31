@@ -26,7 +26,7 @@ import net.minecraft.world.phys.AABB;
 
 /** Lets a town grow, wall itself in, empty out and fall, and settlers found a village, and looks at every block that matters. */
 public class GrowthGameTest {
-	private static final int GROUND = 225, REACH = 88;
+	private static final int GROUND = 225, REACH = 112;
 
 	private static void check(boolean condition, String message) {
 		if (!condition) throw new IllegalStateException(message);
@@ -46,7 +46,7 @@ public class GrowthGameTest {
 			level.getDataStorage().set(LivingData.TYPE, new LivingData());
 			level.getDataStorage().set(GrowthData.TYPE, new GrowthData());
 			level.getDataStorage().set(StoryData.TYPE, new StoryData());
-			exported = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> GROUND, (x, z) -> GROUND, (x, z) -> OptionalInt.empty(), Set.of(), hallless, Set.of());
+			exported = new StoryLevel(DfWorldsMod.library().load(ExportLibrary.SAMPLE), (x, z) -> GROUND, (x, z) -> GROUND, (x, z) -> OptionalInt.empty(), Set.of(), hallless, Set.of(), hallless);
 		}
 
 		private void write(String type, Object... fields) {

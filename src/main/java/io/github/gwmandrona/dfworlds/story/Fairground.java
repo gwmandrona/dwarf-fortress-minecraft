@@ -239,11 +239,11 @@ final class Fairground {
 		}
 	}
 
-	/** Out along the western street, where nobody walks into a throw, or at the end of the hall. */
+	/** Out along the western street, in a corner of the square, or at the end of the hall. */
 	static List<BlockPos> targets(StoryLevel story, StoryLevel.PlacedSite place) {
 		List<BlockPos> all = new ArrayList<>();
 		for (int side = -1; side <= 1; side++) {
-			all.add((place.plan().underground() ? Spoils.ground(story, place, side * 3, -5) : Spoils.ground(story, place, -17, -8 + side * 2)).above());
+			all.add((place.plan().underground() ? Spoils.ground(story, place, side * 3, -5) : place.plan().ways() != null ? Spoils.ground(story, place, 1 - Ways.SQUARE, -7 + side * 2) : Spoils.ground(story, place, -17, -8 + side * 2)).above());
 		}
 		return all;
 	}

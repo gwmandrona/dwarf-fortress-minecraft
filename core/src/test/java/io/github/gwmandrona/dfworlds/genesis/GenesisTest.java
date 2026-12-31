@@ -2,15 +2,20 @@ package io.github.gwmandrona.dfworlds.genesis;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.dungeon.Dungeon;
 import io.github.gwmandrona.dfworlds.dungeon.Lore;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.guild.Craft;
 import io.github.gwmandrona.dfworlds.guild.Guilds;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
+import io.github.gwmandrona.dfworlds.living.Families;
 import io.github.gwmandrona.dfworlds.living.Shield;
 import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.scar.Battles;
+import io.github.gwmandrona.dfworlds.season.Calendar;
+import io.github.gwmandrona.dfworlds.season.Festival;
+import io.github.gwmandrona.dfworlds.season.Season;
 import io.github.gwmandrona.dfworlds.story.*;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import java.io.IOException;
@@ -122,7 +127,55 @@ class GenesisTest {
 			assertTrue(world.sites().stream().filter(s -> s.type().equals("vault")).allMatch(s -> Lore.keeperOf(history, s).isPresent()), where);
 			assertTrue(world.sites().stream().filter(s -> SiteFate.of(history, s).kind().ruined()).count() >= 2, where);
 			assertTrue(world.figures().stream().filter(f -> f.isAlive() && Beasts.isBeast(f)).count() >= 8, where);
-			assertTrue(world.writtenContents().size() >= 10, where);
+			assertTrue(world.writtenContents().size() >= 120, where);
+		}
+	}
+
+	/** Centuries went by before the player came, and one can tell. */
+	@Test
+	void thePastIsLongAndRich() {
+		for (DfWorld world : MADE) {
+			String where = world.englishName();
+			assertTrue(world.currentYear() >= 200, where);
+			assertTrue(world.eras().size() >= 3 && world.eras().stream().map(Era::name).distinct().count() == world.eras().size(), where + ": " + world.eras());
+			assertTrue(world.sites().stream().filter(s -> s.ownerId() < 0 && Set.of("town", "fortress", "mountain halls", "dark fortress", "tower", "hamlet", "hillocks", "dark pits", "forest retreat").contains(s.type())).count() >= 10, where);
+			assertTrue(world.eventCollections().stream().filter(c -> c.type().equals("war")).count() >= 20, where);
+			assertTrue(world.eventCollections().stream().filter(c -> c.type().equals("battle")).count() >= 60, where);
+			assertTrue(world.eventCollections().stream().filter(c -> c.type().equals("beast attack")).count() >= 10, where);
+			List<HistoricalFigure> alive = world.figures().stream().filter(HistoricalFigure::isAlive).toList();
+			assertTrue(alive.stream().anyMatch(Curses::isVampire), where);
+			assertTrue(alive.stream().anyMatch(f -> f.fields().all("interaction_knowledge").contains("SECRET_1")), where);
+			assertTrue(alive.stream().filter(f -> f.relationships().stream().anyMatch(r -> r.type().equals(Families.FEUD_TIE))).count() >= 5, where);
+			assertTrue(world.artifacts().size() >= 40, where);
+		}
+	}
+
+	/** Nobody rules from the grave, or keeps a treasure there without a tomb, and no parent outlives reason. */
+	@Test
+	void theDeadHoldNothing() {
+		for (DfWorld world : MADE) {
+			for (Entity entity : world.entities()) if (Set.of("civilization", "sitegovernment").contains(entity.type())) for (Entity.Assignment holder : entity.assignments()) assertTrue(holder.figureId() < 0 || world.figure(holder.figureId()).isAlive(), entity.name());
+			for (HistoricalFigure figure : world.figures()) for (var link : figure.figureLinks()) if (link.type().equals("child") && !figure.isAlive()) {
+				assertTrue(world.figure(link.figureId()).birthYear() <= figure.deathYear() + 1, figure + " had a child after death");
+			}
+		}
+	}
+
+	/** What a people celebrates did happen, to them, and on that day of the year. */
+	@Test
+	void holidaysRememberSomething() {
+		for (DfWorld world : MADE) {
+			Calendar calendar = new Calendar(world);
+			int kept = 0;
+			for (Entity entity : world.entities()) for (Season season : Season.values()) {
+				Festival festival = calendar.festival(1, entity.id(), entity.race(), world.currentYear(), season);
+				if (festival.origin() < 0) continue;
+				HistoricalEvent event = world.event(festival.origin());
+				assertEquals(season, Season.of(event.seconds72() / 100_800));
+				assertTrue(new Teller(new History(world)).tell(event).isPresent(), event.toString());
+				kept++;
+			}
+			assertTrue(kept >= 8, world.englishName() + ": " + kept);
 		}
 	}
 

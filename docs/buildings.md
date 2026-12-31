@@ -25,6 +25,7 @@ Towns are written into the land when it is made, and half a town in each style w
 - Every place you have not been near yet gets the new buildings.
 - The answer is kept in `data/dfworlds_first_buildings.properties` in the save. Do not delete it.
 - Trading halls came later. A place that you had seen before that keeps its streets, and builds a hall on free ground at its edge when history goes on.
+- Winding streets came after that. A place that you had seen before, or been within about 480 blocks of, keeps its straight ones, and new houses there stay on the old grid.
 
 A new world shows everything. Make a copy of your save before you update.
 
@@ -36,6 +37,16 @@ The package `building` in `core` draws buildings without knowing Minecraft:
 2. `Architect` picks who draws it: `HumanHouse`, `DwarfHouse`, `ElfHouse`, `GoblinHouse`, `Hall`, `Exchange`, `Sanctum`, `Wild` or `Relic`. They put up volumes (`Mass`) with `Frame`, and furnish them with `Rooms`.
 3. The result is a `Drawing`, which has a `Brick` for each spot: what it is for (`Stuff`), how it is cut (`Shape`) and where it points.
 4. `Decay` turns a drawing into a ruin. `Rampart` draws walls, `Depths` halls in the rock, and `Yard` gardens and fields.
+
+## Streets
+
+No two towns have the same streets. `Ways` lets two to four main roads wander from the square to where the gateways of a town wall are, and lanes branch off from them until they meet another street. The large buildings get their places near the square before there are lanes, so lanes go around them. Houses stand along both sides and look at the street, some closer than others, and a few have a path of their own behind the first row. Fields and gardens lie between them. A lane ends at the last house it leads to, and the rest of it comes into use when the town grows.
+
+Houses only stand in four directions, because everything in them is drawn that way. Halls inside a mountain keep their straight passages.
+
+`TownPlan.ways` is null for a town with straight streets. `Expansion`, `Parcels` and `Streets` ask for that and do both.
+
+## Where the rest is
 
 In `story`, `Layout` plans streets and lots, and `Drawings` keeps finished drawings. On the Minecraft side `Masonry` turns a brick into a block for the people and region, `Grading` fits the ground to a house, and `Commons` paves streets and lays out yards.
 

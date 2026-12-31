@@ -96,7 +96,7 @@ public final class StoryLevel {
 	/** How far roofs, chimneys and branches reach over the edge of a plot. */
 	static final int EAVES = 3;
 	/** Villages up to this number keep houses of the first kind. */
-	private volatile int firstVillages = -1;
+	private volatile int firstVillages = -1, straightVillages = -1;
 
 	private final StoryLevel built;
 	/** The same without {@link #growth}. */
@@ -136,14 +136,15 @@ public final class StoryLevel {
 	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern) { this(world, ground, dry, cavern, Set.of()); }
 
 	/** @param first the sites that players saw before buildings had looks. They stay as they are. */
-	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first) { this(world, ground, dry, cavern, first, first, first); }
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first) { this(world, ground, dry, cavern, first, first, first, first); }
 
 	/**
 	 * @param first     the sites that players saw before buildings had looks. They stay as they are.
 	 * @param hallless  those that players saw before there were trading halls
 	 * @param shallow   those that players saw before there were dungeons
+	 * @param straight  those that players saw while all streets were straight
 	 */
-	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first, Set<Integer> hallless, Set<Integer> shallow) {
+	public StoryLevel(DfWorld world, SurfaceHeight ground, SurfaceHeight dry, DeepStair.CavernFloor cavern, Set<Integer> first, Set<Integer> hallless, Set<Integer> shallow, Set<Integer> straight) {
 		built = this;
 		plain = this;
 		growth = Map.of();
@@ -156,7 +157,7 @@ public final class StoryLevel {
 		WorldScale scale = WorldScale.of(world);
 		for (Site site : world.sites()) {
 			WorldScale.Area area = scale.areaOf(site);
-			PlacedSite place = place(site, (area.minX() + area.maxX() + 1) / 2, (area.minZ() + area.maxZ() + 1) / 2, first.contains(site.id()), !hallless.contains(site.id()));
+			PlacedSite place = place(site, (area.minX() + area.maxX() + 1) / 2, (area.minZ() + area.maxZ() + 1) / 2, first.contains(site.id()), !hallless.contains(site.id()), !straight.contains(site.id()));
 			places.add(place);
 			if (place.plan().underground()) {
 				forChunks(place.centerX(), place.centerZ(), place.plan().radius(), place.plan().radius(),
@@ -214,7 +215,7 @@ public final class StoryLevel {
 		streetsByChunk.putAll(built.streetsByChunk);
 		for (PlacedSite old : built.places) {
 			Site site = world.site(old.site().id());
-			TownPlan plan = new TownPlan(site.id(), SiteFate.of(history, site), old.plan().plots(), old.plan().underground(), old.plan().radius());
+			TownPlan plan = new TownPlan(site.id(), SiteFate.of(history, site), old.plan().plots(), old.plan().underground(), old.plan().radius(), old.plan().ways());
 			PlacedSite place = new PlacedSite(site, plan, old.centerX(), old.centerZ(), old.hallY(), old.gateY(), old.wayDown());
 			places.add(place);
 			plotsBySite.put(site.id(), built.plotsOf(site.id()).stream().map(p -> new PlacedPlot(place, p.plot(), p.x(), p.floorY(), p.z())).toList());
@@ -258,7 +259,7 @@ public final class StoryLevel {
 			int radius = old.plan().underground() ? old.plan().radius() : Math.max(old.plan().radius(), Math.max(grown.wall() == 0 ? 0 : TownWall.reach(grown.wall()),
 				grown.houses().stream().mapToInt(p -> Math.max(Math.abs(p.x()) + p.reachX(), Math.abs(p.z()) + p.reachZ())).max().orElse(0)));
 			PlacedSite place = radius == old.plan().radius() ? old : new PlacedSite(old.site(), new TownPlan(old.plan().siteId(), old.plan().fate(), old.plan().plots(),
-				old.plan().underground(), radius), old.centerX(), old.centerZ(), old.hallY(), old.gateY(), old.wayDown());
+				old.plan().underground(), radius, old.plan().ways()), old.centerX(), old.centerZ(), old.hallY(), old.gateY(), old.wayDown());
 			places.add(place);
 			if (place == old && grown.houses().isEmpty()) continue;
 			List<PlacedPlot> plots = new ArrayList<>(plain.plotsOf(old.site().id()).stream().map(p -> new PlacedPlot(place, p.plot(), p.x(), p.floorY(), p.z())).toList());
@@ -323,12 +324,15 @@ public final class StoryLevel {
 	}
 
 	/** Call it before the first {@link #after}. */
-	void keepVillages(int last) { firstVillages = last; }
+	void keepVillages(int last, int straight) {
+		firstVillages = last;
+		straightVillages = straight;
+	}
 
 	/** A village that settlers founded. It begins as a camp. */
 	private PlacedSite village(History history, Site site) {
 		int x = site.fields().getInt("x"), z = site.fields().getInt("z"), y = dry.at(x, z);
-		return new PlacedSite(site, site.id() <= built.firstVillages ? Expansion.village(history, site) : Expansion.dressedVillage(history, site), x, z, y, y, Optional.empty());
+		return new PlacedSite(site, site.id() <= built.firstVillages ? Expansion.village(history, site) : Expansion.dressedVillage(history, site, site.id() > built.straightVillages), x, z, y, y, Optional.empty());
 	}
 
 	/** True for what settlers founded since the export, and not a player. */
@@ -358,8 +362,8 @@ public final class StoryLevel {
 		if (!here.contains(place)) here.add(place);
 	}
 
-	private PlacedSite place(Site site, int x, int z, boolean first, boolean trading) {
-		TownPlan plan = first ? TownPlan.first(history, residents, site) : TownPlan.of(history, residents, site, trading);
+	private PlacedSite place(Site site, int x, int z, boolean first, boolean trading, boolean winding) {
+		TownPlan plan = first ? TownPlan.first(history, residents, site) : TownPlan.of(history, residents, site, trading, winding);
 		int gate = dry.at(x, z);
 		if (!plan.underground()) return new PlacedSite(site, plan, x, z, gate, gate, Optional.empty());
 		int lowest = gate;
@@ -506,6 +510,9 @@ public final class StoryLevel {
 		int east = pos.getX() - placed.x(), south = pos.getZ() - placed.z(), above = pos.getY() - placed.floorY();
 		return Math.abs(east) <= plot.reachX() + EAVES && Math.abs(south) <= plot.reachZ() + EAVES && above >= -8 && Drawings.whole(plot).get(plot.ownX(east, south), above, plot.ownZ(east, south)) != null;
 	}
+
+	/** True if a building in the new style has a block here, also where it reaches over its plot. */
+	boolean isDrawn(BlockPos pos) { return plotsIn(ChunkPos.containing(pos)).stream().anyMatch(p -> p.plot().look() != null && drawn(p, pos)); }
 
 	/** Buildings above ground whose plot has this column. */
 	boolean isOnPlot(int x, int z) { return plotsIn(new ChunkPos(x >> 4, z >> 4)).stream().anyMatch(p -> covers(p, x, z)); }

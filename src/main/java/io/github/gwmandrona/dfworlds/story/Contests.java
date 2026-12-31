@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 final class Contests {
 	static final int THROWS = 8;
 	private static final int THANKS = 5;
-	/** A race goes around the outer streets of a town, or three times around the square of a small one. */
+	/** A race goes around the outer streets of a town on a grid, or three times around the square of any other. */
 	private static final int LONG_WAY = 24, SHORT_WAY = 8, LAPS = 3;
 	/** Blocks in a second. Players sprint at 5.6, and walk at 4.3. */
 	private static final double RIVAL_SPEED = 4.9;
@@ -79,7 +79,7 @@ final class Contests {
 
 	// --- The race ----------------------------------------------------------------------------------------------------------
 
-	private static int away(StoryLevel.PlacedSite place) { return place.plan().radius() >= LONG_WAY + 4 ? LONG_WAY : SHORT_WAY; }
+	private static int away(StoryLevel.PlacedSite place) { return place.plan().radius() >= LONG_WAY + 4 && place.plan().ways() == null ? LONG_WAY : SHORT_WAY; }
 
 	static int corners(StoryLevel.PlacedSite place) { return away(place) == LONG_WAY ? 5 : 4 * LAPS + 1; }
 

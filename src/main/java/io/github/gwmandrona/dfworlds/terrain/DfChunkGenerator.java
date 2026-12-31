@@ -8,7 +8,6 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import java.io.UncheckedIOException;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -49,7 +48,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 public final class DfChunkGenerator extends ChunkGenerator {
 	/**
 	 * The export's name is saved with the world, so a save keeps its land when newer exports appear. The world preset
-	 * leaves it out, which picks the newest export at that moment, or a world of the mod if there is none. Whether the export had rock layers then is saved too, so
+	 * leaves it out, which picks the newest export at that moment, or a world that nobody has seen before if there is none. Whether the export had rock layers then is saved too, so
 	 * that adding them later does not change the rock in half of the world.
 	 */
 	static final MapCodec<DfChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -82,7 +81,7 @@ public final class DfChunkGenerator extends ChunkGenerator {
 
 	private static DfChunkGenerator create(HolderGetter<Biome> biomes, String exportName, boolean realRock) {
 		if (exportName.equals(ANY_NEW)) {
-			return of(biomes, ExportLibrary.newName(ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE)));
+			return of(biomes, ExportLibrary.another());
 		}
 		if (!exportName.isEmpty()) {
 			return new DfChunkGenerator(biomes, exportName, realRock);

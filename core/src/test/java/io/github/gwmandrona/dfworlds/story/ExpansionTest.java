@@ -70,7 +70,7 @@ class ExpansionTest {
 					assertTrue(lots.size() >= 4 && lots.size() <= Expansion.GUILD_LOTS, lots.size() + " places for " + guild.name() + " in " + site);
 					for (TownPlan.Plot lot : lots) {
 						assertEquals(guild.craft().house(), lot.look().kind());
-						assertTrue(Math.abs(lot.x()) > lot.reachX() && Math.abs(lot.z()) > lot.reachZ(), "On a main street: " + lot);
+						for (int x = -lot.reachX(); x <= lot.reachX(); x++) for (int z = -lot.reachZ(); z <= lot.reachZ(); z++) assertFalse(!plan.underground() && Streets.covers(plan, false, lot.x() + x, lot.z() + z, 0), "On a street: " + lot);
 						if (!plan.underground()) plan.plots().forEach(p -> assertFalse(Expansion.overlap(p, lot), lot + " stands in " + p));
 					}
 				}

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.genesis;
 
+import io.github.gwmandrona.dfworlds.curse.Masquerade;
 import io.github.gwmandrona.dfworlds.living.Chronicler;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.Shield;
@@ -7,6 +8,7 @@ import io.github.gwmandrona.dfworlds.model.*;
 import io.github.gwmandrona.dfworlds.scar.Battle;
 import io.github.gwmandrona.dfworlds.scar.Battles;
 import java.util.*;
+import java.util.function.IntConsumer;
 
 /**
  * Makes a whole new world from a number: its land, the peoples who settle there, and what they lived through. It has the form of a
@@ -17,11 +19,11 @@ import java.util.*;
  */
 public final class Genesis {
 	/** Goes up by one with every release that makes other worlds than the one before. */
-	public static final int VERSION = 1;
+	public static final int VERSION = 2;
 	/** Tiles along each side, as in The Realms of Soul. */
 	public static final int SIZE = 65;
 	/** How many years the history runs on by itself before the player arrives. */
-	private static final int LIVED = 40;
+	private static final int LIVED = 25;
 	private static final int SEASONS = 4;
 	private static final int ATTEMPTS = 20;
 	private static final int REMEMBERED = 40;
@@ -31,13 +33,15 @@ public final class Genesis {
 
 	private Genesis() {}
 
-	/** Takes a few seconds. */
-	public static DfWorld make(long seed) {
+	public static DfWorld make(long seed) { return make(seed, year -> {}); }
+
+	/** Takes a few seconds. @param passing is told which year it is, again and again */
+	public static DfWorld make(long seed, IntConsumer passing) {
 		RuntimeException last = null;
 		for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
 			long luck = mix(seed * 31 + attempt);
 			try {
-				DfWorld world = live(begin(luck), luck);
+				DfWorld world = live(begin(luck, passing), luck, passing);
 				String fault = faultOf(world);
 				if (fault == null) return world;
 				last = new IllegalStateException(fault);
@@ -56,8 +60,8 @@ public final class Genesis {
 		return value ^ value >>> 31;
 	}
 
-	/** The world after its first years, before its history runs by itself. */
-	static DfWorld begin(long seed) {
+	/** The world after its first centuries, before its history runs by itself. */
+	static DfWorld begin(long seed, IntConsumer passing) {
 		Lands land = new Lands(SIZE, mix(seed + 1));
 		Tongue tongue = new Tongue(mix(seed + 2));
 		DfWorld.Builder world = new DfWorld.Builder();
@@ -69,16 +73,20 @@ public final class Genesis {
 		world.mountainPeaks = land.peaks(tongue);
 		world.rivers = land.rivers(tongue);
 		world.undergroundRegions = land.underground();
-		Peoples peoples = new Peoples(land, tongue, mix(seed + 3));
+		Peoples peoples = new Peoples(land, tongue, mix(seed + 3), passing);
 		peoples.into(world);
 		world.tiles = land.tiles(peoples.roads());
+		Masquerade.hide(world, List.of());
 		return world.build();
 	}
 
 	/** Lets time pass, and writes down the world as it is then. */
-	static DfWorld live(DfWorld start, long seed) {
+	static DfWorld live(DfWorld start, long seed, IntConsumer passing) {
 		Chronicler chronicler = new Chronicler(start, List.of(), mix(seed + 4));
-		for (int season = 0; season < LIVED * SEASONS; season++) chronicler.pass(Shield.NONE, List.of());
+		for (int season = 0; season < LIVED * SEASONS; season++) {
+			passing.accept(start.currentYear() + season / SEASONS);
+			chronicler.pass(Shield.NONE, List.of());
+		}
 		DfWorld end = chronicler.present().toWorld();
 		int first = start.events().stream().mapToInt(HistoricalEvent::id).max().orElse(-1) + 1;
 		List<HistoricalEvent> since = end.events().stream().filter(e -> e.id() >= first).toList();

@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.client;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.terrain.DfChunkGenerator;
 import java.util.Optional;
 import net.minecraft.client.gui.screens.AlertScreen;
@@ -42,6 +43,13 @@ public final class WorldPicker {
 			WorldCreationUiState state = creating.getUiState();
 			state.getNormalPresetList().stream().filter(type -> type.preset() != null && isOurs(type.preset().unwrapKey())).findFirst()
 				.ifPresent(state::setWorldType);
+		}
+	}
+
+	/** Another version of the mod would make another world from the same number, and the copy stays in the game it belongs to. So this one gets a new world. */
+	public static void renew(CreateWorldScreen screen) {
+		if (screen.getUiState().getSettings().selectedDimensions().overworld() instanceof DfChunkGenerator generator && ExportLibrary.isNew(generator.exportName()) && !DfWorldsMod.library().has(generator.exportName())) {
+			choose(screen, ExportLibrary.newName(ExportLibrary.numberOf(generator.exportName())));
 		}
 	}
 

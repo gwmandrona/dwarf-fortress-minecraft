@@ -88,12 +88,12 @@ The export puts several files in your Dwarf Fortress folder. Their names start w
 2. Copy the files into it without renaming them. The mod reads the current year from the names. A zip of the files works too, and is an easy way to share a world.
 3. Your world now shows up under **Choose a World...** when you create a Minecraft world. If a file is missing or incomplete, that page says which one.
 
-If you don't pick one, the mod uses the world you exported last.
+If you don't pick one, the mod uses the world you exported last. Without an export of your own, it makes a new world for each game.
 
 ## 4. Create the Minecraft world
 
 1. Choose **Singleplayer** and **Create New World**. The world type is already **Dwarf Fortress**. For a normal Minecraft world, change it on the **World** tab.
-2. To see the worlds you can play in, open the **World** tab and click **Choose a World...** It shows each one's map, age, towns and beasts. **A new world** at the top is one that nobody has seen before. **Another one** makes the next, and the same number always makes the same world. See [New worlds](world-generator.md).
+2. To see the worlds you can play in, open the **World** tab and click **Choose a World...** It shows each one's map, age, towns and beasts. **A new world** at the top is one that nobody has seen before, and what you get if you don't choose. **Another one** makes the next, and the same number always makes the same world. See [New worlds](world-generator.md).
 3. Create the world.
 
 Before you start, you choose your people, your hometown, and the skills and goods you bring. Everything is filled in already, so you can also just press **Set out**. The journal then opens and tells you what to try first. See [Making a character](embark.md).
@@ -111,7 +111,7 @@ The mod goes on the server and on every player's computer. Before the server mak
 | `dfworlds\:realms_of_soul` | The Realms of Soul, made in Dwarf Fortress |
 | `dfworlds\:realm_of_beginnings` | The Realm of Beginnings, small and made up |
 | `dfworlds\:new_world` | A new world that nobody has seen before |
-| `dfworlds\:dwarf_fortress` | The export in the server's own `dfworlds` folder, or the first world above if there is none |
+| `dfworlds\:dwarf_fortress` | The export in the server's own `dfworlds` folder, or a new world if there is none |
 
 Only the server needs the export. Each player makes a character when they join.
 

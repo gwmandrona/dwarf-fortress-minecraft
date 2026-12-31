@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 public record Occasion(int id, String name, List<Act> acts) {
 	/** The field of an entity that holds one of these, as {@link #toString} writes it. */
 	public static final String FIELD = "occasion";
+	/** The field of an entity that says what a holiday is held for, as the holiday's id and that of an event with | between them. */
+	public static final String ORIGIN = "occasion_origin";
 
 	/** @param types what is on the schedule, as the export names it */
 	public static Occasion of(int id, String name, List<String> types) {

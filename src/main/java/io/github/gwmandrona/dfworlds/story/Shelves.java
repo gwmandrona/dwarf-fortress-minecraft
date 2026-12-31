@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Market;
 import io.github.gwmandrona.dfworlds.coin.Prices;
 import io.github.gwmandrona.dfworlds.creature.Crime;
+import io.github.gwmandrona.dfworlds.fighting.ManualItem;
 import io.github.gwmandrona.dfworlds.lore.Book;
 import io.github.gwmandrona.dfworlds.lore.Library;
 import io.github.gwmandrona.dfworlds.lore.Scribe;
@@ -85,6 +86,7 @@ final class Shelves {
 			}
 			// Whoever kept books often kept a recipe too.
 			if (hoard != null) Stores.put(hoard, Samples.of(level, Samples.PAGE, new Random(site.id() * 613L)));
+			if (hoard != null) for (ItemStack manual : ManualItem.perhaps(level, new Random(site.id() * 877L), 3)) Stores.put(hoard, manual);
 			return;
 		}
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site.id());

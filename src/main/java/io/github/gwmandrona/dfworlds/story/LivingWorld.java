@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.ForgottenBeasts;
+import io.github.gwmandrona.dfworlds.fighting.Masters;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Legend;
@@ -81,6 +82,7 @@ final class LivingWorld {
 
 	private final ServerLevel level;
 	private final LivingData data;
+	private final StoryLevel exported;
 	private final Upkeep upkeep;
 	private final Raids raids;
 	private final Moods moods;
@@ -119,6 +121,7 @@ final class LivingWorld {
 	private Map<Integer, Plenty> plenties = Map.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
+		this.exported = exported;
 		this.level = level;
 		data = LivingData.of(level);
 		upkeep = new Upkeep(this, data);
@@ -154,6 +157,9 @@ final class LivingWorld {
 	}
 
 	ServerLevel level() { return level; }
+	/** How it was before anything happened in this game. */
+	StoryLevel exported() { return exported; }
+
 	StoryLevel story() { return story; }
 	Upkeep upkeep() { return upkeep; }
 	Raids raids() { return raids; }
@@ -743,6 +749,7 @@ final class LivingWorld {
 		intrigues.shield(sites, figures);
 		nights.shield(figures);
 		Smiths.shield(level, sites, figures);
+		Masters.shield(level, sites, figures);
 		Jobs.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.
 		vampires.scene().ifPresent(site -> {

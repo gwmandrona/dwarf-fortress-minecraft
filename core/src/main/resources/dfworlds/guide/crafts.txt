@@ -131,6 +131,8 @@ Five kinds of weapons join sword, axe and spear. Each asks for another way to fi
 
 Greatsword and halberd take both hands, so you cannot raise a shield beside them.
 
+Each kind also has [[moves|moves]] of its own that you can learn.
+
 Hammers and flails break stone, metal and glass like a mace does. That helps against [[great-beasts|great beasts]].
 
 Dagger and greatsword train you as a swordsman, the halberd as an axeman, hammer and flail as a maceman.

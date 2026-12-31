@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.gwmandrona.dfworlds.settings.Setting;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
+import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -56,13 +58,15 @@ public class SettingsClientTest implements FabricClientGameTest {
 			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + ROW + 6));
 			context.waitTicks(3);
 			picture(context, "settings-changed");
-			// The page about wounds shows up beside the others.
+			// Down to the end of the list. The page about wounds shows up beside the others.
 			context.getInput().setCursorPos(4 * (left() + 40), 4 * (top() + 40));
-			for (int i = 0; i < 9; i++) {
+			for (int i = 0; i < 15; i++) {
 				context.getInput().scroll(-1);
 				context.waitTick();
 			}
-			step(context, 0, 7, true);
+			// Nine rows fit, and the last setting is in the last one.
+			List<Setting> dangers = Stream.of(Setting.values()).filter(setting -> setting.group() == Setting.Group.DANGERS).toList();
+			step(context, 0, 9 - dangers.size() + dangers.indexOf(Setting.INJURIES), true);
 			expect(context, game, Setting.INJURIES, 1);
 			context.waitTicks(30);
 			picture(context, "settings-injuries");

@@ -71,11 +71,6 @@ done: did ordered-gear
 page: made-to-order
 Bring a smith bars and silver, and get a weapon with a name of its own half a day later.
 
-== Get good at something
-done: did skilled
-page: skills
-Reach level 5 in any skill. You get better at whatever you do.
-
 == Forge steel
 done: item dfworlds:steel_ingot
 page: steel
@@ -85,6 +80,23 @@ Iron, coal and a flux stone. Steel digs what diamond digs.
 done: did made-alloy
 page: crucible
 Set a crucible on something hot, and melt a little of a soft metal into a hard one. What it does is different in every world.
+
+= Learn to fight | dfworlds:fighting_manual
+
+== Get good at something
+done: did skilled
+page: skills
+Reach level 5 in any skill. You get better at whatever you do.
+
+== Learn a move
+done: did learned-move
+page: masters
+Ask people for rumors until one tells you of a master. Do what they ask for, and they show you how to fight.
+
+== Read an enemy's move
+done: did read-move
+page: signs
+A bell rings and sparks gather around them. Step aside at the last moment, and strike while they are open.
 
 == Slay a great beast
 done: did slew-beast

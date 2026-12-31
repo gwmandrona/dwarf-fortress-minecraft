@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 public record Guide(List<Chapter> chapters) {
 	static final Set<String> FIELDS = Set.of("id", "icon", "picture", "about", "words", "opens", "docs", "code", "added");
 	/** The keys that a page can name, such as {@code {journal}}. */
-	public static final List<String> KEYS = List.of("journal", "legends", "minimap", "compass", "hud", "guide");
+	public static final List<String> KEYS = List.of("journal", "legends", "minimap", "compass", "hud", "guide", "move", "moves");
 	private static final Pattern KEY = Pattern.compile("\\{(\\w+)}");
 	private static final Pattern LINK = Pattern.compile("\\[\\[([a-z0-9-]+)\\|([^\\]]+)]]");
 	private static final Guide BOOK = load();

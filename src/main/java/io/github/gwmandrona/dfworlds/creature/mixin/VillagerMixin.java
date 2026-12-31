@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Guards;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
+import io.github.gwmandrona.dfworlds.fighting.Duels;
 import io.github.gwmandrona.dfworlds.story.Scarcity;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +37,7 @@ abstract class VillagerMixin {
 		target = "Lnet/minecraft/world/entity/ai/Brain;tick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V"))
 	private boolean dfworlds$leaveRoutine(Brain<Villager> brain, ServerLevel level, LivingEntity villager) {
 		Villager self = (Villager) (Object) this;
-		return !Companions.isTravelling(self) && !Guards.isFighting(self);
+		return !Companions.isTravelling(self) && !Guards.isFighting(self) && !Duels.isDueling(self);
 	}
 
 	/** The anvils and looms in a town belong to those who live there. History knows who has which trade, so nobody else takes one up because of them. */

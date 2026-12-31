@@ -11,6 +11,8 @@ public enum Skill {
 	SHIELD_USER(Group.COMBAT, "Shield user", 0.50, "A disabled shield recovers %d%% sooner.", "Block attacks with a shield."),
 	ARMOR_USER(Group.COMBAT, "Armor user", 0.20, "%d%% less knockback while you wear armor.", "Take hits while you wear armor."),
 	AMBUSHER(Group.COMBAT, "Ambusher", 0.50, "%d%% harder to notice while you sneak.", "Sneak near enemies without being noticed."),
+	STRIKER(Group.COMBAT, "Striker", 1, "%d%% more damage with bare hands.", "Hit things with empty hands."),
+	DODGER(Group.COMBAT, "Dodger", 0.50, "Whoever you read stays open %d%% longer.", "Read the moves of enemies: step out of their way, or block them in time."),
 	MINER(Group.EVERYDAY, "Miner", 0.25, "%d%% faster digging with a pickaxe.",
 		"Dig stone and ore with a pickaxe. Ore and hard rock teach the most. Blocks you placed teach nothing."),
 	WOOD_CUTTER(Group.EVERYDAY, "Wood cutter", 0.25, "%d%% faster chopping with an axe.",
@@ -76,6 +78,8 @@ public enum Skill {
 			case "SHIELD" -> SHIELD_USER;
 			case "ARMOR" -> ARMOR_USER;
 			case "SNEAK" -> AMBUSHER;
+			case "GRASP_STRIKE", "WRESTLING", "STANCE_STRIKE" -> STRIKER;
+			case "DODGING" -> DODGER;
 			case "MINING" -> MINER;
 			case "WOODCUTTING" -> WOOD_CUTTER;
 			case "PLANT" -> GROWER;

@@ -16,7 +16,7 @@
 		"main": ["io.github.gwmandrona.dfworlds.DfWorldsMod"],
 		"client": ["io.github.gwmandrona.dfworlds.client.DfWorldsClient"]
 	},
-	"mixins": ["dfworlds.creature.mixins.json", "dfworlds.smithing.mixins.json", "dfworlds.terrain.mixins.json", "dfworlds.season.mixins.json", "dfworlds.machine.mixins.json", "dfworlds.coin.mixins.json", "dfworlds.ship.mixins.json",
+	"mixins": ["dfworlds.creature.mixins.json", "dfworlds.smithing.mixins.json", "dfworlds.fighting.mixins.json", "dfworlds.terrain.mixins.json", "dfworlds.season.mixins.json", "dfworlds.machine.mixins.json", "dfworlds.coin.mixins.json", "dfworlds.ship.mixins.json",
 		{ "config": "dfworlds.client.mixins.json", "environment": "client" }],
 	"depends": {
 		"fabricloader": ">=0.20.1",

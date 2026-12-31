@@ -58,6 +58,10 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> PIRATES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("pirates"));
 	public static final GameRule<Strength> PIRATE_STRENGTH = strength("pirate_strength");
 
+	/** Whether some enemies use special moves. */
+	public static final GameRule<Boolean> SKILLED_FOES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("skilled_foes"));
+	public static final GameRule<Strength> SKILLED_FOE_STRENGTH = strength("skilled_foe_strength");
+
 	/** Whether evil lands have foul weather, clouds that turn the living, and dead who get up. */
 	public static final GameRule<Boolean> CURSED_LANDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cursed_lands"));
 	public static final GameRule<Strength> CURSED_LAND_STRENGTH = strength("cursed_land_strength");
@@ -165,6 +169,7 @@ public final class WorldSettings {
 			case CULTS -> CULTS;
 			case CURSED_LANDS -> CURSED_LANDS;
 			case PIRATES -> PIRATES;
+			case SKILLED_FOES -> SKILLED_FOES;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
 			case ALCHEMY -> ALCHEMY;
@@ -205,6 +210,7 @@ public final class WorldSettings {
 			case CULTS -> CULT_STRENGTH;
 			case CURSED_LANDS -> CURSED_LAND_STRENGTH;
 			case PIRATES -> PIRATE_STRENGTH;
+			case SKILLED_FOES -> SKILLED_FOE_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};
 	}

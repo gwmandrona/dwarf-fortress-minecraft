@@ -134,6 +134,9 @@ public final class PlayerSkills {
 	}
 
 	static Skill weaponSkill(ItemStack held) {
+		if (held.isEmpty()) {
+			return Skill.STRIKER;
+		}
 		if (held.is(ItemTags.SWORDS) || Blows.isBlade(held)) {
 			return Skill.SWORDSMAN;
 		}

@@ -45,7 +45,10 @@ final class Doorsteps {
 				// One block up or down for each block away from the door.
 				int highest = floor.getY() + away - 1, lowest = floor.getY() - away;
 				if (ground > highest) {
-					for (int y = highest + 1; y <= Math.max(ground, highest + HEADROOM); y++) out.accept(floor.atY(y), Blocks.AIR.defaultBlockState());
+					for (int y = highest + 1; y <= Math.max(ground, highest + HEADROOM); y++) {
+						// The roof over the door stays, however steep the slope is.
+						if (y <= floor.getY() + HEADROOM || !story.isDrawn(floor.atY(y))) out.accept(floor.atY(y), Blocks.AIR.defaultBlockState());
+					}
 					out.accept(floor.atY(highest), step);
 				}
 				for (int y = ground + 1; y <= lowest; y++) out.accept(floor.atY(y), step);

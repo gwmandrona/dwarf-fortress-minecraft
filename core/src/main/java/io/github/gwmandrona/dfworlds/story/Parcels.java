@@ -57,7 +57,14 @@ public final class Parcels {
 		}
 		if (wall > 0) rings = Math.min(rings, wall);
 		List<Parcel> all = new ArrayList<>();
-		for (int x = -rings; x <= rings; x++) {
+		if (built.ways() != null) {
+			List<Ways.Box> ground = Expansion.ground(built, true);
+			for (Holding.Kind kind : List.of(Holding.Kind.PLOT, Holding.Kind.ESTATE)) {
+				int size = 2 * kind.reach() + 1, most = wall > 0 || kind == Holding.Kind.PLOT ? rings : MOST_RINGS;
+				built.ways().all(size, size, most, ground).stream().map(s -> new Parcel(kind, s.x(), s.z())).filter(p -> p.ring() <= most).forEach(all::add);
+			}
+		}
+		for (int x = -rings; x <= rings && built.ways() == null; x++) {
 			for (int z = -rings; z <= rings; z++) {
 				if ((x != 0 || z != 0) && !taken.contains(List.of(x, z))) all.add(new Parcel(Holding.Kind.PLOT, x * CELL, z * CELL));
 				// Not across a main street, and not on the square.
@@ -72,10 +79,10 @@ public final class Parcels {
 		return all;
 	}
 
-	/** The house that townspeople build on a piece of land, in their own way and with its door to the square. */
+	/** The house that townspeople build on a piece of land, in their own way and with its door to the square or the street. */
 	public static Plot house(TownPlan built, int x, int z) {
 		if (built.look() == null) return new Plot(Use.HOME, "", x, z, HOUSE, HOUSE, STOREYS, -1);
-		return new Plot(Use.HOME, "", x, z, HOUSE, HOUSE, STOREYS, -1, TownPlan.lookOf(built.look(), Kind.HOME, x, z), TownPlan.inwards(x, z));
+		return new Plot(Use.HOME, "", x, z, HOUSE, HOUSE, STOREYS, -1, TownPlan.lookOf(built.look(), Kind.HOME, x, z), built.ways() == null ? TownPlan.inwards(x, z) : built.ways().facing(x, z));
 	}
 
 	/** Blocks of floor in a house, on all its floors. */

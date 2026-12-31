@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Finds exports. The player's own are folders or zip files inside the library folder, or loose files directly in it. They
@@ -55,6 +56,7 @@ public final class ExportLibrary {
 	private final Map<String, DfWorld> loaded = new HashMap<>();
 	/** The folder of the saved game that is open, or null. */
 	private Path game;
+	private volatile int making;
 
 	public ExportLibrary(Path folder) {
 		this(folder, SHELF);
@@ -82,6 +84,9 @@ public final class ExportLibrary {
 	/** What the world that is made from this number goes by. */
 	public static String newName(long number) { return NEW + Genesis.VERSION + "/" + number; }
 
+	/** A world that nobody has seen before. */
+	public static String another() { return newName(ThreadLocalRandom.current().nextInt(1, 1_000_000_000)); }
+
 	public static boolean isNew(String name) { return name.startsWith(NEW); }
 
 	/** The number that a new world was made from. */
@@ -107,10 +112,17 @@ public final class ExportLibrary {
 		}
 	}
 
+	/** The year that has come in the world that is being made right now, or 0. */
+	public int making() { return making; }
+
 	private DfWorld readNew(String name) throws IOException {
 		if (isKept(name)) return WorldFile.read(game.resolve(KEPT));
 		if (!has(name)) throw new IOException("it was made by another version of the mod, and its file " + KEPT + " is not in the saved game any more");
-		return Genesis.make(numberOf(name));
+		try {
+			return Genesis.make(numberOf(name), year -> making = year);
+		} finally {
+			making = 0;
+		}
 	}
 
 	/** Every world: the player's own, newest first, then the ready-made ones, with the sample last. */
@@ -129,10 +141,9 @@ public final class ExportLibrary {
 		return names().getFirst();
 	}
 
-	/** The same, but passes over exports with files missing, so that one can always start a game. */
+	/** What a game starts in unless its player chooses: the newest export that has all its files, or else a world that nobody has seen before. */
 	public String playableName() {
-		return find().stream().filter(files -> files.missing().isEmpty()).map(ExportFiles::name).findFirst()
-			.orElse(builtIn.getFirst().name());
+		return find().stream().filter(files -> files.missing().isEmpty()).map(ExportFiles::name).findFirst().orElseGet(ExportLibrary::another);
 	}
 
 	/** Loads the export the first time, then returns the same world again. */

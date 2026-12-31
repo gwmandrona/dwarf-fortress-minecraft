@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.building.Kind;
 import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.building.TradeFloor;
+import io.github.gwmandrona.dfworlds.building.Yard;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.guild.Craft;
 import io.github.gwmandrona.dfworlds.living.Present;
@@ -28,6 +30,8 @@ public final class Expansion {
 	/** Places for the house of one guild at most, half of them for large ones. */
 	public static final int GUILD_LOTS = 200;
 	private static final int CELL = TownPlan.CELL;
+	/** Beside winding streets there would be no end to them otherwise. */
+	private static final int MOST_LOTS = 90;
 
 	private Expansion() {}
 
@@ -37,9 +41,13 @@ public final class Expansion {
 		return new TownPlan(site.id(), SiteFate.of(history, site), plots, false, 12);
 	}
 
-	/** The same with the looks of its people. */
-	public static TownPlan dressedVillage(History history, Site site) {
-		return TownPlan.dressed(village(history, site), TownPlan.lookOf(history, site));
+	/** The same with the looks of its people. @param winding false for one that was founded while all streets were straight */
+	public static TownPlan dressedVillage(History history, Site site, boolean winding) {
+		TownPlan camp = TownPlan.dressed(village(history, site), TownPlan.lookOf(history, site));
+		if (!winding) return camp;
+		Ways ways = new Ways(site.id() * 0x9E3779B97F4A7C15L, VILLAGE_RINGS - 2);
+		ways.branch(List.of());
+		return new TownPlan(camp.siteId(), camp.fate(), camp.plots(), false, camp.radius(), ways);
 	}
 
 	/** True if people live there in houses, and could need more of them. */
@@ -66,6 +74,7 @@ public final class Expansion {
 			rings = Math.min(MOST_RINGS, MORE_RINGS + built.plots().stream().mapToInt(Expansion::ringOf).max().orElse(1));
 		}
 		Random random = new Random(built.siteId() * 0x9E3779B97F4A7C15L ^ 0x5DEECE66DL);
+		if (built.ways() != null) return beside(built, village, rings, random);
 		List<Plot> lots = new ArrayList<>();
 		for (int ring = 1; ring <= rings; ring++) {
 			List<int[]> cells = new ArrayList<>();
@@ -88,6 +97,33 @@ public final class Expansion {
 		return lots;
 	}
 
+	private static List<Plot> beside(TownPlan built, boolean village, int rings, Random random) {
+		List<Ways.Box> taken = ground(built, true);
+		Ways.Row row = Layout.row(built.ways(), built.look(), taken, rings, 0, random);
+		List<Plot> lots = new ArrayList<>();
+		while (lots.size() < MOST_LOTS) {
+			Plot lot;
+			if (village && lots.size() == TAVERN) {
+				Ways.Spot spot = row.next(13, 13);
+				lot = spot == null ? null : new Plot(Use.TAVERN, "Tavern", spot.x(), spot.z(), 13, 13, 2, -1, TownPlan.lookOf(built.look(), Kind.TAVERN, spot.x(), spot.z()), spot.facing());
+				if (lot != null) row.take(lot);
+			} else {
+				lot = Layout.house(row, built.look(), "", -1, Layout.TRADES[random.nextInt(Layout.TRADES.length)], random);
+			}
+			if (lot == null) break;
+			lots.add(lot);
+		}
+		return lots;
+	}
+
+	/** What stands on the surface of a place with winding streets. */
+	static List<Ways.Box> ground(TownPlan built, boolean yards) {
+		List<Ways.Box> taken = new ArrayList<>();
+		built.plots().stream().filter(p -> !built.underground() || p.use() == Use.GATE).forEach(p -> built.ways().take(p, taken));
+		if (yards) built.open().forEach(o -> taken.add(new Ways.Box(o.x(), o.z(), Yard.REACH, Yard.REACH)));
+		return taken;
+	}
+
 	/**
 	 * Where a town that was built without a trading hall can put one, the best place first. Always the same for the same
 	 * town. Some of these lie on {@link #lots}, so look at what stands there first.
@@ -98,6 +134,7 @@ public final class Expansion {
 		if (!TownPlan.hasTradingHall(site) || !canGrow(built) || built.plots().stream().anyMatch(p -> p.use() == Use.TRADE)) return List.of();
 		Set<List<Integer>> taken = new HashSet<>();
 		int rings = built.underground() ? MORE_RINGS + 1 : Math.min(MOST_RINGS, MORE_RINGS + built.plots().stream().mapToInt(Expansion::ringOf).max().orElse(1));
+		if (built.ways() != null) return built.ways().all(TradeFloor.SIZE, TradeFloor.SIZE, MOST_RINGS, ground(built, false)).stream().map(s -> TownPlan.tradingHall(look, site, s.x(), s.z(), 2, s.facing())).toList();
 		if (!built.underground()) built.plots().forEach(p -> cellsOf(p).forEach(taken::add));
 		List<Plot> halls = new ArrayList<>();
 		for (int x = -rings; x < rings; x++) {
@@ -121,6 +158,15 @@ public final class Expansion {
 		if (!canGrow(built)) return List.of();
 		Set<List<Integer>> taken = new HashSet<>();
 		int rings = built.underground() ? MORE_RINGS + 1 : Math.min(MOST_RINGS, MORE_RINGS + built.plots().stream().mapToInt(Expansion::ringOf).max().orElse(1));
+		if (built.ways() != null) {
+			List<Ways.Box> ground = ground(built, true);
+			List<Plot> all = new ArrayList<>();
+			if (!craft.isSecret()) built.ways().all(29, 13, rings, ground).stream().limit(GUILD_LOTS / 2).forEach(s -> all.add(guildHouse(look, craft, s.x(), s.z(), 29, s.facing())));
+			// Thieves live where nobody looks twice.
+			built.ways().all(13, 13, rings, ground).stream().filter(s -> !craft.isSecret() || Math.max(Math.abs(s.x()), Math.abs(s.z())) >= Math.max(2, rings - 2) * CELL - CELL / 2).limit(GUILD_LOTS / 2)
+				.forEach(s -> all.add(guildHouse(look, craft, s.x(), s.z(), 13, s.facing())));
+			return all;
+		}
 		if (!built.underground()) {
 			built.plots().forEach(p -> cellsOf(p).forEach(taken::add));
 			built.open().forEach(o -> taken.add(List.of(o.x() / CELL, o.z() / CELL)));
@@ -168,8 +214,8 @@ public final class Expansion {
 		return cells;
 	}
 
-	/** Which ring of plots around the middle this is in, or its outer part if it is in two. */
-	public static int ringOf(Plot plot) { return (Math.max(Math.abs(plot.x()), Math.abs(plot.z())) + CELL / 2) / CELL; }
+	/** Which ring of plots around the middle this is in, or its outer part if it is in two. A wall around that ring goes around it. */
+	public static int ringOf(Plot plot) { return Math.max((Math.max(Math.abs(plot.x()), Math.abs(plot.z())) + CELL / 2) / CELL, (Math.max(Math.abs(plot.x()) + plot.reachX(), Math.abs(plot.z()) + plot.reachZ()) + CELL / 2) / CELL); }
 
 	/**
 	 * How many homes this many people live in. At the export, that is all of them.

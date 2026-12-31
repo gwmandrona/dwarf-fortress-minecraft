@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.genesis;
 
 import io.github.gwmandrona.dfworlds.model.*;
+import io.github.gwmandrona.dfworlds.season.Occasion;
 import java.util.*;
 
 /**
@@ -10,6 +11,10 @@ import java.util.*;
 final class Annals {
 	static final class Person {
 		int id, sex, birth, death = -1;
+		/** When old age takes them, if nothing else does before. */
+		int last = Integer.MAX_VALUE;
+		/** Where they live while history runs, or null. */
+		Place home;
 		String name, race, caste, job = "standard";
 		boolean deity, force;
 		List<String> spheres = List.of();
@@ -38,6 +43,8 @@ final class Annals {
 		final List<Entity.Position> offices = new ArrayList<>();
 		final List<Entity.Assignment> holders = new ArrayList<>();
 		final List<String> fields = new ArrayList<>();
+		/** What each of its holidays is held for: the holiday, and the event. */
+		final Map<Integer, Integer> origins = new LinkedHashMap<>();
 
 		private Entity build() {
 			List<Entity.Link> links = new ArrayList<>();
@@ -48,10 +55,12 @@ final class Annals {
 	}
 
 	static final class Place {
-		int id, tile, civ = -1, owner = -1, founded;
+		int id, tile, civ = -1, owner = -1, founded, folk;
 		String type, name;
 		/** Those who run it, or used to. */
 		Group council;
+		/** Whoever leads it while history runs, or null. */
+		Person leader;
 		Coord at;
 		final List<Structure> buildings = new ArrayList<>();
 		final List<Person> people = new ArrayList<>();
@@ -71,8 +80,31 @@ final class Annals {
 	}
 
 	/** What was noted of a war, a battle or a raid. Its events are named by the order in which they were noted. */
-	private record Affair(int id, String type, String name, int start, int end, int aggressor, int defender, int site, int parent, List<Integer> notes, List<Integer> parts, Fields fields) {
+	private static final class Affair {
+		final int id, start, aggressor, defender, site, parent;
+		final String type, name;
+		final List<Integer> notes, parts = new ArrayList<>();
+		final Fields fields;
+		int end;
+
+		Affair(int id, String type, String name, int start, int end, int aggressor, int defender, int site, int parent, List<Integer> notes, Fields fields) {
+			this.id = id;
+			this.type = type;
+			this.name = name;
+			this.start = start;
+			this.end = end;
+			this.aggressor = aggressor;
+			this.defender = defender;
+			this.site = site;
+			this.parent = parent;
+			this.notes = notes;
+			this.fields = fields;
+		}
 	}
+
+	/** On a text: it is about something that was noted, by the number that {@link #note} gave back. */
+	static final String NOTE = "NOTE";
+	private static final int YEAR = 403_200;
 
 	private final Random dice;
 	final List<Person> people = new ArrayList<>();
@@ -84,7 +116,23 @@ final class Annals {
 	private final List<Note> notes = new ArrayList<>();
 	private final List<Affair> affairs = new ArrayList<>();
 
+	/** The year that is being told right now, in the order in which things happen, and how far into it. */
+	private int now = Integer.MIN_VALUE, clock;
+
 	Annals(Random dice) { this.dice = dice; }
+
+	/** From now on, what is noted for this year follows what was noted before. */
+	void turn(int year) {
+		now = year;
+		clock = 0;
+	}
+
+	private int time(int year) {
+		if (year != now) return dice.nextInt(YEAR);
+		// However much happens, there is always a little of the year left.
+		clock += 1 + dice.nextInt(Math.max(1, (YEAR - clock) / 30));
+		return Math.min(YEAR - 1, clock);
+	}
 
 	static Fields fieldsOf(List<String> pairs) {
 		List<String> keys = new ArrayList<>(), values = new ArrayList<>();
@@ -149,7 +197,7 @@ final class Annals {
 	}
 
 	/** @param woman what a woman is called in this office, or the same */
-	void appoint(Person person, Group group, String man, String woman, int year) {
+	int appoint(Person person, Group group, String man, String woman, int year, Object... more) {
 		int office = -1;
 		for (Entity.Position p : group.offices) if (p.name().equals(man) || p.nameMale().equals(man)) office = p.id();
 		if (office < 0) {
@@ -160,7 +208,9 @@ final class Annals {
 		group.holders.removeIf(h -> h.positionId() == id);
 		if (person.isAlive()) group.holders.add(new Entity.Assignment(group.holders.size(), office, person.id, -1));
 		if (person.isAlive() && !group.members.contains(person.id)) join(person, group, false);
-		note(year, "add hf entity link", "civ_id", group.id, "hfid", person.id, "link", "position", "position", person.sex == HistoricalFigure.FEMALE ? woman : man, "position_id", office);
+		List<Object> facts = new ArrayList<>(List.of("civ_id", group.id, "hfid", person.id, "link", "position", "position", person.sex == HistoricalFigure.FEMALE ? woman : man, "position_id", office));
+		facts.addAll(List.of(more));
+		return note(year, "add hf entity link", facts.toArray());
 	}
 
 	void link(Person one, String is, Person other, int strength) { one.kin.add(new HistoricalFigure.FigureLink(is, other.id, strength)); }
@@ -178,37 +228,77 @@ final class Annals {
 
 	int note(int year, String type, Object... fields) {
 		List<String> pairs = Arrays.stream(fields).map(String::valueOf).toList();
-		notes.add(new Note(year, dice.nextInt(403_200), notes.size(), type, fieldsOf(pairs)));
+		notes.add(new Note(year, time(year), notes.size(), type, fieldsOf(pairs)));
 		return notes.size() - 1;
 	}
 
+	/** What {@link #note} gave back last. */
+	int lastNote() { return notes.size() - 1; }
+
 	/** @param killer null if it was old age @param weapon an artifact, or -1 */
-	int die(Person dead, Person killer, Place where, int year, String cause, int weapon) {
+	int die(Person dead, Person killer, Place where, int year, String cause, int weapon, Object... more) {
 		dead.death = year;
-		return note(year, "hf died", "hfid", dead.id, "slayer_hfid", killer == null ? -1 : killer.id, "slayer_race", killer == null ? "" : killer.race, "slayer_caste", killer == null ? "" : killer.caste,
-			"slayer_item_id", weapon, "slayer_shooter_item_id", -1, "cause", cause, "site_id", where == null ? -1 : where.id, "subregion_id", -1, "feature_layer_id", -1);
+		List<Object> facts = new ArrayList<>(List.of("hfid", dead.id, "slayer_hfid", killer == null ? -1 : killer.id, "slayer_race", killer == null ? "" : killer.race, "slayer_caste", killer == null ? "" : killer.caste,
+			"slayer_item_id", weapon, "slayer_shooter_item_id", -1, "cause", cause, "site_id", where == null ? -1 : where.id, "subregion_id", -1, "feature_layer_id", -1));
+		facts.addAll(List.of(more));
+		return note(year, "hf died", facts.toArray());
 	}
 
 	/** @param events what {@link #note} gave back for them @param parent a war, or -1 @return its number */
 	int affair(String type, String name, int start, int end, int aggressor, int defender, int site, int parent, List<Integer> events, Object... fields) {
-		Affair affair = new Affair(affairs.size(), type, name, start, end, aggressor, defender, site, parent, new ArrayList<>(events), new ArrayList<>(), fieldsOf(Arrays.stream(fields).map(String::valueOf).toList()));
+		Affair affair = new Affair(affairs.size(), type, name, start, end, aggressor, defender, site, parent, new ArrayList<>(events), fieldsOf(Arrays.stream(fields).map(String::valueOf).toList()));
 		affairs.add(affair);
 		if (parent >= 0) affairs.get(parent).parts.add(affair.id);
 		return affair.id;
 	}
 
+	void end(int affair, int year) { affairs.get(affair).end = year; }
+
 	void add(int affair, int event) { affairs.get(affair).notes.add(event); }
 
-	Artifact treasure(String name, String type, String subtype, String material, String description, Place site, Person holder, Person maker, Place madeAt, int year, WrittenContent text) {
+	Artifact treasure(String name, String type, String subtype, String material, String description, Place site, Person holder, Person maker, Place madeAt, int year, WrittenContent text, Object... more) {
 		Artifact made = new Artifact(treasures.size(), name, type, subtype, material, description, site == null ? -1 : site.id, holder == null ? -1 : holder.id, text == null ? List.of() : List.of(text.id()), Fields.EMPTY);
 		treasures.add(made);
 		if (holder != null) holder.holds.add(made.id());
-		note(year, "artifact created", "artifact_id", made.id(), "unit_id", -1, "hist_figure_id", maker.id, "site_id", madeAt.id);
+		List<Object> facts = new ArrayList<>(List.of("artifact_id", made.id(), "unit_id", -1, "hist_figure_id", maker.id, "site_id", madeAt.id));
+		facts.addAll(List.of(more));
+		note(year, "artifact created", facts.toArray());
 		return made;
+	}
+
+	/** Notes down who has a treasure from now on. Without a place and a person, nobody does. */
+	void give(int treasure, Place place, Person holder) {
+		Artifact old = treasures.get(treasure);
+		if (old.holderId() >= 0) people.get(old.holderId()).holds.remove((Integer) treasure);
+		if (holder != null) holder.holds.add(treasure);
+		treasures.set(treasure, new Artifact(old.id(), old.name(), old.itemType(), old.itemSubtype(), old.material(), old.description(), place == null ? -1 : place.id, holder == null ? -1 : holder.id, old.writingIds(), old.fields()));
+	}
+
+	/** Moves a town government from one people to another. */
+	void join(Group council, Group people) {
+		groups.get(council.parent).children.remove((Integer) council.id);
+		council.parent = people.id;
+		people.children.add(council.id);
+	}
+
+	/** The dead belong to nothing any more, and hold no office. */
+	private void bury() {
+		for (Group group : groups) {
+			group.members.removeIf(m -> !people.get(m).isAlive());
+			group.holders.removeIf(h -> !people.get(h.figureId()).isAlive());
+		}
+		for (Person person : people) {
+			if (person.isAlive()) continue;
+			Set<Integer> known = new HashSet<>();
+			List<HistoricalFigure.EntityLink> groups = person.groups.stream().filter(g -> known.add(g.entityId())).map(g -> new HistoricalFigure.EntityLink("former member", g.entityId(), g.strength())).toList();
+			person.groups.clear();
+			person.groups.addAll(groups);
+		}
 	}
 
 	/** Puts everything into the form that the rest of the mod reads. Events are numbered in the order in which they happened. */
 	void into(DfWorld.Builder world) {
+		bury();
 		List<Note> order = new ArrayList<>(notes);
 		order.sort(Comparator.comparingInt(Note::year).thenComparingInt(Note::time).thenComparingInt(Note::order));
 		int[] numbers = new int[notes.size()];
@@ -220,11 +310,13 @@ final class Annals {
 		world.events = events;
 		world.eventCollections = affairs.stream().map(a -> new EventCollection(a.id, a.type, a.name, a.start, a.end, a.aggressor, a.defender, a.site, a.parent,
 			a.notes.stream().map(n -> numbers[n]).sorted().toList(), List.copyOf(a.parts), a.fields)).toList();
+		for (Group group : groups) group.origins.forEach((holiday, note) -> group.fields.addAll(List.of(Occasion.ORIGIN, holiday + "|" + numbers[note])));
 		world.figures = people.stream().map(Person::build).toList();
 		world.entities = groups.stream().map(Group::build).toList();
 		world.sites = places.stream().map(p -> p.build(SIZES.getOrDefault(p.type, 1))).toList();
 		world.artifacts = List.copyOf(treasures);
-		world.writtenContents = List.copyOf(writings);
+		world.writtenContents = writings.stream().map(w -> new WrittenContent(w.id(), w.title(), w.type(), w.authorId(), w.styles(),
+			w.references().stream().map(r -> r.type().equals(NOTE) ? new WrittenContent.Reference("HISTORICAL_EVENT", numbers[r.id()]) : r).toList())).toList();
 		world.constructions = List.copyOf(roads);
 	}
 }

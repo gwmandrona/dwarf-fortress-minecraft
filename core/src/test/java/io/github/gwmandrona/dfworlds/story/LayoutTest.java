@@ -54,11 +54,25 @@ class LayoutTest {
 		assertTrue(large > 0, "No town has a large building");
 	}
 
+	/** New towns have winding streets, and one that was seen before keeps the straight ones it had. */
+	@Test
+	void streetsWindOnlyInNewTowns() {
+		Set<Ways> all = new HashSet<>();
+		for (Site site : history.world().sites()) {
+			TownPlan plan = TownPlan.of(history, residents, site);
+			assertNull(TownPlan.of(history, residents, site, true, false).ways());
+			// Strange trees keep this far away, see TerrainInput.
+			assertTrue(Streets.reach(plan) <= 120, Streets.reach(plan) + " blocks of streets in " + site);
+			if (plan.ways() != null) assertTrue(all.add(plan.ways()), "The same streets twice");
+		}
+		assertTrue(all.size() >= 5, all.size() + " towns with winding streets");
+	}
+
 	@Test
 	void largePlacesHaveATradingHall() {
 		int halls = 0;
 		for (Site site : history.world().sites()) {
-			TownPlan plan = TownPlan.of(history, residents, site), old = TownPlan.of(history, residents, site, false);
+			TownPlan plan = TownPlan.of(history, residents, site), old = TownPlan.of(history, residents, site, false, true);
 			long here = plan.plots().stream().filter(p -> p.use() == TownPlan.Use.TRADE).count();
 			assertTrue(here == 0 || TownPlan.hasTradingHall(site), "A hall in " + site);
 			if (plan.fate().kind() == SiteFate.Kind.STANDING && TownPlan.hasTradingHall(site)) {

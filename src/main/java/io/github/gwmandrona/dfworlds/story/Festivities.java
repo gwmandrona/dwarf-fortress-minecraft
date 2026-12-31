@@ -112,7 +112,7 @@ public final class Festivities {
 		// Nobody runs through narrow halls.
 		if (!place.plan().underground() || !festival.has(Act.RACE)) return Optional.of(festival);
 		List<Act> acts = festival.acts().stream().map(a -> a == Act.RACE ? Act.THROWING : a).distinct().toList();
-		return Optional.of(new Festival(site, festival.name(), festival.year(), festival.season(), acts, festival.ancient()));
+		return Optional.of(new Festival(site, festival.name(), festival.year(), festival.season(), acts, festival.ancient(), festival.origin()));
 	}
 
 	private boolean isTime(int site) {
@@ -381,7 +381,8 @@ public final class Festivities {
 
 	private String about(StoryLevel.PlacedSite place, Festival festival) {
 		String god = living.story().history().gods().patron(place.site()).map(g -> Names.title(g.name())).orElse("");
-		String why = festival.ancient() ? "Our people have always kept it" + (god.isEmpty() ? "" : ", in honor of " + god) + "." : switch (festival.season()) {
+		String past = festival.origin() < 0 ? "" : new Teller(living.story().history()).tell(living.story().history().world().event(festival.origin())).orElse("");
+		String why = !past.isEmpty() ? "We hold it because of what happened back then. " + past : festival.ancient() ? "Our people have always kept it" + (god.isEmpty() ? "" : ", in honor of " + god) + "." : switch (festival.season()) {
 			case SPRING -> "The snow is gone and the fields are green again" + (god.isEmpty() ? "" : ", and we thank " + god + " for it") + ".";
 			case SUMMER -> "The days are long and the work can wait" + (god.isEmpty() ? "" : ". " + god + " can wait, too") + ".";
 			case AUTUMN -> "The harvest is in" + (god.isEmpty() ? "" : ", and we thank " + god + " for it") + ".";

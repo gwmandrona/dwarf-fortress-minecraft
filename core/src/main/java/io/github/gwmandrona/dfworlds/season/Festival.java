@@ -9,8 +9,9 @@ import java.util.List;
  * @param name    such as "The Tin Festival"
  * @param year    of history
  * @param ancient true if it is told of in the export, and not one that only follows the seasons
+ * @param origin  the event of history that it is held for, or -1 if nobody knows
  */
-public record Festival(int siteId, String name, int year, Season season, List<Act> acts, boolean ancient) {
+public record Festival(int siteId, String name, int year, Season season, List<Act> acts, boolean ancient, int origin) {
 	public boolean has(Act act) { return acts.contains(act); }
 
 	/** The name in the middle of a sentence: "the Tin Festival". */

@@ -19,7 +19,7 @@ public final class Streets {
 	public static int reach(TownPlan plan) { return plan.radius() + CELL; }
 
 	/**
-	 * @param wooded true if this people lives among trees and only keeps the way to its doors open
+	 * @param wooded true if this people lives among trees and only keeps the way to its doors open, unless its streets wind
 	 * @param margin also counts places this near to a street, for things wider than one block
 	 */
 	public static boolean covers(TownPlan plan, boolean wooded, int x, int z, int margin) {
@@ -27,7 +27,8 @@ public final class Streets {
 		// Nobody keeps the land around a lair.
 		if (plan.plots().stream().anyMatch(p -> p.use() == Use.DEN)) return false;
 		if (plan.plots().stream().anyMatch(p -> p.use() == Use.FIRE)) return ring <= plan.radius() + margin;
-		if (!wooded && !plan.underground()) {
+		if (!plan.underground() && plan.ways() != null && plan.ways().covers(plan, x, z, margin)) return true;
+		if (!wooded && !plan.underground() && plan.ways() == null) {
 			int offX = Math.abs(Math.floorMod(x, CELL) - CELL / 2), offZ = Math.abs(Math.floorMod(z, CELL) - CELL / 2);
 			boolean large = plan.look() != null && plan.plots().stream().anyMatch(p -> (p.reachX() > CELL / 2 || p.reachZ() > CELL / 2)
 				&& Math.abs(x - p.x()) <= p.reachX() + 1 - margin && Math.abs(z - p.z()) <= p.reachZ() + 1 - margin);
@@ -36,6 +37,10 @@ public final class Streets {
 		for (Plot plot : plan.plots()) {
 			// Rooms in the rock have no way on the surface.
 			if (plan.underground() && plot.use() != Use.GATE) continue;
+			if (plan.ways() != null && !plan.underground()) {
+				if (plan.ways().covers(plot, x, z, PATH, margin)) return true;
+				continue;
+			}
 			// Every door is in the middle of a wall.
 			int half = plot.depth() / 2, out = plot.ownZ(x - plot.x(), z - plot.z()) - half;
 			int far = CELL / 2 + STREET - (half < CELL / 2 ? half : half - CELL / 2);

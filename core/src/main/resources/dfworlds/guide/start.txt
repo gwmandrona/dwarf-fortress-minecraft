@@ -24,14 +24,17 @@ words: new world, seed, number, generate, map, choose, realms of soul, dwarf for
 docs: world-generator.md
 code: genesis
 added: 2026-12-31
-When you create a world in Minecraft, open the tab World and press "Choose a World...". The first line there, A new world, makes one that nobody has played in before. It has its own land, peoples, gods, beasts and names.
+Unless you choose another, a new game plays in a world that nobody has seen before. It has its own land, peoples, gods, beasts and names. To see it first, open the tab World when you create the game, and press "Choose a World...". The first line there is A new world.
 
 - You see its map before you choose it. "Another one" makes the next.
 - The number below the map is the world's seed. Give it to a friend with the same version of the mod, and they get the same world. You can type any number or word.
 - It is about 16,600 blocks across, and sea lies all around it.
-- Its history is 100 years long. Dwarves, humans, elves and goblins always live there, and there are always beasts in their lairs, tombs of old rulers, and a necromancer in a tower.
+- Its history is 220 to 330 years long. Realms rose, split and fell in that time, and left ruins, battlefields, grudges and holidays behind.
+- Dwarves, humans, elves and goblins always live there. There are always beasts in their lairs, tombs of old rulers, a necromancer in a tower, and at least one vampire under a false name.
 
-The Realms of Soul is a world with a richer past, made in the game Dwarf Fortress. If you have that game, you can bring your own worlds too: "Add your own" on the same page tells how.
+To read about its past, look into the library of a large town, or open the legends with {legends}.
+
+The Realms of Soul is a larger world that was made in the game Dwarf Fortress. If you have that game, you can bring your own worlds too: "Add your own" on the same page tells how.
 
 The number of Minecraft's own seed does not change the land. It changes what happens from the day you arrive.
 

@@ -41,13 +41,13 @@ You hear of festivals nearby when you ask for rumors. In the town itself, the ti
 
 ### What you can do
 
-Ask anyone there "What are you celebrating?".
+Ask anyone there "What are you celebrating?". In a [new world](world-generator.md), many holidays remember something that happened, and they tell you what.
 
 | | How | What you get, once at each festival |
 |---|---|---|
 | **Eat** | Ask, or take cake from a table | Something of the season, two plates of the town's own dish, and [how it is made](cooking.md#recipes) |
 | **Dance** | Hop or crouch 12 times near the pole | Everyone there likes you better, and you heal a little |
-| **Foot race** | Ask to run. Go to the green sparks south of the square, then from corner to corner around the streets, on your own feet | If you beat the best runner: a banner with the name of the festival, 8 silver and standing |
+| **Foot race** | Ask to run. Go to the green sparks south of the square, then three times around the square from corner to corner, on your own feet. In a large town that you saw while streets were still straight, it is once around the streets | If you beat the best runner: a banner with the name of the festival, 8 silver and standing |
 | **Throwing** | Ask to throw. Hit the targets with 8 balls from at least 8 blocks away. The middle counts 15 points. | The same, if you beat the best thrower |
 
 You can try again as often as you like. Inside a mountain there is no race.

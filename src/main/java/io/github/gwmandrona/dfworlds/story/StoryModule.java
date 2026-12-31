@@ -201,11 +201,13 @@ public final class StoryModule {
 	}
 
 	static StoryLevel storyOf(DfWorld world, DfTerrain terrain) {
-		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w), first == null ? Set.of() : first.withoutHalls(w), first == null ? Set.of() : first.withoutDungeons(w)));
+		return STORIES.computeIfAbsent(world, w -> new StoryLevel(w, terrain, (x, z) -> terrain.column(x, z).surfaceY() - 1, terrain::cavernFloor, first == null ? Set.of() : first.sites(w), first == null ? Set.of() : first.withoutHalls(w), first == null ? Set.of() : first.withoutDungeons(w), first == null ? Set.of() : first.withStraightStreets(w)));
 	}
 
 	/** Villages up to this number were founded before buildings had looks. */
 	static int firstVillages(int highest) { return first == null ? -1 : first.villages(highest); }
+
+	static int straightVillages(int highest) { return first == null ? -1 : first.straightVillages(highest); }
 
 	/** Answers what a player said to someone. Ignores anyone who is not a named person within reach. */
 	public static void reply(ServerPlayer player, Entity speaker, String reply) {

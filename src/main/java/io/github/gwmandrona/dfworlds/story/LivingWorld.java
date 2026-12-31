@@ -156,7 +156,7 @@ final class LivingWorld {
 			return;
 		}
 		chronicler = new Chronicler(exported.world(), data.log(), level.getSeed());
-		exported.keepVillages(StoryModule.firstVillages(chronicler.present().lastSite()));
+		exported.keepVillages(StoryModule.firstVillages(chronicler.present().lastSite()), StoryModule.straightVillages(chronicler.present().lastSite()));
 		population = chronicler.present().population();
 		creeds.changed(chronicler.present().faiths());
 		guilds = chronicler.guilds();

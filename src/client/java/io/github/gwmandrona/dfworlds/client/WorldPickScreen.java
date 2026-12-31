@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
@@ -53,7 +52,7 @@ final class WorldPickScreen extends StoneScreen {
 	WorldPickScreen(CreateWorldScreen parent, String current) {
 		super(Component.translatable("selectWorld.dfworlds.pick"));
 		this.parent = parent;
-		fresh = ExportLibrary.isNew(current) ? current : another();
+		fresh = ExportLibrary.isNew(current) ? current : ExportLibrary.another();
 		worlds = listings();
 		chosen = worlds.stream().anyMatch(world -> world.name().equals(current)) ? current : worlds.get(1).name();
 		scroll = Math.clamp(worlds.stream().map(ExportLibrary.Listing::name).toList().indexOf(chosen) - ROWS + 1, 0, mostScroll());
@@ -65,8 +64,6 @@ final class WorldPickScreen extends StoneScreen {
 		all.addAll(DfWorldsMod.library().listings());
 		return all;
 	}
-
-	private static String another() { return ExportLibrary.newName(ThreadLocalRandom.current().nextInt(1, 1_000_000_000)); }
 
 	@Override
 	protected void init() {
@@ -219,7 +216,7 @@ final class WorldPickScreen extends StoneScreen {
 			number.setPosition(right, bottom - 19);
 			number.extractRenderState(graphics);
 			button(graphics, "Another one", right + PAGE / 2 + 2, bottom - 19, PAGE - PAGE / 2 - 2, () -> {
-				String name = another();
+				String name = ExportLibrary.another();
 				number.setValue(String.valueOf(ExportLibrary.numberOf(name)));
 				typed = -1;
 				offer(name);
@@ -253,7 +250,7 @@ final class WorldPickScreen extends StoneScreen {
 		WorldCard card = look == null ? null : look.card();
 		title(graphics, card == null || card.setting().world().isEmpty() ? world.title() : card.setting().world(), x, y + 1);
 		if (look == null) {
-			lines(graphics, ExportLibrary.isNew(world.name()) ? "Raising mountains, and letting the first hundred years go by..." : "Reading its history...", x, y + 18, PAGE, Look.FAINT);
+			lines(graphics, ExportLibrary.isNew(world.name()) ? passing() : "Reading its history...", x, y + 18, PAGE, Look.FAINT);
 			return;
 		}
 		if (card == null) {
@@ -276,6 +273,11 @@ final class WorldPickScreen extends StoneScreen {
 		if (!ExportLibrary.isNew(world.name()) && below + 9 <= top + Look.HEIGHT - MARGIN - 18) {
 			text(graphics, "%,d blocks across".formatted(card.blocks()), x, below, Look.FAINT);
 		}
+	}
+
+	private static String passing() {
+		int year = DfWorldsMod.library().making();
+		return year == 0 ? "Raising mountains..." : "The year " + year + " goes by...";
 	}
 
 	/** Like a heading, but a long name loses its bold letters before it loses words. */

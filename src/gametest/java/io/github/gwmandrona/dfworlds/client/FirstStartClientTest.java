@@ -53,7 +53,7 @@ public class FirstStartClientTest implements FabricClientGameTest {
 				.filter(TabNavigationBar.class::isInstance).findFirst().orElseThrow()).selectTab(1, false));
 			context.waitTicks(5);
 			picture(context, "first-start-create");
-			check(export(context).equals("built-in/realms_of_soul"), "a new world is not the first of the mod's");
+			check(ExportLibrary.isNew(export(context)), "a new game is not in a new world, but in " + export(context));
 
 			context.clickScreenButton("selectWorld.dfworlds.pick");
 			waitUntilRead(context);

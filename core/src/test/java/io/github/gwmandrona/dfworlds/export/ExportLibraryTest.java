@@ -95,7 +95,7 @@ class ExportLibraryTest {
 		copySample(folder, "region1-00200-01-01", "-legends.xml", "-legends_plus.xml");
 		ExportLibrary library = new ExportLibrary(folder);
 		assertEquals("region1-00200-01-01", library.defaultName());
-		assertEquals("built-in/realms_of_soul", library.playableName());
+		assertTrue(ExportLibrary.isNew(library.playableName()));
 	}
 
 	/** Opens every world of the mod, so that no release goes out with a broken one. */
@@ -114,7 +114,7 @@ class ExportLibraryTest {
 	void readsReadyMadeWorldsFromTheirShelf() {
 		ExportLibrary library = new ExportLibrary(folder, "/shelf/");
 		assertEquals(List.of("built-in/first", "sample"), library.names());
-		assertEquals("built-in/first", library.playableName());
+		assertTrue(ExportLibrary.isNew(library.playableName()));
 		assertTrue(library.hasGeology("built-in/first"));
 		assertTrue(library.load("built-in/first").geology().isPresent());
 		assertFalse(library.has("built-in/second"));

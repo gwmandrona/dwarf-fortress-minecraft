@@ -22,6 +22,9 @@ public final class Calendar {
 	/** Holidays of each civilization by season. */
 	private final Map<Integer, Map<Season, List<Occasion>>> holidays = new HashMap<>();
 
+	/** What they are held for. */
+	private final Map<Long, Integer> origins = new HashMap<>();
+
 	public Calendar(DfWorld export) {
 		Map<Long, Season> dates = new HashMap<>();
 		for (HistoricalEvent event : export.events()) {
@@ -29,6 +32,14 @@ public final class Calendar {
 			if (occasion >= 0 && civ >= 0 && event.seconds72() >= 0) dates.put(key(civ, occasion), Season.of(event.seconds72() / SEASON_SECONDS));
 		}
 		for (Entity entity : export.entities()) {
+			for (String text : entity.fields().all(Occasion.ORIGIN)) {
+				String[] parts = text.split("\\|");
+				HistoricalEvent event = export.event(Integer.parseInt(parts[1]));
+				if (event == null) continue;
+				long key = key(entity.id(), Integer.parseInt(parts[0]));
+				origins.put(key, event.id());
+				dates.put(key, Season.of(event.seconds72() / SEASON_SECONDS));
+			}
 			for (String text : entity.fields().all(Occasion.FIELD)) {
 				Occasion.parse(text).ifPresent(o -> {
 					Season season = dates.getOrDefault(key(entity.id(), o.id()), Season.of(o.id()));
@@ -46,13 +57,13 @@ public final class Calendar {
 	/** @param civ who holds the town @param race of its people, such as "ELF" */
 	public Festival festival(int site, int civ, String race, int year, Season season) {
 		List<Occasion> known = holidays.getOrDefault(civ, Map.of()).getOrDefault(season, List.of());
-		if (known.isEmpty()) return new Festival(site, seasonal(race, season), year, season, usual(season), false);
+		if (known.isEmpty()) return new Festival(site, seasonal(race, season), year, season, usual(season), false, -1);
 		Occasion occasion = known.get(Math.floorMod(mix(site, year, 1), known.size()));
 		List<Act> acts = new ArrayList<>(occasion.acts());
 		if (!acts.contains(Act.DANCE)) acts.add(Act.DANCE);
 		// Visitors should have something to win.
 		if (!acts.contains(Act.RACE) && !acts.contains(Act.THROWING)) acts.add(mix(site, occasion.id(), 2) % 2 == 0 ? Act.RACE : Act.THROWING);
-		return new Festival(site, occasion.name(), year, season, List.copyOf(acts), true);
+		return new Festival(site, occasion.name(), year, season, List.copyOf(acts), true, origins.getOrDefault(key(civ, occasion.id()), -1));
 	}
 
 	private static String seasonal(String race, Season season) {

@@ -22,7 +22,7 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /** Has the mod make a world, plays in it, and comes back the next day. */
 public class NewWorldClientTest implements FabricClientGameTest {
-	private static final String WORLD = "new/1/2026";
+	private static final String WORLD = ExportLibrary.newName(2026);
 	/** Another than usual, because the test of the first start opens a game by its name. */
 	private static final String NAME = "Seed 2026";
 

@@ -120,6 +120,8 @@ final class GuideKeys {
 			case "compass" -> AdventurerHud.compassKey();
 			case "hud" -> AdventurerHud.hudKey();
 			case "guide" -> key;
+			case "move" -> MovesClient.moveKey();
+			case "moves" -> MovesClient.pageKey();
 			default -> throw new IllegalArgumentException("No key is called " + name);
 		};
 		return mapping.isUnbound() ? "(not set)" : mapping.getTranslatedKeyMessage().getString();

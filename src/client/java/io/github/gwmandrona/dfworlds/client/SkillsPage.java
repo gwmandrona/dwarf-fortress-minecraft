@@ -74,6 +74,7 @@ final class SkillsPage {
 			y = part(graphics, "At Legendary", chosen.effect(SkillLevels.LEGENDARY), x, y, width);
 		}
 		y = part(graphics, "How to practice", chosen.practice(), x, y, width);
+		if (chosen.group() == Skill.Group.COMBAT && y + 16 < journal.top + Look.HEIGHT - 8) journal.button(graphics, "Moves and styles", x, y, width, MovesClient::openPage);
 		if (chosen == Skill.ALCHEMIST) journal.button(graphics, "Open your notes", x, y, width, AlchemyScreen::openNotes);
 		if (chosen == Skill.ENGRAVER) journal.button(graphics, "Open your notes", x, y, width, RuneScreen::openNotes);
 		if (chosen == Skill.COOK) journal.button(graphics, "Open your cookbook", x, y, width, KitchenScreen::openBook);

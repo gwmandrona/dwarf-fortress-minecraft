@@ -180,7 +180,7 @@ public final class Blows {
 	}
 
 	/** By how much more a blow has to be so that this share of the armor does not count. */
-	static double pierce(LivingEntity victim, double damage, double share) {
+	public static double pierce(LivingEntity victim, double damage, double share) {
 		double armor = victim.getArmorValue(), toughness = 2 + victim.getAttributeValue(Attributes.ARMOR_TOUGHNESS) / 4;
 		double absorbed = Math.clamp(armor - damage / toughness, armor * 0.2, 20) / 25;
 		return (1 - absorbed * (1 - share)) / (1 - absorbed);

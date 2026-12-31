@@ -32,6 +32,9 @@ public enum Milestone {
 	/** Made a meal in a pot, drew something old from a cask, and ate at a full table. */
 	COOKED, AGED_DRINK, FEASTED,
 	FOUNDED_PLACE, SERVES_RULER, HOLDS_LAND, WEARS_CROWN,
+	HEARD_OF_STYLE, LEARNED_MOVE, USED_MOVE, READ_MOVE, WON_DUEL,
+	/** All three lessons of one. */
+	LEARNED_STYLE,
 	/** People have a byname for them. */
 	HAS_BYNAME;
 

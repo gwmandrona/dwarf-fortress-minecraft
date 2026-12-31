@@ -12,6 +12,7 @@ import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
+import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.living.Faiths;
 import io.github.gwmandrona.dfworlds.living.Madness;
@@ -281,6 +282,18 @@ public final class StoryModule {
 	/** The story as it stands now. It is replaced each time a season passes, so do not keep it. */
 	public static Optional<StoryLevel> storyOf(ServerLevel level) {
 		return livingOf(level).map(LivingWorld::story);
+	}
+
+	/** The story as the export told it, whatever has happened since. */
+	public static Optional<StoryLevel> exportOf(ServerLevel level) {
+		return livingOf(level).map(LivingWorld::exported);
+	}
+
+	/** Those who live in this town now and are at home, as far as they have a body. */
+	public static List<HistoricalFigure> peopleOf(ServerLevel level, StoryLevel story, int site) {
+		StoryData data = StoryData.of(level);
+		return story.residents().of(site).stream().limit(Inhabitants.MAX_PEOPLE)
+			.filter(f -> !data.isGone(f.id()) && !data.away.contains(f.id()) && !Companions.isCompanion(level, f.id()) && !Curses.isMask(f)).toList();
 	}
 
 	/** Deeds that are not in the history of {@link #storyOf} yet. */

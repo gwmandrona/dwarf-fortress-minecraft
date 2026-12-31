@@ -10,6 +10,7 @@ import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
+import io.github.gwmandrona.dfworlds.fighting.Fighting;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
 import io.github.gwmandrona.dfworlds.hunt.Hunt;
 import io.github.gwmandrona.dfworlds.husbandry.HusbandryModule;
@@ -85,6 +86,7 @@ public class DfWorldsMod implements ModInitializer {
 		CoinModule.initItems();
 		CursedLands.initItems();
 		Alchemy.initItems();
+		Fighting.initItems();
 		Hunt.initItems();
 		Runes.initItems();
 		Cookery.initItems();
@@ -113,6 +115,7 @@ public class DfWorldsMod implements ModInitializer {
 		SoundModule.init();
 		CoinModule.init();
 		Alchemy.init();
+		Fighting.init();
 		Hunt.init();
 		Runes.init();
 		Cookery.init();

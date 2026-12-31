@@ -15,6 +15,8 @@ Fights are as in normal Minecraft, but your enemies think. Goblins and bandits f
 | The dead | They attack all the living, and never run. Many walk in evil lands.
 | Wolves and bears | They go for people who are alone or hurt, and keep away from groups.
 
+Some of them know special [[moves|moves]]. You see them coming, if you know the [[signs|signs]].
+
 A goblin who is alone and beaten drops the weapon. Use it with an empty hand to let it go. Its people will remember it, and it never fights again.
 
 Cut too many trees in a wild region, about 100 logs, and the animals there turn on you for a while.
@@ -29,6 +31,7 @@ docs: creatures-and-combat.md
 You get better at what you do: fighting, mining, farming, smithing, trading and more. The journal's page Skills tells what each one gives you and how to practice it.
 
 - Each skill goes from Dabbling to Legendary, and gives a little more with every level.
+- Two skills are for special moves and bare hands. Striker makes your fists stronger, and Dodger keeps enemies open for longer once you got out of the way of [[signs|their moves]].
 - A legendary fighter hits a quarter harder with their weapon. A legendary miner digs a quarter faster.
 - Gear still matters more than skill.
 
@@ -37,6 +40,125 @@ Real work teaches the most. Digging up your own blocks or hitting harmless anima
 After a night in [[land-and-houses|a bed of your own]] in a town, you learn a quarter faster for a day.
 
 {open journal SKILLS | Your skills}
+
+== Moves and focus
+id: moves
+icon: dfworlds:fighting_manual
+picture: moves | The page of moves
+words: special move, focus, technique, ability, combo, whirl, lunge, riposte, bash, parry, dodge, key
+opens: did learned-move, did used-move
+docs: fighting-styles.md
+code: fighting
+added: 2026-12-31
+A move is something special that you can do with a weapon, such as a lunge, a whirl or a shot at three people at once. Learn one from [[masters|a master]], and use it with {move}. Hold sneak and press {move} for a second one.
+
+Every kind of weapon has its own, and so do bare hands. While you hold up a shield, the same key does the shield's moves.
+
+Moves cost focus. It is the small row of three marks below the crosshair.
+
+- A full blow that lands gives a third of a mark. So do a hit with an arrow, and a blow that your shield stops.
+- Getting out of the way of [[signs|an enemy's move]] gives a whole one.
+- You begin each fight with one. What you have above that fades ten seconds after the fight.
+- Most moves cost one mark, the strongest cost two.
+
+You carry two moves and a [[stances|stance]] for each kind of weapon. Pick them on the page of moves: {moves} opens it, and so does the button on the page Skills of your journal.
+
+What you use against somebody who fights back gets better. After 20 times a move is familiar and does 10% more. After 60, you have mastered it, and it does 20% more. [[skills|Skill]] with a weapon also gathers focus faster.
+
+{open journal SKILLS | Your skills}
+
+== Stances
+id: stances
+icon: minecraft:iron_boots
+words: rooted, flowing, tide, passive, bonus, single combat, grim, build, bulwark, thorns
+opens: did learned-move
+docs: fighting-styles.md
+added: 2026-12-31
+A stance is how you fight between your moves. It is always on once you have picked it. Each is good at one thing and bad at another. Pick it on the page of [[moves|moves]].
+
+| Single Combat | Better against one enemy, worse against many
+| Tide | Better if you strike another one each time
+| Rooted | Better if you stand still, and you take less harm
+| Flowing | Better while you move
+| Answering | Much better right after a block, or after you read a move
+| Grim | Better while you are badly hurt
+| First Blood | Better against whoever is unhurt
+| Last Word | Better against whoever is nearly beaten
+| Breaker | Better against good armor
+| Far Eye, Close Eye | For bows and crossbows, from afar or from close by
+| Bulwark, Thorns | For shields. More focus from blocking, or harm to whoever strikes you
+
+If your moves and your stance all come from one style, you gather focus a quarter faster.
+
+== Masters and styles
+id: masters
+icon: minecraft:lectern
+picture: master | A duel with a master
+words: teacher, learn, lesson, duel, challenge, trial, school, rival, train, fighting style
+opens: did heard-of-style, did won-duel
+docs: fighting-styles.md
+added: 2026-12-31
+In some towns lives a master who teaches a fighting style: two [[moves|moves]] and a [[stances|stance]] for one kind of weapon. Every world has styles of its own, thought up by the great fighters of its history. Ask people for [[rumors|rumors]] to hear of them.
+
+A master takes no money. They want to see something first, and each wants something else.
+
+| A duel | Beat them. Nobody dies, and you may try as often as you like
+| A hunt | Bring down ten enemies with the weapon they teach
+| A journey | Go where the founder of the style once fought. It is marked on your map
+| A rival | Win a duel against the master of another style
+| Champions | Bring down three enemies who use moves
+
+- Then comes the first lesson, a move. Use it 12 times against somebody who means it, and come back for the stance.
+- For the last move, use the first one 24 times in all, and pass one more trial.
+- Your promise to a master is in the journal, with the way there.
+- If a master dies, the best fighter of the town goes on.
+
+In a duel, the bar above shows how long the master will last. A better weapon does not make it shorter, but full blows do. Watch for [[signs|signs]], and stay close to where you began.
+
+Goblins teach no strangers, enemies of a town learn nothing there, and nobody teaches whoever wakes the dead.
+
+{open journal WORK | Your promises}
+
+== Signs of a move
+id: signs
+icon: minecraft:bell
+picture: sign | Somebody is about to do something
+words: telegraph, warning, dodge, read, tell, color, bell, champion, elite, enemy moves, sidestep
+opens: did read-move
+docs: fighting-styles.md
+added: 2026-12-31
+Some enemies know moves, too. Before they use one, a bell rings, sparks of one color gather around them, and a line in the middle of your screen says what it will be. The bar below it runs out in about a second.
+
+| Heavy blow, red | Step aside. No shield holds it
+| Wide swing, yellow | Step back, or block
+| Rush, blue | Step aside, or block
+| Aimed shot, purple | Get behind something, block, or keep moving
+| Waiting, green | Do not strike. Let them wait
+
+At the end, they no longer turn with you. That is the moment to step aside. Get out of the way or block it, and you have read the move: they are wide open for a second and a half, and you gain focus. Strike.
+
+- Every leader with a name knows moves, and so does one in five soldiers, bandits and goblins.
+- Whoever staggers or was disarmed does not go through with it.
+- Read the same move eight times, and you can do it yourself.
+- How often you meet such enemies is a [[dangers|setting]].
+
+== Lost manuals
+id: manuals
+icon: dfworlds:fighting_manual
+about: dfworlds:fighting_manual
+words: book, lost style, goblin style, treasure, study
+opens: item dfworlds:fighting_manual
+docs: fighting-styles.md
+added: 2026-12-31
+Some styles have nobody left who would teach them. Their founders wrote manuals. Use one to learn the first move from it.
+
+The next pages only make sense once you have practiced, as with [[masters|a master]]. But a manual asks for no trial.
+
+- They lie in the secret rooms of [[dungeons|dungeons]] and in the hoards of ruins.
+- Leaders who use moves carry one now and then.
+- Most are about a style that nobody teaches.
+
+You keep the manual. Sell it when you are done with it, or give it to a friend.
 
 == Great beasts
 id: great-beasts

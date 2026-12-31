@@ -119,6 +119,11 @@ final class AdventurerHud {
 				PlacePanel.draw(graphics, view, showsMap() ? MiniMap.ROOM + 2 : MiniMap.GAP);
 			}
 		});
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, id("moves"), graphics -> {
+			if (HudOptions.shows(HudOptions.Part.MOVES) && isPlaying()) {
+				MovesClient.draw(graphics);
+			}
+		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id("purse"), graphics -> {
 			if (HudOptions.shows(HudOptions.Part.PURSE) && isPlaying()) {
 				PurseChip.draw(graphics);

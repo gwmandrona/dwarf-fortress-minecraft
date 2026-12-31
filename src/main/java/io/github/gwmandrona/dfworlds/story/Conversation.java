@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.embark.FirstSteps;
+import io.github.gwmandrona.dfworlds.fighting.Masters;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.injury.Wounds;
@@ -228,6 +229,11 @@ final class Conversation {
 		Answer order = Smiths.answer(player, story, speaker, home, id);
 		if (order != null) {
 			say(speaker, order.words(), order.replies() == null ? usualReplies() : withFarewell(order.replies()));
+			return;
+		}
+		Answer style = Masters.answer(player, story, speaker, home, id);
+		if (style != null) {
+			say(speaker, style.words(), style.replies() == null ? usualReplies() : withFarewell(style.replies()));
 			return;
 		}
 		Answer feast = StoryModule.livingOf(level).map(l -> l.festivities().answer(player, speaker, home, id)).orElse(null);
@@ -488,6 +494,13 @@ final class Conversation {
 		return replies.stream().map(r -> r.id().equals(instead) ? order : r).toList();
 	}
 
+	/** Whoever teaches a style talks about that instead of old stories. */
+	private List<TalkView.Reply> withStyle(HistoricalFigure speaker, int home, List<TalkView.Reply> replies) {
+		if (replies.stream().noneMatch(r -> r.id().equals(STORY))) return replies;
+		TalkView.Reply style = Masters.reply(player, speaker, home).orElse(null);
+		return style == null ? replies : replies.stream().map(r -> r.id().equals(STORY) ? style : r).toList();
+	}
+
 	/** In a town that lacks something, that comes before old stories. */
 	private List<TalkView.Reply> withWant(int home, List<TalkView.Reply> replies) {
 		return StoryModule.livingOf(level).map(l -> l.scarcity().with(home, l.festivities().with(home, replies, STORY), STORY)).orElse(replies);
@@ -534,6 +547,8 @@ final class Conversation {
 		if (feast != null) return feast;
 		String prophet = StoryModule.livingOf(level).flatMap(l -> l.creeds().hearsay(player, home)).orElse(null);
 		if (prophet != null) return prophet;
+		String style = Masters.hearsay(player, story, home);
+		if (style != null) return style;
 		Rumors rumors = new Rumors(story.history(), story.questMaker(), data.deeds());
 		Set<Integer> known = new HashSet<>(journal.visitedSites());
 		// Those have a mark already.
@@ -677,11 +692,12 @@ final class Conversation {
 			int site = story.history().homeOf(speaker).map(s -> s.id()).orElse(-1);
 			boolean heals = isHealer(speaker, site);
 			boolean forges = Smiths.smithOf(level, story, site).filter(speaker::equals).isPresent();
-			String role = heals ? "healer" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker) : job;
+			boolean teaches = Masters.taughtBy(level, speaker, site).isPresent();
+			String role = heals ? "healer" : teaches ? "fighting master" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			String known = home.isEmpty() ? role : role + " of " + home;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, Jobs.with(player, story, speaker, site, withWant(site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies))))))))));
+				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, Jobs.with(player, story, speaker, site, withWant(site, withStyle(speaker, site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

@@ -175,6 +175,7 @@ public final class Loot {
 			stack.set(DataComponents.ENCHANTMENTS, all.toImmutable());
 		}
 		Arsenal.enrich(level, stack, find.tier(), find.name(), random);
+		Arsenal.perhapsRuned(level, stack, find.tier(), random);
 		if (find.name().isEmpty()) {
 			// Plain things have to stack with others of their kind.
 			if (stack.getMaxStackSize() == 1) {

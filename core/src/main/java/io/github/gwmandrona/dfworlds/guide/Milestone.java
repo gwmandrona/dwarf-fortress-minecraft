@@ -28,6 +28,7 @@ public enum Milestone {
 	TAUGHT_ANIMAL, LINKED_MACHINE, SAILED, BREWED, MADE_ALLOY,
 	/** Cut something out of a beast, and learned what one cannot stand. */
 	BUTCHERED, KNOWS_WEAKNESS,
+	READ_RUNES, CARVED_RUNES,
 	FOUNDED_PLACE, SERVES_RULER, HOLDS_LAND, WEARS_CROWN,
 	/** People have a byname for them. */
 	HAS_BYNAME;

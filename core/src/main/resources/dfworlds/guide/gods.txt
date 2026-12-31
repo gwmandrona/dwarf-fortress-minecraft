@@ -13,6 +13,8 @@ Ask people who they pray to, and they show you the way to an altar. Right-click 
 - The bar shows how much the god favors you. From 60 on, blessings last longer, and the god has [[your-own-faith|chosen you]].
 - Cast the die once a week, if you feel lucky. Do not ask twice.
 
+When you pray, you also see the [[runes]] in the altar.
+
 Never break an altar, and shed no blood in a temple. Gods stay angry for three days. Offerings end a curse sooner.
 
 == Blessings

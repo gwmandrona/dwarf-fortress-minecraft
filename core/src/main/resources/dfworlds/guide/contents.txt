@@ -56,6 +56,7 @@ secrets
 gods
 crafts
 alchemy
+runes
 wilds
 deep
 power

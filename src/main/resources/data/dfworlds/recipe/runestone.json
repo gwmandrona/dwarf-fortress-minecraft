@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"S",
+		"S",
+		"B"
+	],
+	"key": {
+		"S": "minecraft:stone",
+		"B": "minecraft:polished_andesite"
+	},
+	"result": {
+		"id": "dfworlds:runestone",
+		"count": 1
+	}
+}

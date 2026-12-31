@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.rune.Runebook;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.ui.TalkView;
 import java.util.ArrayList;
@@ -83,6 +84,7 @@ final class Shrine {
 		Progress.did(player, Milestone.PRAYED);
 		Devotion.Prayer prayer = devotion().pray(day);
 		Faith.set(player, god.id(), prayer.after());
+		if (prayer.answer() != Devotion.Answer.SILENCE && prayer.answer() != Devotion.Answer.ANGER) Runebook.altar(player, god);
 		return switch (prayer.answer()) {
 			case SILENCE -> "You have prayed today. " + name + " has nothing more to say.";
 			case ANGER -> "You pray, but " + name + " turns away from you.";

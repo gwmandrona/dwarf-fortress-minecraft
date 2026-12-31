@@ -76,7 +76,7 @@ Weapons remember whom they killed, and armor the blows it took. An ordinary zomb
 - With 60, it gets a trait against those it met most: the dead, beasts, or those who bear arms. With 200, that trait is at level II.
 - Its tooltip tells the deeds and who carried it.
 
-Named leaders among bandits, soldiers and goblins carry a weapon with a name, often of some alloy, and leave it behind one time in five. Rare finds often have an alloy or a trait, and a past.
+Named leaders among bandits, soldiers and goblins carry a weapon with a name, often of some alloy, and leave it behind one time in five. Rare finds often have an alloy or a trait, and a past. One in four of both has [runes](runes.md).
 
 ## Land you explored before
 

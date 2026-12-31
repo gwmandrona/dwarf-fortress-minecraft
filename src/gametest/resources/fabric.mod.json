@@ -58,6 +58,7 @@
 			"io.github.gwmandrona.dfworlds.test.EmbarkGameTest",
 			"io.github.gwmandrona.dfworlds.test.GuideGameTest",
 			"io.github.gwmandrona.dfworlds.hunt.HuntGameTest",
+			"io.github.gwmandrona.dfworlds.rune.RuneGameTest",
 			"io.github.gwmandrona.dfworlds.test.BeastGameTest",
 			"io.github.gwmandrona.dfworlds.creature.BehemothGameTest",
 			"io.github.gwmandrona.dfworlds.creature.LegendaryGameTest",
@@ -123,6 +124,7 @@
 			"io.github.gwmandrona.dfworlds.client.SoundClientTest",
 			"io.github.gwmandrona.dfworlds.client.HudClientTest",
 			"io.github.gwmandrona.dfworlds.client.InterfaceClientTest",
+			"io.github.gwmandrona.dfworlds.client.RuneClientTest",
 			"io.github.gwmandrona.dfworlds.client.HuntClientTest",
 			"io.github.gwmandrona.dfworlds.client.AlchemyClientTest"
 		]

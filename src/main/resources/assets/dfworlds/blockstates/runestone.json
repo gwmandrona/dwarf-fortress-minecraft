@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "dfworlds:block/runestone"
+		},
+		"facing=east": {
+			"model": "dfworlds:block/runestone",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "dfworlds:block/runestone",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "dfworlds:block/runestone",
+			"y": 270
+		}
+	}
+}

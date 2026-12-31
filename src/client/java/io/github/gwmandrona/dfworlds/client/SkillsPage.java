@@ -75,6 +75,7 @@ final class SkillsPage {
 		}
 		y = part(graphics, "How to practice", chosen.practice(), x, y, width);
 		if (chosen == Skill.ALCHEMIST) journal.button(graphics, "Open your notes", x, y, width, AlchemyScreen::openNotes);
+		if (chosen == Skill.ENGRAVER) journal.button(graphics, "Open your notes", x, y, width, RuneScreen::openNotes);
 	}
 
 	private int part(GuiGraphicsExtractor graphics, String title, String words, int x, int y, int width) {

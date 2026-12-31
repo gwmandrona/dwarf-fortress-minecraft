@@ -2,7 +2,7 @@
 
 == Towns
 id: towns
-picture: towns-streets | A street of elves
+picture: towns-streets | A town whose streets grew with it
 about: GUARD
 words: town, city, village, hamlet, hall, gate, castle, building, house, architecture
 opens: did in-town

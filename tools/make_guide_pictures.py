@@ -34,7 +34,7 @@ PICTURES = {
     "family": ("family-lines/family-tree.png", SLAB),
     "companions": ("companions/companion-joined.png", TALK),
     "statue": ("legend/legend-statue.png", WORLD),
-    "towns-streets": ("buildings/more/elves-street.png", WHOLE),
+    "towns-streets": ("new-world/new-world-town.png", (0.43, 0.38, 0.38)),
     "growth": ("town-growth/growth-house-half.png", (0.1, 0, 0.7)),
     "tavern": ("town-life/town-tavern.png", WORLD),
     "shortage": ("shortages/shortage-food-square.png", WORLD),

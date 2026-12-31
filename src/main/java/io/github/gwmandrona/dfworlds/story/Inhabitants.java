@@ -17,6 +17,8 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -25,6 +27,8 @@ import net.minecraft.world.entity.npc.villager.Villager;
 /** Brings a site to life the first time a player comes near: its people, its beasts and its lost treasures. */
 public final class Inhabitants {
 	private static final int WAKE_DISTANCE = 32;
+	/** This close to a town, the land it stands on is loaded in any case. */
+	private static final int ARRIVAL = 16;
 	/** Followed by the id of the site. */
 	static final String HOME_TAG = "dfworlds.home.";
 	/** Larger towns keep their most important people. */
@@ -39,7 +43,14 @@ public final class Inhabitants {
 			if (place.distance(player.getBlockX(), player.getBlockZ()) > story.reach(place) + WAKE_DISTANCE) continue;
 			List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
 			if (story.dungeonOf(place.site().id()).isPresent() && !level.isLoaded(Delving.home(story, place.site().id(), 0).orElseThrow())) continue;
-			if (plots.isEmpty() || !plots.stream().allMatch(p -> level.isLoaded(p.at(0, 1, 0)))) continue;
+			if (plots.isEmpty()) continue;
+			List<BlockPos> missing = plots.stream().map(p -> p.at(0, 1, 0)).filter(pos -> !level.isLoaded(pos)).toList();
+			if (!missing.isEmpty()) {
+				// The far side of a large town can be further away than the player sees, and nobody may stay asleep because of that.
+				if (place.distance(player.getBlockX(), player.getBlockZ()) <= story.reach(place) + ARRIVAL)
+					missing.forEach(pos -> level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(pos), 0));
+				continue;
+			}
 			StoryModule.livingOf(level).ifPresent(living -> living.upkeep().visit(level, story, place));
 		}
 	}

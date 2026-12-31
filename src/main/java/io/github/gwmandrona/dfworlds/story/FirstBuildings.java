@@ -34,6 +34,8 @@ final class FirstBuildings {
 	private static final int CHUNKS = 1024, SIDE = 32;
 	/** Blocks from the middle of a place. Halls in the rock and the tunnels below them reach further. */
 	private static final int NEAR = 104, NEAR_HALLS = 152, NEAR_DUNGEONS = DungeonMap.REACH + 16;
+	/** Winding streets make a town wider, and its harbor, the dungeons around it and the roads to it depend on that. So nothing of them may have been seen. */
+	private static final int NEAR_STREETS = 480;
 
 	private final Path file, regions;
 	private Properties saved;
@@ -111,7 +113,7 @@ final class FirstBuildings {
 					Set<Long> chunks = chunks(regions);
 					if (found.getProperty(HALLLESS) == null) found.setProperty(HALLLESS, seen(world, chunks, false));
 					if (found.getProperty(SHALLOW) == null) found.setProperty(SHALLOW, seen(world, chunks, true));
-					found.setProperty(STRAIGHT, seen(world, chunks, false));
+					found.setProperty(STRAIGHT, straight(world, chunks));
 					saved = found;
 					save();
 				}
@@ -122,7 +124,7 @@ final class FirstBuildings {
 			String seen = seen(world, chunks, false);
 			found.setProperty(SITES, seen);
 			found.setProperty(HALLLESS, seen);
-			found.setProperty(STRAIGHT, seen);
+			found.setProperty(STRAIGHT, straight(world, chunks));
 			found.setProperty(SHALLOW, seen(world, chunks, true));
 			found.setProperty(OLDER, Boolean.toString(!chunks.isEmpty()));
 			saved = found;
@@ -138,6 +140,11 @@ final class FirstBuildings {
 	private static String seen(DfWorld world, Set<Long> chunks, boolean dungeons) {
 		WorldScale scale = WorldScale.of(world);
 		return world.sites().stream().filter(site -> (!dungeons || Dungeon.makeOf(site) != null) && isNear(scale, site, chunks, dungeons ? NEAR_DUNGEONS : TownPlan.isUnderground(site) ? NEAR_HALLS : NEAR)).map(Site::id).sorted().map(String::valueOf).collect(Collectors.joining(","));
+	}
+
+	private static String straight(DfWorld world, Set<Long> chunks) {
+		WorldScale scale = WorldScale.of(world);
+		return world.sites().stream().filter(site -> isNear(scale, site, chunks, NEAR_STREETS)).map(Site::id).sorted().map(String::valueOf).collect(Collectors.joining(","));
 	}
 
 	private void save() {

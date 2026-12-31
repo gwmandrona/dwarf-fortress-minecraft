@@ -25,7 +25,7 @@ Towns are written into the land when it is made, and half a town in each style w
 - Every place you have not been near yet gets the new buildings.
 - The answer is kept in `data/dfworlds_first_buildings.properties` in the save. Do not delete it.
 - Trading halls came later. A place that you had seen before that keeps its streets, and builds a hall on free ground at its edge when history goes on.
-- Winding streets came after that. A place that you had seen before keeps its straight ones, and new houses there stay on the old grid.
+- Winding streets came after that. A place that you had seen before, or been within about 480 blocks of, keeps its straight ones, and new houses there stay on the old grid.
 
 A new world shows everything. Make a copy of your save before you update.
 

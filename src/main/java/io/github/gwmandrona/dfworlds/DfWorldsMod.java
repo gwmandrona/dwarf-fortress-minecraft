@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.machine.MachineModule;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
+import io.github.gwmandrona.dfworlds.kitchen.Cookery;
 import io.github.gwmandrona.dfworlds.rune.Runes;
 import io.github.gwmandrona.dfworlds.season.Seasons;
 import io.github.gwmandrona.dfworlds.ship.ShipModule;
@@ -88,6 +89,7 @@ public class DfWorldsMod implements ModInitializer {
 		Fighting.initItems();
 		Hunt.initItems();
 		Runes.initItems();
+		Cookery.initItems();
 		TerrainModule.init();
 		CreatureModule.init();
 		Injuries.init();
@@ -116,6 +118,7 @@ public class DfWorldsMod implements ModInitializer {
 		Fighting.init();
 		Hunt.init();
 		Runes.init();
+		Cookery.init();
 		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

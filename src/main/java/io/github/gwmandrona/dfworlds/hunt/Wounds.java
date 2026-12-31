@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.hunt;
 
 import io.github.gwmandrona.dfworlds.alchemy.Virtue;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.kitchen.Boons;
 import io.github.gwmandrona.dfworlds.smithing.Blows;
 import io.github.gwmandrona.dfworlds.smithing.Cast;
 import java.util.EnumSet;
@@ -102,7 +103,7 @@ public final class Wounds {
 		last = null;
 		if (damage <= 0 || !CreatureModule.isDfLevel(level)) return damage;
 		if (source.getEntity() instanceof LivingEntity attacker && isReeling(attacker)) damage *= REELING;
-		if (victim instanceof ServerPlayer player) return damage * (float) Fittings.shelter(player, source);
+		if (victim instanceof ServerPlayer player) return damage * (float) (Fittings.shelter(player, source) * Boons.shelter(player));
 		if (!(source.getEntity() instanceof ServerPlayer player) || !(Blows.isBlow(source) || source.getDirectEntity() instanceof AbstractArrow)) return damage;
 		boolean arrow = source.getDirectEntity() != player;
 		ItemStack weapon = source.getWeaponItem() == null ? ItemStack.EMPTY : source.getWeaponItem();
@@ -122,7 +123,7 @@ public final class Wounds {
 			damage *= (float) Math.min(MOST, more);
 			last = new Blow(source, victim, species, open, burns, metals);
 		}
-		return damage * (float) Fittings.edge(player, victim, weapon, arrow, open);
+		return damage * (float) (Fittings.edge(player, victim, weapon, arrow, open) * Boons.edge(player, victim));
 	}
 
 	public static Hide.Blow kindOf(ItemStack weapon) {

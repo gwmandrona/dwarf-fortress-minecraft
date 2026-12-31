@@ -3,6 +3,10 @@ package io.github.gwmandrona.dfworlds.job;
 import io.github.gwmandrona.dfworlds.civic.Answer;
 import io.github.gwmandrona.dfworlds.civic.Town;
 import io.github.gwmandrona.dfworlds.creature.Companions;
+import io.github.gwmandrona.dfworlds.kitchen.Age;
+import io.github.gwmandrona.dfworlds.kitchen.Palate;
+import io.github.gwmandrona.dfworlds.kitchen.Pour;
+import io.github.gwmandrona.dfworlds.kitchen.Serving;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Routines;
 import io.github.gwmandrona.dfworlds.society.Society;
@@ -28,17 +32,20 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /** Wait on the guests of a tavern. They come in one after another, hint at what they want, and do not wait for ever. */
 final class Evenings implements Work {
 	/** On a guest, together with the tag that keeps their usual day away from them. */
 	static final String GUEST_TAG = "dfworlds.guest";
 	private static final String SERVE = "job.serve:";
+	private static final String OWN = SERVE + "own";
 	private static final String HAPPY = "happy:";
 	/** Seconds. */
 	private static final int PATIENCE = 75, HASTE = 50, QUICK = 25, NEXT = 7;
 	private static final int AT_ONCE = 3;
-	private static final int TIP = 2;
+	private static final int TIP = 2, OWN_TIP = 6;
 	private static final double UNSEEN = 9;
 
 	/** Somebody who came for an evening. */
@@ -248,6 +255,8 @@ final class Evenings implements Work {
 		for (int i = 0; i < menu.size(); i++) {
 			replies.add(new TalkView.Reply(SERVE + i, menu.get(i).name() + " (" + menu.get(i).about() + ")"));
 		}
+		ItemStack own = own(shift);
+		if (!own.isEmpty()) replies.add(new TalkView.Reply(OWN, "I made this myself: " + own.getHoverName().getString() + "."));
 		return new Answer(guest.order, replies);
 	}
 
@@ -257,6 +266,7 @@ final class Evenings implements Work {
 		if (guest == null) {
 			return null;
 		}
+		if (id.equals(OWN)) return tryOwn(shift, speaker, guest);
 		GUESTS.get(shift.player().getUUID()).remove(guest);
 		boolean right = id.equals(SERVE + guest.dish);
 		leave(guest, right);
@@ -271,6 +281,36 @@ final class Evenings implements Work {
 		int tip = TIP + (guest.waited <= QUICK ? TIP : 0) + (known ? TIP : 0);
 		served(shift, guest, tip);
 		return new Answer((known ? "You remembered! " : "Just the thing. ") + (guest.waited <= QUICK ? "And so quick. " : "") + "Here, this is for you. (" + tip + " copper)", null);
+	}
+
+	/** A dish or a drink from the player's own kitchen: in their hand, or else the first in their pack. */
+	private static ItemStack own(Shift shift) {
+		ItemStack held = shift.player().getMainHandItem();
+		if (isOwn(held)) return held;
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) if (isOwn(shift.player().getInventory().getItem(slot))) return shift.player().getInventory().getItem(slot);
+		return ItemStack.EMPTY;
+	}
+
+	private static boolean isOwn(ItemStack stack) { return Serving.in(stack).isPresent() || Pour.in(stack).isPresent(); }
+
+	/** Good for the player's name if the guest likes it, and nobody can stand everything. */
+	private Answer tryOwn(Shift shift, HistoricalFigure speaker, Guest guest) {
+		ItemStack own = own(shift);
+		if (own.isEmpty()) return new Answer("You have nothing there.", null);
+		Palate palate = Palate.of(speaker.id(), speaker.race());
+		Palate.Verdict verdict = Serving.in(own).map(s -> palate.of(s.dish().fares())).orElseGet(() -> Pour.in(own).orElseThrow().age().compareTo(Age.OLD) >= 0 ? Palate.Verdict.LOVED : Palate.Verdict.FINE);
+		GUESTS.get(shift.player().getUUID()).remove(guest);
+		own.shrink(1);
+		leave(guest, verdict != Palate.Verdict.HATED);
+		if (verdict == Palate.Verdict.HATED) {
+			served(shift, guest, -1);
+			return new Answer("With " + palate.hates().title() + "? No, thank you. I will eat at home.", null);
+		}
+		boolean loved = verdict == Palate.Verdict.LOVED;
+		Society.befriend(shift.player(), guest.figure, loved ? 3 : 1, "You cooked for me in the tavern.");
+		int tip = TIP + (guest.waited <= QUICK ? TIP : 0) + (loved ? OWN_TIP : TIP);
+		served(shift, guest, tip);
+		return new Answer((loved ? "Who made this? You? Come and cook for my wedding! " : "Not what I asked for, but not bad at all. ") + "Here, this is for you. (" + tip + " copper)", null);
 	}
 
 	@Override

@@ -16,6 +16,7 @@ import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
 import io.github.gwmandrona.dfworlds.husbandry.Animals;
 import io.github.gwmandrona.dfworlds.husbandry.Species;
 import io.github.gwmandrona.dfworlds.job.Jobs;
+import io.github.gwmandrona.dfworlds.kitchen.Larder;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
@@ -143,6 +144,9 @@ public final class Deals {
 		}
 		if (what.startsWith(Stock.RUNE)) {
 			return RubbingItem.create(level, random);
+		}
+		if (what.startsWith(Stock.MEAL)) {
+			return Larder.of(level, place.race(), rest, random);
 		}
 		if (what.startsWith(Stock.BREW)) {
 			return Samples.of(level, rest, random);

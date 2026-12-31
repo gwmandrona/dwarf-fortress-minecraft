@@ -15,6 +15,8 @@ import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.guide.Milestone;
 import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
+import io.github.gwmandrona.dfworlds.kitchen.CooksPage;
+import io.github.gwmandrona.dfworlds.kitchen.Larder;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.machine.MachineModule;
@@ -418,6 +420,7 @@ public final class Delving {
 				Container chest = chest(level, pos, spot.side());
 				Goods.cache(random).forEach(s -> Stores.put(chest, Stores.item(s)));
 				if (random.nextInt(3) == 0) Stores.put(chest, Samples.any(level, random));
+				if (random.nextInt(4) == 0) Stores.put(chest, Larder.forgotten(random));
 			}
 			case SECRET_CACHE -> {
 				Container chest = chest(level, pos, spot.side());
@@ -426,6 +429,7 @@ public final class Delving {
 				ManualItem.perhaps(level, random, 3).forEach(manual -> Stores.put(chest, manual));
 				Stores.put(chest, Loot.stack(level, pos, Finder.of(dungeon.danger() >= 4 ? Tier.RARE : Tier.FINE, random), random));
 				if (random.nextBoolean()) Stores.put(chest, RubbingItem.create(level, random));
+				if (random.nextInt(3) == 0) Stores.put(chest, CooksPage.create(level, random));
 			}
 			case HOARD -> chest(level, pos, spot.side());
 			case SLEEPER -> {

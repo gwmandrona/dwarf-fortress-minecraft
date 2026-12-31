@@ -55,6 +55,7 @@ creatures
 secrets
 gods
 crafts
+kitchen
 alchemy
 runes
 wilds

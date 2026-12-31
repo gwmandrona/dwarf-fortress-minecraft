@@ -1,0 +1,226 @@
+{
+	"model": {
+		"type": "minecraft:select",
+		"property": "minecraft:custom_model_data",
+		"index": 0,
+		"cases": [
+			{
+				"when": "stew",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_stew",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "soup",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_soup",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "roast",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_roast",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "pie",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_pie",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "dumplings",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_dumplings",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "salad",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_salad",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "compote",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_compote",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "cake",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_cake",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			},
+			{
+				"when": "biscuits",
+				"model": {
+					"type": "minecraft:model",
+					"model": "dfworlds:item/meal_biscuits",
+					"tints": [
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						},
+						{
+							"type": "minecraft:custom_model_data",
+							"index": 0,
+							"default": 13144152
+						},
+						{
+							"type": "minecraft:constant",
+							"value": 16777215
+						}
+					]
+				}
+			}
+		],
+		"fallback": {
+			"type": "minecraft:model",
+			"model": "dfworlds:item/meal_stew",
+			"tints": [
+				{
+					"type": "minecraft:constant",
+					"value": 16777215
+				},
+				{
+					"type": "minecraft:custom_model_data",
+					"index": 0,
+					"default": 13144152
+				},
+				{
+					"type": "minecraft:constant",
+					"value": 16777215
+				}
+			]
+		}
+	}
+}

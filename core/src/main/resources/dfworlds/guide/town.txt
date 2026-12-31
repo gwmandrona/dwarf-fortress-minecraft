@@ -78,6 +78,7 @@ In the evening, a performer sings of what really happened here. You learn from i
 - Talk to them to ask for a song, or buy everyone a round for 5 silver. The first one each day earns trust.
 - Tell a tale of your own, once a day. A good one earns silver. Great deeds, a way with words and one drink all help.
 - The keeper sells drinks. One or two do you good. More make the room turn.
+- The [[cooks|cook]] of the town is often here, too. They sell its best dish, and teach how it is made.
 
 Wish to see it from the other side of the bar? An innkeeper is one of the eight [[jobs|jobs]].
 
@@ -125,7 +126,7 @@ opens: did at-festival
 docs: seasons-and-festivals.md
 Every town that has enough to eat celebrates once in each season. Ask for rumors to hear of one nearby. Ask anyone there what they are celebrating.
 
-- Ask for food, or take cake from a table. Here, that is no theft.
+- Ask for food, and you also learn how the [[recipes|dish of the town]] is made. Or take cake from a table. Here, that is no theft.
 - Hop or crouch 12 times beside the pole to dance. Everyone there likes you better.
 - The foot race goes from corner to corner around the streets. Beat the best runner for a banner and 8 silver.
 - For the throwing contest, hit the targets with 8 balls from at least 8 blocks away. The middle counts 15 points.

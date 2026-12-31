@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"lit=false": {
+			"model": "dfworlds:block/cooking_pot"
+		},
+		"lit=true": {
+			"model": "dfworlds:block/cooking_pot_lit"
+		}
+	}
+}

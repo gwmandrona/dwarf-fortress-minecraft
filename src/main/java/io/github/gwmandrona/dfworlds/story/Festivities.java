@@ -5,6 +5,9 @@ import io.github.gwmandrona.dfworlds.civic.Purse;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.Standing;
+import io.github.gwmandrona.dfworlds.kitchen.Cookbook;
+import io.github.gwmandrona.dfworlds.kitchen.Cookery;
+import io.github.gwmandrona.dfworlds.kitchen.Recipe;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.model.Entity;
@@ -405,7 +408,11 @@ public final class Festivities {
 			case AUTUMN -> new ItemStack(Items.PUMPKIN_PIE, 4);
 			case WINTER -> new ItemStack(Items.RABBIT_STEW);
 		});
-		return new Answer("Here, straight from the kitchen. Nobody goes hungry on a day like this.", replies(player, festival));
+		StoryLevel.PlacedSite place = living.story().place(festival.siteId()).orElseThrow();
+		Recipe dish = Cookery.dishOf(level, place, Goods.peopleOf(living.story().history(), place.site()));
+		Purse.give(player, Cookery.plate(level, dish.dish(List.of()), 2));
+		Cookbook.learn(player, dish, "They all help in the kitchen, and so do you");
+		return new Answer("Here, straight from the kitchen, and our " + dish.title() + " as well. Everybody here knows how to make it, so why should you not?", replies(player, festival));
 	}
 
 	static boolean isPlace(String id) { return id.equals(PLACE); }

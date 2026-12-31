@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.creature.mixin.AbstractArrowAccessor;
 import io.github.gwmandrona.dfworlds.smithing.Blows;
+import io.github.gwmandrona.dfworlds.kitchen.Boons;
 import io.github.gwmandrona.dfworlds.story.Property;
 import java.util.Map;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -76,7 +77,7 @@ public final class PlayerSkills {
 
 	public static void practice(ServerPlayer player, Skill skill, int amount) {
 		SkillSheet before = of(player);
-		SkillSheet after = before.practice(skill, Property.practice(player, amount));
+		SkillSheet after = before.practice(skill, Boons.practice(player, Property.practice(player, amount)));
 		player.setAttached(CreatureData.SKILLS, after);
 		if (!PRACTICED.invoker().show(player, skill, before.experience(skill), after.experience(skill)) && after.level(skill) > before.level(skill)) {
 			player.sendOverlayMessage(Component.literal(skill.title() + ": " + SkillLevels.nameOf(after.level(skill))));

@@ -381,5 +381,19 @@
 	"item.dfworlds.hunters_page": "Hunter's Page",
 	"item.dfworlds.rune_chisel": "Rune Chisel",
 	"item.dfworlds.rune_rubbing": "Rune Rubbing",
-	"block.dfworlds.runestone": "Runestone"
+	"block.dfworlds.runestone": "Runestone",
+	"block.dfworlds.cooking_pot": "Cooking Pot",
+	"block.dfworlds.cask": "Cask",
+	"block.dfworlds.feast_table": "Feast Table",
+	"item.dfworlds.meal": "Meal",
+	"item.dfworlds.cask_drink": "Drink from a Cask",
+	"item.dfworlds.cooks_page": "Cook's Page",
+	"effect.dfworlds.boon_road": "Traveler's Legs",
+	"effect.dfworlds.boon_delve": "Miner's Arms",
+	"effect.dfworlds.boon_chase": "Hunter's Calm",
+	"effect.dfworlds.boon_wall": "Full Heart",
+	"effect.dfworlds.boon_waves": "Sea Legs",
+	"effect.dfworlds.boon_watch": "Night Watch",
+	"effect.dfworlds.boon_craft": "Clear Head",
+	"effect.dfworlds.boon_hearth": "Warm Belly"
 }

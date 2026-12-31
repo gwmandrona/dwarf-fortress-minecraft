@@ -21,7 +21,7 @@ Ask for work, or read the board. You choose from two or three tasks, and new one
 | Town guard | Walk through the town and deal with what you find: a thief who runs, a quarrel to talk down, a lost purse to hand in or to keep. At night, hold off the monsters. |
 | Bounty hunter | Find an outlaw in the wild. Beat them until they give up, tie their hands and lead them back: alive pays half as much again. |
 | Courier | Carry letters across town or to other towns, between people who know each other. Good news and bad news are taken differently. |
-| Innkeeper | Wait on the guests of the tavern. They only hint at what they want. Quick and right service brings tips, and regulars come back for their favorite. |
+| Innkeeper | Wait on the guests of the tavern. They only hint at what they want. Quick and right service brings tips, so does [a dish of your own](cooking.md) that they love, and regulars come back for their favorite. |
 
 Most jobs also want goods now and then. It does not matter where you got them.
 

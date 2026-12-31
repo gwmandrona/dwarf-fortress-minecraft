@@ -1,0 +1,50 @@
+# What can go into a cooking pot. The same in every world, and shown to the player: cooking is no riddle.
+#
+# item | kind, see kitchen/Fare | what it is good for, see kitchen/Boon | its word in the name of a dish
+
+beef | meat | wall | Beef
+cooked_beef | meat | wall | Beef
+porkchop | meat | wall | Pork
+cooked_porkchop | meat | wall | Pork
+mutton | meat | hearth | Mutton
+cooked_mutton | meat | hearth | Mutton
+chicken | meat | road | Chicken
+cooked_chicken | meat | road | Chicken
+rabbit | meat | chase | Rabbit
+cooked_rabbit | meat | chase | Rabbit
+cod | fish | waves | Cod
+cooked_cod | fish | waves | Cod
+salmon | fish | waves | Salmon
+cooked_salmon | fish | waves | Salmon
+tropical_fish | fish | waves | Reef Fish
+wheat | grain | road | Wheat
+dfworlds:cave_wheat | grain | delve | Cave Wheat
+carrot | root | watch | Carrot
+potato | root | hearth | Potato
+baked_potato | root | hearth | Potato
+beetroot | root | wall | Beetroot
+dfworlds:plump_helmet | mushroom | delve | Plump Helmet
+brown_mushroom | mushroom | delve | Mushroom
+red_mushroom | mushroom | chase | Toadstool
+crimson_fungus | mushroom | wall | Crimson Fungus
+warped_fungus | mushroom | watch | Warped Fungus
+apple | fruit | road | Apple
+melon_slice | fruit | waves | Melon
+pumpkin | fruit | hearth | Pumpkin
+sweet_berries | fruit | chase | Berry
+glow_berries | fruit | watch | Glowberry
+chorus_fruit | fruit | road | Chorus
+sugar | sweet | road | Sugar
+honey_bottle | sweet | hearth | Honey
+cocoa_beans | sweet | craft | Cocoa
+dfworlds:sweet_pod | sweet | craft | Sweet Pod
+milk_bucket | dairy | hearth | Cream
+egg | dairy | craft | Egg
+brown_egg | dairy | craft | Egg
+blue_egg | dairy | craft | Egg
+dfworlds:quarry_bush | spice | craft | Rock Nut
+nether_wart | spice | wall | Wart
+allium | spice | watch | Garlic
+dried_kelp | spice | waves | Kelp
+spider_eye | spice | chase | Spider
+dfworlds:cask_drink | drink | hearth | Ale

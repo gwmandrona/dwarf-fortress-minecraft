@@ -35,6 +35,9 @@ public enum Milestone {
 	HEARD_OF_STYLE, LEARNED_MOVE, USED_MOVE, READ_MOVE, WON_DUEL,
 	/** All three lessons of one. */
 	LEARNED_STYLE,
+	/** They passed the first test, did a task, got a higher rank, a secret, a say, and the whole guild. */
+	IN_GUILD, GUILD_WORK, ROSE_IN_GUILD, KNOWS_SECRET, VOTED_IN_GUILD, LEADS_GUILD,
+	STOLE_UNSEEN, FOUND_DEN, PICKED_LOCK, SOLD_TO_FENCE,
 	/** People have a byname for them. */
 	HAS_BYNAME;
 

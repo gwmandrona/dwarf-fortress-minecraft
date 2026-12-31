@@ -14,7 +14,7 @@ class Hall extends Landmark {
 	Hall(Drawing d, Look look, int width, int depth, int storeys) { super(d, look, width, depth, storeys); }
 
 	/** A body one block in from the edge of the plot, with a porch that reaches to it, and wings if there is room for them. */
-	private List<Mass> body(int body, int high, Roof main) {
+	List<Mass> body(int body, int high, Roof main) {
 		List<Mass> masses = new ArrayList<>();
 		if (hx > 10) {
 			masses.add(new Mass(-body, -hz + 1, body, hz - 1, high, roof(Roof.ALONG_Z)));
@@ -27,14 +27,14 @@ class Hall extends Landmark {
 	}
 
 	/** Buttresses all the way along both sides. */
-	private void sides(int height) {
+	void sides(int height) {
 		buttresses(hx, height, 0);
 		if (hx <= 10) for (int z = 4; z <= hz - 2; z += 4) buttresses(hx, height, z, -z);
 	}
 
-	private void hearth(int x, int z, Side in) { HumanHouse.chimney(d, look, x, z, in); }
+	void hearth(int x, int z, Side in) { HumanHouse.chimney(d, look, x, z, in); }
 
-	private boolean hasChimney() { return !isDry() && look.culture() != Culture.ELF && look.culture() != Culture.GOBLIN; }
+	boolean hasChimney() { return !isDry() && look.culture() != Culture.ELF && look.culture() != Culture.GOBLIN; }
 
 	void tavern() {
 		boolean large = hx > 10;

@@ -148,6 +148,14 @@ public final class Teller {
 			case Events.TURNED -> "most people in " + site + " turned to " + creed(e, Events.CREED) + ", and gave it their temple"
 				+ (e.fields().getInt("before") == -1 ? "" : ", which had belonged to " + creed(e, "before"));
 			case Events.RULER_TURNED -> alone(e, "hfid", ", who rules " + entity(e, "civ_id") + ", took up " + creed(e, Events.CREED));
+			case Events.GUILD_HOUSE -> guild(e) + " opened a house in " + site;
+			case Events.GUILD_LEFT -> guild(e) + " gave up its house in " + site + (History.text(e, "rival_name").isEmpty() ? "" : ", after " + History.text(e, "rival_name") + " had made life there too hard");
+			case Events.GUILD_OVER -> guild(e) + " closed its last door, and is no more";
+			case Events.GUILD_MASTER -> History.id(e, "hfid") < 0 ? "" : alone(e, "hfid", " became the master of " + guild(e));
+			case Events.GUILD_FEUD -> guild(e) + " and " + History.text(e, "rival_name") + " began a feud over " + History.text(e, "quarrel");
+			case Events.GUILD_PEACE -> guild(e) + " and " + History.text(e, "rival_name") + " shook hands, and ended their feud";
+			case Events.GUILD_BLOW -> guild(e) + " " + History.text(e, "deed").formatted(History.text(e, "rival_name")) + place(e);
+			case Events.GUILD_ALMS -> guild(e) + " sent wagons with what " + site + " needed, and asked for nothing";
 			case Events.SEATED -> alone(e, "hfid", " settled in " + site + ", and those who follow " + creed(e, Events.CREED) + " call the town holy");
 			case Events.SILENT -> alone(e, "hfid", " fell silent" + place(e) + ", for nobody would listen to " + creed(e, Events.CREED));
 			case Events.FAITH_DIED -> "the last who still followed " + creed(e, Events.CREED) + " gave it up";
@@ -219,6 +227,8 @@ public final class Teller {
 			case "peace offered" -> entity(e, "source") + " sent envoys to " + player + ", and asked for peace";
 			case "peace refused" -> entity(e, "source") + " would not hear of peace with " + player;
 			case Events.FAITH_FOUNDED -> player + " founded " + creed(e, Events.CREED) + place(e) + ", in the name of " + Creed.whom(history, e.fields().getInt("god_hfid"));
+			case Events.GUILD_MASTER -> player + " became the master of " + guild(e);
+			case Events.GUILD_BLOW -> player + " did " + History.text(e, "rival_name") + " harm" + place(e) + ", for " + guild(e);
 			case Events.TURNED -> player + " won most people in " + site + " for " + creed(e, Events.CREED) + ", and it got the temple";
 			case Events.FAITH_TAKEN -> History.text(e, "secret").equals("true") ? "" : player + " took up " + creed(e, Events.CREED);
 			case Events.FAITH_LEFT -> History.text(e, "secret").equals("true") ? "" : player + " turned away from " + creed(e, Events.CREED);
@@ -265,6 +275,9 @@ public final class Teller {
 		};
 	}
 
+	/** By the name in the event, because made up guilds are nowhere else. */
+	private static String guild(HistoricalEvent e) { return History.text(e, "name"); }
+
 	private String relief(HistoricalEvent e, String site) {
 		String ware = ware(e).word();
 		return switch (History.text(e, "how")) {
@@ -272,6 +285,7 @@ public final class Teller {
 			case "thaw" -> "the snow melted, and " + site + " had enough to eat again";
 			case "road" -> "the road to " + site + " was free again, and traders brought " + ware;
 			case "mine" -> "the way to the mine was clear again, and " + site + " had " + ware;
+			case "guild" -> "with the help of a guild, " + site + " had " + ware + " again";
 			case "spoils" -> "soldiers brought home to " + site + " the food they had taken from others";
 			default -> "traders brought " + site + " the " + ware + " it lacked";
 		};
@@ -602,6 +616,8 @@ public final class Teller {
 			case "heir born", "grudge inherited" -> 4;
 			case "trade passed on" -> 3;
 			case "faith founded", "cult exposed" -> 8;
+			case "guild master chosen" -> e.fields().has("player") ? 9 : 4;
+			case "guild house opened", "guild house closed", "guild came to an end", "guild feud began", "guild feud ended", "guild gave alms", "guild struck" -> 6;
 			case "prophet arose", "faith persecuted", "ruler converted" -> 7;
 			case Events.CLEARED -> 8;
 			case Events.BROUGHT_HOME -> 5;

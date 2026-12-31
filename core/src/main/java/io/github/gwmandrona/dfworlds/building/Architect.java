@@ -81,6 +81,10 @@ public final class Architect {
 			case LIBRARY -> hall.library();
 			case MARKET -> hall.market();
 			case TRADING_HALL -> new Exchange(d, look).build();
+			case ALCHEMISTS_HALL -> new GuildHouse(d, look, width, depth, storeys).alchemists();
+			case SMITHS_HALL -> new GuildHouse(d, look, width, depth, storeys).smiths();
+			case HUNTERS_LODGE -> new GuildHouse(d, look, width, depth, storeys).hunters();
+			case THIEVES_DEN -> new GuildHouse(d, look, width, depth, storeys).thieves();
 			case KEEP -> hall.keep();
 			case MEAD_HALL -> hall.meadHall();
 			case TEMPLE -> sanctum.temple();

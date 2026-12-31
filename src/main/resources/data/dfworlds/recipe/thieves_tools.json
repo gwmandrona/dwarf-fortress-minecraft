@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"NNN",
+		"SLS"
+	],
+	"key": {
+		"N": "minecraft:iron_nugget",
+		"S": "minecraft:string",
+		"L": "minecraft:leather"
+	},
+	"result": {
+		"id": "dfworlds:thieves_tools",
+		"count": 1
+	}
+}

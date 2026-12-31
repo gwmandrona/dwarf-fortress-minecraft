@@ -19,7 +19,7 @@ If a ruler has several things to discuss with you, choose **"I am here on town m
 
 ## Crime and trial
 
-If someone sees you steal, attack or kill townspeople, or break an altar, you are charged. Defending yourself against someone who struck first is no crime. The journal lists your charges.
+If someone sees you steal, attack or kill townspeople, or break an altar, you are charged. Defending yourself against someone who struck first is no crime. The journal lists your charges. How far thieves are seen, and what a town does when things go missing, is told in [Guilds](guilds.md).
 
 A ruler hears your case, or the most important person in a town without one. Anyone in the town can tell you who that is. If their people already count you as an enemy, you can turn yourself in to any of the town's named people.
 

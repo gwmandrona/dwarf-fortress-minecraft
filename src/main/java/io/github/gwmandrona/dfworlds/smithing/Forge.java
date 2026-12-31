@@ -1,5 +1,9 @@
 package io.github.gwmandrona.dfworlds.smithing;
 
+import io.github.gwmandrona.dfworlds.civic.Purse;
+import io.github.gwmandrona.dfworlds.guild.Secrets;
+import io.github.gwmandrona.dfworlds.guild.GuildWork;
+import io.github.gwmandrona.dfworlds.guild.Secret;
 import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
@@ -53,7 +57,14 @@ public final class Forge {
 		}
 		int bars = (int) grid.stream().filter(part -> part.is(ConventionalItemTags.INGOTS)).count();
 		Quality quality = Quality.roll(PlayerSkills.of(smith).level(Skill.METALSMITH), ThreadLocalRandom.current());
+		if (quality.compareTo(Quality.EXCEPTIONAL) < 0 && Secrets.works(smith, Secret.TRUE_EYE, 3)) quality = Quality.values()[quality.ordinal() + 1];
 		Workmanship.mark(made, quality, Legends.nameOf(smith));
+		GuildWork.made(smith, made);
+		if (Secrets.has(smith, Secret.HIDDEN_FOLD)) Traits.grant(made, "guild", Trait.values()[Math.floorMod(Secrets.mark(smith), Trait.values().length)], 1);
+		if (bars > 1 && Secrets.works(smith, Secret.NOTHING_WASTED, 4)) {
+			Purse.give(smith, grid.stream().filter(part -> part.is(ConventionalItemTags.INGOTS)).findFirst().orElseThrow().copyWithCount(1));
+			smith.sendOverlayMessage(Component.literal("Nothing wasted: a bar is left over."));
+		}
 		boolean isInspired = quality == Quality.MASTERWORK || quality == Quality.EXCEPTIONAL && ThreadLocalRandom.current().nextInt(3) == 0;
 		if (isInspired) {
 			Trait trait = Trait.values()[ThreadLocalRandom.current().nextInt(Trait.values().length)];

@@ -13,6 +13,8 @@ public class QuietRoads implements ModInitializer {
 	public void onInitialize() {
 		// Small, quick to load, and the same for as long as the mod exists.
 		DfWorldsMod.startIn(ExportLibrary.SAMPLE);
+		// A house would stand in the way of other tests in the same town.
+		GrowthScenes.letGuildsBuild(site -> false);
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> server.getAllLevels().forEach(level -> {
 			level.getGameRules().set(HistoryRules.CARAVANS, false, server);
 			level.getGameRules().set(HistoryRules.ARMIES, false, server);

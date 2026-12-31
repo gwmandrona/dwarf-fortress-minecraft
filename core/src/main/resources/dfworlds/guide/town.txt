@@ -55,7 +55,7 @@ icon: minecraft:iron_bars
 words: steal, theft, murder, guards, jail, prison, fine, wanted, arrest, judge, hammer, attack
 opens: did is-accused
 docs: civic-life.md
-Taking from a town's barrels or shelves, striking people and breaking altars are crimes, if anyone sees it. To be rid of the charges, go to the ruler and admit it, or deny it if you think they will believe you.
+Taking from a town's barrels or shelves, striking people and breaking altars are crimes, if anyone sees it. Whoever sneaks in the dark is seen from less far. To be rid of the charges, go to the ruler and admit it, or deny it if you think they will believe you.
 
 | A fine | 3 silver for each point the crime weighs. Not for murder.
 | The cells | One to three days, which go by at once. Only when you are alone in the game.
@@ -64,6 +64,8 @@ Taking from a town's barrels or shelves, striking people and breaking altars are
 That ends it, and half of the lost trust comes back.
 
 If you deny it and nobody believes you, the sentence is half as bad again. Persuasion and friends help.
+
+A town that talks about a thief is watchful, and its guards look into bags. See [[being-seen|being seen]].
 
 Hitting back at someone who struck first is no crime. Killing a bandit is none either.
 

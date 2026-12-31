@@ -6,6 +6,9 @@ import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.ForgottenBeasts;
 import io.github.gwmandrona.dfworlds.fighting.Masters;
+import io.github.gwmandrona.dfworlds.guild.Craft;
+import io.github.gwmandrona.dfworlds.guild.GuildModule;
+import io.github.gwmandrona.dfworlds.guild.GuildOrder;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Legend;
@@ -78,7 +81,8 @@ final class LivingWorld {
 	private record Turn(List<HistoricalEvent> events, StoryLevel story, Ambitions ambitions, List<HistoricalEvent> since, int seasons,
 		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed,
 		Map<Integer, Integer> population, Set<Integer> walled, Wilderness wilderness,
-		Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties, List<Estate> estates, Map<Integer, String> claims, Faiths faiths) {}
+		Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties, List<Estate> estates, Map<Integer, String> claims, Faiths faiths,
+		List<io.github.gwmandrona.dfworlds.guild.Chapter> guilds) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -119,6 +123,7 @@ final class LivingWorld {
 	private List<Campaign> campaigns = List.of();
 	private Map<Integer, Shortage> shortages = Map.of();
 	private Map<Integer, Plenty> plenties = Map.of();
+	private List<io.github.gwmandrona.dfworlds.guild.Chapter> guilds = List.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
 		this.exported = exported;
@@ -143,6 +148,7 @@ final class LivingWorld {
 		bygones = new Bygones(this, level);
 		nights = new NightHunts(this, level);
 		story = exported;
+		guilds = exported.history().guilds().all().stream().map(g -> new io.github.gwmandrona.dfworlds.guild.Chapter(g, g.houses(), g.members().isEmpty() ? -1 : g.members().getFirst(), "", false, 0, false, List.of())).toList();
 		ambitions = new Ambitions(exported.history());
 		since = List.of();
 		if (!exported.history().ownersKnown()) {
@@ -153,6 +159,7 @@ final class LivingWorld {
 		exported.keepVillages(StoryModule.firstVillages(chronicler.present().lastSite()));
 		population = chronicler.present().population();
 		creeds.changed(chronicler.present().faiths());
+		guilds = chronicler.guilds();
 		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests(), false));
 	}
 
@@ -176,6 +183,17 @@ final class LivingWorld {
 	Creeds creeds() { return creeds; }
 	Bygones bygones() { return bygones; }
 	NightHunts nights() { return nights; }
+	/** How every guild stands now, also those that are gone. */
+	List<io.github.gwmandrona.dfworlds.guild.Chapter> guilds() { return guilds; }
+
+	/** The guild of this craft that has a house in a town. */
+	Optional<io.github.gwmandrona.dfworlds.guild.Chapter> guildAt(int site, Craft craft) {
+		return guilds.stream().filter(g -> g.guild().craft() == craft && g.houses().contains(site)).findFirst();
+	}
+
+	/** A player does something for a guild, or against it. Waits until that is written down, and gives what came of it. */
+	List<HistoricalEvent> guild(String hero, GuildOrder order) { return writeNow((writer, shield, deeds) -> writer.guild(hero, order, shield, deeds)); }
+
 	private boolean hasMarkets() { return level.getGameRules().get(HistoryRules.SHORTAGES); }
 	/** What towns run short of now, by site. */
 	Map<Integer, Shortage> shortages() { return hasMarkets() ? shortages : Map.of(); }
@@ -595,7 +613,8 @@ final class LivingWorld {
 			Map.copyOf(writer.present().mad()), List.copyOf(writer.present().plots()), List.copyOf(writer.present().campaigns()), writer.raid(), timePassed,
 			Map.copyOf(writer.present().population()), Set.copyOf(writer.present().walled()),
 			writer.present().wilderness(),
-			Map.copyOf(writer.present().shortages()), Map.copyOf(writer.present().plenties()), writer.estates(), Map.copyOf(writer.present().claims()), writer.present().faiths());
+			Map.copyOf(writer.present().shortages()), Map.copyOf(writer.present().plenties()), writer.estates(), Map.copyOf(writer.present().claims()), writer.present().faiths(),
+			writer.guilds());
 	}
 
 	private void finish() {
@@ -657,6 +676,7 @@ final class LivingWorld {
 		plenties = turn.plenties();
 		reigns.changed(turn.estates(), turn.claims());
 		creeds.changed(turn.faiths());
+		guilds = turn.guilds();
 		CreatureModule.worldChanged(level, story.world());
 		armies.sync(campaigns);
 	}
@@ -751,6 +771,7 @@ final class LivingWorld {
 		Smiths.shield(level, sites, figures);
 		Masters.shield(level, sites, figures);
 		Jobs.shield(level, sites, figures);
+		GuildModule.shield(level, sites, figures);
 		// Nobody should find an answer gone that they came back for.
 		vampires.scene().ifPresent(site -> {
 			sites.add(site);

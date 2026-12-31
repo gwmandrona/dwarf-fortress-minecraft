@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.hunt;
 
+import io.github.gwmandrona.dfworlds.guild.Secrets;
+import io.github.gwmandrona.dfworlds.guild.Secret;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.coin.Loot;
@@ -63,7 +65,10 @@ public final class Carcasses {
 
 	static void init() {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-			if (entity instanceof Mob beast && beast.level() instanceof ServerLevel level && beast.getKillCredit() instanceof ServerPlayer player) lay(level, beast, player, source);
+			if (entity instanceof Mob beast && beast.level() instanceof ServerLevel level && beast.getKillCredit() instanceof ServerPlayer player) {
+				if (Quarries.of(beast) instanceof Species kind && CreatureModule.isDfLevel(level) && Secrets.has(player, Secret.BEAST_LORE)) HuntersBook.study(player, kind, Bestiary.KILL);
+				lay(level, beast, player, source);
+			}
 		});
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !(entity instanceof Mob beast) || beast.isAlive() || !player.getMainHandItem().is(Hunt.KNIFE)) return InteractionResult.PASS;
@@ -119,6 +124,7 @@ public final class Carcasses {
 		knife.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 		level.playSound(null, beast.blockPosition(), part == null ? SoundEvents.SLIME_SQUISH : SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1, 0.7F);
 		ItemStack taken = part == null ? ItemStack.EMPTY : new ItemStack(Hunt.item(part), fine || beast.getMaxHealth() < GREAT ? 1 : 2);
+		if (!taken.isEmpty() && left.cuts() == 0 && Secrets.works(player, Secret.CLEAN_CUT, 3)) taken.grow(1);
 		level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, taken.isEmpty() ? Items.REDSTONE : taken.getItem()), beast.getX(), beast.getY() + 0.3, beast.getZ(), 8, 0.2, 0.1, 0.2, 0.05);
 		if (part == null) {
 			player.sendOverlayMessage(Component.literal("You slip, and it is spoiled. " + title(species, left)));

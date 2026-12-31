@@ -58,6 +58,7 @@ crafts
 kitchen
 alchemy
 runes
+guilds
 wilds
 deep
 power

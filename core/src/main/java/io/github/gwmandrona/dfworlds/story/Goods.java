@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.living.Families;
 import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillSheet;
 import io.github.gwmandrona.dfworlds.geo.WorldLookup;
+import io.github.gwmandrona.dfworlds.guild.Craft;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -120,6 +121,18 @@ public final class Goods {
 			stacks.add(new Stack(kind.item(), 1 + random.nextInt(kind.most()), kind.name(), ""));
 		}
 		return stacks;
+	}
+
+	/** What the people of a guild keep at hand. Little enough that nobody lives on it. */
+	public static List<Stack> guildChest(Craft craft, long seed) {
+		List<Kind> kinds = switch (craft) {
+			case ALCHEMISTS -> List.of(Kind.of("glass_bottle", 4), Kind.of("charcoal", 6), Kind.of("glowstone_dust", 3), Kind.of("paper", 5), Kind.of("sugar", 5));
+			case SMITHS -> List.of(Kind.of("coal", 8), Kind.of("iron_nugget", 9), Kind.of("leather", 2), Kind.of("flint", 4), Kind.of("copper_ingot", 3));
+			case HUNTERS -> List.of(Kind.of("arrow", 12), Kind.of("string", 4), Kind.of("leather", 3), Kind.of("cooked_beef", 3), Kind.of("feather", 6));
+			case THIEVES -> List.of(Kind.of("torch", 8), Kind.of("bread", 4), Kind.of("string", 3), Kind.of("gold_nugget", 3), Kind.of("black_dye", 2));
+		};
+		Random random = new Random(seed * 0x9E3779B97F4A7C15L);
+		return kinds.stream().map(kind -> new Stack(kind.item(), 1 + random.nextInt(kind.most()), kind.name(), "")).toList();
 	}
 
 	private static List<Kind> tavern(String race) {

@@ -23,6 +23,7 @@ You start with a guide that walks you through everything, with pictures, recipes
 - **Things to fear.** Dragons, hydras, forgotten beasts that look different in every world, vampires with false names, and what waits below the deepest caverns.
 - **Things to build.** Water wheels, pumps, drawbridges and traps, new metals, alloys to discover, new kinds of weapons, and smiths who make weapons to order.
 - **Ways to fight.** Masters all over the world teach special moves for every weapon. Their styles come from the world's own heroes, and each master wants something else before the first lesson.
+- **Guilds to join.** Alchemists, smiths, hunters and thieves have houses, ranks, secrets and feuds. Vote on what your guild does, steal its rival's book, or lead it yourself.
 - **Your own pace.** Combat stays close to normal Minecraft. A settings page in the journal turns raids, vampires, beasts and other dangers up, down or off.
 
 ## Bring your own world

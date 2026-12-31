@@ -1,10 +1,13 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.guild.Craft;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.property.Holding;
 import io.github.gwmandrona.dfworlds.society.Routines;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -13,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -60,14 +64,20 @@ final class Growing {
 	static final int HALLS = 1000;
 	/** The same for houses that players had built on their land, with the number of the {@link PropertyData.Commission}. */
 	static final int BUILDS = 2000;
+	/** Places for the houses of guilds, {@link Expansion#GUILD_LOTS} for each craft, one after the other. */
+	static final int GUILDS = 1200;
+	/** Ticks until people look again for a place for the house of a guild. */
+	private static final int LOOKS = 200;
 
 	/** Where a town can build: houses by their number in {@link Expansion#lots}, halls by {@link #HALLS} and their number in {@link Expansion#halls}, and what players ordered. */
-	private record Lots(List<TownPlan.Plot> houses, List<TownPlan.Plot> halls, Map<Integer, TownPlan.Plot> builds) {
+	private record Lots(List<TownPlan.Plot> houses, List<TownPlan.Plot> halls, List<List<TownPlan.Plot>> guilds, Map<Integer, TownPlan.Plot> builds) {
 		/** Null if there is no such lot any more. */
 		TownPlan.Plot get(int number) {
 			if (number >= BUILDS) return builds.get(number - BUILDS);
-			List<TownPlan.Plot> from = number < HALLS ? houses : halls;
-			int index = number < HALLS ? number : number - HALLS;
+			int craft = (number - GUILDS) / Expansion.GUILD_LOTS;
+			if (number >= GUILDS && craft >= guilds.size()) return null;
+			List<TownPlan.Plot> from = number < HALLS ? houses : number < GUILDS ? halls : guilds.get(craft);
+			int index = number < HALLS ? number : number < GUILDS ? number - HALLS : (number - GUILDS) % Expansion.GUILD_LOTS;
 			return index < from.size() ? from.get(index) : null;
 		}
 
@@ -91,11 +101,16 @@ final class Growing {
 		}
 	}
 
+	/** Sites where guilds build. Tests share a world, and change this so that its towns stay as they are. */
+	static IntPredicate guildsBuild = site -> true;
+
 	private final LivingWorld living;
 	private final ServerLevel level;
 	private final GrowthData data;
 	private final Map<Integer, Work> works = new HashMap<>();
 	private final Map<Integer, List<Villager>> builders = new HashMap<>();
+	/** By site and craft. They never change, and take a while to list. */
+	private final Map<Integer, List<List<TownPlan.Plot>>> guildLots = new HashMap<>();
 
 	Growing(LivingWorld living, ServerLevel level, GrowthData data) {
 		this.living = living;
@@ -128,7 +143,10 @@ final class Growing {
 		boolean village = story.isVillage(place.site());
 		Map<Integer, TownPlan.Plot> builds = new HashMap<>();
 		PropertyData.of(level).commissions().stream().filter(c -> c.site() == place.site().id()).forEach(c -> builds.put(c.id(), Parcels.house(built, c.x(), c.z())));
-		return new Lots(Expansion.lots(built, village), village ? List.of() : Expansion.halls(built, place.site(), TownPlan.lookOf(story.built().history(), place.site())), builds);
+		Look look = TownPlan.lookOf(story.built().history(), place.site());
+		List<List<TownPlan.Plot>> guilds = village ? List.of()
+			: guildLots.computeIfAbsent(place.site().id(), id -> Arrays.stream(Craft.values()).map(craft -> Expansion.guildHouses(built, look, craft)).toList());
+		return new Lots(Expansion.lots(built, village), village ? List.of() : Expansion.halls(built, place.site(), look), guilds, builds);
 	}
 
 	// --- What players own --------------------------------------------------------------------------------------------
@@ -273,6 +291,7 @@ final class Growing {
 			for (int i = 0; i < TownWall.stretches(town.rings); i++) town.wall.putIfAbsent(i, 0);
 		}
 		planHall(story, place, town, all);
+		planGuilds(story, place, town, all);
 		List<Holding> sold = holdings(site);
 		long homes = story.built().plotsOf(site).stream().filter(p -> p.plot().use() == TownPlan.Use.HOME).count();
 		int wanted = Expansion.homesFor(place.site(), village ? Expansion.VILLAGE_HOMES : (int) homes, living.population().get(site)) - (village ? 0 : (int) homes);
@@ -280,7 +299,7 @@ final class Growing {
 		for (int i = 0; i < lots.size() && i < Expansion.MOST * 3; i++) {
 			if (accepted(town.houses) >= wanted) return;
 			TownPlan.Plot lot = lots.get(i);
-			if (all.accepted(town).stream().anyMatch(p -> p.use() == TownPlan.Use.TRADE && Expansion.overlap(p, lot)) || isTaken(sold, place, lot)
+			if (all.accepted(town).stream().anyMatch(p -> (p.use() == TownPlan.Use.TRADE || p.use() == TownPlan.Use.GUILD) && Expansion.overlap(p, lot)) || isTaken(sold, place, lot)
 				|| all.builds().values().stream().anyMatch(p -> Expansion.overlap(p, lot))) continue;
 			if (town.houses.containsKey(i) || town.rings > 0 && !town.fallen && Expansion.ringOf(lot) > town.rings) continue;
 			switch (BuildingSite.house(story, story.onSurface(place, lot)).judge(level, place)) {
@@ -307,6 +326,27 @@ final class Growing {
 				}
 				case TAKEN -> town.houses.put(HALLS + i, GrowthData.REFUSED);
 				case UNKNOWN -> { }
+			}
+		}
+	}
+
+	/** Every guild that has people here builds a house for them, where there is room for it. An old house of the same craft will do. */
+	private void planGuilds(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town, Lots lots) {
+		int site = place.site().id();
+		if (lots.guilds().isEmpty() || !guildsBuild.test(site)) return;
+		for (Craft craft : Craft.values()) {
+			List<TownPlan.Plot> there = lots.accepted(town), free = lots.guilds().get(craft.ordinal());
+			if (free.isEmpty() || living.guildAt(site, craft).isEmpty() || there.stream().anyMatch(p -> p.look() != null && p.look().kind() == craft.house())) continue;
+			for (int i = 0; i < free.size(); i++) {
+				TownPlan.Plot house = free.get(i);
+				int number = GUILDS + craft.ordinal() * Expansion.GUILD_LOTS + i;
+				if (town.houses.containsKey(number) || town.rings > 0 && !town.fallen && Expansion.ringOf(house) > town.rings || there.stream().anyMatch(p -> Expansion.overlap(p, house))
+					|| lots.builds().values().stream().anyMatch(p -> Expansion.overlap(p, house)) || isTaken(holdings(site), place, house)) continue;
+				BuildingSite.Ground ground = BuildingSite.house(story, story.onSurface(place, house)).judge(level, place);
+				if (ground == BuildingSite.Ground.UNKNOWN) continue;
+				town.houses.put(number, ground == BuildingSite.Ground.FREE ? 0 : GrowthData.REFUSED);
+				data.setDirty();
+				if (ground == BuildingSite.Ground.FREE) break;
 			}
 		}
 	}
@@ -420,6 +460,8 @@ final class Growing {
 			data.setDirty();
 			if (place.plan().fate().kind() != SiteFate.Kind.STANDING || !isAlive(place)) continue;
 			Work work = works.get(site);
+			// Not all of the town may have been in sight when they looked for the first time.
+			if (work == null && level.getGameTime() % LOOKS < ticks && !story.isVillage(place.site())) planGuilds(story, place, town, lots(story, place));
 			if (work == null) work = next(story, place, town);
 			if (work == null) continue;
 			works.put(site, work);
@@ -441,9 +483,9 @@ final class Growing {
 	/** The first thing that is not done yet, or null. Houses go before walls. */
 	private Work next(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town) {
 		Lots lots = lots(story, place);
-		// Whoever paid comes first.
+		// Whoever paid comes first, and what everybody needs before one more home.
 		List<Map.Entry<Integer, Integer>> houses = new ArrayList<>(town.houses.entrySet());
-		houses.sort(Comparator.comparingInt(h -> h.getKey() >= BUILDS ? 0 : 1));
+		houses.sort(Comparator.comparingInt(h -> h.getKey() >= BUILDS ? 0 : h.getKey() >= HALLS ? 1 : 2));
 		for (Map.Entry<Integer, Integer> house : houses) {
 			if (house.getValue() >= 0 && lots.get(house.getKey()) != null) {
 				StoryLevel.PlacedPlot placed = story.onSurface(place, lots.get(house.getKey()));
@@ -518,7 +560,7 @@ final class Growing {
 			living.townsChanged();
 			return;
 		}
-		if (plot.use() != TownPlan.Use.TAVERN) return;
+		if (plot.use() != TownPlan.Use.TAVERN && plot.use() != TownPlan.Use.GUILD) return;
 		story.plotsOf(place.site().id()).stream().filter(p -> p.plot().equals(plot)).findFirst()
 			.ifPresent(p -> Stores.shop(level, p, Goods.peopleOf(story.history(), place.site()), Goods.civilizationOf(story.history(), place.site())));
 	}

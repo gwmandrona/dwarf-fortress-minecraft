@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.living.Events;
 import java.util.Comparator;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -104,6 +105,25 @@ public final class GrowthScenes {
 	public static boolean isBegun(ServerLevel level, int site) { return !GrowthData.of(level).town(site).houses.isEmpty() && GrowthData.of(level).town(site).time > 0; }
 	public static boolean isWalled(ServerLevel level, int site) { return GrowthData.of(level).town(site).rings > 0; }
 	public static void hurry(ServerLevel level, int site, int steps) { living(level).growing().hurry(site, steps); }
+	/** What blocks the streets of a town, or an empty string. */
+	public static String blocked(ServerLevel level, int site) {
+		try {
+			StoryGameTest.checkStreets(level, living(level).story(), place(level, site));
+			return "";
+		} catch (IllegalStateException e) {
+			return e.getMessage();
+		}
+	}
+
+	/** In which towns guilds build houses. Nowhere, unless a test wants it. */
+	public static void letGuildsBuild(IntPredicate where) { Growing.guildsBuild = where; }
+
+	/** Forgets the houses of guilds in a town. Their blocks stay. */
+	public static void forgetGuildHouses(ServerLevel level, int site) {
+		GrowthData.of(level).town(site).houses.keySet().removeIf(house -> house >= Growing.GUILDS && house < Growing.GUILDS + Expansion.GUILD_LOTS * io.github.gwmandrona.dfworlds.guild.Craft.values().length);
+		living(level).townsChanged();
+	}
+
 	public static void pass(ServerLevel level, int seasons) { living(level).passNow(seasons); }
 
 	public static boolean hasBuilders(ServerLevel level, int site) {

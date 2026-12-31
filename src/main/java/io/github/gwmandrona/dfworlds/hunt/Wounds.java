@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.hunt;
 
+import io.github.gwmandrona.dfworlds.guild.Secrets;
+import io.github.gwmandrona.dfworlds.guild.Secret;
 import io.github.gwmandrona.dfworlds.alchemy.Virtue;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.kitchen.Boons;
@@ -123,6 +125,7 @@ public final class Wounds {
 			damage *= (float) Math.min(MOST, more);
 			last = new Blow(source, victim, species, open, burns, metals);
 		}
+		if (species != null && victim.getHealth() >= victim.getMaxHealth() && Secrets.has(player, Secret.FIRST_BLOW)) damage *= 1.5F;
 		return damage * (float) (Fittings.edge(player, victim, weapon, arrow, open) * Boons.edge(player, victim));
 	}
 

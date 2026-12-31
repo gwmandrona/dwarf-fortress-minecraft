@@ -20,6 +20,7 @@ import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.fighting.Fighting;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
+import io.github.gwmandrona.dfworlds.guild.GuildModule;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Feat;
@@ -338,6 +339,7 @@ public final class Legends {
 		Alchemy.forget(player);
 		HuntersBook.forget(player);
 		Runebook.forget(player);
+		GuildModule.forget(player);
 		Cookery.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);

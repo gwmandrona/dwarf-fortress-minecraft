@@ -109,6 +109,8 @@ public final class Present {
 	private final Beliefs beliefs;
 	/** Players who hold land or a throne. */
 	private final Crowns crowns = new Crowns(this);
+	/** Where the guilds are now, and who leads them. */
+	private final Chapters guilds;
 	private int seasons;
 	private int nextEvent;
 	private int nextFigure;
@@ -139,6 +141,7 @@ public final class Present {
 			if (SiteFate.of(history, site).kind() == SiteFate.Kind.STANDING) people.put(site.id(), capacity(site) * 3 / 4);
 		}
 		beliefs = new Beliefs(this, history);
+		guilds = new Chapters(this, history.guilds());
 		imprison();
 		since.forEach(this::apply);
 	}
@@ -310,6 +313,7 @@ public final class Present {
 		}
 		crowns.apply(event);
 		beliefs.apply(event);
+		guilds.apply(event);
 		if (Crime.of(event).isPresent()) plots.computeIfPresent(f.getInt(Crime.VILLAIN), (id, plot) -> plot.afterCrime());
 	}
 
@@ -720,6 +724,7 @@ public final class Present {
 
 	Crowns crowns() { return crowns; }
 	Beliefs beliefs() { return beliefs; }
+	Chapters guilds() { return guilds; }
 	/** Who believes what, all over the world. */
 	public Faiths faiths() { return beliefs.share(); }
 	/** Players who serve a people, hold land or rule. */

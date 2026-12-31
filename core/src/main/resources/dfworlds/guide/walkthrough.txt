@@ -86,6 +86,11 @@ done: did made-alloy
 page: crucible
 Set a crucible on something hot, and melt a little of a soft metal into a hard one. What it does is different in every world.
 
+== Join a guild
+done: did in-guild
+page: guilds
+Alchemists, smiths and hunters have houses in many towns. Ask whoever keeps one what it takes to belong there. They teach secrets that nobody else knows.
+
 = Learn to fight | dfworlds:fighting_manual
 
 == Get good at something
@@ -230,3 +235,8 @@ Swear to one who trusts you. After that come land, taxes, and perhaps a throne.
 done: did wears-crown, did holds-land
 page: ruling
 Hold a town of your own. What you decide there, everyone else has to live with.
+
+== Lead a guild
+done: did leads-guild
+page: guild-council
+Rise until you are a master. Then the council does what you say, and what you say changes the world.

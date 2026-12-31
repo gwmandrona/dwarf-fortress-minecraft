@@ -56,7 +56,7 @@ public final class EmbarkModule {
 					if (offer(context.getSource().getPlayerOrException(), "")) {
 						return 1;
 					}
-					context.getSource().sendFailure(Component.literal("You can only embark in a world made from a Dwarf Fortress export, with the mod in your own game too."));
+					context.getSource().sendFailure(Component.literal("You can only embark in one of the mod's worlds, with the mod in your own game too."));
 					return 0;
 				}))));
 	}

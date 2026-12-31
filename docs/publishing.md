@@ -17,6 +17,8 @@ Once the mod is on CurseForge, anyone can install it from the app and play. Fabr
 2. Try an old save with the new version.
 3. Upload the new `.jar` with a list of what changed. CurseForge asks for that list.
 
+If anything that makes [new worlds](world-generator.md) or the living world changed since the last release, raise `Genesis.VERSION` by one. Otherwise the same number makes different worlds for people with different versions.
+
 Never change or remove a world that came with a release, because saved games are made from it. Adding one is fine: put the zip of the export in `core/src/main/resources/dfworlds/worlds`, name it in `list.txt` there, and add a world preset of the same name for servers.
 
 ## What the rules say

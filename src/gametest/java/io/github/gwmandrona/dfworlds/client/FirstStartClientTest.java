@@ -90,13 +90,13 @@ public class FirstStartClientTest implements FabricClientGameTest {
 			leave(context);
 
 			// Nor when they come back the next day.
-			open(context);
+			open(context, "New World");
 			context.waitFor(client -> client.level != null && client.gui.screen() == null, 2400);
 			context.waitTicks(20);
 			leave(context);
 
 			Files.delete(shared);
-			open(context);
+			open(context, "New World");
 			context.waitForScreen(AlertScreen.class);
 			context.waitTicks(5);
 			picture(context, "first-start-gone");
@@ -112,7 +112,7 @@ public class FirstStartClientTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void leave(ClientGameTestContext context) {
+	static void leave(ClientGameTestContext context) {
 		// Minecraft's own button waits for the server, which cannot stop while the test holds it.
 		context.runOnClient(client -> {
 			client.level.disconnect(Component.translatable("menu.savingLevel"));
@@ -123,31 +123,32 @@ public class FirstStartClientTest implements FabricClientGameTest {
 		context.setScreen(TitleScreen::new);
 	}
 
-	/** Opens the newest saved game, as a double click on it does. */
-	private static void open(ClientGameTestContext context) {
+	/** Opens a saved game, as a double click on it does. */
+	static void open(ClientGameTestContext context, String folder) {
 		context.clickScreenButton("menu.singleplayer");
 		context.waitForScreen(SelectWorldScreen.class);
 		context.waitTicks(20);
-		context.runOnClient(client -> client.createWorldOpenFlows().openWorld("New World", () -> client.gui.setScreen(new SelectWorldScreen(new TitleScreen()))));
+		context.runOnClient(client -> client.createWorldOpenFlows().openWorld(folder, () -> client.gui.setScreen(new SelectWorldScreen(new TitleScreen()))));
 	}
 
-	private static String export(ClientGameTestContext context) {
+	static String export(ClientGameTestContext context) {
 		return context.computeOnClient(client -> ((CreateWorldScreen) client.gui.screen()).getUiState().getSettings().selectedDimensions().overworld()
 			instanceof DfChunkGenerator generator ? generator.exportName() : "none of the mod's");
 	}
 
-	private static void waitUntilRead(ClientGameTestContext context) {
+	static void waitUntilRead(ClientGameTestContext context) {
 		context.waitForScreen(WorldPickScreen.class);
 		context.waitFor(client -> ((WorldPickScreen) client.gui.screen()).isReady(), 1200);
 		context.waitTicks(3);
 	}
 
+	/** Counted without the first row, which offers a new world. */
 	private static void row(ClientGameTestContext context, int index) {
-		click(context, 60, 32 + 21 * index);
+		click(context, 60, 32 + 21 * (index + 1));
 	}
 
 	/** Clicks a place on the slab. */
-	private static void click(ClientGameTestContext context, int x, int y) {
+	static void click(ClientGameTestContext context, int x, int y) {
 		int left = (1920 / SCALE - Look.WIDTH) / 2, top = (1080 / SCALE - Look.HEIGHT - Look.TAB + 4) / 2 + Look.TAB - 4;
 		context.getInput().setCursorPos((left + x) * SCALE, (top + y) * SCALE);
 		context.waitTicks(2);

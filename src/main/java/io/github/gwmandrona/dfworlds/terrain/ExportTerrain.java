@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.terrain;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import java.util.Map;
 import java.util.Optional;
@@ -8,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * An export together with the landscape made from it. The landscape depends only on the export's name and contents, not
+ * An export, or a world that the mod made, together with the landscape made from it. The landscape depends only on the export's name and contents, not
  * on the Minecraft seed, so the same export always gives the same land. A save that began without the export's rock
  * layers keeps its made-up rock if they are added later.
  */
@@ -29,6 +30,8 @@ public record ExportTerrain(DfWorld world, DfTerrain terrain) {
 	}
 
 	static ExportTerrain load(String name, boolean realRock) {
+		// There is no end to new worlds, so only the one in use stays in memory.
+		if (ExportLibrary.isNew(name)) LOADED.keySet().removeIf(key -> ExportLibrary.isNew(key.name) && !key.name.equals(name));
 		return LOADED.computeIfAbsent(new Key(name, realRock), key -> {
 			DfWorld world = DfWorldsMod.library().load(name);
 			if (realRock && world.geology().isEmpty()) {

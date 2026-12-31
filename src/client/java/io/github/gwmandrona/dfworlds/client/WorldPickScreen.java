@@ -5,16 +5,19 @@ import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.embark.Setting;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.ui.WorldCard;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
-/** The worlds that a new game can be made from: those that come with the mod, and the player's own. */
+/** The worlds that a new game can be made from: one that the mod makes up, those that come with it, and the player's own. */
 final class WorldPickScreen extends StoneScreen {
 	private static final int ROW = 21;
 	private static final int ROWS = 7;
@@ -23,6 +26,9 @@ final class WorldPickScreen extends StoneScreen {
 	private static final int LOOK_AGAIN = 40;
 	/** In place of a world's name, for the row that explains how to add one. */
 	private static final String HELP = "/help";
+	/** How long to wait after the last key before a new world is made from a number, in ticks. */
+	private static final int TYPED = 15;
+	private static final int LONGEST_NUMBER = 18;
 	/** Large worlds take a lot of memory to read, so they are read one after another. */
 	private static final Object ONE_AT_A_TIME = new Object();
 
@@ -32,7 +38,11 @@ final class WorldPickScreen extends StoneScreen {
 
 	private final CreateWorldScreen parent;
 	private final Map<String, Preview> looks = new HashMap<>();
-	private List<ExportLibrary.Listing> worlds = DfWorldsMod.library().listings();
+	/** The new world that is on offer now. */
+	private String fresh;
+	private List<ExportLibrary.Listing> worlds;
+	private EditBox number;
+	private int typed = -1;
 	/** Read from another thread, which skips worlds that the player has already moved on from. */
 	private volatile String chosen;
 	private String reading;
@@ -43,8 +53,50 @@ final class WorldPickScreen extends StoneScreen {
 	WorldPickScreen(CreateWorldScreen parent, String current) {
 		super(Component.translatable("selectWorld.dfworlds.pick"));
 		this.parent = parent;
-		chosen = worlds.stream().anyMatch(world -> world.name().equals(current)) ? current : worlds.getFirst().name();
+		fresh = ExportLibrary.isNew(current) ? current : another();
+		worlds = listings();
+		chosen = worlds.stream().anyMatch(world -> world.name().equals(current)) ? current : worlds.get(1).name();
 		scroll = Math.clamp(worlds.stream().map(ExportLibrary.Listing::name).toList().indexOf(chosen) - ROWS + 1, 0, mostScroll());
+	}
+
+	/** The new one first, because it is the only one that nobody has seen before. */
+	private List<ExportLibrary.Listing> listings() {
+		List<ExportLibrary.Listing> all = new ArrayList<>(List.of(new ExportLibrary.Listing(fresh, "A new world", "")));
+		all.addAll(DfWorldsMod.library().listings());
+		return all;
+	}
+
+	private static String another() { return ExportLibrary.newName(ThreadLocalRandom.current().nextInt(1, 1_000_000_000)); }
+
+	@Override
+	protected void init() {
+		super.init();
+		number = new EditBox(font, 0, 0, PAGE / 2 - 2, 16, Component.literal("Number"));
+		number.setMaxLength(LONGEST_NUMBER);
+		number.setHint(Component.literal("Number"));
+		number.setValue(String.valueOf(ExportLibrary.numberOf(fresh)));
+		number.setResponder(text -> typed = age + TYPED);
+		typed = -1;
+		// Not a renderable widget, because those are drawn before the stone.
+		addWidget(number);
+	}
+
+	/** Words work too, as they do for Minecraft's own seeds. */
+	private void offer(String name) {
+		if (name.equals(fresh)) return;
+		boolean here = chosen.equals(fresh);
+		looks.remove(fresh);
+		fresh = name;
+		worlds = listings();
+		if (here) choose(fresh);
+	}
+
+	private static String named(String text) {
+		try {
+			return ExportLibrary.newName(Long.parseLong(text.strip()));
+		} catch (NumberFormatException e) {
+			return ExportLibrary.newName(text.strip().hashCode());
+		}
 	}
 
 	@Override
@@ -77,13 +129,17 @@ final class WorldPickScreen extends StoneScreen {
 	@Override
 	public void tick() {
 		if (++age % LOOK_AGAIN == 0) {
-			worlds = DfWorldsMod.library().listings();
+			worlds = listings();
 			scroll = Math.min(scroll, mostScroll());
 			if (!chosen.equals(HELP) && worlds.stream().noneMatch(world -> world.name().equals(chosen))) {
-				choose(worlds.getFirst().name());
+				choose(worlds.get(1).name());
 			}
 			// A player who is told that a file is missing adds it and looks here again.
 			looks.values().removeIf(look -> look.problem() != null);
+		}
+		if (typed >= 0 && age >= typed) {
+			typed = -1;
+			if (!number.getValue().isBlank()) offer(named(number.getValue()));
 		}
 		read(chosen);
 	}
@@ -119,7 +175,8 @@ final class WorldPickScreen extends StoneScreen {
 
 	private static Preview look(String name) {
 		try {
-			return new Preview(WorldCard.of(DfWorldsMod.library().peek(name)), null);
+			// A new world takes a moment to make, and is most likely played next.
+			return new Preview(WorldCard.of(ExportLibrary.isNew(name) ? DfWorldsMod.library().load(name) : DfWorldsMod.library().peek(name)), null);
 		} catch (RuntimeException e) {
 			DfWorldsMod.LOGGER.warn("Could not read the Dwarf Fortress world {}", name, e);
 			Throwable cause = e.getCause() == null ? e : e.getCause();
@@ -129,7 +186,7 @@ final class WorldPickScreen extends StoneScreen {
 
 	/** True once the world on the right can be played. */
 	boolean isReady() {
-		return looks.containsKey(chosen) && looks.get(chosen).card() != null;
+		return typed < 0 && looks.containsKey(chosen) && looks.get(chosen).card() != null;
 	}
 
 	@Override
@@ -143,7 +200,7 @@ final class WorldPickScreen extends StoneScreen {
 				row(graphics, x, rowY, HELP, "Add your own", "From Dwarf Fortress");
 			} else {
 				ExportLibrary.Listing world = worlds.get(i);
-				row(graphics, x, rowY, world.name(), world.title(), world.isBuiltIn() ? "Comes with the mod" : "Your own");
+				row(graphics, x, rowY, world.name(), world.title(), ExportLibrary.isNew(world.name()) ? "Different every time" : world.isBuiltIn() ? "Comes with the mod" : "Your own");
 			}
 			rowY += ROW;
 		}
@@ -158,6 +215,20 @@ final class WorldPickScreen extends StoneScreen {
 		}
 		ExportLibrary.Listing world = worlds.stream().filter(each -> each.name().equals(chosen)).findFirst().orElse(worlds.getFirst());
 		world(graphics, world, looks.get(chosen), right, y);
+		if (chosen.equals(fresh)) {
+			number.setPosition(right, bottom - 19);
+			number.extractRenderState(graphics);
+			button(graphics, "Another one", right + PAGE / 2 + 2, bottom - 19, PAGE - PAGE / 2 - 2, () -> {
+				String name = another();
+				number.setValue(String.valueOf(ExportLibrary.numberOf(name)));
+				typed = -1;
+				offer(name);
+			});
+		} else {
+			// Out of the way of clicks.
+			number.setPosition(-1000, -1000);
+			number.setFocused(false);
+		}
 		if (isReady()) {
 			button(graphics, "Choose this world", right, bottom, PAGE, () -> {
 				WorldPicker.choose(parent, chosen);
@@ -182,7 +253,7 @@ final class WorldPickScreen extends StoneScreen {
 		WorldCard card = look == null ? null : look.card();
 		title(graphics, card == null || card.setting().world().isEmpty() ? world.title() : card.setting().world(), x, y + 1);
 		if (look == null) {
-			lines(graphics, "Reading its history...", x, y + 18, PAGE, Look.FAINT);
+			lines(graphics, ExportLibrary.isNew(world.name()) ? "Raising mountains, and letting the first hundred years go by..." : "Reading its history...", x, y + 18, PAGE, Look.FAINT);
 			return;
 		}
 		if (card == null) {
@@ -202,7 +273,7 @@ final class WorldPickScreen extends StoneScreen {
 			x, mapY + MAP + 5, PAGE, Look.GOLD) + 3;
 		String more = world.about().isEmpty() ? "Home to " + String.join(", ", card.peoples()) + "." : world.about();
 		below = lines(graphics, more, x, below, PAGE, Look.INK) + 3;
-		if (below + 9 <= top + Look.HEIGHT - MARGIN - 18) {
+		if (!ExportLibrary.isNew(world.name()) && below + 9 <= top + Look.HEIGHT - MARGIN - 18) {
 			text(graphics, "%,d blocks across".formatted(card.blocks()), x, below, Look.FAINT);
 		}
 	}

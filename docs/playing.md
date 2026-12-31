@@ -1,6 +1,6 @@
 # Playing
 
-You need Minecraft Java Edition. The mod comes with worlds to play in, so you only need Dwarf Fortress if you want to make your own. To start right away, do part 1 and go on to [part 4](#4-create-the-minecraft-world).
+You need Minecraft Java Edition. The mod comes with worlds to play in and makes new ones, so you only need Dwarf Fortress if you want to bring your own from there. To start right away, do part 1 and go on to [part 4](#4-create-the-minecraft-world).
 
 ## 1. Install the mod
 
@@ -93,14 +93,14 @@ If you don't pick one, the mod uses the world you exported last.
 ## 4. Create the Minecraft world
 
 1. Choose **Singleplayer** and **Create New World**. The world type is already **Dwarf Fortress**. For a normal Minecraft world, change it on the **World** tab.
-2. To see the worlds you can play in, open the **World** tab and click **Choose a World...** It shows each one's map, age, towns and beasts.
+2. To see the worlds you can play in, open the **World** tab and click **Choose a World...** It shows each one's map, age, towns and beasts. **A new world** at the top is one that nobody has seen before. **Another one** makes the next, and the same number always makes the same world. See [New worlds](world-generator.md).
 3. Create the world.
 
 Before you start, you choose your people, your hometown, and the skills and goods you bring. Everything is filled in already, so you can also just press **Set out**. The journal then opens and tells you what to try first. See [Making a character](embark.md).
 
 You also start with **The Adventurer's Guide**, a book that walks you through everything this mod adds. **K** opens it too, and over an item in your inventory it opens the page about that item. See [The guide](guide.md).
 
-`/dfworld where` tells you which tile of the Dwarf Fortress map you are standing on. The save remembers which export it was made from, so keep that folder or zip in `dfworlds`. If it is gone, the game tells you before it opens the save. Worlds that come with the mod need nothing. The Minecraft seed does not change the land.
+`/dfworld where` tells you which tile of the world map you are standing on. A save made from your own export remembers which one, so keep that folder or zip in `dfworlds`. If it is gone, the game tells you before it opens the save. Worlds that come with the mod need nothing, and new worlds are kept inside the save. The Minecraft seed does not change the land.
 
 ### On a server
 
@@ -110,6 +110,7 @@ The mod goes on the server and on every player's computer. Before the server mak
 | --- | --- |
 | `dfworlds\:realms_of_soul` | The Realms of Soul, made in Dwarf Fortress |
 | `dfworlds\:realm_of_beginnings` | The Realm of Beginnings, small and made up |
+| `dfworlds\:new_world` | A new world that nobody has seen before |
 | `dfworlds\:dwarf_fortress` | The export in the server's own `dfworlds` folder, or the first world above if there is none |
 
 Only the server needs the export. Each player makes a character when they join.

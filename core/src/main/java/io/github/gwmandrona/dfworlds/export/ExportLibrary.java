@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.export;
 
+import io.github.gwmandrona.dfworlds.genesis.Genesis;
+import io.github.gwmandrona.dfworlds.genesis.WorldFile;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 
 import java.io.BufferedReader;
@@ -20,11 +22,18 @@ import java.util.Map;
  * go by the name of their folder or zip, and loose files by the start of their file names. The worlds that come with the
  * mod are always there too: ready-made ones, whose names start with {@link #BUILT_IN}, and a small made-up one called
  * "sample".
+ *
+ * <p>A world that the mod makes itself goes by {@link #NEW}, the version of what made it, and its number. It is made when it is
+ * asked for, unless the saved game that is open keeps a copy.
  */
 public final class ExportLibrary {
 	public static final String SAMPLE = "sample";
 	/** No folder can have a name with a slash in it, so these never clash with the player's own. */
 	public static final String BUILT_IN = "built-in/";
+	/** Worlds that the mod makes up. */
+	public static final String NEW = "new/";
+	/** In the folder of each saved game that plays in one of those. */
+	private static final String KEPT = "dfworlds-world.bin";
 	private static final String SHELF = "/dfworlds/worlds/";
 
 	/**
@@ -44,6 +53,8 @@ public final class ExportLibrary {
 	private final String shelf;
 	private final List<Listing> builtIn;
 	private final Map<String, DfWorld> loaded = new HashMap<>();
+	/** The folder of the saved game that is open, or null. */
+	private Path game;
 
 	public ExportLibrary(Path folder) {
 		this(folder, SHELF);
@@ -66,6 +77,40 @@ public final class ExportLibrary {
 		} catch (IOException e) {
 			throw new UncheckedIOException("Could not create " + folder, e);
 		}
+	}
+
+	/** What the world that is made from this number goes by. */
+	public static String newName(long number) { return NEW + Genesis.VERSION + "/" + number; }
+
+	public static boolean isNew(String name) { return name.startsWith(NEW); }
+
+	/** The number that a new world was made from. */
+	public static long numberOf(String name) { return Long.parseLong(name.substring(name.lastIndexOf('/') + 1)); }
+
+	/** Tells which saved game is open, so that its own copy of a world is used. @param game its folder, or null once it is closed */
+	public synchronized void open(Path game) { this.game = game; }
+
+	/** Puts a copy of this world into the saved game that is open, unless it is there already or not needed. */
+	public synchronized void keep(String name) throws IOException {
+		if (!isNew(name) || game == null || isKept(name)) return;
+		DfWorld world = load(name);
+		Files.createDirectories(game);
+		WorldFile.write(game.resolve(KEPT), name, world);
+	}
+
+	private boolean isKept(String name) {
+		if (game == null || !Files.isRegularFile(game.resolve(KEPT))) return false;
+		try {
+			return WorldFile.nameOf(game.resolve(KEPT)).equals(name);
+		} catch (IOException e) {
+			return false;
+		}
+	}
+
+	private DfWorld readNew(String name) throws IOException {
+		if (isKept(name)) return WorldFile.read(game.resolve(KEPT));
+		if (!has(name)) throw new IOException("it was made by another version of the mod, and its file " + KEPT + " is not in the saved game any more");
+		return Genesis.make(numberOf(name));
 	}
 
 	/** Every world: the player's own, newest first, then the ready-made ones, with the sample last. */
@@ -95,6 +140,8 @@ public final class ExportLibrary {
 		DfWorld world = loaded.get(name);
 		if (world == null) {
 			world = peek(name);
+			// There is no end to new worlds, so only the last one stays.
+			if (isNew(name)) loaded.keySet().removeIf(ExportLibrary::isNew);
 			loaded.put(name, world);
 		}
 		return world;
@@ -105,12 +152,12 @@ public final class ExportLibrary {
 		try {
 			return read(name);
 		} catch (IOException e) {
-			throw new UncheckedIOException("Could not read the Dwarf Fortress export \"" + name + "\": " + e.getMessage(), e);
+			throw new UncheckedIOException("Could not read the " + (isNew(name) ? "world" : "Dwarf Fortress export") + " \"" + name + "\": " + e.getMessage(), e);
 		}
 	}
 
-	public boolean has(String name) {
-		return names().contains(name);
+	public synchronized boolean has(String name) {
+		return isNew(name) ? name.matches(NEW + Genesis.VERSION + "/-?\\d{1,19}") || isKept(name) : names().contains(name);
 	}
 
 	/** Whether the export comes with rock layers, without loading it. */
@@ -124,6 +171,7 @@ public final class ExportLibrary {
 	}
 
 	private DfWorld read(String name) throws IOException {
+		if (isNew(name)) return readNew(name);
 		if (name.equals(SAMPLE) && find().stream().noneMatch(files -> files.name().equals(name))) {
 			return ExportReader.readSample();
 		}

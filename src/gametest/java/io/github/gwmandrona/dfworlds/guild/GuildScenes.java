@@ -13,9 +13,12 @@ import io.github.gwmandrona.dfworlds.story.Legends;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -25,6 +28,8 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /** Finds houses of guilds and does what they ask for, for the tests of the server and of the client. */
@@ -53,6 +58,27 @@ public final class GuildScenes {
 	public static void put(ServerPlayer player, BlockPos at, float yaw, float pitch) { player.teleportTo(player.level(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, pitch, true); }
 
 	public static Optional<StoryLevel.PlacedPlot> house(ServerLevel level, int site, Craft craft) { return GuildModule.houseAt(StoryModule.storyOf(level).orElseThrow(), site, craft); }
+
+	/** Every block of a town, by where it is. */
+	public static Map<Long, BlockState> remember(ServerLevel level, int site) {
+		Map<Long, BlockState> blocks = new HashMap<>();
+		forEach(level, site, pos -> blocks.put(pos.asLong(), level.getBlockState(pos)));
+		return blocks;
+	}
+
+	/** Puts back what is different now. */
+	public static void restore(ServerLevel level, Map<Long, BlockState> blocks) {
+		blocks.forEach((at, was) -> {
+			BlockPos pos = BlockPos.of(at);
+			if (!level.getBlockState(pos).equals(was)) level.setBlock(pos, was, Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_KNOWN_SHAPE);
+		});
+	}
+
+	private static void forEach(ServerLevel level, int site, Consumer<BlockPos> what) {
+		BlockPos middle = middle(level, site);
+		int reach = StoryModule.storyOf(level).orElseThrow().place(site).orElseThrow().plan().radius() + 48;
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, -24, -reach), middle.offset(reach, 40, reach))) what.accept(pos);
+	}
 
 	/** Finishes the house if they have a place for it. Call it until it is true. */
 	public static boolean build(ServerLevel level, int site, Craft craft) {

@@ -44,23 +44,33 @@ public class GuildGameTest {
 	public void aTownBuildsAHouseForItsGuild(GameTestHelper helper) {
 		CreatureGameTest.prepare(helper);
 		ServerLevel level = LivingGameTest.export(helper);
-		int site = GuildScenes.town(level, Craft.SMITHS);
+		// This hall has its door at a main street.
+		int site = StoryModule.storyOf(level).orElseThrow().places().stream().filter(p -> p.site().name().equals("ashenlantern")).findFirst().orElseThrow().site().id();
 		BlockPos middle = GuildScenes.middle(level, site);
+		var before = GuildScenes.remember(level, site);
+		GrowthScenes.letGuildsBuild(town -> town == site);
 		ServerPlayer player = enter(helper, level, middle);
 		GuildScenes.hold(level, middle, 9, true);
-		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(GuildScenes.build(level, site, Craft.SMITHS), "Nobody builds a house in " + site))
+		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(GuildScenes.build(level, site, Craft.ALCHEMISTS), "Nobody builds a house in " + site))
 			.thenWaitUntil(() -> {
-				StoryLevel.PlacedPlot house = GuildScenes.house(level, site, Craft.SMITHS).orElseThrow();
-				Villager keeper = GuildScenes.keeper(level, middle, Craft.SMITHS).orElse(null);
+				StoryLevel.PlacedPlot house = GuildScenes.house(level, site, Craft.ALCHEMISTS).orElseThrow();
+				Villager keeper = GuildScenes.keeper(level, middle, Craft.ALCHEMISTS).orElse(null);
 				helper.assertTrue(keeper != null, "Nobody keeps the house");
 				if (!keeper.blockPosition().closerThan(GuildScenes.post(house), 6)) keeper.teleportTo(GuildScenes.post(house).getX() + 0.5, GuildScenes.post(house).getY(), GuildScenes.post(house).getZ() + 0.5);
 				helper.assertTrue(GuildScenes.post(house).equals(keeper.getHomePosition()) && !keeper.isInWall(), "Not at their post " + GuildScenes.post(house) + ": " + keeper.blockPosition() + ", home " + keeper.getHomePosition());
 			}).thenExecute(() -> {
-				StoryLevel.PlacedPlot house = GuildScenes.house(level, site, Craft.SMITHS).orElseThrow();
+				StoryLevel.PlacedPlot house = GuildScenes.house(level, site, Craft.ALCHEMISTS).orElseThrow();
 				helper.assertTrue(level.getBlockState(house.at(0, 1, house.plot().depth() / 2)).getBlock() instanceof DoorBlock, "Nobody can get in");
 				helper.assertTrue(level.getBlockEntity(GuildScenes.chest(house)) instanceof Container chest && !chest.isEmpty(), "Nothing in the chest: " + level.getBlockState(GuildScenes.chest(house)));
+				helper.assertTrue(GrowthScenes.blocked(level, site).isEmpty(), GrowthScenes.blocked(level, site));
 				helper.assertTrue(Crime.isOwned(level.getBlockEntity(GuildScenes.chest(house))), "The chest belongs to nobody");
-				helper.assertTrue(GuildModule.describe(player, site).stream().anyMatch(l -> l.contains("a guild of smiths")), "The journal does not tell: " + GuildModule.describe(player, site));
+				helper.assertTrue(GuildModule.describe(player, site).stream().anyMatch(l -> l.contains("a guild of alchemists")), "The journal does not tell: " + GuildModule.describe(player, site));
+				// Other tests need the town as it was.
+				GrowthScenes.letGuildsBuild(town -> false);
+				GuildScenes.keeper(level, middle, Craft.ALCHEMISTS).ifPresent(Villager::discard);
+				GrowthScenes.forgetGuildHouses(level, site);
+				GuildScenes.restore(level, before);
+				helper.assertTrue(level.getBlockState(house.at(0, 1, house.plot().depth() / 2)).equals(before.get(house.at(0, 1, house.plot().depth() / 2).asLong())), "The house still stands");
 				GuildScenes.hold(level, middle, 9, false);
 				leave(player);
 			}).thenSucceed();

@@ -55,5 +55,6 @@ They always work, also after leaving. `Secret` in core has all 20 with their num
 - Core package `guild`: `Guilds` (what a world begins with), `Guild`, `Chapter` (how one stands now), `Temper`, `Secret`, `GuildRank`, `GuildBoard` (what they ask for), `GuildTask`, `Motion`, `GuildOrder` (what players bring about), `Tumblers` (a lock), `Valuable`, `Heat`. `living/Chapters` and `living/Guildsmen` carry on their history. `building/GuildHouse` draws the houses, `Expansion.guildHouses` finds places for them.
 - **Never change the order of `Craft`, `Motion.Kind` or the dice in `Guilds`**, or every world gets other guilds. `GuildTest` pins some.
 - Game package `guild`: `GuildData` (what is saved), `GuildTalk` (conversations), `GuildWork` (tasks), `Thievery` (locks, pockets, searches, fences), `GuildPage` (journal), `Secrets` (ask it whether a player knows one). `civic/GuildKeepers` puts the keepers into the towns.
+- In-game tests share one world. Guilds build no houses in it unless a test asks with `GrowthScenes.letGuildsBuild`, and it has to put the town back afterwards.
 - Pictures, names and recipes come from `tools/make_guilds.py`.
 - With cheats: `/df guild smiths fellow` makes you a fellow of the nearest guild of smiths, `/df guild honor 100`, `/df guild secrets`, `/df guild tools` gives tools and valuables, `/df guild council` has your guilds decide now.

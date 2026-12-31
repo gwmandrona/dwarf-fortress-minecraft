@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -99,6 +100,9 @@ final class Growing {
 			this.site = site;
 		}
 	}
+
+	/** Sites where guilds build. Tests share a world, and change this so that its towns stay as they are. */
+	static IntPredicate guildsBuild = site -> true;
 
 	private final LivingWorld living;
 	private final ServerLevel level;
@@ -329,7 +333,7 @@ final class Growing {
 	/** Every guild that has people here builds a house for them, where there is room for it. An old house of the same craft will do. */
 	private void planGuilds(StoryLevel story, StoryLevel.PlacedSite place, GrowthData.Town town, Lots lots) {
 		int site = place.site().id();
-		if (lots.guilds().isEmpty()) return;
+		if (lots.guilds().isEmpty() || !guildsBuild.test(site)) return;
 		for (Craft craft : Craft.values()) {
 			List<TownPlan.Plot> there = lots.accepted(town), free = lots.guilds().get(craft.ordinal());
 			if (free.isEmpty() || living.guildAt(site, craft).isEmpty() || there.stream().anyMatch(p -> p.look() != null && p.look().kind() == craft.house())) continue;

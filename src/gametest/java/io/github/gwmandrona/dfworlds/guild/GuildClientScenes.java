@@ -43,6 +43,7 @@ public final class GuildClientScenes {
 	private static StoryLevel.PlacedPlot house(ServerPlayer player, Craft craft) { return GuildScenes.house(player.level(), town(player, craft), craft).orElseThrow(); }
 
 	public static void arrive(ServerPlayer player, Craft craft) {
+		GrowthScenes.letGuildsBuild(site -> true);
 		GuildScenes.put(player, GuildScenes.middle(player.level(), town(player, craft)).above(20), 180, 30);
 		player.getAbilities().flying = true;
 		player.onUpdateAbilities();

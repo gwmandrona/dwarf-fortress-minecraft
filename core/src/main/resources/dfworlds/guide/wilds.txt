@@ -28,6 +28,8 @@ If you hunt much in one place, animals grow wary and then rare. After fourteen o
 
 Animals close to a town belong to its people, even if nobody says so.
 
+With a [[butchering|skinning knife]] you get more out of what you hunt. To find the weak moment of a beast, [[hunting-beasts|watch it first]].
+
 == Cursed lands
 id: cursed-lands
 icon: dfworlds:waxed_hood

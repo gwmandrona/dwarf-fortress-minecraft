@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"  I",
+		" G ",
+		"S  "
+	],
+	"key": {
+		"I": "minecraft:iron_ingot",
+		"G": "minecraft:gold_ingot",
+		"S": "minecraft:stick"
+	},
+	"result": {
+		"id": "dfworlds:rune_chisel",
+		"count": 1
+	}
+}

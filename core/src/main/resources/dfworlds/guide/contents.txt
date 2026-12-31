@@ -50,11 +50,13 @@ town
 money
 travel
 fighting
+hunting
 creatures
 secrets
 gods
 crafts
 alchemy
+runes
 wilds
 deep
 power

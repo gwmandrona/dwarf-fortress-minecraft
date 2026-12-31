@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.smithing;
 
 import io.github.gwmandrona.dfworlds.loot.Tier;
+import io.github.gwmandrona.dfworlds.rune.Runes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -19,6 +20,8 @@ public final class Arsenal {
 	/** How often a leader loses the weapon that people know them by. */
 	private static final float LEFT_BEHIND = 0.2F;
 	private static final int MOST_FAMOUS = 400;
+	/** One in so many weapons that history knows has runes, and one in so many rare finds. */
+	private static final int RUNED = 4;
 
 	private Arsenal() {
 	}
@@ -63,6 +66,11 @@ public final class Arsenal {
 		return stack;
 	}
 
+	/** Some of the rarer finds have runes. */
+	public static void perhapsRuned(ServerLevel level, ItemStack stack, Tier tier, Random random) {
+		if (tier != Tier.FINE && random.nextInt(RUNED) == 0) Runes.inscribe(level, stack, random);
+	}
+
 	/**
 	 * Arms a fighter of some people.
 	 *
@@ -88,6 +96,7 @@ public final class Arsenal {
 			String name = Smith.name(arms, random);
 			weapon.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withColor(ChatFormatting.AQUA).withItalic(false)));
 			Chronicle.invent(weapon, name, random);
+			if (random.nextInt(RUNED) == 0) Runes.inscribe(level, weapon, random);
 			mob.setDropChance(EquipmentSlot.MAINHAND, LEFT_BEHIND);
 		}
 		mob.setItemSlot(EquipmentSlot.MAINHAND, weapon);
@@ -99,6 +108,6 @@ public final class Arsenal {
 		for (Grant grant : Traits.of(stack).grants()) {
 			levels += grant.source().equals(Grant.METAL) ? 0 : grant.level();
 		}
-		return stack.getMaxStackSize() > 1 ? 0 : levels * 10 + Math.min(MOST_FAMOUS, Chronicle.of(stack).renown() * 3);
+		return stack.getMaxStackSize() > 1 ? 0 : levels * 10 + Runes.worth(stack) + Math.min(MOST_FAMOUS, Chronicle.of(stack).renown() * 3);
 	}
 }

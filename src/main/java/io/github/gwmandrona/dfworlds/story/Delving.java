@@ -14,11 +14,14 @@ import io.github.gwmandrona.dfworlds.fighting.ManualItem;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.guide.Milestone;
 import io.github.gwmandrona.dfworlds.guide.Progress;
+import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.machine.MachineModule;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.rune.RubbingItem;
+import io.github.gwmandrona.dfworlds.rune.Runebook;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.ui.HudWatch;
@@ -419,9 +422,10 @@ public final class Delving {
 			case SECRET_CACHE -> {
 				Container chest = chest(level, pos, spot.side());
 				Stores.put(chest, item("dfworlds:silver_coin", 8 + 3 * dungeon.danger()));
-				Stores.put(chest, Samples.of(level, Samples.PAGE, random));
+				Stores.put(chest, random.nextInt(3) == 0 ? HuntersPage.create(level, random) : Samples.of(level, Samples.PAGE, random));
 				ManualItem.perhaps(level, random, 3).forEach(manual -> Stores.put(chest, manual));
 				Stores.put(chest, Loot.stack(level, pos, Finder.of(dungeon.danger() >= 4 ? Tier.RARE : Tier.FINE, random), random));
+				if (random.nextBoolean()) Stores.put(chest, RubbingItem.create(level, random));
 			}
 			case HOARD -> chest(level, pos, spot.side());
 			case SLEEPER -> {
@@ -511,6 +515,10 @@ public final class Delving {
 				if (!level.getBlockState(placed.at(spot)).is(Blocks.LEVER)) return InteractionResult.PASS;
 				pull(player, level, placed, spot);
 			}
+			case RIDDLE_BAR -> {
+				if (level.getBlockState(pos).isAir()) return InteractionResult.PASS;
+				readGate(player, level, placed, pos);
+			}
 			default -> { return InteractionResult.PASS; }
 		}
 		return InteractionResult.SUCCESS;
@@ -521,6 +529,25 @@ public final class Delving {
 	private static String keeper(ServerLevel level, StoryLevel story, PlacedDungeon placed) {
 		int lord = occupant(level, story, placed.dungeon()).map(HistoricalFigure::id).orElse(placed.dungeon().lord());
 		return placed.dungeon().make() == Make.VAULT || lord < 0 ? "its master" : Names.within(story.history().figureName(lord));
+	}
+
+	/** Runes run along the bars of the gate. Whoever reads them aloud needs no lever, but a wrong word is heard. */
+	private static void readGate(ServerPlayer player, ServerLevel level, PlacedDungeon placed, BlockPos pos) {
+		switch (Runebook.gate(player, StoryModule.storyOf(level).orElseThrow().history().siteName(placed.site()), placed.site())) {
+			case RIGHT -> open(player, level, placed);
+			case WRONG -> { if (isSealed(level, StoryModule.storyOf(level).orElseThrow(), placed)) noise(level, placed, pos, PICK, player); }
+			default -> { }
+		}
+	}
+
+	private static void open(ServerPlayer player, ServerLevel level, PlacedDungeon placed) {
+		DelvingData data = DelvingData.of(level);
+		passing(level).pulled.remove(placed.site());
+		data.of(placed.site()).solved = true;
+		data.setDirty();
+		raise(level, placed, Spot.Kind.RIDDLE_BAR);
+		player.sendOverlayMessage(Component.literal("The gate rises."));
+		player.giveExperiencePoints(15);
 	}
 
 	private static void pull(ServerPlayer player, ServerLevel level, PlacedDungeon placed, Spot lever) {
@@ -541,12 +568,7 @@ public final class Delving {
 				player.sendOverlayMessage(Component.literal("Something in the wall moves."));
 				return;
 			}
-			pulled.remove(placed.site());
-			state.solved = true;
-			data.setDirty();
-			raise(level, placed, Spot.Kind.RIDDLE_BAR);
-			player.sendOverlayMessage(Component.literal("The gate rises."));
-			player.giveExperiencePoints(15);
+			open(player, level, placed);
 			return;
 		}
 		pulled.remove(placed.site());

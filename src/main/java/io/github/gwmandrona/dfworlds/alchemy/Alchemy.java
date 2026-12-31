@@ -111,9 +111,11 @@ public final class Alchemy {
 	public static Item item(Form form) { return BREWS.get(form); }
 
 	/** How alchemy works here. Every dimension of a world has the same rules. */
-	public static synchronized Rules rules(ServerLevel level) {
-		String world = StoryModule.storyOf(level).or(() -> StoryModule.storyOf(level.getServer().overworld())).map(story -> story.world().name()).orElseGet(() -> "seed " + level.getServer().overworld().getSeed());
-		return RULES.computeIfAbsent(world, Rules::new);
+	public static synchronized Rules rules(ServerLevel level) { return RULES.computeIfAbsent(worldName(level), Rules::new); }
+
+	/** What decides on everything that differs from world to world. */
+	public static String worldName(ServerLevel level) {
+		return StoryModule.storyOf(level).or(() -> StoryModule.storyOf(level.getServer().overworld())).map(story -> story.world().name()).orElseGet(() -> "seed " + level.getServer().overworld().getSeed());
 	}
 
 	/** The name of an item as the lists of substances have it. */

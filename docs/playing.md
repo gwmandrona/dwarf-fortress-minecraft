@@ -146,6 +146,10 @@ Evil lands have foul rain, clouds that make husks, or dead who get up again. You
 
 Plants, stones and parts of beasts have hidden powers that differ in every world. Find them out with an alembic, and brew draughts, flasks, oils and salves. See [Alchemy](alchemy.md).
 
+Old runes stand beside towns and ruins, and mean something else in every world. Work out what they say, then carve them into weapons, armor and stones. See [Runes](runes.md).
+
+Every kind of beast has weaknesses, and they differ in every world. Watch it, keep your journal, and cut useful parts out of what you kill. See [Hunting and the bestiary](hunting.md).
+
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
 
 You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.

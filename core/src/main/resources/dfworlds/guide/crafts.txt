@@ -236,7 +236,7 @@ Weapons and armor can have traits, up to level III. They come from the metal, fr
 | Wise | Kills teach you more
 | Quiet | More damage to those who have not noticed you. In armor, they notice you later
 
-Traits work beside spells, so you can still enchant the same thing. Point at it to see its numbers.
+Traits work beside spells and [[runes]], so you can still enchant or carve the same thing. Point at it to see its numbers.
 
 == Adamantine
 id: adamantine

@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.beast.Attack;
 import io.github.gwmandrona.dfworlds.beast.Form;
+import io.github.gwmandrona.dfworlds.hunt.Wounds;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Consumer;
@@ -163,13 +164,13 @@ final class BeastTricks {
 		@Override
 		public boolean canUse() {
 			LivingEntity prey = beast.getTarget();
-			if (prey == null || !prey.isAlive() || beast.level().getGameTime() < restUntil) return false;
+			if (prey == null || !prey.isAlive() || beast.level().getGameTime() < restUntil || Wounds.isReeling(beast)) return false;
 			double distance = beast.distanceTo(prey) - beast.getBbWidth() / 2;
 			return distance >= nearest && distance <= farthest && beast.hasLineOfSight(prey);
 		}
 
 		@Override
-		public boolean canContinueToUse() { return age < WARNING + BETWEEN * times && beast.getTarget() != null; }
+		public boolean canContinueToUse() { return age < WARNING + BETWEEN * times && beast.getTarget() != null && !Wounds.isReeling(beast); }
 
 		@Override
 		public boolean requiresUpdateEveryTick() { return true; }
@@ -183,7 +184,10 @@ final class BeastTricks {
 		}
 
 		@Override
-		public void stop() { restUntil = beast.level().getGameTime() + rest; }
+		public void stop() {
+			restUntil = beast.level().getGameTime() + rest;
+			Wounds.struck(beast);
+		}
 
 		@Override
 		public void tick() {
@@ -213,11 +217,11 @@ final class BeastTricks {
 		@Override
 		public boolean canUse() {
 			LivingEntity prey = beast.getTarget();
-			return prey != null && prey.isAlive() && beast.level().getGameTime() >= restUntil && beast.distanceTo(prey) > 5 && beast.distanceTo(prey) < 28 && beast.hasLineOfSight(prey);
+			return prey != null && prey.isAlive() && !Wounds.isReeling(beast) && beast.level().getGameTime() >= restUntil && beast.distanceTo(prey) > 5 && beast.distanceTo(prey) < 28 && beast.hasLineOfSight(prey);
 		}
 
 		@Override
-		public boolean canContinueToUse() { return !done && age < CLIMB + DIVE && beast.getTarget() != null; }
+		public boolean canContinueToUse() { return !done && !Wounds.isReeling(beast) && age < CLIMB + DIVE && beast.getTarget() != null; }
 
 		@Override
 		public boolean requiresUpdateEveryTick() { return true; }

@@ -11,6 +11,7 @@ import io.github.gwmandrona.dfworlds.lore.Library;
 import io.github.gwmandrona.dfworlds.lore.Scribe;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.Site;
+import io.github.gwmandrona.dfworlds.rune.RubbingItem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -87,6 +88,7 @@ final class Shelves {
 			// Whoever kept books often kept a recipe too.
 			if (hoard != null) Stores.put(hoard, Samples.of(level, Samples.PAGE, new Random(site.id() * 613L)));
 			if (hoard != null) for (ItemStack manual : ManualItem.perhaps(level, new Random(site.id() * 877L), 3)) Stores.put(hoard, manual);
+			if (hoard != null) Stores.put(hoard, RubbingItem.create(level, new Random(site.id() * 617L)));
 			return;
 		}
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(site.id());

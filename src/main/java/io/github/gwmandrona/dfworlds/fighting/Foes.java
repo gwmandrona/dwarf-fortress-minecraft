@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Role;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.creature.mixin.MobAccessor;
+import io.github.gwmandrona.dfworlds.hunt.Wounds;
 import io.github.gwmandrona.dfworlds.settings.Strength;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import java.util.ArrayList;
@@ -124,7 +125,7 @@ public final class Foes {
 		@Override
 		public boolean canUse() {
 			LivingEntity target = mob.getTarget();
-			if (target == null || mob.level().getGameTime() < next || !target.isAlive() || Combatants.cannotStrike(mob) || Combatants.isWeak(mob) || Surrender.hasSurrendered(mob)) {
+			if (target == null || mob.level().getGameTime() < next || !target.isAlive() || Combatants.cannotStrike(mob) || Combatants.isWeak(mob) || Wounds.isReeling(mob) || Surrender.hasSurrendered(mob)) {
 				return false;
 			}
 			return pick(target) != null;

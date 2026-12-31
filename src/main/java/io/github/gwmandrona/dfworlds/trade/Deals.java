@@ -12,12 +12,14 @@ import io.github.gwmandrona.dfworlds.creature.Skill;
 import io.github.gwmandrona.dfworlds.creature.SkillLevels;
 import io.github.gwmandrona.dfworlds.guide.Milestone;
 import io.github.gwmandrona.dfworlds.guide.Progress;
+import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
 import io.github.gwmandrona.dfworlds.husbandry.Animals;
 import io.github.gwmandrona.dfworlds.husbandry.Species;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.loot.Finder;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
+import io.github.gwmandrona.dfworlds.rune.RubbingItem;
 import io.github.gwmandrona.dfworlds.scar.ScarPlan;
 import io.github.gwmandrona.dfworlds.smithing.Arsenal;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
@@ -135,6 +137,12 @@ public final class Deals {
 		}
 		if (what.startsWith(Stock.POTION)) {
 			return BuiltInRegistries.POTION.get(Identifier.withDefaultNamespace(rest)).map(potion -> PotionContents.createItemStack(Items.POTION, potion)).orElse(ItemStack.EMPTY);
+		}
+		if (what.startsWith(Stock.HUNT)) {
+			return HuntersPage.create(level, random);
+		}
+		if (what.startsWith(Stock.RUNE)) {
+			return RubbingItem.create(level, random);
 		}
 		if (what.startsWith(Stock.BREW)) {
 			return Samples.of(level, rest, random);

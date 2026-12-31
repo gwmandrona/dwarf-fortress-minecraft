@@ -13,6 +13,7 @@ public enum Skill {
 	AMBUSHER(Group.COMBAT, "Ambusher", 0.50, "%d%% harder to notice while you sneak.", "Sneak near enemies without being noticed."),
 	STRIKER(Group.COMBAT, "Striker", 1, "%d%% more damage with bare hands.", "Hit things with empty hands."),
 	DODGER(Group.COMBAT, "Dodger", 0.50, "Whoever you read stays open %d%% longer.", "Read the moves of enemies: step out of their way, or block them in time."),
+	HUNTER(Group.COMBAT, "Hunter", 0.35, "%d%% better chance for the finest part of a beast.", "Learn about beasts, and cut them up with a skinning knife."),
 	MINER(Group.EVERYDAY, "Miner", 0.25, "%d%% faster digging with a pickaxe.",
 		"Dig stone and ore with a pickaxe. Ore and hard rock teach the most. Blocks you placed teach nothing."),
 	WOOD_CUTTER(Group.EVERYDAY, "Wood cutter", 0.25, "%d%% faster chopping with an axe.",
@@ -29,6 +30,7 @@ public enum Skill {
 	SWIMMER(Group.EVERYDAY, "Swimmer", 1 / 3.0, "Water slows you %d%% less.", "Swim with your head down, as you do when you sprint in water."),
 	ANIMAL_TRAINER(Group.EVERYDAY, "Animal trainer", 0.50, "%d%% added to the chance of a good lesson.", "Teach wild animals with the food they like. Good lessons teach you the most."),
 	ALCHEMIST(Group.EVERYDAY, "Alchemist", 0.50, "What you brew lasts %d%% longer.", "Brew things in an alembic. New mixtures teach the most. The right heat gets easier to keep."),
+	ENGRAVER(Group.EVERYDAY, "Rune carver", 0.50, "Runes you carve are %d%% stronger.", "Carve and decipher runes. Levels 2 and 6 bring room for more."),
 	/** Only of use in worlds with lasting wounds. */
 	WOUND_DRESSER(Group.EVERYDAY, "Wound dresser", 1, "Treated wounds heal %d%% faster.", "Treat wounds, your own or a companion's.");
 
@@ -80,6 +82,7 @@ public enum Skill {
 			case "SNEAK" -> AMBUSHER;
 			case "GRASP_STRIKE", "WRESTLING", "STANCE_STRIKE" -> STRIKER;
 			case "DODGING" -> DODGER;
+			case "TRACKING", "BUTCHER", "TRAPPING" -> HUNTER;
 			case "MINING" -> MINER;
 			case "WOODCUTTING" -> WOOD_CUTTER;
 			case "PLANT" -> GROWER;
@@ -91,6 +94,7 @@ public enum Skill {
 			case "SWIMMING" -> SWIMMER;
 			case "ANIMALTRAIN", "ANIMALCARE" -> ANIMAL_TRAINER;
 			case "ALCHEMY" -> ALCHEMIST;
+			case "DETAILSTONE", "ENGRAVE_STONE" -> ENGRAVER;
 			case "DRESS_WOUNDS" -> WOUND_DRESSER;
 			default -> null;
 		};

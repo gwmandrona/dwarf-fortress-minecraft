@@ -3,8 +3,11 @@ package io.github.gwmandrona.dfworlds.trade;
 import io.github.gwmandrona.dfworlds.alchemy.PageItem;
 import io.github.gwmandrona.dfworlds.alchemy.Vial;
 import io.github.gwmandrona.dfworlds.coin.Mint;
+import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
+import io.github.gwmandrona.dfworlds.rune.Carving;
+import io.github.gwmandrona.dfworlds.rune.RubbingItem;
 import io.github.gwmandrona.dfworlds.smithing.Arsenal;
 import io.github.gwmandrona.dfworlds.smithing.Cast;
 import io.github.gwmandrona.dfworlds.smithing.Chronicle;
@@ -168,7 +171,7 @@ public final class Appraisal {
 		if (tier != null) {
 			worth = Math.max(worth, least(tier));
 		}
-		return new Value(worth, tier != null, tier != null || spells > 0 || stack.has(Cast.TYPE) || stack.has(Chronicle.TYPE) || stack.has(DataComponents.CUSTOM_NAME) || Workmanship.qualityOf(stack).ordinal() > 1, "");
+		return new Value(worth, tier != null, tier != null || spells > 0 || stack.has(Cast.TYPE) || stack.has(Chronicle.TYPE) || stack.has(Carving.TYPE) || stack.has(DataComponents.CUSTOM_NAME) || Workmanship.qualityOf(stack).ordinal() > 1, "");
 	}
 
 	private static int spells(ItemStack stack) {
@@ -208,7 +211,7 @@ public final class Appraisal {
 
 	/** The stall that a thing sold by a player ends up at. */
 	static Stall stallOf(ItemStack stack, Value value) {
-		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS) || stack.has(Vial.TYPE) || stack.has(PageItem.TYPE)) {
+		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS) || stack.has(Vial.TYPE) || stack.has(PageItem.TYPE) || stack.has(HuntersPage.TYPE) || stack.has(RubbingItem.TYPE)) {
 			return Stall.RARITIES;
 		}
 		if (stack.has(DataComponents.FOOD) || wareOf(stack) == Ware.FOOD) {

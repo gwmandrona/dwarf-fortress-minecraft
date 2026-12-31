@@ -115,6 +115,11 @@ done: did read-book
 page: books
 Libraries and halls have books about what really happened. What you read is in your journal afterwards.
 
+== Work out a rune
+done: did read-runes
+page: runes
+Find the old stone outside a town or a ruin, and use it. A few of them, and your notes tell you what one sign means.
+
 == Celebrate a festival
 done: did at-festival
 page: festivals
@@ -142,6 +147,11 @@ done: did linked-machine
 page: mechanisms
 Make mechanisms from stone and iron, and let a lever open something far away.
 
+== Know your prey
+done: did butchered, did knows-weakness
+page: hunting-beasts
+Watch a beast from afar until you know its weak moment. Make a skinning knife, and see what you can cut out of it.
+
 == Brew something of your own
 done: did brewed
 page: first-brew
@@ -158,6 +168,11 @@ page: raids
 Be there when a town or your own place is attacked. Someone has to hold the gate.
 
 = Dare the depths | dfworlds:waxed_hood
+
+== Carve runes
+done: did carved-runes
+page: rune-carving
+Make a rune chisel, hold a weapon in your other hand, and put a power beside a moment.
 
 == Enter a dungeon
 done: did in-dungeon

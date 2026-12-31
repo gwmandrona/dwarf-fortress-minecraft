@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.fighting;
 
 import java.util.List;
+import io.github.gwmandrona.dfworlds.hunt.Wounds;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,7 +54,7 @@ final class Windup {
 
 	/** @return false once the move has begun, or if it came to nothing */
 	boolean tick() {
-		if (!(mob.level() instanceof ServerLevel level) || !mob.isAlive() || !target.isAlive() || Combatants.isStaggered(mob) || Combatants.isWeak(mob)) {
+		if (!(mob.level() instanceof ServerLevel level) || !mob.isAlive() || !target.isAlive() || Combatants.isStaggered(mob) || Combatants.isWeak(mob) || Wounds.isReeling(mob)) {
 			return false;
 		}
 		age++;

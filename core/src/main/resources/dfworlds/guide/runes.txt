@@ -1,0 +1,186 @@
+= Runes | dfworlds:rune_chisel
+
+== Old runes
+id: runes
+icon: dfworlds:runestone
+picture: rune-stones | An old stone, and a new one
+about: dfworlds:runestone
+words: runestone, sign, script, language, letters, inscription, decipher, translate
+opens: block dfworlds:runestone, did read-runes
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+Runes are a language. Once you can read it, you can write it: into weapons, armor and stones, and then it does what you wrote. Nobody hands you a list. Look for old stones with glowing signs, and use them with an empty hand.
+
+In every world the signs mean something else. What can be said with them is always the same: eight powers, six moments and six prices.
+
+- Read what you find. Everything goes into [[rune-notes|your notes]].
+- Work out what each sign means.
+- Make a chisel and [[rune-carving|carve]].
+
+Beginners can also ask the [[rune-carvers|rune carver]] of a town.
+
+== Where runes are
+id: rune-places
+icon: dfworlds:rune_rubbing
+about: dfworlds:rune_rubbing
+words: rubbing, find runes, altar, gate, stone in the wild
+opens: item dfworlds:rune_rubbing
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+Almost every place that history knows has an old stone a little way outside: towns, ruins, tombs and lairs. A few more stand in the wild. It tells of its place, and of a power that fits what happened there.
+
+| Altars | Pray, and you see the runes in the altar. They speak of the power of that god.
+| Gates | Runes run along the bars of some gates in dungeons. Use the bars to read them. Whoever reads them aloud needs no lever.
+| Rubbings | Copies of stones from far away. They lie in ruins and hidden caches, and trading halls sell some.
+| Weapons and armor | Famous fighters carry some with runes, and rare finds can have them too. They work for you as they did for their owners.
+
+Old stones can only be read. If you break one, it is gone for good.
+
+== Your notes
+id: rune-notes
+icon: writable_book
+picture: rune-notes | What a sign can still mean
+words: pencil, guess, read aloud, sting, numb, solve, stave
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+Use a rune chisel with nothing in your other hand, or open the skill Rune carver in your journal ({journal}). Beside the runes of a stone stand plain words, but not in their order, and some are worn away.
+
+Your notes strike out whatever a sign cannot mean any more. Three things help:
+
+- There are three kinds of stave. One stands for powers, one for moments, one for prices.
+- A word that two stones share must be a sign that both of them have.
+- Four signs in every world mean nothing at all. Nobody ever carved them.
+
+Blue signs are certain. If you have a hunch, click a sign and pencil it in. Then open a stone and read it aloud. If all its signs are right, they are certain from then on. A wrong word costs a little health, and your tongue stays numb for 20 seconds.
+
+Watching your own runes work tells you what all of them together say.
+
+== Carving
+id: rune-carving
+icon: dfworlds:rune_chisel
+picture: rune-carving | Four runes for a sword
+about: dfworlds:rune_chisel
+words: chisel, carve, engrave, inlay, lapis, gold, ichor, scrape, enchant
+opens: item dfworlds:rune_chisel, did carved-runes
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+Hold a rune chisel in one hand and a weapon or a piece of armor in the other, and use the chisel. You can carve every sign that you have seen, even if you do not know what it means.
+
+{recipe dfworlds:rune_chisel}
+
+- Two runes fit on a thing. From level 2 of the skill Rune carver it is three, from level 6 four.
+- Each rune has to be filled: with lapis, with gold for half the price in use, or with beast ichor for runes a third stronger.
+- Better carvers make stronger runes. The skill grows when you carve, and most when you find out what a rune means.
+- Runes can be scraped off, which wears the thing down a little.
+
+Runes and spells can share a thing, but the runes are jealous. Each spell on it raises their price by a quarter.
+
+Only three things speak at once: first what is in your hands, and then from head to feet.
+
+== How to write
+id: rune-grammar
+icon: minecraft:feather
+words: grammar, order, power, moment, burst, feud, great word, combine, direction
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+A power has to stand right beside a moment. On one side of it, the power goes out to others. On the other side, it comes to you. Which side is which differs from world to world, and the first runes you see at work show it.
+
+So fire before a strike may burn your enemy, and fire after it may clothe you in flames. Both at once is possible, but powers that share the work are weaker.
+
+Two powers side by side do one of three things:
+
+- They share the work.
+- They hate each other. Then the runes burst in your hands. Every power has one such enemy.
+- They become a great word, which does something that neither can do alone.
+
+Two moments in one inscription work as well, a little weaker. Runes with no power beside a moment stay dark.
+
+--- did carved-runes | You will read about great words once you have carved something.
+There are nine great words. Wind makes three of them, and so does life. Shadow is in two of them. A great word has no side: it happens where you stand.
+---
+
+== Powers and moments
+id: rune-powers
+icon: minecraft:blaze_powder
+words: fire, frost, storm, stone, wind, life, shadow, road, strike, wound, slaying, peril, stillness, landing
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+Each power does one thing to others, and another for you.
+
+| Fire | Burns them. Fire cannot hurt you, and whoever hits you burns.
+| Frost | Freezes them. A shell of ice takes harm for you.
+| Storm | Lightning leaps from one to the next. You are quick.
+| Stone | They stagger and grow weak. Blows do less to you.
+| Wind | Hurls them away. Lifts you up and sets you down softly.
+| Life | Drains them, and half of it is yours. Heals you.
+| Shadow | Blinds them. Nobody sees you.
+| Road | Drags them to you. Takes you a few steps ahead, or away from whoever hurt you.
+
+Moments say when. After each, the runes rest.
+
+| Strike | You hit somebody. 6 seconds.
+| Wound | Somebody hurts you. 8 seconds.
+| Slaying | You kill an enemy. 5 seconds.
+| Peril | Less than a third of your health is left. Twice as strong, but it rests 90 seconds.
+| Stillness | You crouch and do not move for two seconds. 25 seconds.
+| Landing | You fall three blocks or more. The runes catch you. 12 seconds.
+
+== What runes cost
+id: rune-prices
+icon: minecraft:redstone
+words: price, blood, hunger, rust, patience, memory, tribute, cost, payment
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+Runes want to be paid each time they work. If you name a price, they give more for it. If you name none, they take one that they like, and give nothing extra.
+
+| Blood | 3 points of health. Half as strong again.
+| Patience | They rest three times as long. Half as strong again.
+| Memory | 15 points of experience. Almost a third stronger.
+| Tribute | 5 copper from your purse. Almost a third stronger.
+| Hunger | 3 points of food. A quarter stronger.
+| Rust | The thing wears down. A quarter stronger.
+
+You can name two prices, but together they never make runes more than two and a quarter times as strong. Runes never kill you. If you cannot pay, nothing happens.
+
+== Your own stones
+id: runestones
+icon: dfworlds:runestone
+words: ward, base, defend, home, carve a stone
+docs: runes.md
+code: rune
+added: 2026-12-30
+
+Make a runestone, set it up and use the chisel on it. It works for every player within 12 blocks as if they carried its runes, a quarter weaker. Whoever sets it off pays the price.
+
+{recipe dfworlds:runestone}
+
+Only the nearest stone speaks. Stillness suits a place to rest, and wound or peril a place to defend.
+
+== Rune carvers
+id: rune-carvers
+icon: minecraft:chiseled_stone_bricks
+words: lesson, teacher, buy, learn runes, trader
+docs: runes.md
+code: rune, civic
+added: 2026-12-30
+
+Almost every town has a rune carver, often in its hall or a library. Goblins have none, and enemies of the town learn nothing.
+
+| Teach me a rune | 5 silver. They begin with those you have seen.
+| In what order | 8 silver. On which side of a moment a power reaches others.
+| Read me this | 4 silver for each rune you cannot read on the thing in your hand.
+| A rubbing | 6 silver. A copy of a stone somewhere in the world.

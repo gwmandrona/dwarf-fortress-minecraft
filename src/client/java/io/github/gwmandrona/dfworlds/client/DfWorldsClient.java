@@ -60,12 +60,15 @@ public class DfWorldsClient implements ClientModInitializer {
 		SettingsPage.register();
 		LegendPage.register();
 		RealmPage.register();
+		BeastsPage.register();
 		AnimalScreen.register();
 		TradeScreen.register();
 		AlchemyClient.register();
 		MovesClient.register();
 		PropertyScreen.register();
 		CrucibleScreen.register();
+		RuneScreen.register();
+		RunestoneRenderer.register();
 		ClientSeason.init();
 		CursedSky.init();
 		AdventurerHud.init();

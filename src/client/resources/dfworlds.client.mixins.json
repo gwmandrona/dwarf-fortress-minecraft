@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "io.github.gwmandrona.dfworlds.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["CameraMixin", "ContainerScreenAccess", "CreateWorldScreenMixin", "CursedFogMixin", "CursedRainLookMixin", "CursedRainMixin", "GrassColorMixin", "HoldMixin", "HumanoidPoseMixin", "IllagerRendererMixin", "LivingPoseMixin", "MinecraftMixin", "MountMessageMixin", "MusicManagerMixin", "SnowingMixin", "TribeSkinMixin", "WorldCreationUiStateMixin", "WorldOpenFlowsMixin", "WorldTabMixin"],
+	"client": ["BodyLookMixin", "CameraMixin", "ContainerScreenAccess", "CreateWorldScreenMixin", "CursedFogMixin", "CursedRainLookMixin", "CursedRainMixin", "GrassColorMixin", "HoldMixin", "HumanoidPoseMixin", "IllagerRendererMixin", "LivingPoseMixin", "MinecraftMixin", "MountMessageMixin", "MusicManagerMixin", "SnowingMixin", "TribeSkinMixin", "WorldCreationUiStateMixin", "WorldOpenFlowsMixin", "WorldTabMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

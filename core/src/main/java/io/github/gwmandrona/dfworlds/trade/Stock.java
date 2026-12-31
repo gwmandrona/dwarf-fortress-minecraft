@@ -13,8 +13,8 @@ import io.github.gwmandrona.dfworlds.smithing.Quality;
 public final class Stock {
 	/** Days until the traders have new goods. */
 	public static final int DAYS = 3;
-	/** Goods that are not simply an item: a living animal, a find, a book with a spell, a potion, and something of an alchemist. */
-	public static final String ANIMAL = "animal:", FIND = "find:", BOOK = "book:", POTION = "potion:", BREW = "brew:";
+	/** Goods that are not simply an item: a living animal, a find, a book with a spell, a potion, something of an alchemist, and a page of a hunter. */
+	public static final String ANIMAL = "animal:", FIND = "find:", BOOK = "book:", POTION = "potion:", BREW = "brew:", HUNT = "hunt:", RUNE = "rune:";
 	private static final int LEVEL_OF_TRADERS = 6;
 
 	/**

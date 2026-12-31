@@ -143,6 +143,8 @@ Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary
 | Shield user | Blocking a hit | Shield recovers from being disabled twice as fast |
 | Armor user | Taking a hit in armor | Up to 20% knockback resistance |
 | Ambusher | Unnoticed sneaking near enemies | Enemies notice you at half the distance |
+| Rune carver | Carving runes and finding out what they mean, see [Runes](runes.md) | Runes 50% stronger. Room for three runes from level 2, four from level 6 |
+| Hunter | Learning about beasts and cutting them up, see [Hunting](hunting.md) | 35% better chance for the finest part of a beast, tracks from farther away |
 | Wound dresser | Treating wounds, with [lasting injuries](injuries.md) on | Treated wounds heal twice as fast |
 
 Nine more cover work and travel (`EverydaySkills`):

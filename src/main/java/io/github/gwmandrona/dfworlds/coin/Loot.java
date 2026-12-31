@@ -95,9 +95,8 @@ public final class Loot {
 		mob.setAttached(WORTHLESS, true);
 	}
 
-	public static boolean isWorthless(Mob mob) {
-		return mob.getAttachedOrElse(WORTHLESS, false);
-	}
+	/** True for one that {@link #markWorthless} was called for. */
+	public static boolean isWorthless(Mob mob) { return mob.getAttachedOrElse(WORTHLESS, false); }
 
 	/** For the next character. */
 	public static void forget(ServerPlayer player) {
@@ -176,6 +175,7 @@ public final class Loot {
 			stack.set(DataComponents.ENCHANTMENTS, all.toImmutable());
 		}
 		Arsenal.enrich(level, stack, find.tier(), find.name(), random);
+		Arsenal.perhapsRuned(level, stack, find.tier(), random);
 		if (find.name().isEmpty()) {
 			// Plain things have to stack with others of their kind.
 			if (stack.getMaxStackSize() == 1) {

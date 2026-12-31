@@ -45,6 +45,7 @@ public final class JournalScreen extends StoneScreen {
 		SKILLS("Skills", new ItemStack(Items.IRON_PICKAXE)),
 		PARTY("Party", new ItemStack(Items.SHIELD)),
 		RELATIONSHIPS("Relationships", new ItemStack(Items.POPPY)),
+		BEASTS("Beasts", new ItemStack(Items.BONE)),
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		/** Only while the player follows the trail of a villain. */
 		INQUIRY("The trail", new ItemStack(Items.SPYGLASS)),
@@ -88,6 +89,7 @@ public final class JournalScreen extends StoneScreen {
 	private final SkillsPage skills;
 	private final FirstStepsPage firstSteps = new FirstStepsPage(this);
 	private final RelationshipsPage relationships = new RelationshipsPage(this);
+	private final BeastsPage beasts = new BeastsPage(this);
 	private final FortressPage fortress = new FortressPage(this);
 	private final SettingsPage settings = new SettingsPage(this);
 	private final LegendPage legend = new LegendPage(this);
@@ -205,6 +207,11 @@ public final class JournalScreen extends StoneScreen {
 		textScroll = 0;
 	}
 
+	BeastsPage beasts() { return beasts; }
+
+	/** Another subject begins at its beginning. */
+	void scrollTextToTop() { textScroll = 0; }
+
 	FortressPage fortress() {
 		return fortress;
 	}
@@ -259,6 +266,8 @@ public final class JournalScreen extends StoneScreen {
 			work.refresh();
 		} else if (tab == Tab.HOMES) {
 			homes.refresh();
+		} else if (tab == Tab.BEASTS) {
+			beasts.refresh();
 		}
 		if (draft != null) {
 			// The window changed its size.
@@ -310,6 +319,7 @@ public final class JournalScreen extends StoneScreen {
 			}
 			case PARTY -> party(graphics);
 			case RELATIONSHIPS -> relationships.draw(graphics, view.people(), listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
+			case BEASTS -> beasts.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case PROMISES -> promises(graphics);
 			case INQUIRY -> InquiryPage.draw(this, graphics, view.inquiry(), textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case HISTORY -> history(graphics);
@@ -342,6 +352,8 @@ public final class JournalScreen extends StoneScreen {
 			work.refresh();
 		} else if (next == Tab.HOMES) {
 			homes.refresh();
+		} else if (next == Tab.BEASTS) {
+			beasts.refresh();
 		}
 		listScroll = 0;
 		textScroll = 0;
@@ -368,12 +380,12 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (x < left + Look.WIDTH / 2) {
 			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
-				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : tab == Tab.FAITH ? faith.rows() : tab == Tab.WORK ? work.rows() : tab == Tab.HOMES ? homes.rows() : 1;
+				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : tab == Tab.FAITH ? faith.rows() : tab == Tab.WORK ? work.rows() : tab == Tab.HOMES ? homes.rows() : tab == Tab.BEASTS ? beasts.rows() : 1;
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
 			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows()
-				: tab == Tab.REALM ? realm.towns() : tab == Tab.FAITH ? faith.towns() : tab == Tab.WORK ? work.towns() : tab == Tab.HOMES ? homes.towns() : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
+				: tab == Tab.REALM ? realm.towns() : tab == Tab.FAITH ? faith.towns() : tab == Tab.WORK ? work.towns() : tab == Tab.HOMES ? homes.towns() : tab == Tab.BEASTS ? beasts.lines(PAGE) : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
 			textScroll = Math.clamp(textScroll + step, 0, Math.max(0, rows - 1));
 		}
 		return true;

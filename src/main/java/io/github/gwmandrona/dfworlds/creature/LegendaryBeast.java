@@ -5,6 +5,7 @@ import io.github.gwmandrona.dfworlds.monster.Move;
 import io.github.gwmandrona.dfworlds.monster.Poser;
 import io.github.gwmandrona.dfworlds.smithing.Blows;
 import io.github.gwmandrona.dfworlds.smithing.Metals;
+import io.github.gwmandrona.dfworlds.hunt.Wounds;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -221,7 +222,7 @@ public final class LegendaryBeast extends Monster implements Marvel {
 			double way = getTarget().getY() - getY();
 			if (Math.abs(way) > 0.5) push(0, Math.signum(way) * SWIM, 0);
 		}
-		if (breed == Breed.HYDRA && tickCount % HEALS_EVERY == 0 && level.getGameTime() - hurtAt > HEALS_AFTER && getHealth() < getMaxHealth()) {
+		if (breed == Breed.HYDRA && !Wounds.isReeling(this) && tickCount % HEALS_EVERY == 0 && level.getGameTime() - hurtAt > HEALS_AFTER && getHealth() < getMaxHealth()) {
 			int before = headsLeft();
 			heal(HEALS);
 			if (headsLeft() > before) playSound(SoundEvents.HOGLIN_ANGRY, 1.5F, 0.7F);
@@ -235,7 +236,10 @@ public final class LegendaryBeast extends Monster implements Marvel {
 	Move move() { return entityData.get(MOVE) < 0 ? null : Move.values()[entityData.get(MOVE)]; }
 
 	/** Begins a plain blow, which lands a little later. */
-	void swing() { level().broadcastEntityEvent(this, STRIKE); }
+	void swing() {
+		level().broadcastEntityEvent(this, STRIKE);
+		Wounds.struck(this);
+	}
 
 	int headsLeft() { return breed.headsLeft(getHealth() / getMaxHealth()); }
 

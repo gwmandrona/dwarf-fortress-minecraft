@@ -175,3 +175,14 @@ materials | redstone | 8-24 | 50 | hd
 materials | amethyst_shard | 4-12 | 40 | ed
 materials | glowstone_dust | 4-12 | 40 | *
 materials | blaze_powder | 2-6 | 30 | dg
+
+# For hunters.
+arms | dfworlds:skinning_knife | 1-2 | 80 | *
+arms | dfworlds:sinew | 2-6 | 60 | *
+food | dfworlds:meat_bait | 2-6 | 40 | hd
+food | dfworlds:green_bait | 2-6 | 40 | hed
+rarities | hunt:page | 1-1 | 50 | hed
+
+# For whoever studies runes.
+rarities | rune:rubbing | 1-2 | 50 | hed
+materials | dfworlds:rune_chisel | 1-2 | 50 | hed

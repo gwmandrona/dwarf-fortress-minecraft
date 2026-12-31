@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"ingredients": [
+		"minecraft:barrel",
+		"minecraft:copper_ingot",
+		"minecraft:copper_ingot"
+	],
+	"category": "misc",
+	"result": {
+		"id": "dfworlds:cask",
+		"count": 1
+	}
+}

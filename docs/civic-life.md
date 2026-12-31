@@ -48,6 +48,8 @@ Talk to the performer to:
 - tell a tale of your own once a day. Your deeds in this world, your skill at persuading and being a little merry all help. A good one earns silver and trust,
 - buy a round for 5 silver. The first one each day earns trust.
 
+The [cook](cooking.md#cooks) of the town is often in the tavern, too.
+
 The tavern keeper sells the drinks of their people for a silver coin each. Every drink does a little good for a short while. Too many in a row make the room turn, and more than that put you on the floor. It wears off by itself, and you never need to drink.
 
 ## How it works

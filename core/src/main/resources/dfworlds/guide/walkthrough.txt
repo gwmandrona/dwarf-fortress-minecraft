@@ -49,6 +49,11 @@ done: did has-job
 page: jobs
 Read the notice board in a trading hall. Any of the eight jobs will do, and you can leave whenever you like.
 
+== Cook a good meal
+done: did cooked
+page: cooking
+Make a cooking pot from five copper ingots and a campfire. Put in a few things that grow near you, and it helps you for many minutes.
+
 == Save 20 silver
 done: did earned-silver
 page: coins

@@ -1,0 +1,21 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "dfworlds:item/cask_drink",
+		"tints": [
+			{
+				"type": "minecraft:constant",
+				"value": 16777215
+			},
+			{
+				"type": "minecraft:custom_model_data",
+				"index": 0,
+				"default": 13144152
+			},
+			{
+				"type": "minecraft:constant",
+				"value": 16777215
+			}
+		]
+	}
+}

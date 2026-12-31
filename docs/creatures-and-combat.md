@@ -153,7 +153,7 @@ Nine more cover work and travel (`EverydaySkills`):
 | Wood cutter | Chopping logs with an axe | +25% chopping speed with an axe |
 | Grower | Harvesting ripe crops, nether wart and cocoa | 25% chance of one more crop per plant |
 | Fisherman | Catching anything in open water | Fish come 25% sooner |
-| Cook | Taking cooked food from a furnace or smoker, or crafting a meal | +25% saturation from cooked food |
+| Cook | Cooking in a pot, drawing drinks from a cask, taking cooked food from a furnace or smoker, or crafting a meal, see [Cooking and brewing](cooking.md) | +25% saturation from cooked food, and dishes and drinks work 25% longer. One more serving from level 7 |
 | Metalsmith | Crafting metal gear (per ingot), and anvil work (per level paid) | What you make is [better](metals-and-smithing.md#how-good-it-is), and anvil work costs 25% fewer levels, at least one |
 | Appraiser | Trading | Villagers ask 15% less |
 | Persuader | Kept promises, reclaimed ruins, stories and news not heard before | +50% standing from kept promises, reclaimed ruins and mercy |

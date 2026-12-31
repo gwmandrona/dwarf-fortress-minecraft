@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"pattern": [
+		"C C",
+		"CCC",
+		" F "
+	],
+	"key": {
+		"C": "minecraft:copper_ingot",
+		"F": "minecraft:campfire"
+	},
+	"category": "misc",
+	"result": {
+		"id": "dfworlds:cooking_pot",
+		"count": 1
+	}
+}

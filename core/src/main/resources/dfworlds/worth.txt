@@ -433,3 +433,8 @@ dfworlds:hunters_page 45
 dfworlds:rune_rubbing 45
 dfworlds:rune_chisel 25
 dfworlds:runestone 10
+
+# --- Cooking. What a dish or a drink is worth follows from what it is.
+dfworlds:meal 1
+dfworlds:cask_drink 2
+dfworlds:cooks_page 45

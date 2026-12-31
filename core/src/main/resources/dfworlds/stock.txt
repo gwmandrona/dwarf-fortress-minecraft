@@ -186,3 +186,11 @@ rarities | hunt:page | 1-1 | 50 | hed
 # For whoever studies runes.
 rarities | rune:rubbing | 1-2 | 50 | hed
 materials | dfworlds:rune_chisel | 1-2 | 50 | hed
+
+# From the kitchens of the town. What starts with meal: is a dish of these people, a drink of theirs, or a recipe.
+food | meal:dish | 4-8 | 60 | *
+food | meal:drink | 4-8 | 80 | *
+food | meal:drink | 2-6 | 50 | dh
+rarities | meal:page | 1-1 | 50 | *
+food | dfworlds:cooking_pot | 1-1 | 50 | hed
+food | dfworlds:cask | 1-2 | 60 | hd

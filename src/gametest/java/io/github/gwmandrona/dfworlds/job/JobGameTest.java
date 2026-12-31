@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.civic.Purse;
 import io.github.gwmandrona.dfworlds.civic.Town;
 import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
+import io.github.gwmandrona.dfworlds.kitchen.KitchenScenes;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
@@ -405,7 +406,10 @@ public class JobGameTest {
 				HistoricalFigure figure = day.town().story().world().figure(Inhabitants.figureId(guest));
 				if (Jobs.greet(day.player(), figure) != null) {
 					int menu = Menu.of(day.town().race()).size(), right = Menu.usual(figure.id(), menu);
-					day.say(figure, "job.serve:" + (turned[0]++ == 0 ? (right + 1) % menu : right));
+					// One gets the wrong thing, one the right one, and one something that the player cooked.
+					int turn = turned[0]++;
+					if (turn == 2) day.player().setItemInHand(InteractionHand.MAIN_HAND, KitchenScenes.dishFor(day.level(), figure, true, 1));
+					day.say(figure, turn == 2 ? "job.serve:own" : "job.serve:" + (turn == 0 ? (right + 1) % menu : right));
 					served.add(figure.id());
 					check(!guest.entityTags().contains(Evenings.GUEST_TAG), "They have to stay");
 				}
@@ -413,9 +417,9 @@ public class JobGameTest {
 			helper.assertTrue(!day.isBusy(Job.INNKEEPER), "Served " + served.size() + ", with " + shift.bodies().size() + " people about");
 		}).thenExecute(() -> {
 			Day day = now[0];
-			// Two of three were happy, and both paid a little extra for quick service.
-			check(served.size() == 3 && Money.of(day.player()) == Math.round(50 * 2 / 3.0) + 8, "The evening brought " + Money.of(day.player()));
-			check(served.stream().filter(f -> day.data().worker(day.player().getUUID()).knowsTasteOf(f)).count() == 2, "Nobody will be known next time");
+			// Two of three were happy, and both paid extra for quick service, most of all for a dish they love.
+			check(served.size() == 3 && Money.of(day.player()) == Math.round(50 * 2 / 3.0) + 14, "The evening brought " + Money.of(day.player()));
+			check(served.stream().filter(f -> day.data().worker(day.player().getUUID()).knowsTasteOf(f)).count() == 1, "Nobody will be known next time");
 			day.close();
 		}).thenSucceed();
 	}

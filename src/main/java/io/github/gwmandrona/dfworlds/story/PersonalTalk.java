@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.kitchen.Palate;
+import io.github.gwmandrona.dfworlds.kitchen.Pour;
+import io.github.gwmandrona.dfworlds.kitchen.Serving;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Need;
@@ -32,6 +35,7 @@ final class PersonalTalk {
 	/** For the first talk of a day. */
 	private static final int CHAT = 2;
 	private static final int PROMISE = 30;
+	private static final int HATED_DISH = -2;
 	private static final int PASSED_ON_THANKS = 8;
 
 	private final ServerLevel level;
@@ -123,7 +127,15 @@ final class PersonalTalk {
 			: Optional.of(new TalkView.Reply(GIFT, "This is for you. (1 " + held.getHoverName().getString() + ")"));
 	}
 
+	/** What they think of a dish or a drink. Null for anything else. */
+	private static Palate.Verdict verdict(HistoricalFigure speaker, ItemStack held) {
+		Palate palate = Palate.of(speaker.id(), speaker.race());
+		return Serving.in(held).map(s -> palate.of(s.dish().fares())).orElse(Pour.in(held).isPresent() ? Palate.Verdict.FINE : null);
+	}
+
 	private static int worth(HistoricalFigure speaker, ItemStack held) {
+		Palate.Verdict verdict = verdict(speaker, held);
+		if (verdict != null) return verdict == Palate.Verdict.LOVED ? Tastes.FAVORITE : verdict == Palate.Verdict.FINE ? Tastes.PLEASANT : HATED_DISH;
 		String item = BuiltInRegistries.ITEM.getKey(held.getItem()).getPath();
 		return Tastes.of(speaker).item().equals(item) ? Tastes.FAVORITE : Tastes.isPleasant(item) ? Tastes.PLEASANT : 0;
 	}
@@ -135,7 +147,7 @@ final class PersonalTalk {
 			case TIES -> ties(speaker);
 			case TASTE -> {
 				Society.setRegard(player, speaker.id(), Society.regardOf(player, speaker.id()).withTaste());
-				yield "I never say no to " + Tastes.of(speaker).name() + ".";
+				yield "I never say no to " + Tastes.of(speaker).name() + ". " + Palate.of(speaker.id(), speaker.race()).words();
 			}
 			case PEACE -> makePeace(speaker);
 			default -> take(speaker);
@@ -188,11 +200,18 @@ final class PersonalTalk {
 		long today = Society.day(level);
 		if (regard.giftOn() == today) return "You gave me something today already. Keep it.";
 		String what = held.getHoverName().getString().toLowerCase(Locale.ROOT);
+		Palate.Verdict verdict = verdict(speaker, held);
+		if (verdict == Palate.Verdict.HATED) {
+			held.shrink(1);
+			Society.setRegard(player, speaker.id(), regard.change(HATED_DISH, "").gifted(today));
+			return "Oh. You could not know, but I cannot stand " + Palate.of(speaker.id(), speaker.race()).hates().title() + ". The dog will be happy.";
+		}
 		held.shrink(1);
 		regard = regard.change(worth, "You gave me a gift.").gifted(today);
 		boolean favorite = worth == Tastes.FAVORITE;
 		Society.setRegard(player, speaker.id(), favorite ? regard.withTaste() : regard);
 		Society.feel(level, speaker.id(), "gift", Legends.nameOf(player) + " gave me a gift. That was kind.", favorite ? 14 : 6, 2);
+		if (verdict == Palate.Verdict.LOVED) return "Is that for me? With " + Palate.of(speaker.id(), speaker.race()).loves().title() + "! I could eat this every day.";
 		return favorite ? "For me? How did you know that I love " + Tastes.of(speaker).name() + "?" : "Thank you. That is kind of you: " + what + ".";
 	}
 

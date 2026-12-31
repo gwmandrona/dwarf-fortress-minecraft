@@ -56,6 +56,10 @@ public final class CivicModule {
 				Carvers.approach(visitor, villager);
 				return InteractionResult.SUCCESS;
 			}
+			if (Cooks.isCook(villager)) {
+				Cooks.approach(visitor, villager);
+				return InteractionResult.SUCCESS;
+			}
 			if (Bankers.isBanker(villager)) {
 				Bankers.approach(visitor, villager);
 				return InteractionResult.SUCCESS;
@@ -83,6 +87,7 @@ public final class CivicModule {
 							Bankers.visit(town);
 							Apothecaries.visit(town);
 							Carvers.visit(town);
+							Cooks.visit(town);
 							Traders.visit(town);
 						}
 					});
@@ -94,14 +99,14 @@ public final class CivicModule {
 
 	/** Called every tick after someone has decided where to go, and before they move. */
 	public static void guide(Mob mob) {
-		if (mob instanceof Villager keeper && (Traders.isTrader(keeper) || Bankers.isBanker(keeper) || Apothecaries.isApothecary(keeper) || Carvers.isCarver(keeper))) {
+		if (mob instanceof Villager keeper && (Traders.isTrader(keeper) || Bankers.isBanker(keeper) || Apothecaries.isApothecary(keeper) || Carvers.isCarver(keeper) || Cooks.isCook(keeper))) {
 			Traders.guide(keeper);
 		}
 	}
 
-	/** True for those who sing in taverns, trade in halls, keep a bank or teach alchemy or runes, and have no small talk. */
+	/** True for those who sing in taverns, trade in halls, keep a bank or teach alchemy, runes or cooking, and have no small talk. */
 	public static boolean isPerformer(Entity someone) {
-		return Taverns.isPerformer(someone) || Bankers.isBanker(someone) || Apothecaries.isApothecary(someone) || Carvers.isCarver(someone) || Traders.isTrader(someone);
+		return Taverns.isPerformer(someone) || Bankers.isBanker(someone) || Apothecaries.isApothecary(someone) || Carvers.isCarver(someone) || Cooks.isCook(someone) || Traders.isTrader(someone);
 	}
 
 	/** What the player can say to this person about matters of their town. At most one reply, so that the usual ones still fit beside it. */
@@ -150,6 +155,10 @@ public final class CivicModule {
 		}
 		if (Carvers.isCarver(speaker)) {
 			Carvers.reply(player, (Villager) speaker, id);
+			return true;
+		}
+		if (Cooks.isCook(speaker)) {
+			Cooks.reply(player, (Villager) speaker, id);
 			return true;
 		}
 		if (!Taverns.isPerformer(speaker)) {

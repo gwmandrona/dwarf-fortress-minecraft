@@ -1,0 +1,190 @@
+= Food and drink | dfworlds:cooking_pot
+
+== Cooking
+id: cooking
+icon: dfworlds:cooking_pot
+picture: kitchen-pot | A stew in the making
+about: dfworlds:cooking_pot, dfworlds:meal
+words: cook, food, meal, dish, pot, stew, pie, buff, boost, ingredient, kitchen
+opens: item dfworlds:cooking_pot, item dfworlds:meal, did cooked
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+Nobody has to eat well. But a good meal helps you for many minutes: on the road, in the mine, on the hunt or in a siege. Make a cooking pot, set it down, use it, and put two to five things in.
+
+{recipe dfworlds:cooking_pot}
+
+The pot has a fire of its own. It shows what will come out before you light it, so you cannot spoil anything. After ten seconds, each thing you put in has become one serving.
+
+- Every ingredient is [[boons|good for something]]. What most of them are good for is what the meal does.
+- Three that are good for the same make it stronger.
+- Different things make it last longer, up to ten minutes. The same thing twice is fine.
+- [[recipes|Recipes]] make better dishes: they do two things, and last 15 minutes or more.
+
+Buckets and bottles come back to you.
+
+== What food does
+id: boons
+icon: minecraft:golden_carrot
+words: effect, traveler's legs, miner's arms, hunter's calm, full heart, sea legs, night watch, clear head, warm belly, speed, health
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+Point at food while you stand at a pot to see what it is good for. Here is what each helps with, and some of what gives it.
+
+| Traveler's Legs | You walk 5% faster. Wheat, apples, sugar.
+| Miner's Arms | You dig and chop 10% faster. Pork, plump helmets, cave wheat.
+| Hunter's Calm | 8% more damage to beasts and wild animals. Rabbit, sweet berries.
+| Full Heart | One more heart. Beef, beetroot.
+| Sea Legs | You swim faster, breathe longer and fish better. Fish, melons, kelp.
+| Night Watch | In the dark, everything hurts you 6% less. Carrots, glow berries.
+| Clear Head | You learn every skill 10% faster. Eggs, cocoa, quarry bushes.
+| Warm Belly | You heal slowly once nothing has hurt you for ten seconds. Potatoes, pumpkin, honey, milk.
+
+That is for the first level. Each further level adds as much again, and three is the most.
+
+You can have one meal and one drink at a time. If both help with the same, it adds up. A better meal is never replaced by a worse one. Milk and other cures do not take any of it away.
+
+== Hot, fresh and old
+id: freshness
+icon: minecraft:clock
+words: fresh, hot, stale, spoil, rot, keep, travel food
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+Straight from the fire, stews, soups, roasts, pies and dumplings work a quarter longer. Eat them within a few hours.
+
+After that they are simply fresh, for two to six days. Biscuits keep for twenty, so take those on a long journey. Food that is no longer fresh still does its work, but only for a bit more than half the time. Nothing ever spoils.
+
+Look at a dish in your pack to see how fresh it is.
+
+== Recipes
+id: recipes
+icon: dfworlds:cooks_page
+picture: kitchen-cookbook | A cookbook with a town's own dish
+about: dfworlds:cooks_page
+words: cookbook, page, learn, recipe, regional, specialty, dish of a town
+opens: item dfworlds:cooks_page
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+Dwarves, humans, elves and goblins each have dishes of their own. Every town has one more that nobody else makes, and that one lasts the longest. Your cookbook is in the cooking pot, and under the skill Cook in your journal ({journal}).
+
+There are many ways to learn a recipe:
+
+- [[cooks|Cooks]] teach it for silver.
+- At a [[festivals|festival]], ask for food. You help in the kitchen and learn the dish of the town.
+- Eat what somebody else cooked. With luck, you taste how it is made. Good cooks taste more.
+- Pages lie in ruins and dungeons, and trading halls sell some.
+- Put the right things into a pot by chance. In a town, that works for its own dish too.
+
+Once you know a dish, the button in the cookbook puts everything into the pot that you carry.
+
+== Cooks
+id: cooks
+icon: minecraft:smoker
+words: cook, lesson, order, teacher, buy food, innkeeper, trader
+docs: cooking.md
+code: kitchen, civic
+added: 2026-12-31
+
+Almost every town has a cook, usually in the tavern. Goblins have none.
+
+| A plate of it | 3 silver. The dish of the town, still hot.
+| How do you make it | 10 silver. The secret of that dish.
+| Teach me | 5 silver. Something that their people cook.
+| A recipe from far away | 8 silver. A page from anywhere in the world.
+
+Every few days they need more food than they can make: servings that help with a certain thing, or bottles from a cask. They pay 7 to 14 silver. The notice board in the trading hall says what it is.
+
+== Brewing drinks
+id: brewing-drinks
+icon: dfworlds:cask
+picture: kitchen-room | Casks, a pot and a laid table
+about: dfworlds:cask, dfworlds:cask_drink
+words: brew, beer, ale, wine, mead, rum, cider, cask, barrel, cellar, vintage, age, ferment, whiskey
+opens: item dfworlds:cask, item dfworlds:cask_drink
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+A cask turns a crop into a drink, and the longer it lies there, the better it gets. Set one down and click on it with what should go in.
+
+{recipe dfworlds:cask}
+
+- Put in 4 to 8 of one crop. Each will be one bottle.
+- If you like, add one fruit, something sweet or a spice for the taste. It adds what it is [[boons|good for]].
+- Pour in a bucket of water. That closes the cask.
+- Half a day later, click on it with glass bottles.
+
+An empty hand tells you how it is doing. If you change your mind before the water, crouch and use an empty hand to get the crop back.
+
+| Dwarves | Wine from plump helmets, ale from pig tails, beer from cave wheat, rum from sweet pods.
+| Humans | Beer from wheat, cider from apples, mead from honey, spirits from sugar cane.
+| Elves | Wine from sweet berries or glow berries, sunshine from sunflowers.
+| Goblins | Whiskey from potatoes.
+
+Drinks go to the head. One or two do no harm, and dwarves hold twice as much and get more out of it.
+
+== A cellar
+id: cellar
+icon: minecraft:cobblestone_stairs
+words: vintage, old, mellow, young, dark, cask, underground
+opens: did aged-drink
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+A drink is young after half a day, and mellow a day later. To get better than that, a cask has to lie in a cellar: no daylight, and hardly any other light. A room under the ground with one torch at the far end is fine.
+
+| Young | 6 minutes.
+| Mellow | After one and a half days. 10 minutes.
+| Old | After 4 days in a cellar. 12 minutes, and twice as strong.
+| Vintage | After 8 days. 20 minutes, twice as strong.
+
+It ages while you are away, and also while you sleep. A cask that you break keeps what is in it, so you can move it. Its label says who laid it down, where, and in which year.
+
+Forgotten casks were emptied long ago, but some old bottles still lie in dungeons.
+
+== Feasts
+id: feasts
+icon: dfworlds:feast_table
+picture: kitchen-table | Everybody is invited
+about: dfworlds:feast_table
+words: feast, table, guests, friends, party, share, banquet, companions, neighbors
+opens: item dfworlds:feast_table, did feasted
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+Food is better in company. Make a feast table, and click on it with dishes and drinks. Six kinds fit on it. Then use it with an empty hand to call everybody.
+
+{recipe dfworlds:feast_table}
+
+Your companions, other players and whoever lives nearby come to the table. Click again if you do not want to wait. Each guest takes one plate and one drink, and everybody gets what the best dish does and the main thing of all the others.
+
+- With three or more at the table, it lasts half as long again.
+- Neighbors like you better for it, once a day. With three of them, so does their town.
+- Crouch with an empty hand to take something back.
+
+Everybody has a [[tastes|taste]] of their own, and they pick what they love if it is there.
+
+== Tastes
+id: tastes
+icon: minecraft:cake
+words: love, hate, like, gift, favorite food, dislikes
+docs: cooking.md
+code: kitchen
+added: 2026-12-31
+
+Each person loves one kind of food and cannot stand another. Ask them what they like. Your journal remembers it under Relationships.
+
+- A dish they love is as good a gift as their favorite thing.
+- A dish they hate makes them like you a little less.
+- Elves never eat meat. Half of all dwarves love mushrooms best.
+
+If you work as an [[eight-jobs|innkeeper]], you can also serve guests something that you made yourself. If they love it, they tip well. If they hate it, they go home.

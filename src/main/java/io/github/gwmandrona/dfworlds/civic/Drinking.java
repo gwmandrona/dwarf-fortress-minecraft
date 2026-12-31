@@ -56,12 +56,17 @@ public final class Drinking {
 	}
 
 	private static void drink(ServerPlayer player, Drink drink) {
-		long now = player.level().getGameTime();
-		Tipsiness.Stage before = stage(player);
-		Tipsiness after = player.getAttachedOrElse(TIPSINESS, Tipsiness.SOBER).drink(drink.strength(), now);
-		player.setAttached(TIPSINESS, after);
 		player.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.get(Identifier.withDefaultNamespace(drink.effect())).orElseThrow(),
 			drink.seconds() * SECOND));
+		goesToTheHead(player, drink.strength());
+	}
+
+	/** What anything of this strength does to whoever had too much of it. */
+	public static void goesToTheHead(ServerPlayer player, int strength) {
+		long now = player.level().getGameTime();
+		Tipsiness.Stage before = stage(player);
+		Tipsiness after = player.getAttachedOrElse(TIPSINESS, Tipsiness.SOBER).drink(strength, now);
+		player.setAttached(TIPSINESS, after);
 		Tipsiness.Stage stage = after.stage(now);
 		if (stage.compareTo(Tipsiness.Stage.DRUNK) >= 0) {
 			player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 15 * SECOND));

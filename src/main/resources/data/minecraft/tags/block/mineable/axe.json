@@ -6,6 +6,8 @@
 		"dfworlds:windmill",
 		"dfworlds:bridge_section",
 		"dfworlds:ship_helm",
-		"dfworlds:ballista"
+		"dfworlds:ballista",
+		"dfworlds:cask",
+		"dfworlds:feast_table"
 	]
 }

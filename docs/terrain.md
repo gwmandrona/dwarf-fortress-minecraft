@@ -1,6 +1,6 @@
 # How the terrain works
 
-The export gives one value per world tile, and a tile is 256 blocks wide. Everything finer is generated. The code is in `core/.../terrain` and needs no Minecraft; `src/main/.../terrain` turns it into chunks.
+The export, or the [generator of new worlds](world-generator.md), gives one value per world tile, and a tile is 256 blocks wide. Everything finer is generated. The code is in `core/.../terrain` and needs no Minecraft; `src/main/.../terrain` turns it into chunks.
 
 | Part | Where it comes from |
 | --- | --- |

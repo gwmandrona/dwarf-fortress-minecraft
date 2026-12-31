@@ -1,6 +1,6 @@
 # Fortress Reimagined: Living Legends
 
-A Minecraft Java mod that lets you play in worlds made by Dwarf Fortress. Their lands, towns, ruins, creatures and history become a place you can explore, build in and change. It comes with a ready-made world, and takes your own.
+A Minecraft Java mod that lets you play in worlds like those of Dwarf Fortress. Their lands, towns, ruins, creatures and history become a place you can explore, build in and change. It makes new worlds, comes with one made in Dwarf Fortress, and takes your own.
 
 ![A gate in a mountain](docs/images/logo.png)
 
@@ -16,8 +16,9 @@ You don't need Dwarf Fortress, because the mod comes with worlds of its own. If 
 
 ## How it works
 
-- World data comes from Dwarf Fortress through DFHack's [`exportlegends`](https://docs.dfhack.org/en/latest/docs/tools/exportlegends.html). History stops at the export, and the mod carries it on while you play. See [The living world](docs/living-world.md).
-- One tile of the Dwarf Fortress map is 256 x 256 blocks, with the middle of the map at 0, 0.
+- The mod makes worlds of its own. See [New worlds](docs/world-generator.md).
+- Other world data comes from Dwarf Fortress through DFHack's [`exportlegends`](https://docs.dfhack.org/en/latest/docs/tools/exportlegends.html). History stops at the export, and the mod carries it on while you play. See [The living world](docs/living-world.md).
+- One tile of the world map is 256 x 256 blocks, with the middle of the map at 0, 0.
 
 | Folder | Contents |
 | --- | --- |

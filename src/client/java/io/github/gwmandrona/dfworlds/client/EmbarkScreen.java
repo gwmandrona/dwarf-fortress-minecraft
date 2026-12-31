@@ -208,7 +208,7 @@ final class EmbarkScreen extends StoneScreen {
 		// Only the first character goes by the name of the account.
 		boolean first = offer.names().size() <= 1;
 		heading(graphics, !first ? "Someone new" : setting.world().isEmpty() ? "Welcome" : "Welcome to " + within(setting.world()), x, y + 1, width);
-		y = lines(graphics, first ? "This world was made in Dwarf Fortress. For " + setting.year()
+		y = lines(graphics, first ? "This world is much older than you. For " + setting.year()
 			+ " years its peoples built, fought and told tales, and all of it left traces that you can find."
 			: "It is the year " + setting.year() + ", and the world goes on. Whoever you were is part of its story now. Their friends, their enemies and what they left behind are still out there.",
 			x, y + 18, width, Look.INK) + 4;

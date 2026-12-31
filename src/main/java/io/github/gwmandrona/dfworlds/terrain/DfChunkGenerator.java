@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import java.io.UncheckedIOException;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -57,6 +58,8 @@ public final class DfChunkGenerator extends ChunkGenerator {
 		Codec.BOOL.optionalFieldOf("real_rock", false).forGetter(generator -> generator.realRock)
 	).apply(i, DfChunkGenerator::create));
 
+	/** In a world preset, this stands for a world that nobody has seen before. */
+	private static final String ANY_NEW = "new";
 	private static final BlockState[] STATES = new BlockState[Block.values().length];
 
 	static {
@@ -78,6 +81,9 @@ public final class DfChunkGenerator extends ChunkGenerator {
 	}
 
 	private static DfChunkGenerator create(HolderGetter<Biome> biomes, String exportName, boolean realRock) {
+		if (exportName.equals(ANY_NEW)) {
+			return of(biomes, ExportLibrary.newName(ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE)));
+		}
 		if (!exportName.isEmpty()) {
 			return new DfChunkGenerator(biomes, exportName, realRock);
 		}
@@ -126,6 +132,9 @@ public final class DfChunkGenerator extends ChunkGenerator {
 	/** Why this land cannot be made, for the player to read, or an empty string if it can. Loads the export. */
 	public String problem() {
 		if (!DfWorldsMod.library().has(exportName)) {
+			if (ExportLibrary.isNew(exportName)) {
+				return "This world was made by another version of the mod, and the file dfworlds-world.bin that remembers it is missing from the saved game. Put it back from a copy, or play with the version of the mod that made it.";
+			}
 			return exportName.startsWith(ExportLibrary.BUILT_IN)
 				? "This world was made from \"" + exportName.substring(ExportLibrary.BUILT_IN.length()) + "\", which comes with a newer version of the mod."
 				: "This world was made from the Dwarf Fortress world \"" + exportName + "\", which is no longer in the folder "

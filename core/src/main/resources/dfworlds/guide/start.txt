@@ -3,10 +3,10 @@
 == Welcome
 id: welcome
 picture: town | A town of humans
-words: begin, start, new, beginner, tutorial, help, dwarf fortress, world, goal
+words: begin, start, new, beginner, tutorial, help, dwarf fortress, goal
 docs: playing.md
 code: embark
-Everything here comes from a Dwarf Fortress world: the land, the towns, the people, and what they did to each other. It goes on without you. While you play, rulers die, towns fall and new trouble begins.
+This world was old before you came: the land, the towns, the people, and what they did to each other. It goes on without you. While you play, rulers die, towns fall and new trouble begins.
 
 There is no goal but your own. Help people, hunt beasts, get rich, take a throne, or build a home and let others move in.
 
@@ -14,7 +14,26 @@ Mining, crafting and building work as in any Minecraft world. What is new is who
 
 - New here? Read [[first-day|Your first day]], and then follow the Walkthrough. That is the first tab of this guide.
 - Looking for something? Type it into the search field.
+- Want another world? See [[worlds|Other worlds to play in]].
 - Far into the game? Look into the tab New for pages about things you have met.
+
+== Other worlds to play in
+id: worlds
+picture: worlds | A world that nobody has seen before
+words: new world, seed, number, generate, map, choose, realms of soul, dwarf fortress, export, land, size
+docs: world-generator.md
+code: genesis
+added: 2026-12-31
+When you create a world in Minecraft, open the tab World and press "Choose a World...". The first line there, A new world, makes one that nobody has played in before. It has its own land, peoples, gods, beasts and names.
+
+- You see its map before you choose it. "Another one" makes the next.
+- The number below the map is the world's seed. Give it to a friend with the same version of the mod, and they get the same world. You can type any number or word.
+- It is about 16,600 blocks across, and sea lies all around it.
+- Its history is 100 years long. Dwarves, humans, elves and goblins always live there, and there are always beasts in their lairs, tombs of old rulers, and a necromancer in a tower.
+
+The Realms of Soul is a world with a richer past, made in the game Dwarf Fortress. If you have that game, you can bring your own worlds too: "Add your own" on the same page tells how.
+
+The number of Minecraft's own seed does not change the land. It changes what happens from the day you arrive.
 
 == Your first day
 id: first-day

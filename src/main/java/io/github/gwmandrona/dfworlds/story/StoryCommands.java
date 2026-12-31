@@ -137,7 +137,7 @@ final class StoryCommands {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		StoryLevel story = StoryModule.storyOf(player.level()).orElse(null);
 		if (story == null) {
-			context.getSource().sendFailure(Component.literal("This world was not made from a Dwarf Fortress export."));
+			context.getSource().sendFailure(Component.literal("This is not one of the worlds of this mod."));
 			return 0;
 		}
 		action.run(story, player);

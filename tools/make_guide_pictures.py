@@ -23,6 +23,7 @@ WHOLE = (0, 0, 1)
 
 PICTURES = {
     "town": ("buildings/first-houses-1.png", WHOLE),
+    "worlds": ("new-world/new-world-number.png", SLAB),
     "journal": ("jobs/jobs-journal.png", SLAB),
     "screen": ("hud/hud-trouble.png", WHOLE),
     "compass": ("hud/hud-trouble.png", (0.3, 0, 0.4)),

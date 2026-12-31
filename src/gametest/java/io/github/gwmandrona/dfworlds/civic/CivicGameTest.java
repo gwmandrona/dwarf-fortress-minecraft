@@ -1,11 +1,10 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import com.mojang.serialization.DynamicOps;
 import io.github.gwmandrona.dfworlds.alchemy.Alchemy;
 import io.github.gwmandrona.dfworlds.alchemy.AlchemyScenes;
 import io.github.gwmandrona.dfworlds.alchemy.Lessons;
 import io.github.gwmandrona.dfworlds.alchemy.Orders;
-import io.github.gwmandrona.dfworlds.trade.NoticeBoard;
-import com.mojang.serialization.DynamicOps;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Loot;
 import io.github.gwmandrona.dfworlds.coin.Mint;
@@ -17,21 +16,23 @@ import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.rune.Runes;
 import io.github.gwmandrona.dfworlds.story.LivingGameTest;
 import io.github.gwmandrona.dfworlds.story.Names;
+import io.github.gwmandrona.dfworlds.story.Stores;
 import io.github.gwmandrona.dfworlds.story.StoryData;
 import io.github.gwmandrona.dfworlds.story.StoryLevel;
 import io.github.gwmandrona.dfworlds.story.StoryModule;
-import io.github.gwmandrona.dfworlds.story.Stores;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
+import io.github.gwmandrona.dfworlds.trade.NoticeBoard;
 import io.github.gwmandrona.dfworlds.ui.AdventurerView;
 import io.github.gwmandrona.dfworlds.ui.AdventurerViews;
 import io.github.gwmandrona.dfworlds.ui.HudView;
 import io.github.gwmandrona.dfworlds.ui.HudWatch;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -161,6 +162,39 @@ public class CivicGameTest {
 			around.forEach(chunk -> visit.town().level().setChunkForced(chunk.x(), chunk.z(), false));
 			visit.leave(helper);
 		});
+	}
+
+	@GameTest(environment = "dfworlds-test:rune_towns", maxTicks = 3000)
+	public void runeCarversTeachAndSell(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		ServerLevel level = visit.town().level();
+		AABB town = new AABB(player.blockPosition()).inflate(200, 100, 200);
+		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(player.blockPosition()), 4).toList();
+		around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
+		helper.startSequence().thenWaitUntil(() -> {
+			List<Villager> all = level.getEntitiesOfClass(Villager.class, town, Carvers::isCarver);
+			helper.assertTrue(all.size() == 1, "There are " + all);
+			helper.assertTrue(all.getFirst().getHomePosition().closerThan(all.getFirst().blockPosition(), 8) && !all.getFirst().isInWall(), "Not at their post: " + all.getFirst().blockPosition());
+		}).thenExecute(() -> {
+			player.getInventory().clearContent();
+			Money.take(player, Money.of(player));
+			helper.assertTrue(Carvers.answer(player, "runes.teach").startsWith("My master"), "Teaches beggars");
+			Money.give(player, Coins.silver(100));
+			helper.assertTrue(Carvers.answer(player, "runes.teach").contains("it means"), "Teaches nothing");
+			helper.assertValueEqual(Coins.silver(95), Money.of(player), "after a lesson");
+			helper.assertTrue(Carvers.answer(player, "runes.rule").contains("In this world") && Carvers.answer(player, "runes.rule") == null, "Does not tell the rule once");
+			Carvers.answer(player, "runes.rubbing");
+			helper.assertTrue(player.getInventory().contains(s -> s.is(Runes.RUBBING)), "No rubbing");
+			helper.assertTrue(Carvers.answer(player, "runes.look") == null, "Reads what is not there");
+			player.getInventory().clearContent();
+			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, Runes.inscribe(level, new ItemStack(Items.IRON_SWORD), new java.util.Random(2)));
+			helper.assertTrue(Carvers.replies(player).getFirst().id().equals("runes.look"), "Does not see the runes");
+			helper.assertTrue(Carvers.answer(player, "runes.look").startsWith("When you"), "Cannot read them");
+			helper.assertTrue(Carvers.answer(player, "runes.look") == null, "Reads them twice");
+			around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), false));
+			visit.leave(helper);
+		}).thenSucceed();
 	}
 
 	@GameTest(environment = "dfworlds-test:alchemy_towns", maxTicks = 3000)

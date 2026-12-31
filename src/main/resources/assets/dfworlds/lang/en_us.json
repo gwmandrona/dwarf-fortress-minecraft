@@ -371,5 +371,8 @@
 	"item.dfworlds.skinning_knife": "Skinning Knife",
 	"item.dfworlds.meat_bait": "Meat Bait",
 	"item.dfworlds.green_bait": "Green Bait",
-	"item.dfworlds.hunters_page": "Hunter's Page"
+	"item.dfworlds.hunters_page": "Hunter's Page",
+	"item.dfworlds.rune_chisel": "Rune Chisel",
+	"item.dfworlds.rune_rubbing": "Rune Rubbing",
+	"block.dfworlds.runestone": "Runestone"
 }

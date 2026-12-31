@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.dungeon.Riddle;
 import io.github.gwmandrona.dfworlds.dungeon.Room;
 import io.github.gwmandrona.dfworlds.dungeon.Spot;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.rune.RuneScenes;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.test.CreatureGameTest;
 import java.util.List;
@@ -146,6 +147,24 @@ public class DungeonGameTest {
 			check(scene.warders().isEmpty(), "They still keep watch: " + scene.warders());
 			check(scene.player().getAttributeValue(Attributes.BLOCK_BREAK_SPEED) > 0.9, "The walls still resist");
 			check(Delving.describe(level, scene.story(), placed.site()).orElseThrow().contains("put an end"), "Nobody says who did it");
+			scene.close();
+		}).thenSucceed();
+	}
+
+	@GameTest(environment = "dfworlds-test:rune_gate", maxTicks = 1200)
+	public void whoeverReadsTheRunesOpensTheGate(GameTestHelper helper) {
+		Scene scene = prepare(helper, Make.TOMB, true);
+		ServerPlayer player = scene.player();
+		BlockPos gate = scene.at(Spot.Kind.RIDDLE_BAR);
+		helper.startSequence().thenIdle(30).thenExecute(() -> scene.go(scene.placed().at(scene.placed().spots(Spot.Kind.LEVER).getFirst()).offset(0, -1, 0))).thenIdle(45).thenExecute(() -> {
+			scene.go(gate);
+			scene.use(gate);
+			check(RuneScenes.book(player).clues().size() == 1 && !scene.level().getBlockState(gate).isAir(), "The bars say nothing");
+			scene.use(gate);
+			check(!scene.level().getBlockState(gate).isAir(), "It opens for whoever cannot read");
+			RuneScenes.learn(player, io.github.gwmandrona.dfworlds.rune.Sense.values());
+			scene.use(gate);
+			check(scene.level().getBlockState(gate).isAir(), "The right words do not open it");
 			scene.close();
 		}).thenSucceed();
 	}

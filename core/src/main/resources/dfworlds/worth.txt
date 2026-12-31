@@ -430,3 +430,6 @@ dfworlds:marrow 14
 dfworlds:ember_gland 14
 dfworlds:slime_core 8
 dfworlds:hunters_page 45
+dfworlds:rune_rubbing 45
+dfworlds:rune_chisel 25
+dfworlds:runestone 10

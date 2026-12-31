@@ -21,7 +21,7 @@ Below tombs, vaults, labyrinths, places older than history and the lairs of beas
 
 - **Guards sleep.** They wake when you enter their room, come close, hit one of them, or break a block nearby. Whoever sneaks can pass some of them or strike first. Once everybody has left, they go back to their places and heal.
 - **Traps** lie on the floor and in the walls: falling stones, blades, darts, and floors where only the marked stones hold. A trap that is seen can be stepped around, or taken apart like [any other](machines.md). Guards know where they are.
-- **Riddles** hold a gate shut. The levers have names on them, and the answer is on the walls that you passed. A wrong lever wakes whoever is in the room, and the gate gives a hint.
+- **Riddles** hold a gate shut. The levers have names on them, and the answer is on the walls that you passed. A wrong lever wakes whoever is in the room, and the gate gives a hint. Whoever can read the [runes](runes.md) on the bars needs no lever.
 - **Cracked walls** break at a touch and hide a small room.
 - **The last room** has the master in it. With several players, it has 40% more health for each one after the first. The lord of a tomb calls for help when half its health is gone.
 

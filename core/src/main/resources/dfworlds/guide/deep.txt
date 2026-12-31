@@ -29,6 +29,7 @@ opens: did in-dungeon
 docs: dungeons.md
 A gate with levers waits for an answer. It is on the walls that you passed on the way. Use carved stones with an empty hand to read them. They tell of whoever lies here.
 
+- Runes run along the bars. If you know the [[runes|old runes]], you can read them aloud and need no lever. A wrong word is as loud as a wrong lever.
 - A wrong lever wakes whoever is in the room, and the gate gives a hint.
 - Where some stones of the floor are marked, step only on those.
 - A cracked wall breaks at a touch. There is a small room behind it.

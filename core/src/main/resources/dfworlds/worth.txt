@@ -409,3 +409,24 @@ animal:cave_dragon 2400
 # --- Alchemy. What a brew is worth follows from how strong it is.
 dfworlds:beast_ichor 60
 dfworlds:alchemists_page 45
+
+# --- Parts of beasts
+dfworlds:sinew 2
+dfworlds:fang 8
+dfworlds:claw 10
+dfworlds:horn 10
+dfworlds:venom_sac 10
+dfworlds:great_bone 12
+dfworlds:thick_hide 8
+dfworlds:chitin 8
+dfworlds:wyrm_scale 60
+dfworlds:grave_wax 8
+dfworlds:great_feather 25
+dfworlds:shadow_wisp 20
+dfworlds:pale_eye 60
+dfworlds:great_heart 300
+dfworlds:musk 12
+dfworlds:marrow 14
+dfworlds:ember_gland 14
+dfworlds:slime_core 8
+dfworlds:hunters_page 45

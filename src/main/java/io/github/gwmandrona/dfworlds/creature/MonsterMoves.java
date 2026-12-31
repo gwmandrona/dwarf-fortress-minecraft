@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature;
 import io.github.gwmandrona.dfworlds.monster.Breed;
 import io.github.gwmandrona.dfworlds.monster.Move;
 import io.github.gwmandrona.dfworlds.monster.Poser;
+import io.github.gwmandrona.dfworlds.hunt.Wounds;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -183,7 +184,7 @@ final class MonsterMoves {
 		public boolean canUse() {
 			LivingEntity prey = beast.getTarget();
 			long now = beast.level().getGameTime();
-			if (prey == null || !prey.isAlive() || now < restUntil || now < beast.nextMoveAt || !beast.onGround() && !beast.isInWater()) return false;
+			if (prey == null || !prey.isAlive() || now < restUntil || now < beast.nextMoveAt || Wounds.isReeling(beast) || !beast.onGround() && !beast.isInWater()) return false;
 			double gap = gap(beast, prey);
 			return gap >= move.nearest() && gap <= move.farthest() && beast.hasLineOfSight(prey) && wants(prey);
 		}
@@ -199,7 +200,7 @@ final class MonsterMoves {
 		}
 
 		@Override
-		public boolean canContinueToUse() { return age < move.length(); }
+		public boolean canContinueToUse() { return age < move.length() && !Wounds.isReeling(beast); }
 
 		@Override
 		public boolean isInterruptable() { return true; }
@@ -226,6 +227,7 @@ final class MonsterMoves {
 		@Override
 		public void stop() {
 			beast.begin(null);
+			Wounds.struck(beast);
 			restUntil = beast.level().getGameTime() + move.rest();
 			beast.nextMoveAt = beast.level().getGameTime() + PAUSE;
 		}

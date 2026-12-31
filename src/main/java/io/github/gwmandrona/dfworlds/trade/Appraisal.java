@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.trade;
 
 import io.github.gwmandrona.dfworlds.alchemy.PageItem;
 import io.github.gwmandrona.dfworlds.alchemy.Vial;
+import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
 import io.github.gwmandrona.dfworlds.coin.Mint;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
@@ -208,7 +209,7 @@ public final class Appraisal {
 
 	/** The stall that a thing sold by a player ends up at. */
 	static Stall stallOf(ItemStack stack, Value value) {
-		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS) || stack.has(Vial.TYPE) || stack.has(PageItem.TYPE)) {
+		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS) || stack.has(Vial.TYPE) || stack.has(PageItem.TYPE) || stack.has(HuntersPage.TYPE)) {
 			return Stall.RARITIES;
 		}
 		if (stack.has(DataComponents.FOOD) || wareOf(stack) == Ware.FOOD) {

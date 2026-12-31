@@ -9,7 +9,7 @@ Minecraft's own brewing stand works as before. Its potions are safe and always t
 They hold in every world. What they are filled with differs, and follows from the world's name.
 
 1. There are **eight essences**, with names of their own in each world, such as Soot, Brine or Marrow.
-2. Every **substance** holds one main essence. There are 97 of them, in eight families: flowers, fungi, herbs and seeds, stones, metals, parts of beasts, remains, and things from the water. Some rare ones are **potent**.
+2. Every **substance** holds one main essence. There are 106 of them, in eight families: flowers, fungi, herbs and seeds, stones, metals, parts of beasts, remains, and things from the water. Some rare ones are **potent**.
 3. A whole **family** shares a trace of one more essence, its nature.
 4. The essences come in four pairs of **opposites**, which destroy each other.
 5. In a mixture, the main essence of a substance counts 2 (3 for a potent one) and its nature 1. What goes in first counts 1 more.

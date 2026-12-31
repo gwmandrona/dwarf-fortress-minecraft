@@ -13,6 +13,7 @@ import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.guide.Milestone;
 import io.github.gwmandrona.dfworlds.guide.Progress;
 import io.github.gwmandrona.dfworlds.market.Ware;
+import io.github.gwmandrona.dfworlds.hunt.HuntersTalk;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.smithing.Quality;
 import io.github.gwmandrona.dfworlds.smithing.Workmanship;
@@ -384,11 +385,13 @@ public final class Jobs {
 		Post post = JobData.of(town.level()).worker(player.getUUID()).post(job, home).orElse(null);
 		String what = parts.length > 2 ? parts[2] : "";
 		String lead = REPLY + ":" + job + ":";
+		if (job == Job.HUNTER && HuntersTalk.isAbout(what)) return new Answer(HuntersTalk.answer(player, what), HuntersTalk.replies(player, lead, REPLY + ":" + job));
 		if (post == null) {
 			if (!what.equals("hire")) {
 				String reason = Openings.reason(job, describe(town));
 				return new Answer("I am. " + job.need() + (reason.isEmpty() ? "" : " " + reason) + " You do things your own way, and I pay for what gets done. Do you want it?",
-					List.of(new TalkView.Reply(lead + "hire", "I will be your " + job.title() + "."), new TalkView.Reply("back", "Let me think about it.")));
+					job == Job.HUNTER ? List.of(new TalkView.Reply(lead + "hire", "I will be your hunter."), HuntersTalk.begin(lead), new TalkView.Reply("back", "Let me think about it."))
+						: List.of(new TalkView.Reply(lead + "hire", "I will be your " + job.title() + "."), new TalkView.Reply("back", "Let me think about it.")));
 			}
 			String told = hire(player, town, job);
 			return JobData.of(town.level()).worker(player.getUUID()).post(job, home).isEmpty() ? new Answer(told, null) : choices(player, town, job, "Good. Then let us begin.");
@@ -416,6 +419,7 @@ public final class Jobs {
 			replies.add(new TalkView.Reply(REPLY + ":" + job + ":ask:" + offer.id(), offer.heading() + ". (" + Coins.words(offer.pay()) + ")"));
 		}
 		boolean any = !replies.isEmpty();
+		if (job == Job.HUNTER) replies.add(HuntersTalk.begin(REPLY + ":" + job + ":"));
 		replies.add(new TalkView.Reply("back", "Let us talk of something else."));
 		replies.add(new TalkView.Reply(REPLY + ":" + job + ":leave", "I want to leave this job."));
 		return new Answer(before + (any ? " This is what I have today." : " There is nothing more to do today. Come back tomorrow."), replies);

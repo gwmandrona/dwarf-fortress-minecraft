@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import io.github.gwmandrona.dfworlds.monster.Move;
+import io.github.gwmandrona.dfworlds.hunt.Wounds;
 import java.util.EnumSet;
 import java.util.function.Consumer;
 import net.minecraft.core.particles.ParticleOptions;
@@ -68,7 +69,7 @@ final class BreathGoal extends Goal {
 	@Override
 	public boolean canUse() {
 		LivingEntity target = beast.getTarget();
-		if (target == null || beast.level().getGameTime() < restUntil) {
+		if (target == null || beast.level().getGameTime() < restUntil || Wounds.isReeling(beast)) {
 			return false;
 		}
 		if (beast instanceof LegendaryBeast dragon && beast.level().getGameTime() < dragon.nextMoveAt) {
@@ -80,7 +81,7 @@ final class BreathGoal extends Goal {
 
 	@Override
 	public boolean canContinueToUse() {
-		return age < TOTAL_TICKS && beast.getTarget() != null;
+		return age < TOTAL_TICKS && beast.getTarget() != null && !Wounds.isReeling(beast);
 	}
 
 	@Override

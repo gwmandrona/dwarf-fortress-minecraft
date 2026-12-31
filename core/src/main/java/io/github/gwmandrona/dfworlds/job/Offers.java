@@ -81,6 +81,9 @@ public final class Offers {
 				add(ideas, Rank.APPRENTICE, Kind.HUNT, SPIDERS, 6, Prices.JOB_WATCH_COPPER, "Too many spiders", "The woods are full of webs, and the shepherds will not go out any more. Thin them out, not far from here.");
 				add(ideas, Rank.JOURNEYMAN, Kind.TRACK, "bear", 4, Prices.JOB_TRACK_COPPER * 5 / 4, "Track a great bear", "It broke into two storehouses, walls and all. Its trail begins outside the town.");
 				add(ideas, Rank.JOURNEYMAN, Kind.HUNT, PREDATORS, 4, Prices.JOB_WATCH_COPPER, "Keep them off the herds", "Wolves and bears come closer every year. Remind them who lives here.");
+				goods(ideas, Rank.APPRENTICE, "dfworlds:sinew", 10, "Sinew for the bowyer", "Cut it out clean. You need a proper skinning knife for that, not whatever hangs on your belt.");
+				goods(ideas, Rank.JOURNEYMAN, "dfworlds:venom_sac", 4, "Venom, still in the sac", "The healer makes a cure from it. Do not ask me how. And do not drop them.");
+				goods(ideas, Rank.JOURNEYMAN, "dfworlds:fang", 5, "Teeth for the feast", "The young ones wear them at the feast, and tell everybody that they did it themselves.");
 				goods(ideas, Rank.EXPERT, "rabbit_foot", 3, "Luck, by the foot", "For the gamblers. They swear by it, and they pay.");
 			}
 			case SMITH -> {

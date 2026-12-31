@@ -26,6 +26,8 @@ public enum Milestone {
 	DEATHS_NEAR, UNMASKED_VAMPIRE, ON_TRAIL, CAUGHT_VILLAIN,
 	IS_CURSED, IS_NECROMANCER, IS_WOUNDED,
 	TAUGHT_ANIMAL, LINKED_MACHINE, SAILED, BREWED, MADE_ALLOY,
+	/** Cut something out of a beast, and learned what one cannot stand. */
+	BUTCHERED, KNOWS_WEAKNESS,
 	FOUNDED_PLACE, SERVES_RULER, HOLDS_LAND, WEARS_CROWN,
 	/** People have a byname for them. */
 	HAS_BYNAME;

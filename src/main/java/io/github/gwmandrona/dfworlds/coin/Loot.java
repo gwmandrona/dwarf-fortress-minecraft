@@ -95,9 +95,8 @@ public final class Loot {
 		mob.setAttached(WORTHLESS, true);
 	}
 
-	public static boolean isWorthless(Mob mob) {
-		return mob.getAttachedOrElse(WORTHLESS, false);
-	}
+	/** True for one that {@link #markWorthless} was called for. */
+	public static boolean isWorthless(Mob mob) { return mob.getAttachedOrElse(WORTHLESS, false); }
 
 	/** For the next character. */
 	public static void forget(ServerPlayer player) {

@@ -50,6 +50,7 @@ town
 money
 travel
 fighting
+hunting
 creatures
 secrets
 gods

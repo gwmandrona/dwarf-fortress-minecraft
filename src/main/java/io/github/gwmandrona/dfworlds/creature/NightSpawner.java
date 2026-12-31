@@ -12,7 +12,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /** Puts nameless creatures of the night into the world. */
 public final class NightSpawner {
 	/** On bogeymen, who care for nobody but the one they came for. */
-	static final String BOGEYMAN_TAG = "dfworlds.bogeyman";
+	public static final String BOGEYMAN_TAG = "dfworlds.bogeyman";
 
 	private NightSpawner() {
 	}

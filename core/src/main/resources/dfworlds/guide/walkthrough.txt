@@ -64,11 +64,6 @@ done: did traveled
 page: fast-travel
 Open the world map in your journal, click a place you have been to, and press Travel here.
 
-== Join a guild
-done: did in-guild
-page: guilds
-Alchemists, smiths and hunters have houses in many towns. Ask whoever keeps one what it takes to belong there. They teach secrets that nobody else knows.
-
 = Arm yourself | dfworlds:steel_sword
 
 == Forge bronze
@@ -90,6 +85,11 @@ Iron, coal and a flux stone. Steel digs what diamond digs.
 done: did made-alloy
 page: crucible
 Set a crucible on something hot, and melt a little of a soft metal into a hard one. What it does is different in every world.
+
+== Join a guild
+done: did in-guild
+page: guilds
+Alchemists, smiths and hunters have houses in many towns. Ask whoever keeps one what it takes to belong there. They teach secrets that nobody else knows.
 
 = Learn to fight | dfworlds:fighting_manual
 

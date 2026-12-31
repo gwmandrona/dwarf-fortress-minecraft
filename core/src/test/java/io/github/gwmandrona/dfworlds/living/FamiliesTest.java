@@ -86,8 +86,8 @@ class FamiliesTest {
 		HistoricalFigure alone = new HistoricalFigure(ruler.id(), ruler.name(), ruler.race(), "MALE", HistoricalFigure.MALE, ruler.birthYear(), -1, ruler.associatedType(), false, false,
 			List.of(), ruler.entityLinks(), ruler.siteLinks(), children(CHILD), List.of(), List.of(), List.of(), ruler.fields());
 		DfWorld world = with(alone, child(CHILD, "urist lamplight", 10, "child", ruler.id()));
-		// In about one of 16 worlds, a war takes the throne from the child.
-		Chronicler chronicler = new Chronicler(world, List.of(), 4);
+		// In a few of a hundred worlds, 3 and 4 among them, a war takes the throne from the child.
+		Chronicler chronicler = new Chronicler(world, List.of(), 5);
 		Shield caring = caring(CHILD);
 		List<HistoricalEvent> log = new ArrayList<>(chronicler.pass(caring, List.of(slew(ruler.id()))));
 		HistoricalEvent stopgap = log.stream().filter(e -> e.isType(Events.APPOINTED) && e.fields().getInt("civ_id") == realm.id()).findFirst().orElseThrow();
@@ -103,7 +103,7 @@ class FamiliesTest {
 
 		// The game is saved and loaded while the child grows.
 		for (int season = 0; season < 16; season++) log.addAll(chronicler.pass(caring, List.of()));
-		chronicler = new Chronicler(world, log, 4);
+		chronicler = new Chronicler(world, log, 5);
 		for (int season = 0; season < 20; season++) log.addAll(chronicler.pass(caring, List.of()));
 		HistoricalEvent crowned = find(log, Events.APPOINTED, CHILD).orElseThrow();
 		assertEquals(sample.currentYear() + 8, crowned.year());

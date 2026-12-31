@@ -83,6 +83,7 @@ To give a gift, hold it in your hand and ask them about themselves. Find out wha
 
 | Talk, once a day | +2
 | A gift, once a day | +4, or +12 for what they like most
+| A plate at your [[feasts|feast table]] | +6, or +12 if they love it
 | Travel together | +10
 | Keep a promise to them | +30
 | Help them in a [[strange-moods|strange mood]] | +40

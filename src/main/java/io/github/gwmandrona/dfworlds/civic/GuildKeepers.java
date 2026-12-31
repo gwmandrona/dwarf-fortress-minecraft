@@ -39,8 +39,8 @@ public final class GuildKeepers {
 
 	public static boolean isKeeper(Entity entity) { return craftOf(entity) != null; }
 
-	/** Traders, apothecaries and rune carvers have other numbers. */
-	private static int key(Town town, Craft craft) { return -2_000_000 - craft.ordinal() * 1_000_000 - town.id(); }
+	/** Traders, apothecaries, rune carvers and cooks have other numbers. */
+	private static int key(Town town, Craft craft) { return -3_000_000 - craft.ordinal() * 1_000_000 - town.id(); }
 
 	/** Called every second for each town with players in it. */
 	static void visit(Town town) {
@@ -69,7 +69,7 @@ public final class GuildKeepers {
 		long day = Faith.day(level);
 		Long before = data.traderCame(key(town, craft));
 		if (before != null && day - before < SEARCH_DAYS) return;
-		BlockPos post = house == null ? Bankers.post(town, PLACES, 14 + 2 * craft.ordinal(), 9 + 2 * craft.ordinal()) : level.isPositionEntityTicking(house) ? house : null;
+		BlockPos post = house == null ? Bankers.post(town, PLACES, 18 + 3 * craft.ordinal(), 10 + 2 * craft.ordinal()) : level.isPositionEntityTicking(house) ? house : null;
 		if (post != null && spawn(town, craft, post) != null) data.traderComes(key(town, craft), day);
 	}
 

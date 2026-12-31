@@ -26,6 +26,7 @@ import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Feat;
 import io.github.gwmandrona.dfworlds.legend.Legend;
 import io.github.gwmandrona.dfworlds.legend.LegendView;
+import io.github.gwmandrona.dfworlds.kitchen.Cookery;
 import io.github.gwmandrona.dfworlds.living.Ambitions;
 import io.github.gwmandrona.dfworlds.living.Events;
 import io.github.gwmandrona.dfworlds.living.NameMaker;
@@ -339,6 +340,7 @@ public final class Legends {
 		HuntersBook.forget(player);
 		Runebook.forget(player);
 		GuildModule.forget(player);
+		Cookery.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);
 		player.setRespawnPosition(null, false);

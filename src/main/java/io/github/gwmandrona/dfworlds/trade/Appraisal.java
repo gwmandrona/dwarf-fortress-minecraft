@@ -4,6 +4,9 @@ import io.github.gwmandrona.dfworlds.alchemy.PageItem;
 import io.github.gwmandrona.dfworlds.alchemy.Vial;
 import io.github.gwmandrona.dfworlds.coin.Mint;
 import io.github.gwmandrona.dfworlds.hunt.HuntersPage;
+import io.github.gwmandrona.dfworlds.kitchen.CooksPage;
+import io.github.gwmandrona.dfworlds.kitchen.Pour;
+import io.github.gwmandrona.dfworlds.kitchen.Serving;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.market.Ware;
 import io.github.gwmandrona.dfworlds.rune.Carving;
@@ -41,7 +44,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 /** What a trader thinks of a thing. Knows quality, wear, spells and finds, besides what the thing is. */
 public final class Appraisal {
 	private static final double SPELL = 20, POTION = 25, QUALITY_STEP = 0.2;
-	private static final double BREW = 8, TEMPERED = 5;
+	private static final double BREW = 8, TEMPERED = 5, PLAIN_DISH = 1, GOOD_DISH = 2;
 	private static final int ARROWS = 8;
 	/** What is left of the worth of a thing that is about to break. */
 	private static final double RUINED = 0.3;
@@ -158,6 +161,17 @@ public final class Appraisal {
 		if (vial != null) {
 			worth = BREW * vial.brew().strength() + (vial.brew().temper().isPresent() ? TEMPERED : 0);
 		}
+		if (Serving.in(stack).isPresent()) {
+			worth = Serving.in(stack).orElseThrow().dish().recipe().isEmpty() ? PLAIN_DISH : GOOD_DISH;
+		}
+		if (Pour.in(stack).isPresent()) {
+			worth = switch (Pour.in(stack).orElseThrow().age()) {
+				case YOUNG -> 2;
+				case MELLOW -> 4;
+				case OLD -> 8;
+				case VINTAGE -> 15;
+			};
+		}
 		if (worth <= 0 && tier == null) {
 			return Value.refused("Nobody here deals in this.");
 		}
@@ -211,10 +225,10 @@ public final class Appraisal {
 
 	/** The stall that a thing sold by a player ends up at. */
 	static Stall stallOf(ItemStack stack, Value value) {
-		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS) || stack.has(Vial.TYPE) || stack.has(PageItem.TYPE) || stack.has(HuntersPage.TYPE) || stack.has(RubbingItem.TYPE)) {
+		if (value.isRare() || spells(stack) > 0 || stack.has(DataComponents.POTION_CONTENTS) || stack.has(Vial.TYPE) || stack.has(PageItem.TYPE) || stack.has(HuntersPage.TYPE) || stack.has(RubbingItem.TYPE) || stack.has(CooksPage.TYPE)) {
 			return Stall.RARITIES;
 		}
-		if (stack.has(DataComponents.FOOD) || wareOf(stack) == Ware.FOOD) {
+		if (stack.has(DataComponents.FOOD) || Pour.in(stack).isPresent() || wareOf(stack) == Ware.FOOD) {
 			return Stall.FOOD;
 		}
 		if (stack.has(DataComponents.WEAPON) || stack.has(DataComponents.TOOL) || stack.has(DataComponents.EQUIPPABLE) && stack.isDamageableItem()) {

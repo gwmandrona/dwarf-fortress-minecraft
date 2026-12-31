@@ -41,7 +41,7 @@ Someone you never met may have heard of you at home. See [Family lines](family-l
 | What you do | Friendship |
 |---|---|
 | Talk, once a day | +2 |
-| Give a gift, once a day | +4, or +12 for what they like most |
+| Give a gift, once a day | +4, or +12 for what they like most. [Dishes](cooking.md#tastes) count by their taste |
 | Take them along as a companion | +10 |
 | Keep a promise to them | +30 |
 | Bring one of the materials they need in a strange mood | +5 |

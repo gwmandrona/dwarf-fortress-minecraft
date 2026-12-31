@@ -15,6 +15,7 @@ import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.guild.GuildModule;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.living.Events;
+import io.github.gwmandrona.dfworlds.kitchen.Palate;
 import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.model.Site;
@@ -178,7 +179,7 @@ public final class AdventurerViews {
 			people.add(new AdventurerView.Person(id, body == null ? -1 : body.getId(), Names.title(history.figureName(id)),
 				Names.race(figure) + (home == null ? "" : " of " + Names.title(history.siteName(home.id()))),
 				!alive || home == null ? "" : direction(home.id()), alive, body == null ? "" : Society.moodOf(player.level(), id).title(), regard.score(), met,
-				regard.toldTaste() ? Tastes.of(figure).name() : "", regard.toldTies() ? Ties.describe(history, Society.tiesOf(player.level(), id)) : List.of(),
+				regard.toldTaste() ? Tastes.of(figure).name() + ", and " + Palate.of(id, figure.race()).loves().title() + " at table" : "", regard.toldTies() ? Ties.describe(history, Society.tiesOf(player.level(), id)) : List.of(),
 				regard.memories(), Lineage.detail(story.world(), figure), regard.toldTies() ? Lineage.tree(history, figure) : List.of()));
 		});
 		people.sort(Comparator.comparing((AdventurerView.Person p) -> !p.alive()).thenComparing(p -> -p.friendship()));

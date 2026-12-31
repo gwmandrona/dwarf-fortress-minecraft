@@ -11,12 +11,19 @@ import io.github.gwmandrona.dfworlds.coin.Mint;
 import io.github.gwmandrona.dfworlds.coin.Money;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
+import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Reputation;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.faith.Faith;
+import io.github.gwmandrona.dfworlds.kitchen.Cookbook;
+import io.github.gwmandrona.dfworlds.kitchen.Cookery;
+import io.github.gwmandrona.dfworlds.kitchen.FeastTableBlockEntity;
+import io.github.gwmandrona.dfworlds.kitchen.KitchenScenes;
+import io.github.gwmandrona.dfworlds.kitchen.Wanted;
 import io.github.gwmandrona.dfworlds.loot.Tier;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.rune.Runes;
+import io.github.gwmandrona.dfworlds.society.Society;
 import io.github.gwmandrona.dfworlds.story.LivingGameTest;
 import io.github.gwmandrona.dfworlds.story.Names;
 import io.github.gwmandrona.dfworlds.story.Stores;
@@ -35,6 +42,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -46,6 +54,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -55,8 +64,11 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Drinks, steals, stands trial and serves rulers in the sample world, on a real server. */
 public class CivicGameTest {
@@ -235,13 +247,72 @@ public class CivicGameTest {
 		}).thenSucceed();
 	}
 
+	@GameTest(environment = "dfworlds-test:kitchen_towns", maxTicks = 3000)
+	public void cooksTeachAndPayAndNeighborsCome(GameTestHelper helper) {
+		Visit visit = visit(helper);
+		ServerPlayer player = visit.player();
+		ServerLevel level = visit.town().level();
+		AABB town = new AABB(player.blockPosition()).inflate(200, 100, 200);
+		List<ChunkPos> around = ChunkPos.rangeClosed(ChunkPos.containing(player.blockPosition()), 4).toList();
+		around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
+		HistoricalFigure[] guest = new HistoricalFigure[1];
+		BlockPos[] table = new BlockPos[1];
+		helper.startSequence().thenWaitUntil(() -> {
+			List<Villager> all = level.getEntitiesOfClass(Villager.class, town, Cooks::isCook);
+			helper.assertTrue(all.size() == 1, "There are " + all);
+			helper.assertTrue(all.getFirst().getHomePosition().closerThan(all.getFirst().blockPosition(), 8) && !all.getFirst().isInWall(), "Not at their post: " + all.getFirst().blockPosition());
+		}).thenExecute(() -> {
+			player.getInventory().clearContent();
+			Money.take(player, Money.of(player));
+			helper.assertTrue(Cooks.answer(player, visit.town(), "kitchen.teach").startsWith("Look over my shoulder"), "Teaches beggars");
+			Money.give(player, Coins.silver(Cooks.LESSON + Cooks.SECRET + Cooks.PLATE_PRICE + Cooks.PAGE_PRICE));
+			for (String id : new String[] {"kitchen.teach", "kitchen.specialty", "kitchen.plate", "kitchen.page"}) Cooks.answer(player, visit.town(), id);
+			helper.assertTrue(Cookbook.of(player).size() == 2 && Cookbook.knows(player, Cooks.specialty(visit.town())) && Money.of(player) == 0, "Knows " + Cookbook.of(player) + ", left " + Money.of(player));
+			helper.assertTrue(player.getInventory().contains(s -> s.is(Cookery.MEAL)) && player.getInventory().contains(s -> s.is(Cookery.PAGE)), "Neither a plate nor a page");
+			helper.assertTrue(Cooks.answer(player, visit.town(), "kitchen.specialty") == null, "Sells the same secret twice");
+			player.getInventory().clearContent();
+			Wanted order = io.github.gwmandrona.dfworlds.kitchen.Orders.at(level, visit.town().id());
+			helper.assertTrue(Cooks.answer(player, visit.town(), "kitchen.order") == null, "Pays for nothing");
+			player.addItem(KitchenScenes.ordered(level, order));
+			helper.assertTrue(Cooks.replies(player, visit.town()).getFirst().id().equals("kitchen.order"), "Does not see the food");
+			helper.assertTrue(NoticeBoard.at(level, visit.town().story(), visit.town().id(), player).stream().anyMatch(n -> n.title().equals("Food wanted")), "Not on the board");
+			Cooks.answer(player, visit.town(), "kitchen.order");
+			helper.assertValueEqual(Coins.silver(order.pay()), Money.of(player), "after the pay");
+			helper.assertTrue(player.getInventory().isEmpty(), "Did not take the food");
+			// Somebody of the town comes to the table.
+			table[0] = player.blockPosition().above(20);
+			for (BlockPos pos : BlockPos.betweenClosed(table[0].offset(-6, -1, -6), table[0].offset(6, 3, 6))) level.setBlockAndUpdate(pos, (pos.getY() < table[0].getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+			level.setBlockAndUpdate(table[0], Cookery.TABLE.defaultBlockState());
+			player.teleportTo(table[0].getX() + 2.5, table[0].getY(), table[0].getZ() + 0.5);
+			guest[0] = visit.town().subjects().stream().filter(f -> f.id() != visit.judge().id()).findFirst().orElseThrow();
+			NamedCreatures.spawn(level, table[0].offset(-5, 0, -5), guest[0]);
+		}).thenIdle(20).thenExecute(() -> {
+			FeastTableBlockEntity feast = (FeastTableBlockEntity) level.getBlockEntity(table[0]);
+			player.setItemInHand(InteractionHand.MAIN_HAND, KitchenScenes.dishFor(level, guest[0], true, 8));
+			use(player, table[0]);
+			helper.assertTrue(feast.served().size() == 1 && player.getMainHandItem().isEmpty(), "Not on the table: " + feast.served());
+			use(player, table[0]);
+		}).thenWaitUntil(() -> helper.assertTrue(((FeastTableBlockEntity) level.getBlockEntity(table[0])).served().getFirst().getCount() < 8, "Nobody eats")).thenExecute(() -> {
+			int left = ((FeastTableBlockEntity) level.getBlockEntity(table[0])).served().getFirst().getCount();
+			helper.assertTrue(left <= 6 && Society.regardOf(player, guest[0].id()).score() == 12, "Left " + left + ", they think " + Society.regardOf(player, guest[0].id()));
+			around.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), false));
+			for (BlockPos pos : BlockPos.betweenClosed(table[0].offset(-6, -1, -6), table[0].offset(6, 3, 6))) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			visit.leave(helper);
+		}).thenSucceed();
+	}
+
+	private static void use(ServerPlayer player, BlockPos pos) {
+		player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+	}
+
 	@GameTest(environment = CIVIC)
 	public void whatNobodyElseHasGoesIntoHistory(GameTestHelper helper) {
 		Visit visit = visit(helper);
 		ItemStack relic = Loot.tryOut(visit.player(), Tier.UNIQUE);
 		helper.assertTrue(relic.has(DataComponents.CUSTOM_NAME), "It has no name: " + relic);
 		String name = relic.getHoverName().getString();
-		helper.assertTrue(visit.town().story().world().artifacts().stream().anyMatch(a -> Names.title(a.name()).equals(name)), "Nobody knows of " + name);
+		// What was just won is not in the town as it was when the player came.
+		helper.assertTrue(StoryModule.storyOf(visit.town().level()).orElseThrow().world().artifacts().stream().anyMatch(a -> Names.title(a.name()).equals(name)), "Nobody knows of " + name);
 		helper.assertTrue(relic.get(DataComponents.LORE).lines().stream().anyMatch(l -> l.getString().contains(" won ")), "Not written down: " + relic.get(DataComponents.LORE));
 		ItemStack storied = Loot.tryOut(visit.player(), Tier.STORIED);
 		helper.assertTrue(storied.has(DataComponents.CUSTOM_NAME) && storied.isEnchanted(), "Without a story: " + storied);

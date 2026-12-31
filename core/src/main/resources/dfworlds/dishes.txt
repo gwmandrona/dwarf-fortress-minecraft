@@ -1,0 +1,20 @@
+# What each people cooks at home. Towns have dishes of their own besides, see Recipe.local.
+#
+# key, never change it | people | name | style | what it is best for | what else it helps with | what goes in: a kind in capitals or an item | what people say
+
+dwarf.roast | dwarf | Plump Helmet Roast | roast | delve | wall | dfworlds:plump_helmet, dfworlds:plump_helmet, MEAT, DRINK | A dwarf who digs on an empty stomach digs crooked.
+dwarf.pie | dwarf | Miner's Pie | pie | delve | hearth | dfworlds:cave_wheat, MEAT, ROOT | The crust is thick so that dirty hands can hold it.
+dwarf.biscuits | dwarf | Rock Nut Biscuits | biscuits | craft | road | dfworlds:cave_wheat, dfworlds:cave_wheat, dfworlds:quarry_bush, SWEET | They keep for longer than some fortresses.
+dwarf.stew | dwarf | Mountainhome Stew | stew | wall | watch | dfworlds:plump_helmet, MUSHROOM, MEAT, ROOT | The pot has been on the fire since the gates were built.
+dwarf.fish | dwarf | Drowned Fish | stew | waves | hearth | FISH, FISH, DRINK | The fish swims for the last time, and does not mind.
+human.stew | human | Plowman's Stew | stew | hearth | road | MEAT, potato, carrot | Whatever the field gives, and whatever fell over on it.
+human.pie | human | Harvest Pie | pie | road | craft | wheat, wheat, pumpkin, SWEET | One slice for the road, and one for whoever stays.
+human.roast | human | Holiday Roast | roast | wall | hearth | MEAT, MEAT, ROOT, DRINK | Nobody has ever been angry with one of these on the table.
+human.chowder | human | Harbor Chowder | soup | waves | watch | FISH, FISH, milk_bucket, potato | Eat it with your back to the wind.
+human.cake | human | Honey Cake | cake | craft | hearth | wheat, wheat, honey_bottle, DAIRY | For birthdays, and for before an exam.
+elf.salad | elf | Grove Salad | salad | chase | road | FRUIT, FRUIT, SPICE | Nothing in it was harmed. It gave itself.
+elf.bread | elf | Waybread | biscuits | road | watch | GRAIN, GRAIN, honey_bottle | One bite and you see the next hill, says whoever baked it.
+elf.soup | elf | Moonlit Soup | soup | watch | hearth | MUSHROOM, MUSHROOM, glow_berries | It glows. That is how you know it is done.
+elf.dumplings | elf | Berry Dumplings | dumplings | craft | chase | GRAIN, sweet_berries, sweet_berries, SWEET | Children learn to count on them.
+goblin.skewer | goblin | Raider's Skewer | roast | chase | wall | MEAT, MEAT, spider_eye | Do not ask what kind of meat.
+goblin.stew | goblin | Pit Stew | stew | wall | watch | MEAT, MUSHROOM, nether_wart | It bubbles without a fire.

@@ -112,7 +112,7 @@ Every town looks for other people: a hungry one for farmers and hunters, one at 
 | Guard | Walk through the town and deal with what you find. At night, hold off monsters.
 | Bounty hunter | Find an outlaw in the wild and beat them until they give up. Tie their hands and lead them back: alive pays half as much again.
 | Courier | Carry letters across town, or to other towns. Good news and bad news are taken differently.
-| Innkeeper | Wait on the guests of the tavern. They only hint at what they want. Quick and right service brings tips.
+| Innkeeper | Wait on the guests of the tavern. They only hint at what they want. Quick and right service brings tips, and so does [[tastes|a dish of your own]].
 
 Most jobs also ask for goods now and then. Nobody asks where you got them.
 

@@ -29,6 +29,8 @@ public enum Milestone {
 	/** Cut something out of a beast, and learned what one cannot stand. */
 	BUTCHERED, KNOWS_WEAKNESS,
 	READ_RUNES, CARVED_RUNES,
+	/** Made a meal in a pot, drew something old from a cask, and ate at a full table. */
+	COOKED, AGED_DRINK, FEASTED,
 	FOUNDED_PLACE, SERVES_RULER, HOLDS_LAND, WEARS_CROWN,
 	HEARD_OF_STYLE, LEARNED_MOVE, USED_MOVE, READ_MOVE, WON_DUEL,
 	/** All three lessons of one. */

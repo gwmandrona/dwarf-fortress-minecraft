@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.creature;
 
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.guild.Thievery;
 import io.github.gwmandrona.dfworlds.model.Entity;
 import io.github.gwmandrona.dfworlds.story.Property;
 import java.util.HashMap;
@@ -83,6 +84,9 @@ public final class Crime {
 	public static boolean isOwned(BlockEntity block) {
 		return block.hasAttached(OWNER);
 	}
+
+	/** The civilization that this belongs to. Only for what {@link #isOwned}. */
+	public static int ownerOf(BlockEntity block) { return block.getAttached(OWNER); }
 
 	/** The player took something out of this block by other means than its own screen. */
 	public static void took(ServerPlayer player, BlockEntity from) {
@@ -210,10 +214,23 @@ public final class Crime {
 		report(player, civId, Reputation.Deed.DESECRATION, null);
 	}
 
-	private static void report(ServerPlayer player, int civId, Reputation.Deed deed, LivingEntity victim) {
-		if (isSeen(player, civId, victim)) {
+	/** True if somebody would see the player steal now. */
+	public static boolean isWatched(ServerPlayer player, int civId) { return isWatched(player, civId, null); }
+
+	/** The same, without the one it is taken from. */
+	public static boolean isWatched(ServerPlayer player, int civId, LivingEntity victim) { return isSeen(player, civId, victim, Thievery.sight(player, WITNESS_RANGE)); }
+
+	/** The player stole something. True if it is held against them. */
+	public static boolean steal(ServerPlayer player, int civId) { return report(player, civId, Reputation.Deed.THEFT, null); }
+
+	public static boolean steal(ServerPlayer player, int civId, LivingEntity victim) { return report(player, civId, Reputation.Deed.THEFT, victim); }
+
+	private static boolean report(ServerPlayer player, int civId, Reputation.Deed deed, LivingEntity victim) {
+		boolean seen = deed == Reputation.Deed.THEFT ? Thievery.stole(player, isWatched(player, civId, victim)) : isSeen(player, civId, victim);
+		if (seen) {
 			hold(player, civId, deed);
 		}
+		return seen;
 	}
 
 	private static void hold(ServerPlayer player, int civId, Reputation.Deed deed) {
@@ -221,8 +238,10 @@ public final class Crime {
 		WITNESSED.invoker().seen(player, civId, deed);
 	}
 
-	private static boolean isSeen(ServerPlayer player, int civId, LivingEntity victim) {
-		return !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(WITNESS_RANGE),
+	private static boolean isSeen(ServerPlayer player, int civId, LivingEntity victim) { return isSeen(player, civId, victim, WITNESS_RANGE); }
+
+	private static boolean isSeen(ServerPlayer player, int civId, LivingEntity victim, double range) {
+		return !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(range),
 			mob -> mob != victim && mob.isAlive() && MobRoles.civilizationOf(mob) == civId && mob.hasLineOfSight(player)).isEmpty();
 	}
 

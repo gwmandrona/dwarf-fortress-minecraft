@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.alchemy;
 
+import io.github.gwmandrona.dfworlds.guild.Secrets;
+import io.github.gwmandrona.dfworlds.guild.Secret;
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.guide.Milestone;
 import io.github.gwmandrona.dfworlds.guide.Progress;
@@ -169,7 +171,10 @@ final class AlembicBlockEntity extends BlockEntity {
 			level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, ARGB.opaque(rules.essence(essence).color())), worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, look == Fire.Look.SPITS ? 4 : 1, 0.1, 0.05, 0.1, 1);
 		}
 		if (look == Fire.Look.SPITS && level.getGameTime() % 8 == 0) level.playSound(null, worldPosition, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.7F, 1.3F);
-		if (fire.bursts()) {
+		if (fire.bursts() && Secrets.has(alchemist(), Secret.STEADY_FLAME)) {
+			empty();
+			say("Too hot. It is burnt, but you kept it from bursting.");
+		} else if (fire.bursts()) {
 			burst(level, rules, outcome, "Too hot! It blew up.");
 		} else if (outcome.kind() == Outcome.Kind.UNSETTLED && fire.work() >= TREMBLES) {
 			learn(level, outcome);
@@ -204,12 +209,20 @@ final class AlembicBlockEntity extends BlockEntity {
 		setLit(false);
 	}
 
+	/** Whoever lit the fire, or null if they are not here any more. */
+	private ServerPlayer alchemist() { return level instanceof ServerLevel here ? here.getServer().getPlayerList().getPlayer(alchemist) : null; }
+
 	private void finish(ServerLevel level, Rules rules, Outcome outcome) {
 		learn(level, outcome);
 		String words = "Only gray water. Nothing in it was strong enough.";
 		if (outcome.kind() == Outcome.Kind.BREW) {
 			Brew brew = rules.brew(outcome, Form.of(Alchemy.nameOf(base)), fire.grade());
-			made = BrewItem.stack(Vial.of(brew, bonus), brew.yield());
+			boolean more = Secrets.works(alchemist(), Secret.SECOND_DRAW, 3);
+			made = BrewItem.stack(Vial.of(brew, bonus), brew.yield() + (more ? 1 : 0));
+			if (Secrets.works(alchemist(), Secret.KEEN_NOSE, 3)) {
+				String fact = Lessons.teach(alchemist(), new java.util.Random(level.getRandom().nextLong()));
+				if (!fact.isEmpty()) alchemist().sendSystemMessage(net.minecraft.network.chat.Component.literal("Your nose tells you more. " + fact));
+			}
 			words = "Done: " + brew.title() + ", " + brew.grade().title().toLowerCase(java.util.Locale.ROOT) + ".";
 		}
 		empty();

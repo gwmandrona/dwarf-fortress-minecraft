@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.hunt;
 
+import io.github.gwmandrona.dfworlds.guild.Secrets;
+import io.github.gwmandrona.dfworlds.guild.Secret;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
 import io.github.gwmandrona.dfworlds.creature.Skill;
@@ -27,7 +29,7 @@ public final class Tracks {
 	private Tracks() {}
 
 	/** How far somebody can read tracks. */
-	static double range(ServerPlayer player) { return RANGE + SKILLED * PlayerSkills.of(player).bonus(Skill.HUNTER) / 0.35; }
+	static double range(ServerPlayer player) { return (RANGE + SKILLED * PlayerSkills.of(player).bonus(Skill.HUNTER) / 0.35) * (Secrets.has(player, Secret.LONG_TRAIL) ? 1.5 : 1); }
 
 	/** Called twice a second. */
 	static void follow(ServerPlayer player) {

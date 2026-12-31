@@ -150,6 +150,8 @@ Old runes stand beside towns and ruins, and mean something else in every world. 
 
 Every kind of beast has weaknesses, and they differ in every world. Watch it, keep your journal, and cut useful parts out of what you kill. See [Hunting and the bestiary](hunting.md).
 
+Alchemists, smiths, hunters and thieves have guilds. Join one, rise in it, learn its secrets, and decide what it does. Thieves have locks to open and guards to avoid. See [Guilds](guilds.md).
+
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
 
 You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.

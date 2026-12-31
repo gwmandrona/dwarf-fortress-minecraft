@@ -17,6 +17,9 @@ import io.github.gwmandrona.dfworlds.creature.Standing;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.embark.FirstSteps;
 import io.github.gwmandrona.dfworlds.fighting.Masters;
+import io.github.gwmandrona.dfworlds.guild.Chapter;
+import io.github.gwmandrona.dfworlds.guild.GuildModule;
+import io.github.gwmandrona.dfworlds.guild.GuildTalk;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
 import io.github.gwmandrona.dfworlds.injury.Treatment;
 import io.github.gwmandrona.dfworlds.injury.Wounds;
@@ -235,6 +238,17 @@ final class Conversation {
 		if (style != null) {
 			say(speaker, style.words(), style.replies() == null ? usualReplies() : withFarewell(style.replies()));
 			return;
+		}
+		Chapter guild = id.startsWith(GuildTalk.REPLY) ? GuildModule.ledBy(player, speaker.id()) : null;
+		if (guild != null) {
+			// Masters have a house at home, or else they speak for the first one.
+			int house = guild.houses().contains(home) ? home : guild.houses().getFirst();
+			Answer told = id.equals(GUILD) ? GuildTalk.open(player, guild, house) : GuildTalk.answer(player, guild, house, id);
+			if (told != null) {
+				Chapter now = GuildModule.ledBy(player, speaker.id());
+				say(speaker, told.words(), now == null ? usualReplies() : withFarewell(told.replies() == null ? GuildTalk.usual(player, now, house) : told.replies()));
+				return;
+			}
 		}
 		Answer feast = StoryModule.livingOf(level).map(l -> l.festivities().answer(player, speaker, home, id)).orElse(null);
 		if (feast != null) {
@@ -494,11 +508,15 @@ final class Conversation {
 		return replies.stream().map(r -> r.id().equals(instead) ? order : r).toList();
 	}
 
-	/** Whoever teaches a style talks about that instead of old stories. */
+	private static final String GUILD = GuildTalk.REPLY + "open";
+
+	/** Whoever leads a guild or teaches a style talks about that instead of old stories. */
 	private List<TalkView.Reply> withStyle(HistoricalFigure speaker, int home, List<TalkView.Reply> replies) {
 		if (replies.stream().noneMatch(r -> r.id().equals(STORY))) return replies;
 		TalkView.Reply style = Masters.reply(player, speaker, home).orElse(null);
-		return style == null ? replies : replies.stream().map(r -> r.id().equals(STORY) ? style : r).toList();
+		if (style == null && GuildModule.ledBy(player, speaker.id()) instanceof Chapter guild) style = new TalkView.Reply(GUILD, "You lead " + guild.guild().name() + ", I hear.");
+		TalkView.Reply instead = style;
+		return style == null ? replies : replies.stream().map(r -> r.id().equals(STORY) ? instead : r).toList();
 	}
 
 	/** In a town that lacks something, that comes before old stories. */

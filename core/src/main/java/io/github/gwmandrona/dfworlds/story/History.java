@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.archive.Ref;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.faith.Gods;
+import io.github.gwmandrona.dfworlds.guild.Guilds;
 import io.github.gwmandrona.dfworlds.lore.Library;
 import io.github.gwmandrona.dfworlds.model.*;
 import java.util.*;
@@ -39,6 +40,7 @@ public final class History {
 	/** Worked out when first asked for. */
 	private Gods gods;
 	private Library library;
+	private Guilds guilds;
 
 	public History(DfWorld world) {
 		this.world = world;
@@ -99,6 +101,12 @@ public final class History {
 	public synchronized Gods gods() {
 		if (gods == null) gods = new Gods(this);
 		return gods;
+	}
+
+	/** The guilds as they were at the end of this history. Ask the export's, because what happened since is in the living world. */
+	public synchronized Guilds guilds() {
+		if (guilds == null) guilds = Guilds.of(this);
+		return guilds;
 	}
 
 	/** Its books. Only for the server's own thread. */

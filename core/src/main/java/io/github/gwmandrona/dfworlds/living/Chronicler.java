@@ -6,6 +6,8 @@ import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.curse.Curses;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
+import io.github.gwmandrona.dfworlds.guild.Chapter;
+import io.github.gwmandrona.dfworlds.guild.GuildOrder;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
 import io.github.gwmandrona.dfworlds.legend.Feat;
 import io.github.gwmandrona.dfworlds.legend.Legend;
@@ -76,6 +78,7 @@ public final class Chronicler {
 	private final Markets markets;
 	private final Lords lords;
 	private final Preachers preachers;
+	private final Guildsmen guildsmen;
 	private final Trolls trolls;
 	private Land land;
 
@@ -111,6 +114,7 @@ public final class Chronicler {
 		markets = new Markets(this, present);
 		lords = new Lords(this, present);
 		preachers = new Preachers(this, present);
+		guildsmen = new Guildsmen(this, present);
 		trolls = new Trolls(this, present, (int) export.figures().stream().filter(f -> f.isAlive() && Nightfolk.isTroll(export, f)).count());
 		land = Land.of(export);
 		remember();
@@ -177,6 +181,7 @@ public final class Chronicler {
 		wilds.season(new Random(seed * 37 + present.seasons()), stage);
 		preachers.season(stage);
 		trolls.season(new Random((seed * 43 + present.seasons()) * 0x9E3779B97F4A7C15L), stage);
+		guildsmen.season(new Random((seed * 47 + present.seasons()) * 0x9E3779B97F4A7C15L), stage);
 		// Last, because the year turns with it.
 		happen(SEASON);
 		remember();
@@ -240,6 +245,19 @@ public final class Chronicler {
 	public List<HistoricalEvent> preach(String hero, Calling calling, Shield shield, List<Deed> deeds) {
 		open(shield, deeds);
 		preachers.act(hero, calling);
+		return close();
+	}
+
+	/** Whether guilds change by themselves from now on. Not saved. */
+	public void unite(boolean guilds) { guildsmen.set(guilds); }
+
+	/** How every guild stands, and what its council talks about this season. */
+	public List<Chapter> guilds() { return guildsmen.survey(); }
+
+	/** A player does something for a guild, or against it. No time passes, and nothing happens if it makes no sense any more. */
+	public List<HistoricalEvent> guild(String hero, GuildOrder order, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		guildsmen.act(hero, order);
 		return close();
 	}
 

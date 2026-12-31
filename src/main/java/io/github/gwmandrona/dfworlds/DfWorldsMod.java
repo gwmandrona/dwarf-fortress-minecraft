@@ -12,6 +12,7 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
 import io.github.gwmandrona.dfworlds.fighting.Fighting;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
+import io.github.gwmandrona.dfworlds.guild.GuildModule;
 import io.github.gwmandrona.dfworlds.hunt.Hunt;
 import io.github.gwmandrona.dfworlds.husbandry.HusbandryModule;
 import io.github.gwmandrona.dfworlds.injury.Injuries;
@@ -88,6 +89,7 @@ public class DfWorldsMod implements ModInitializer {
 		Fighting.initItems();
 		Hunt.initItems();
 		Runes.initItems();
+		GuildModule.initItems();
 		TerrainModule.init();
 		CreatureModule.init();
 		Injuries.init();
@@ -116,6 +118,7 @@ public class DfWorldsMod implements ModInitializer {
 		Fighting.init();
 		Hunt.init();
 		Runes.init();
+		GuildModule.init();
 		WorldSettings.init();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->

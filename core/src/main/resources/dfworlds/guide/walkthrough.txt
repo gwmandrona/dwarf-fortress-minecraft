@@ -59,6 +59,11 @@ done: did traveled
 page: fast-travel
 Open the world map in your journal, click a place you have been to, and press Travel here.
 
+== Join a guild
+done: did in-guild
+page: guilds
+Alchemists, smiths and hunters have houses in many towns. Ask whoever keeps one what it takes to belong there. They teach secrets that nobody else knows.
+
 = Arm yourself | dfworlds:steel_sword
 
 == Forge bronze
@@ -225,3 +230,8 @@ Swear to one who trusts you. After that come land, taxes, and perhaps a throne.
 done: did wears-crown, did holds-land
 page: ruling
 Hold a town of your own. What you decide there, everyone else has to live with.
+
+== Lead a guild
+done: did leads-guild
+page: guild-council
+Rise until you are a master. Then the council does what you say, and what you say changes the world.

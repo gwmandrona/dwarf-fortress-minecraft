@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.guild.Secrets;
+import io.github.gwmandrona.dfworlds.guild.Secret;
 import com.mojang.serialization.Codec;
 import io.github.gwmandrona.dfworlds.coin.Market;
 import java.util.HashMap;
@@ -113,6 +115,7 @@ public final class EverydaySkills {
 				PlayerSkills.practice(player, Skill.MINER, state.is(ConventionalBlockTags.ORES) ? ORE
 					: Math.clamp(Math.round(state.getDestroySpeed(level, pos) * 3), 1, HARDEST_STONE));
 			}
+			if (state.is(ConventionalBlockTags.ORES) && !isWorked(level, pos) && player.hasCorrectToolForDrops(state) && Secrets.works(player, Secret.RICH_VEIN, 5)) oneMore(player, level, pos, state, tool);
 			setWorked(level, pos, true);
 		}
 	}

@@ -88,7 +88,7 @@ class ChroniclerTest {
 				assertTrue(counts.getOrDefault(Events.BEAST_ATTACKED, 0L) >= 5, "No beasts: " + counts);
 				assertEquals(peoples, holders(chronicler), "A people has no home left");
 				long told = counts.entrySet().stream().filter(e -> !e.getKey().startsWith(Events.HIDDEN)).mapToLong(Map.Entry::getValue).sum();
-				// Two thousand on average. The busiest of 56 centuries had 3028.
+				// Two and a half thousand on average, of which guilds are one in seven. The busiest of these 20 centuries had 3275.
 				assertTrue(told < 3300, "Too much happens: " + counts);
 			}
 			History history = chronicler.history();

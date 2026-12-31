@@ -57,6 +57,7 @@ gods
 crafts
 alchemy
 runes
+guilds
 wilds
 deep
 power

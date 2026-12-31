@@ -3,6 +3,8 @@ package io.github.gwmandrona.dfworlds.story;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
+import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.guild.Guild;
 import io.github.gwmandrona.dfworlds.living.Present;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.Site;
@@ -50,6 +52,30 @@ class ExpansionTest {
 			assertEquals(0, Expansion.homesFor(site, homes, 0));
 		}
 		assertTrue(towns > 10);
+	}
+
+	@Test
+	void guildsFindRoomInEveryTownWhereTheyHavePeople(@TempDir Path empty) {
+		ExportLibrary library = new ExportLibrary(empty);
+		for (String world : List.of(ExportLibrary.SAMPLE, library.defaultName())) {
+			History now = new History(library.load(world));
+			Residents residents = new Residents(now);
+			for (Guild guild : now.guilds().all()) {
+				for (int id : guild.houses()) {
+					Site site = now.site(id).orElseThrow();
+					TownPlan plan = TownPlan.of(now, residents, site);
+					Look look = TownPlan.lookOf(now, site);
+					List<TownPlan.Plot> lots = Expansion.guildHouses(plan, look, guild.craft());
+					assertEquals(lots, Expansion.guildHouses(plan, look, guild.craft()), "Different each time");
+					assertTrue(lots.size() >= 4 && lots.size() <= Expansion.GUILD_LOTS, lots.size() + " places for " + guild.name() + " in " + site);
+					for (TownPlan.Plot lot : lots) {
+						assertEquals(guild.craft().house(), lot.look().kind());
+						assertTrue(Math.abs(lot.x()) > lot.reachX() && Math.abs(lot.z()) > lot.reachZ(), "On a main street: " + lot);
+						if (!plan.underground()) plan.plots().forEach(p -> assertFalse(Expansion.overlap(p, lot), lot + " stands in " + p));
+					}
+				}
+			}
+		}
 	}
 
 	@Test

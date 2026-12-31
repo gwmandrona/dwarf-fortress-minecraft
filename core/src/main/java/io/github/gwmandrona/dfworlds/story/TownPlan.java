@@ -28,7 +28,9 @@ public record TownPlan(int siteId, SiteFate fate, List<Plot> plots, boolean unde
 
 	public enum Use { HOME, HALL, TEMPLE, TAVERN, LIBRARY, TOMB, MARKET, TOWER, DEN, GATE, TENT, FIRE,
 		/** Where the people of a large place sell to strangers, and buy from them. */
-		TRADE }
+		TRADE,
+		/** The house of a guild. Its {@link Kind} says which craft it is for. */
+		GUILD }
 
 	/**
 	 * Centre, and size, in blocks from the centre of the site. Width and depth are always odd, so doors line up.

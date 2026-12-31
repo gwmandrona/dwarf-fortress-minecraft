@@ -38,7 +38,7 @@ final class Rounds implements Work {
 	private static final double NEAR = 7;
 	private static final int GANG_NONE = -1;
 	private static final Set<TownPlan.Use> PUBLIC = EnumSet.of(TownPlan.Use.HALL, TownPlan.Use.TEMPLE, TownPlan.Use.TAVERN, TownPlan.Use.LIBRARY, TownPlan.Use.TOMB, TownPlan.Use.MARKET,
-		TownPlan.Use.TOWER, TownPlan.Use.GATE, TownPlan.Use.TRADE);
+		TownPlan.Use.TOWER, TownPlan.Use.GATE, TownPlan.Use.TRADE, TownPlan.Use.GUILD);
 
 	@Override
 	public Assignment begin(ServerPlayer player, Town town, Assignment task) {
@@ -96,6 +96,7 @@ final class Rounds implements Work {
 			case HOME, TENT, FIRE, DEN -> "the house";
 			case HALL -> "the hall";
 			case TRADE -> "the trading hall";
+			case GUILD -> "the " + p.plot().name().toLowerCase(java.util.Locale.ROOT);
 			default -> "the " + p.plot().use().name().toLowerCase(java.util.Locale.ROOT);
 		}).orElse("the corner");
 	}

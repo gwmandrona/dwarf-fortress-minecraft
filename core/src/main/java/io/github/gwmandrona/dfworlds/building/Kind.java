@@ -4,6 +4,8 @@ package io.github.gwmandrona.dfworlds.building;
 public enum Kind {
 	HOME, FARM, SMITHY, KITCHEN, CARPENTRY, WEAVERY, FISHERY, MASONRY, TANNERY, STUDY, MAP_ROOM, HEALER,
 	SHRINE, TEMPLE, TAVERN, LIBRARY, MARKET, KEEP, GUILDHALL, MEAD_HALL, TOWER, TOMB, GATE, TRADING_HALL,
+	/** Houses of guilds. The last one looks like any old storehouse. */
+	ALCHEMISTS_HALL, SMITHS_HALL, HUNTERS_LODGE, THIEVES_DEN,
 	/** Where a beast lives. */
 	LAIR, TENT, FIRE,
 	/** Older than history: a hall with a guardian, a grave under a hill, and a maze. */

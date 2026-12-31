@@ -247,6 +247,29 @@ public final class Events {
 	/** A player had a ruler promise to leave the faithful of a town in peace, for as many "seasons". */
 	public static final String SPARED = "faith spared";
 
+	/** On whatever is about a guild: its {@link io.github.gwmandrona.dfworlds.guild.Guild}. Such events also hold its "name" and its "craft", so that nobody has to look them up. */
+	public static final String GUILD = "guild";
+	/** A guild opens a house in a town. */
+	public static final String GUILD_HOUSE = "guild house opened";
+	/** A guild gives up a house. "rival_name" is the guild that drove it out, or empty. */
+	public static final String GUILD_LEFT = "guild house closed";
+	/** The guild has no house left. */
+	public static final String GUILD_OVER = "guild came to an end";
+	/** Someone leads the guild now: "hfid", or {@link #PLAYER}. */
+	public static final String GUILD_MASTER = "guild master chosen";
+	/** Two guilds, the other as "rival" and "rival_name", begin to harm each other, or stop. "quarrel" is what stands between them. */
+	public static final String GUILD_FEUD = "guild feud began", GUILD_PEACE = "guild feud ended";
+	/** The guild did its rival harm. What it did is the "deed", see {@link Guildsmen#DEEDS}. */
+	public static final String GUILD_BLOW = "guild struck";
+	/** The guild sent food and coin to a town in need. */
+	public static final String GUILD_ALMS = "guild gave alms";
+	/** The guild pays its members better for one season. */
+	static final String GUILD_WAGES = HIDDEN + "guild wages";
+	/** A player spoke for a {@link io.github.gwmandrona.dfworlds.guild.Motion}: its "motion", "target" and how many voices they have, "by". */
+	static final String GUILD_VOTE = HIDDEN + "guild vote";
+	/** The council has decided, and all votes are counted. */
+	static final String GUILD_COUNCIL = HIDDEN + "guild council";
+
 	private Events() {
 	}
 

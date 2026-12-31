@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.guild.Secrets;
 import io.github.gwmandrona.dfworlds.alchemy.Powers;
 import io.github.gwmandrona.dfworlds.blight.Growths;
 import io.github.gwmandrona.dfworlds.creature.Childhood;
@@ -55,7 +56,7 @@ abstract class LivingEntityMixin {
 	/** Every werebeast has a metal it cannot stand. */
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
 	private float dfworlds$burnWerebeast(float damage, ServerLevel level, DamageSource source) {
-		return Affliction.damageTo((LivingEntity) (Object) this, source, damage);
+		return Secrets.damageTo((LivingEntity) (Object) this, source, Affliction.damageTo((LivingEntity) (Object) this, source, damage));
 	}
 
 	/** Skilled ambushers are noticed from a shorter distance while they sneak. */
@@ -63,7 +64,7 @@ abstract class LivingEntityMixin {
 	private void dfworlds$hideAmbusher(ServerLevel level, Entity watcher, CallbackInfoReturnable<Double> result) {
 		result.setReturnValue(result.getReturnValue() * Powers.visibility((LivingEntity) (Object) this));
 		if ((Object) this instanceof ServerPlayer player) {
-			result.setReturnValue(result.getReturnValue() * PlayerSkills.visibility(player) * Fittings.visibility(player));
+			result.setReturnValue(result.getReturnValue() * PlayerSkills.visibility(player) * Fittings.visibility(player) * Secrets.visibility(player, watcher));
 		}
 	}
 }

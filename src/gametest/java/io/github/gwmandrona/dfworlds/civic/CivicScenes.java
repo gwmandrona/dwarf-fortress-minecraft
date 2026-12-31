@@ -130,4 +130,10 @@ public final class CivicScenes {
 		return (int) CivicModule.promises(player, StoryModule.storyOf(player.level()).orElseThrow()).stream()
 			.filter(p -> p.state() != AdventurerView.State.KEPT).count();
 	}
+
+	/** Begins to talk with the keeper of a guild's house, and says something. */
+	public static void askKeeper(ServerPlayer player, net.minecraft.world.entity.npc.villager.Villager keeper, String id) {
+		GuildKeepers.approach(player, keeper);
+		GuildKeepers.reply(player, keeper, id);
+	}
 }

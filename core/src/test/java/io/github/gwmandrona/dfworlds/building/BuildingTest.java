@@ -44,6 +44,8 @@ class BuildingTest {
 			case TOWER -> List.of(new Size(13, 13, 6));
 			case TAVERN, LIBRARY, MARKET -> List.of(new Size(13, 13, 2), new Size(29, 13, 2));
 			case MEAD_HALL -> List.of(new Size(13, 13, 2), new Size(13, 27, 2));
+			case ALCHEMISTS_HALL, SMITHS_HALL, HUNTERS_LODGE -> List.of(new Size(13, 13, 2), new Size(29, 13, 2));
+			case THIEVES_DEN -> List.of(new Size(13, 13, 2));
 			case GUILDHALL -> List.of(new Size(13, 13, 2));
 			case TRADING_HALL -> List.of(new Size(29, 29, 2));
 			case KEEP -> List.of(new Size(13, 13, 2), new Size(13, 13, 3), new Size(29, 29, 3));
@@ -74,6 +76,7 @@ class BuildingTest {
 			if (!seen.add(at)) continue;
 			int ax = at.get(0), ay = at.get(1), az = at.get(2);
 			if (d.stuff(ax, ay, az) == Stuff.LADDER && isOpen(d, ax, ay + 2, az)) next.add(List.of(ax, ay + 1, az));
+			if (d.stuff(ax, ay - 1, az) == Stuff.LADDER) next.add(List.of(ax, ay - 1, az));
 			for (Side side : ROUND) {
 				int nx = ax + side.dx(), nz = az + side.dz();
 				if (Math.abs(nx) > reachX || Math.abs(nz) > reachZ) continue;
@@ -116,6 +119,7 @@ class BuildingTest {
 			if (room.size() < 9) wrong.add("Only room for " + room.size() + " in " + name);
 			for (int[] at : room) if (Math.abs(at[0]) >= hx || Math.abs(at[1]) >= hz || !seen.contains(List.of(at[0], 1, at[1]))) wrong.add("Not in the room: " + at[0] + ", " + at[1] + " of " + name);
 			if (look.kind() == Kind.TRADING_HALL) checkTrade(d, seen, name, wrong);
+			if (look.kind() == Kind.THIEVES_DEN && seen.stream().filter(at -> at.get(1) == GuildHouse.CELLAR + 1).count() < 40) wrong.add("No way to the cellar of " + name);
 			if (look.kind() == Kind.TOMB && seen.stream().noneMatch(at -> at.get(1) == -5)) wrong.add("No way to the crypt of " + name);
 			// Whatever holds something can be used.
 			for (Stuff stuff : new Stuff[] {Stuff.ALTAR, Stuff.LECTERN, Stuff.BARREL, Stuff.BOOKCASE}) {
@@ -123,7 +127,7 @@ class BuildingTest {
 				boolean needed = switch (stuff) {
 					case ALTAR -> look.kind() == Kind.TEMPLE || look.kind() == Kind.SHRINE;
 					case LECTERN -> look.kind() == Kind.KEEP || look.kind() == Kind.GUILDHALL || look.kind() == Kind.MEAD_HALL || look.kind() == Kind.TOWER;
-					case BARREL -> look.kind() == Kind.TAVERN || look.kind() == Kind.MARKET;
+					case BARREL -> look.kind() == Kind.TAVERN || look.kind() == Kind.MARKET || look.kind().ordinal() >= Kind.ALCHEMISTS_HALL.ordinal() && look.kind().ordinal() <= Kind.THIEVES_DEN.ordinal();
 					default -> look.kind() == Kind.LIBRARY;
 				};
 				if (needed && places.isEmpty()) wrong.add("No " + stuff + ": " + name);

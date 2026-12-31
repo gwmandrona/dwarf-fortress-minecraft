@@ -116,6 +116,10 @@ PICTURES = {
     "ship": ("seas/trader-at-sea.jpg", (0.2, 0.15, 0.6)),
     "pirates": ("seas/pirates-alongside.jpg", (0.15, 0.08, 0.7)),
     "settings": ("guide/settings.png", SLAB),
+    "guild-hall": ("guilds/guild-hunters.png", WORLD),
+    "guild-keeper": ("guilds/guild-talk.png", (0.13, 0.13, 0.74)),
+    "guild-den": ("guilds/guild-thieves-below.png", (0, 0.1, 0.78)),
+    "guild-lock": ("guilds/guild-lock.png", (0.24, 0.24, 0.52)),
 }
 
 

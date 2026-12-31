@@ -14,9 +14,12 @@ import io.github.gwmandrona.dfworlds.creature.Surrender;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.guild.Chapter;
+import io.github.gwmandrona.dfworlds.guild.GuildOrder;
 import io.github.gwmandrona.dfworlds.living.Faiths;
 import io.github.gwmandrona.dfworlds.living.Madness;
 import io.github.gwmandrona.dfworlds.market.Ware;
+import io.github.gwmandrona.dfworlds.model.HistoricalEvent;
 import io.github.gwmandrona.dfworlds.model.Artifact;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
@@ -278,6 +281,24 @@ public final class StoryModule {
 		source = newSource == null ? EXPORTS : newSource;
 		LEVELS.clear();
 	}
+
+	/** How the guilds of this world stand, also those that are gone. Empty where there is no history. */
+	public static List<Chapter> guilds(ServerLevel level) { return livingOf(Underworld.landOf(level)).map(LivingWorld::guilds).orElse(List.of()); }
+
+	/** A player does something for a guild, or against it. Waits until that is written down, and gives what is told about it. */
+	public static List<String> order(ServerPlayer player, GuildOrder order) {
+		LivingWorld living = livingOf(Underworld.landOf(player.level())).orElse(null);
+		if (living == null) return List.of();
+		List<HistoricalEvent> written = living.guild(Legends.nameOf(player), order);
+		Teller teller = new Teller(living.story().history());
+		return written.stream().map(teller::tell).flatMap(Optional::stream).toList();
+	}
+
+	/** Seasons since this world began. */
+	public static int seasonsOf(ServerLevel level) { return livingOf(Underworld.landOf(level)).map(LivingWorld::seasons).orElse(0); }
+
+	/** For tests, and for pictures: has a town finish what it builds, however long that takes. */
+	public static void buildAll(ServerLevel level, int site) { livingOf(level).ifPresent(living -> living.growing().hurry(site, 200_000)); }
 
 	/** The story as it stands now. It is replaced each time a season passes, so do not keep it. */
 	public static Optional<StoryLevel> storyOf(ServerLevel level) {

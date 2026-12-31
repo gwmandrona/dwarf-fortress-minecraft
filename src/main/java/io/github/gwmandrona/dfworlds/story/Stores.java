@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.coin.Loot;
+import io.github.gwmandrona.dfworlds.guild.Craft;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.living.Families;
@@ -73,11 +74,21 @@ public final class Stores {
 		Optional<BlockPos> below = story.dungeonOf(place.site().id()).map(d -> d.at(d.spots(Spot.Kind.HOARD).getFirst()));
 		if (below.isPresent()) return below.get();
 		List<StoryLevel.PlacedPlot> plots = story.plotsOf(place.site().id());
-		return plots.stream().filter(p -> p.plot().use() != TownPlan.Use.GATE && p.plot().use() != TownPlan.Use.TRADE).findFirst().orElse(plots.getFirst()).at(-1, 1, -1);
+		return plots.stream().filter(p -> p.plot().use() != TownPlan.Use.GATE && p.plot().use() != TownPlan.Use.TRADE && p.plot().use() != TownPlan.Use.GUILD).findFirst().orElse(plots.getFirst()).at(-1, 1, -1);
 	}
 
 	static void shop(ServerLevel level, StoryLevel.PlacedPlot placed, String race, int owner) {
 		List<int[]> barrels = Builder.barrels(placed.plot());
+		if (placed.plot().use() == TownPlan.Use.GUILD) {
+			Craft craft = placed.plot().look() == null ? null : Craft.of(placed.plot().look().kind());
+			for (int[] at : barrels) {
+				BlockPos pos = placed.at(at[0], at[1], at[2]);
+				if (craft == null || !(level.getBlockEntity(pos) instanceof Container chest)) continue;
+				put(chest, Goods.guildChest(craft, pos.asLong()));
+				Crime.markOwned(level.getBlockEntity(pos), owner);
+			}
+			return;
+		}
 		for (int[] at : barrels) {
 			BlockPos pos = placed.at(at[0], at[1], at[2]);
 			if (!(level.getBlockEntity(pos) instanceof Container barrel)) continue;

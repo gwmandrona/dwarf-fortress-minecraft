@@ -1,5 +1,7 @@
 package io.github.gwmandrona.dfworlds.alchemy;
 
+import io.github.gwmandrona.dfworlds.guild.Secrets;
+import io.github.gwmandrona.dfworlds.guild.Secret;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.Necromancers;
@@ -71,6 +73,7 @@ public final class Brewing {
 	private static String capital(String words) { return Character.toUpperCase(words.charAt(0)) + words.substring(1); }
 
 	private static void give(LivingEntity who, Virtue virtue, int seconds, int amplifier) {
+		if (who instanceof ServerPlayer player && Secrets.has(player, Secret.LONG_VIRTUE)) seconds = seconds * 3 / 2;
 		who.addEffect(new MobEffectInstance(Powers.effect(virtue, true), seconds * 20, amplifier, false, true, true));
 		who.removeEffect(Powers.effect(virtue, false));
 		if (virtue != Virtue.MENDING) return;

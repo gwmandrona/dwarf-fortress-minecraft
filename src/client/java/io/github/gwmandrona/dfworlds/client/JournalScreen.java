@@ -64,6 +64,8 @@ public final class JournalScreen extends StoneScreen {
 		FAITH("Your faith", new ItemStack(Items.ENCHANTED_BOOK)),
 		/** Opened from the first page, like the legend. */
 		WORK("Your work", new ItemStack(Items.IRON_PICKAXE)),
+		/** Opened from the page about work. */
+		GUILDS("Your guilds", new ItemStack(Items.SHIELD)),
 		/** Opened from the first page, like the legend. */
 		HOMES("Your homes", new ItemStack(Items.OAK_DOOR));
 
@@ -96,6 +98,7 @@ public final class JournalScreen extends StoneScreen {
 	private final RealmPage realm = new RealmPage(this, "Your realm", RealmPayloads.Ask::new);
 	private final RealmPage faith = new RealmPage(this, "Your faith", RealmPayloads.AskFaith::new);
 	private final RealmPage work = new RealmPage(this, "Your work", RealmPayloads.AskWork::new);
+	private final RealmPage guilds = new RealmPage(this, "Your guilds", RealmPayloads.AskGuilds::new);
 	private final RealmPage homes = new RealmPage(this, "Your homes", RealmPayloads.AskHomes::new);
 	private WorldSketch sketch;
 	private Tab tab;
@@ -236,6 +239,10 @@ public final class JournalScreen extends StoneScreen {
 		return work;
 	}
 
+	RealmPage guilds() {
+		return guilds;
+	}
+
 	RealmPage homes() {
 		return homes;
 	}
@@ -264,6 +271,8 @@ public final class JournalScreen extends StoneScreen {
 			faith.refresh();
 		} else if (tab == Tab.WORK) {
 			work.refresh();
+		} else if (tab == Tab.GUILDS) {
+			guilds.refresh();
 		} else if (tab == Tab.HOMES) {
 			homes.refresh();
 		} else if (tab == Tab.BEASTS) {
@@ -307,7 +316,8 @@ public final class JournalScreen extends StoneScreen {
 			case SKILLS -> skills.draw(graphics, view.skills(), left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case LEGEND -> legend.draw(graphics, listScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case REALM -> realm.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
-			case WORK -> work.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
+			case WORK -> withLink(graphics, work, "Your guilds", Tab.GUILDS);
+			case GUILDS -> withLink(graphics, guilds, "Your work", Tab.WORK);
 			case HOMES -> homes.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case FAITH -> {
 				int right = left + Look.WIDTH - MARGIN - PAGE, bottom = top + Look.HEIGHT - MARGIN - 16;
@@ -335,7 +345,7 @@ public final class JournalScreen extends StoneScreen {
 		return minecraft.player != null && Injuries.isOn(minecraft.player);
 	}
 
-	private void open(Tab next) {
+	void open(Tab next) {
 		tab = next;
 		firstSteps.refresh();
 		if (next == Tab.FORTRESS) {
@@ -350,6 +360,8 @@ public final class JournalScreen extends StoneScreen {
 			faith.refresh();
 		} else if (next == Tab.WORK) {
 			work.refresh();
+		} else if (next == Tab.GUILDS) {
+			guilds.refresh();
 		} else if (next == Tab.HOMES) {
 			homes.refresh();
 		} else if (next == Tab.BEASTS) {
@@ -380,12 +392,12 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (x < left + Look.WIDTH / 2) {
 			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
-				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : tab == Tab.FAITH ? faith.rows() : tab == Tab.WORK ? work.rows() : tab == Tab.HOMES ? homes.rows() : tab == Tab.BEASTS ? beasts.rows() : 1;
+				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : tab == Tab.FAITH ? faith.rows() : tab == Tab.WORK ? work.rows() : tab == Tab.GUILDS ? guilds.rows() : tab == Tab.HOMES ? homes.rows() : tab == Tab.BEASTS ? beasts.rows() : 1;
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
 			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows()
-				: tab == Tab.REALM ? realm.towns() : tab == Tab.FAITH ? faith.towns() : tab == Tab.WORK ? work.towns() : tab == Tab.HOMES ? homes.towns() : tab == Tab.BEASTS ? beasts.lines(PAGE) : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
+				: tab == Tab.REALM ? realm.towns() : tab == Tab.FAITH ? faith.towns() : tab == Tab.WORK ? work.towns() : tab == Tab.GUILDS ? guilds.towns() : tab == Tab.HOMES ? homes.towns() : tab == Tab.BEASTS ? beasts.lines(PAGE) : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
 			textScroll = Math.clamp(textScroll + step, 0, Math.max(0, rows - 1));
 		}
 		return true;
@@ -424,6 +436,7 @@ public final class JournalScreen extends StoneScreen {
 		shown.remove(Tab.REALM);
 		shown.remove(Tab.FAITH);
 		shown.remove(Tab.WORK);
+		shown.remove(Tab.GUILDS);
 		shown.remove(Tab.HOMES);
 		if (!hasWoundsTab()) {
 			shown.remove(Tab.WOUNDS);
@@ -438,7 +451,7 @@ public final class JournalScreen extends StoneScreen {
 		List<Tab> shown = shownTabs();
 		for (int i = 0; i < shown.size(); i++) {
 			Tab each = shown.get(i);
-			if ((each == (tab == Tab.LEGEND || tab == Tab.REALM || tab == Tab.FAITH || tab == Tab.WORK || tab == Tab.HOMES ? Tab.CHARACTER : tab)) == selected) {
+			if ((each == (tab == Tab.LEGEND || tab == Tab.REALM || tab == Tab.FAITH || tab == Tab.WORK || tab == Tab.GUILDS || tab == Tab.HOMES ? Tab.CHARACTER : tab)) == selected) {
 				tab(graphics, i, shown.size(), each.title, each.icon, selected, () -> open(each));
 			}
 		}
@@ -504,6 +517,13 @@ public final class JournalScreen extends StoneScreen {
 		pageButton(graphics, "Realm", Tab.REALM, x, below, third);
 		pageButton(graphics, "Faith", Tab.FAITH, x + third + 3, below, third);
 		pageButton(graphics, "Homes", Tab.HOMES, x + PAGE - third, below, third);
+	}
+
+	/** A page with a way to another one below it. */
+	private void withLink(GuiGraphicsExtractor graphics, RealmPage page, String label, Tab other) {
+		int right = left + Look.WIDTH - MARGIN - PAGE, bottom = top + Look.HEIGHT - MARGIN - 16;
+		page.draw(graphics, listScroll, textScroll, left + MARGIN, right, top + MARGIN, bottom - 2, PAGE);
+		pageButton(graphics, label, other, right, bottom, PAGE);
 	}
 
 	private void pageButton(GuiGraphicsExtractor graphics, String label, Tab page, int x, int y, int width) {

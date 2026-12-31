@@ -1,4 +1,4 @@
-"""Drawing small pictures, and writing files. Used by make_hunt.py and make_runes.py."""
+"""Drawing small pictures, and writing files. Used by make_hunt.py, make_runes.py and make_guilds.py."""
 import json
 import random
 

@@ -2,6 +2,8 @@ package io.github.gwmandrona.dfworlds.story;
 
 import io.github.gwmandrona.dfworlds.building.Kind;
 import io.github.gwmandrona.dfworlds.building.Look;
+import io.github.gwmandrona.dfworlds.fortress.Side;
+import io.github.gwmandrona.dfworlds.guild.Craft;
 import io.github.gwmandrona.dfworlds.living.Present;
 import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.story.TownPlan.Plot;
@@ -23,6 +25,8 @@ public final class Expansion {
 	public static final int VILLAGE_HOMES = 8;
 	/** This lot of a new village is for its tavern. */
 	private static final int TAVERN = 4;
+	/** Places for the house of one guild at most, half of them for large ones. */
+	public static final int GUILD_LOTS = 200;
 	private static final int CELL = TownPlan.CELL;
 
 	private Expansion() {}
@@ -107,6 +111,44 @@ public final class Expansion {
 		}
 		halls.sort(Comparator.comparingInt((Plot p) -> Math.max(Math.abs(p.x()), Math.abs(p.z()))).thenComparingInt(p -> Math.abs(p.x()) + Math.abs(p.z())));
 		return halls;
+	}
+
+	/**
+	 * Where the people of a town can put the house of a guild, the best place first. Always the same for the same town. Some of
+	 * these lie on {@link #lots} and {@link #halls}, so look at what stands there first.
+	 */
+	public static List<Plot> guildHouses(TownPlan built, Look look, Craft craft) {
+		if (!canGrow(built)) return List.of();
+		Set<List<Integer>> taken = new HashSet<>();
+		int rings = built.underground() ? MORE_RINGS + 1 : Math.min(MOST_RINGS, MORE_RINGS + built.plots().stream().mapToInt(Expansion::ringOf).max().orElse(1));
+		if (!built.underground()) {
+			built.plots().forEach(p -> cellsOf(p).forEach(taken::add));
+			built.open().forEach(o -> taken.add(List.of(o.x() / CELL, o.z() / CELL)));
+		}
+		List<Plot> large = new ArrayList<>(), small = new ArrayList<>();
+		for (int x = -rings; x <= rings; x++) {
+			for (int z = -rings; z <= rings; z++) {
+				// The main streets stay open.
+				if (x == 0 || z == 0 || taken.contains(List.of(x, z))) continue;
+				// Thieves live where nobody looks twice.
+				if (!craft.isSecret() || Math.max(Math.abs(x), Math.abs(z)) >= Math.max(2, rings - 2)) small.add(guildHouse(look, craft, x * CELL, z * CELL, 13, TownPlan.inwards(x, z)));
+				if (craft.isSecret()) continue;
+				if (x != -1 && x < rings && !taken.contains(List.of(x + 1, z))) large.add(guildHouse(look, craft, x * CELL + CELL / 2, z * CELL, 29, z < 0 ? Side.SOUTH : Side.NORTH));
+				if (z != -1 && z < rings && !taken.contains(List.of(x, z + 1))) large.add(guildHouse(look, craft, x * CELL, z * CELL + CELL / 2, 29, x < 0 ? Side.EAST : Side.WEST));
+			}
+		}
+		Comparator<Plot> nearest = Comparator.comparingInt((Plot p) -> Math.max(Math.abs(p.x()), Math.abs(p.z()))).thenComparingInt(p -> Math.abs(p.x()) + Math.abs(p.z()));
+		large.sort(nearest);
+		small.sort(nearest);
+		List<Plot> all = new ArrayList<>(large.subList(0, Math.min(large.size(), GUILD_LOTS / 2)));
+		all.addAll(small.subList(0, Math.min(small.size(), GUILD_LOTS / 2)));
+		return all;
+	}
+
+	private static Plot guildHouse(Look town, Craft craft, int x, int z, int width, Side facing) {
+		// A sign would be too much for some.
+		String name = switch (craft) { case ALCHEMISTS -> "Alchemists' hall"; case SMITHS -> "Smiths' hall"; case HUNTERS -> "Hunters' lodge"; case THIEVES -> "Old storehouse"; };
+		return new Plot(Use.GUILD, name, x, z, width, 13, 2, -1, TownPlan.lookOf(town, craft.house(), x, z), facing);
 	}
 
 	/** True if these two would stand on the same ground, or close enough to touch. */

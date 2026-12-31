@@ -19,6 +19,8 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(ShowFaith.TYPE, ShowFaith.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AskWork.TYPE, AskWork.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowWork.TYPE, ShowWork.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AskGuilds.TYPE, AskGuilds.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShowGuilds.TYPE, ShowGuilds.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AskHomes.TYPE, AskHomes.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowHomes.TYPE, ShowHomes.CODEC);
 	}
@@ -105,6 +107,27 @@ public final class RealmPayloads {
 
 		@Override
 		public Type<AskWork> type() {
+			return TYPE;
+		}
+	}
+
+	/** The same as {@link Ask}, on the page about guilds. */
+	public record AskGuilds(String action) implements CustomPacketPayload {
+		public static final Type<AskGuilds> TYPE = RealmPayloads.type("ask_guilds");
+		public static final StreamCodec<FriendlyByteBuf, AskGuilds> CODEC = StreamCodec.of((buffer, ask) -> buffer.writeUtf(ask.action, Ask.LONGEST), buffer -> new AskGuilds(buffer.readUtf(Ask.LONGEST)));
+
+		@Override
+		public Type<AskGuilds> type() {
+			return TYPE;
+		}
+	}
+
+	public record ShowGuilds(RealmView view) implements CustomPacketPayload {
+		public static final Type<ShowGuilds> TYPE = RealmPayloads.type("guilds_page");
+		public static final StreamCodec<FriendlyByteBuf, ShowGuilds> CODEC = StreamCodec.of((buffer, show) -> Show.write(buffer, show.view), buffer -> new ShowGuilds(Show.readView(buffer)));
+
+		@Override
+		public Type<ShowGuilds> type() {
 			return TYPE;
 		}
 	}

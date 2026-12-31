@@ -133,8 +133,9 @@ public final class Builder {
 		if (plot.use() == Use.FIRE) sink.set(0, 1, 0, Part.CAMPFIRE);
 	}
 
-	/** Where the barrels of a tavern or market stand. Other buildings have none. */
+	/** Where the barrels of a tavern or market stand, and the chest of a guild. Other buildings have none. */
 	public static List<int[]> barrels(Plot plot) {
+		if (plot.use() == Use.GUILD) return List.of(new int[] {0, 1, -plot.depth() / 2 + 2});
 		if (plot.use() != Use.TAVERN && plot.use() != Use.MARKET) return List.of();
 		if (plot.look() != null) return Drawings.find(plot, Stuff.BARREL);
 		List<int[]> places = new ArrayList<>();

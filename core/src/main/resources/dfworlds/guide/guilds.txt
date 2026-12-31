@@ -1,0 +1,182 @@
+= Guilds | minecraft:shield
+
+== Guilds
+id: guilds
+picture: guild-hall | The hall of a guild
+words: guild, join, member, alchemists, smiths, hunters, hall, lodge, house, keeper, prentice
+opens: did in-guild
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Guilds are people of one craft who stand together: alchemists, smiths, hunters, and some who keep quiet about what they are. Go to one of their houses, talk to whoever keeps it, and say that you want to join.
+
+First they want to see what you can do. Bring what they ask for, and you are a prentice.
+
+- The page Guilds in your journal tells which guilds there are nearby, and in which towns. So does the page of each town that you have been to.
+- You can be in one guild of each craft, but not in two of the same.
+- The keeper has [[guild-work|work]] for you. Whoever does it well [[guild-ranks|rises]], and learns [[guild-secrets|secrets]] that nobody else teaches.
+- Every guild has a character of its own, and most have a [[guild-rivals|rival]].
+
+{open journal GUILDS | Your guilds}
+
+If a town has no house for its guild yet, its people build one. Until then, look for the keeper in the tavern, on the market or in the hall.
+
+== Guild work
+id: guild-work
+icon: minecraft:paper
+picture: guild-keeper | A keeper and their work
+words: task, honor, pay, letter, supplies, order
+opens: did guild-work
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Ask the keeper of a house for work. You can have two tasks at once. Each one brings silver, and honor that counts for your [[guild-ranks|rank]].
+
+| Alchemists | want brews of a certain power, from any alembic.
+| Smiths | want a tool, a weapon or a piece of armor that you forge yourself, after they asked for it.
+| Hunters | want [[beast-parts|parts of beasts]].
+| Thieves | want something from behind a lock, and never ask how.
+| All of them | need supplies for the house, and somebody who takes a letter to another house.
+
+There is something new every three days, and each house has its own. Bring what they asked for to any house of the guild. A letter goes to the house that it is for.
+
+You can give up a task on the page Guilds in your journal. The same one does not come back.
+
+== Ranks
+id: guild-ranks
+icon: minecraft:gold_ingot
+words: fellow, warden, master, rise, promotion, trial, honor
+opens: did rose-in-guild
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Once you have enough honor, tell the keeper that you want to rise. The guild gives you a trial, and it is harder each time. There is no hurry: it waits until you are done.
+
+| Prentice | does what others do not like to do.
+| Fellow | 30 honor. Learns the first secret, gets harder work that pays better, and has a voice in the [[guild-council|council]].
+| Warden | 90 honor. Learns the second secret. Their voice counts for three.
+| Master | 200 honor. Learns the third, counts for six, and may lead the guild.
+
+An open-handed guild asks for a fifth less. A proud or a jealous one asks for a fifth more.
+
+If you leave, what you learned stays with you, but your rank is gone.
+
+== Secrets of guilds
+id: guild-secrets
+icon: minecraft:enchanted_book
+words: secret, technique, perk, second draw, hidden fold, first blow, clean cut, true eye
+opens: did knows-secret
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Every guild knows three secrets of its craft, and another guild of the same craft knows others. Ask what a guild is about before you join, and it tells you its first one. Once learned, a secret always works. You can read about yours in your journal.
+
+| Alchemists | get more out of a brew, or keep it from bursting.
+| Smiths | find more ore, waste less, and put the mark of their guild into what they make.
+| Hunters | come closer, strike first, and learn from every kill.
+| Thieves | are hard to see and hard to hold.
+
+--- did knows-secret | Learn one, and you will know what to look for.
+Some of the best: The second draw gives you two brews for one in every third pot. The hidden fold gives everything you forge a trait, always the same one, and another guild of smiths folds in another. The first blow makes your first strike against an unhurt beast half as strong again.
+
+The only way to the secrets of a rival is through their [[guild-rivals|book]].
+
+== Rivals and feuds
+id: guild-rivals
+icon: dfworlds:guild_ledger
+about: dfworlds:guild_ledger
+words: rival, feud, ledger, book, enemy, banned, quarrel
+opens: item dfworlds:guild_ledger
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Most guilds have a rival, and will tell you why. Sometimes that turns into a feud. Then they take members, orders and whole houses from each other, with or without you.
+
+- During a feud, the houses of the rival are closed to you.
+- A fellow gets another kind of task then: the ledger of the rival. It lies under lock in the chest of their house. You need [[thieves-tools|thieves' tools]] for it.
+- Whoever brings it harms the rival, and reads one of its secrets before the book is locked away.
+- The rival knows who it was. Their houses stay closed until you pay 20 silver to make up for it.
+
+A guild that is hurt often enough loses a house, and the other one may move in. A guild without any house is gone for good.
+
+== The council
+id: guild-council
+icon: minecraft:bell
+words: vote, council, lead a guild, dues, feast, motion, politics
+opens: did voted-in-guild, did leads-guild
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Every season, the council of a guild decides what to do next: open a house in another town, start a feud or end it, help a town in need, or pay its members better. From the rank of fellow on, you have one vote a season. Ask the keeper what the council talks about.
+
+What it decides really happens. New houses are built in the towns, and people tell of it.
+
+A master can lead the guild. That costs 50 silver, for a feast. From then on, the council does what you say, and you get a share of what the guild earns: about 8 silver a season, and half of that during a feud. Collect it from any keeper, at least once a year.
+
+== Thieves
+id: thieves
+icon: dfworlds:valuable
+picture: guild-den | Below an old storehouse
+about: dfworlds:valuable
+words: thief, fence, stolen goods, burglar, den, storehouse, sell loot, valuable
+opens: item dfworlds:valuable, did found-den, did stole-unseen
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Nobody tells you where thieves meet. Steal something without being seen, and they will find you.
+
+- What they want lies behind a [[thieves-tools|lock]]: rings, cups, figures and small boxes. No honest trader buys such things.
+- You can also reach into the pockets of townspeople. Sneak up from behind with an empty hand, and use them. If they feel it, they shout.
+- The guild's fence pays what a piece is worth. For pieces from the same town it is only half, because somebody might know them. In one day fences pay about 24 silver.
+- For some silver, the guild also makes a town [[being-seen|forget you]].
+
+--- did found-den | Get a note from them first.
+The old storehouse is only the upper half. Look for the ladder in the corner.
+
+== Locks
+id: thieves-tools
+icon: dfworlds:thieves_tools
+picture: guild-lock | Two pins are up
+about: dfworlds:thieves_tools
+words: lockpick, pick, chest, lock, burglary, pins, false bottom, steal
+opens: item dfworlds:thieves_tools, did picked-lock
+docs: guilds.md
+code: guild
+added: 2026-12-31
+
+Use thieves' tools on a chest or barrel that belongs to a town. What lies on top is seldom worth it. The precious things are behind a false bottom, and that has a lock.
+
+{recipe dfworlds:thieves_tools}
+
+The pins go up in a certain order. Push one, with the mouse or with the keys 1 to 7.
+
+- If it was the right one, it holds.
+- If it was a wrong one, it falls back and takes the last one with it. But you feel whether the next one is farther left or farther right.
+- Every wrong push wears out the tools.
+- Large towns have locks with six pins, small places with four. Guild houses have one more.
+
+Look around before every push. Each one can be the one that somebody sees. After four days, there is something behind a lock again.
+
+== Being seen
+id: being-seen
+icon: minecraft:ender_eye
+words: stealth, sneak, witness, guards search, heat, watchful, dark, hide, caught
+docs: guilds.md, civic-life.md
+code: guild
+added: 2026-12-31
+
+People see a theft from 24 blocks away. Sneaking in full light changes little. Sneaking in the dark brings that down to about a third, and an Ambusher does better still.
+
+Even if nobody saw you, people notice that things are gone. The page Guilds in your journal tells what each town says.
+
+- The more it talks, the farther people look around.
+- Once it talks enough, guards look into the bags of whoever carries something that was stolen in this town. Keep 4 blocks away from them, or get it out of town.
+- What they find they take, and it counts as [[crime|theft]].
+- Every day it calms down a little. A theft that somebody saw takes about four days, one that nobody saw takes one.

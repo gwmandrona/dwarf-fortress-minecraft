@@ -311,7 +311,8 @@ public class CivicGameTest {
 		ItemStack relic = Loot.tryOut(visit.player(), Tier.UNIQUE);
 		helper.assertTrue(relic.has(DataComponents.CUSTOM_NAME), "It has no name: " + relic);
 		String name = relic.getHoverName().getString();
-		helper.assertTrue(visit.town().story().world().artifacts().stream().anyMatch(a -> Names.title(a.name()).equals(name)), "Nobody knows of " + name);
+		// What was just won is not in the town as it was when the player came.
+		helper.assertTrue(StoryModule.storyOf(visit.town().level()).orElseThrow().world().artifacts().stream().anyMatch(a -> Names.title(a.name()).equals(name)), "Nobody knows of " + name);
 		helper.assertTrue(relic.get(DataComponents.LORE).lines().stream().anyMatch(l -> l.getString().contains(" won ")), "Not written down: " + relic.get(DataComponents.LORE));
 		ItemStack storied = Loot.tryOut(visit.player(), Tier.STORIED);
 		helper.assertTrue(storied.has(DataComponents.CUSTOM_NAME) && storied.isEnchanted(), "Without a story: " + storied);

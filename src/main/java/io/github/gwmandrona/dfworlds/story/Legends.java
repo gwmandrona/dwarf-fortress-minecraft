@@ -18,6 +18,7 @@ import io.github.gwmandrona.dfworlds.curse.Affliction;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.embark.Origins;
 import io.github.gwmandrona.dfworlds.faith.Faith;
+import io.github.gwmandrona.dfworlds.fighting.Fighting;
 import io.github.gwmandrona.dfworlds.guide.GuideBook;
 import io.github.gwmandrona.dfworlds.job.Jobs;
 import io.github.gwmandrona.dfworlds.legend.Farewell;
@@ -324,6 +325,7 @@ public final class Legends {
 		Tribes.forget(level, player);
 		Standing.begin(player, Map.of());
 		PlayerSkills.forget(player);
+		Fighting.forget(player);
 		Faith.forget(player);
 		Creeds.forget(player);
 		Affliction.forget(player);

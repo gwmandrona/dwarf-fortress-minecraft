@@ -47,6 +47,8 @@ public enum Setting {
 			"About every 15 minutes in each evil land. There is a warning, and a roof helps.", "On most of your visits, and more of the dead at once.")),
 	PIRATES(Group.DANGERS, "Pirates", "Black sails that chase your ship, and the traders you guard, on the open sea.",
 		dangers("Nobody bothers you at sea.", "Half as often, with smaller crews.", "Now and then on a long trip, more often with freight on board.", "Twice as often, with larger crews.")),
+	SKILLED_FOES(Group.DANGERS, "Skilled enemies", "Leaders, soldiers and outlaws who use special moves. You can see them coming.",
+		dangers("Nobody but you and the masters uses moves.", "Every leader and one in ten others, with weaker blows.", "Every leader and one in five others.", "Every leader and two in five others, with harder blows.")),
 	INJURIES(Group.DANGERS, "Lasting injuries", "Hard hits can cut you or break a bone.",
 		onOff(false, "It takes time or treatment to heal.", "Nobody is wounded. Turning it off heals everyone.")),
 	FINAL_DEATH(Group.DANGERS, "Death is final", "What happens when your character dies.",

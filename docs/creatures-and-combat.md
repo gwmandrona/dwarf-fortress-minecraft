@@ -137,6 +137,8 @@ Skills improve by use, with DF's names (Dabbling, Novice, Adequate ... Legendary
 |---|---|---|
 | Swordsman, Axeman, Maceman, Spearman | Hitting with that weapon | +25% damage with it |
 | Archer | Hitting with a bow or crossbow | +25% arrow damage |
+| Striker | Hitting with bare hands | +100% damage with them |
+| Dodger | [Reading the moves](fighting-styles.md#enemies-who-know-moves) of enemies | Those you read stay open 50% longer |
 | Fighter | Any melee hit | +10% attack speed |
 | Shield user | Blocking a hit | Shield recovers from being disabled twice as fast |
 | Armor user | Taking a hit in armor | Up to 20% knockback resistance |

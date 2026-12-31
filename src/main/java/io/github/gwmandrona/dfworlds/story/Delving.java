@@ -10,6 +10,7 @@ import io.github.gwmandrona.dfworlds.dungeon.Make;
 import io.github.gwmandrona.dfworlds.dungeon.Riddle;
 import io.github.gwmandrona.dfworlds.dungeon.Room;
 import io.github.gwmandrona.dfworlds.dungeon.Spot;
+import io.github.gwmandrona.dfworlds.fighting.ManualItem;
 import io.github.gwmandrona.dfworlds.fortress.Side;
 import io.github.gwmandrona.dfworlds.guide.Milestone;
 import io.github.gwmandrona.dfworlds.guide.Progress;
@@ -422,6 +423,7 @@ public final class Delving {
 				Container chest = chest(level, pos, spot.side());
 				Stores.put(chest, item("dfworlds:silver_coin", 8 + 3 * dungeon.danger()));
 				Stores.put(chest, random.nextInt(3) == 0 ? HuntersPage.create(level, random) : Samples.of(level, Samples.PAGE, random));
+				ManualItem.perhaps(level, random, 3).forEach(manual -> Stores.put(chest, manual));
 				Stores.put(chest, Loot.stack(level, pos, Finder.of(dungeon.danger() >= 4 ? Tier.RARE : Tier.FINE, random), random));
 				if (random.nextBoolean()) Stores.put(chest, RubbingItem.create(level, random));
 			}

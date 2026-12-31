@@ -30,6 +30,9 @@ public enum Milestone {
 	BUTCHERED, KNOWS_WEAKNESS,
 	READ_RUNES, CARVED_RUNES,
 	FOUNDED_PLACE, SERVES_RULER, HOLDS_LAND, WEARS_CROWN,
+	HEARD_OF_STYLE, LEARNED_MOVE, USED_MOVE, READ_MOVE, WON_DUEL,
+	/** All three lessons of one. */
+	LEARNED_STYLE,
 	/** People have a byname for them. */
 	HAS_BYNAME;
 

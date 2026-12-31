@@ -22,6 +22,7 @@ final class HudOptions {
 		STATE("Your condition", "Wounds, curses, charges against you, gear about to break. Only while there is something to tell."),
 		PARTY("Party", "The health of your companions, and who follows you."),
 		PURSE("Purse", "The coins you carry, in the lower right corner."),
+		MOVES("Special moves", "Your focus and your moves below the crosshair, and what an enemy is about to do. Hidden, you have to watch and listen."),
 		SKILLS("Skill gains", "A line that shows how far a skill is, whenever you practice it.");
 
 		final String title;

@@ -109,7 +109,7 @@ public class InterfaceClientTest implements FabricClientGameTest {
 			context.waitTicks(60);
 			picture(context, "character");
 			// The button under the best skills leads to all of them.
-			click(context, 1266, 912);
+			click(context, 1080, 840);
 			click(context, 500, 250);
 			picture(context, "skills-combat");
 			click(context, 780, 250);

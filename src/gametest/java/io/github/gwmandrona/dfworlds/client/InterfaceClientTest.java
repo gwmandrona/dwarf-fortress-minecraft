@@ -320,6 +320,11 @@ public class InterfaceClientTest implements FabricClientGameTest {
 				player.level().addFreshEntity(foe);
 				ids[i] = foe.getId();
 			}
+			// The player stands outside the town, where nobody has to come by.
+			Villager neighbor = EntityTypes.VILLAGER.create(player.level(), EntitySpawnReason.EVENT);
+			neighbor.setNoAi(true);
+			neighbor.setPos(player.getX() - 12, player.getY() + 0.5, player.getZ() + 2);
+			player.level().addFreshEntity(neighbor);
 			player.connection.teleport(player.getX(), player.getY(), player.getZ(), 206, 5);
 			return ids;
 		});

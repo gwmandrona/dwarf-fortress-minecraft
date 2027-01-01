@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.creature.mixin;
 import io.github.gwmandrona.dfworlds.guild.Secrets;
 import io.github.gwmandrona.dfworlds.alchemy.Powers;
 import io.github.gwmandrona.dfworlds.blight.Growths;
+import io.github.gwmandrona.dfworlds.creature.Challenge;
 import io.github.gwmandrona.dfworlds.creature.Childhood;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Kin;
@@ -39,6 +40,11 @@ abstract class LivingEntityMixin {
 		if (Childhood.isChild(target) || target.entityTags().contains(MobRoles.HELD_TAG) || Surrender.hasSurrendered(self) || Obedience.spares(self, target) || Surrender.hasSurrendered(target)
 				// A stray blow turns neither the dead against whoever called them, nor soldiers against whoever fights beside them.
 				|| target instanceof ServerPlayer player && Necromancers.isServantOf(self, player) || Soldiers.isComrade(self, target)) {
+			result.setReturnValue(false);
+			return;
+		}
+		// Guards and soldiers say so before they fight a player.
+		if (result.getReturnValue() && target instanceof ServerPlayer player && self.level() instanceof ServerLevel here && CreatureModule.isDfLevel(here) && Challenge.holdsBack(self, player)) {
 			result.setReturnValue(false);
 			return;
 		}

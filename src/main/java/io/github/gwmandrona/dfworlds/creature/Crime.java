@@ -121,7 +121,7 @@ public final class Crime {
 
 	static void init() {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, dealt, taken, blocked) -> {
-			if (source.getEntity() instanceof ServerPlayer player && taken > 0 && isVictim(victim, player)) {
+			if (source.getEntity() instanceof ServerPlayer player && taken > 0 && isVictim(victim, player) && !(victim.isAlive() && Challenge.isStray(player, victim))) {
 				assault(player, victim);
 			}
 			if (victim instanceof ServerPlayer player && taken > 0 && source.getEntity() instanceof LivingEntity attacker
@@ -159,7 +159,7 @@ public final class Crime {
 	}
 
 	/** True if hurting this creature is a crime, not self-defense or war. */
-	private static boolean isVictim(LivingEntity victim, ServerPlayer player) {
+	static boolean isVictim(LivingEntity victim, ServerPlayer player) {
 		Role role = MobRoles.of(victim);
 		return CreatureModule.isDfLevel(player.level())
 			// Whoever strikes a vampire was right, whatever name they went by.

@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.creature;
 
+import io.github.gwmandrona.dfworlds.society.Alarm;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -90,7 +91,7 @@ public final class Listening {
 
 	/** True while someone has more urgent things to do than talk. */
 	public static boolean isInDanger(Mob mob) {
-		return mob.getTarget() != null || mob.getBrain().isActive(Activity.PANIC) || mob.isOnFire()
+		return mob.getTarget() != null || mob.getBrain().isActive(Activity.PANIC) || Alarm.isAlarmed(mob) || mob.isOnFire()
 			|| mob.getLastHurtByMob() != null && mob.tickCount - mob.getLastHurtByMobTimestamp() < ALARM_TICKS;
 	}
 }

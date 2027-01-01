@@ -92,6 +92,7 @@ public final class StoryModule {
 		});
 		Smiths.init();
 		TownNotices.init();
+		Watch.init();
 		Legends.init();
 		StoryCommands.init();
 		HistoryRules.init();

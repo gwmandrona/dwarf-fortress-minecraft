@@ -61,7 +61,7 @@ docs: embark.md
 Before you set out, you choose a people, a hometown, skills and goods. Skills and goods come out of the same 50 points. If you do not care, everything is filled in already.
 
 | Your own people | They respect you from the start, and may join you right away.
-| Their enemies | Their guards attack you. One good deed is a first step out of it.
+| Their enemies | Their guards [[warnings|warn you]] to keep away, and then attack. One good deed is a first step out of it.
 | Outsiders | They belong nowhere, and nobody has anything against them.
 | Goblins | They attack nearly everyone. If you are one of them, they spare you.
 

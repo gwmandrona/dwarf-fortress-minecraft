@@ -289,7 +289,7 @@ public class HusbandryGameTest {
 			})
 			.thenWaitUntil(() -> helper.assertTrue(!zombie[0].isAlive() || zombie[0].getLastHurtByMob() == bear, "The bear does not defend its owner"))
 			.thenExecute(() -> {
-				check(player.isAlive() && villager.isAlive() && pet.isAlive(), "It fought the wrong ones");
+				check(player.isAlive() && villager.isAlive() && pet.isAlive(), "It fought the wrong ones: player " + player.getHealth() + ", villager " + villager.getHealth() + " hurt by " + villager.getLastDamageSource() + ", pet " + pet.getHealth());
 				zombie[0].discard();
 				bear.discard();
 				pet.discard();

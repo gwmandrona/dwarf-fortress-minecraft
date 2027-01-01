@@ -34,6 +34,7 @@ Traders walk from town to town. Rumors tell you of one, and its mark moves with 
 
 - Ask "Do you need another guard?", and you are paid when you arrive. Stay within 48 blocks. Guarded caravans are attacked more often, so be ready.
 - You can also rob them. Companions beside you scare off their guards. Everyone hears of it.
+- If their people are at war with yours, the guards tell you to keep your distance. Stay 7 blocks away, and nothing happens. See [[warnings|When guards warn you]].
 - Help one without being asked, and they will thank you.
 
 A caravan that arrives brings a part of what a town is [[shortages|short of]]. One that never does is missed.
@@ -58,7 +59,7 @@ Peoples at war send armies along the roads. Rumors tell you where they march. Us
 
 Their enemy will hold it against you.
 
-Soldiers of any people but goblins leave you alone until you hit one. Goblin armies attack everyone.
+Soldiers of any people but goblins leave you alone until you hit one twice, or [[warnings|warn you]] first. Goblin armies attack everyone.
 
 A few soldiers stand for the whole army. However it ends, people will tell of it.
 

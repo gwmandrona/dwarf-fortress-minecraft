@@ -30,7 +30,7 @@ public final class Kin {
 
 	private static boolean spares(Role role, int civ, ServerPlayer player) {
 		if (StoryModule.serves(player, civ)) return !Standing.isEnemy(player, civ);
-		return Origins.of(player).filter(origin -> !Standing.isEnemy(player, civ) && !Soldiers.holdsGrudge(player, civ)
+		return Origins.of(player).filter(origin -> !Standing.isEnemy(player, civ) && !Soldiers.holdsGrudge(player, civ) && !Challenge.isFighting(player, civ)
 			&& !Allegiance.areEnemies(new Allegiance.Member(role, civ), new Allegiance.Member(Peoples.roleOf(origin.race()), origin.civId()),
 				ExportedWorld.of(player.level()).relations())).isPresent();
 	}

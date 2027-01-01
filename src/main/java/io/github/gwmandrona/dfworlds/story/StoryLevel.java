@@ -515,7 +515,7 @@ public final class StoryLevel {
 	boolean isDrawn(BlockPos pos) { return plotsIn(ChunkPos.containing(pos)).stream().anyMatch(p -> p.plot().look() != null && drawn(p, pos)); }
 
 	/** Buildings above ground whose plot has this column. */
-	boolean isOnPlot(int x, int z) { return plotsIn(new ChunkPos(x >> 4, z >> 4)).stream().anyMatch(p -> covers(p, x, z)); }
+	public boolean isOnPlot(int x, int z) { return plotsIn(new ChunkPos(x >> 4, z >> 4)).stream().anyMatch(p -> covers(p, x, z)); }
 
 	/** The field or garden that this column is in. */
 	Optional<TownPlan.Open> yardAt(int x, int z) {
@@ -528,7 +528,7 @@ public final class StoryLevel {
 	}
 
 	/** Worked out once for each site, from how it was laid out. */
-	List<TownPlan.Open> yards(PlacedSite place) { return built.yards.computeIfAbsent(place.site().id(), id -> place.plan().open()); }
+	public List<TownPlan.Open> yards(PlacedSite place) { return built.yards.computeIfAbsent(place.site().id(), id -> place.plan().open()); }
 
 	/** Places whose streets reach into this chunk. */
 	List<PlacedSite> streetsIn(ChunkPos chunk) { return streetsByChunk.getOrDefault(chunk.pack(), List.of()); }

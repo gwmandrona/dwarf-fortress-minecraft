@@ -1,5 +1,8 @@
 package io.github.gwmandrona.dfworlds.creature.mixin;
 
+import io.github.gwmandrona.dfworlds.society.Routines;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import org.spongepowered.asm.mixin.Unique;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import io.github.gwmandrona.dfworlds.coin.Market;
 import io.github.gwmandrona.dfworlds.creature.Companions;
@@ -38,6 +41,20 @@ abstract class VillagerMixin {
 	private boolean dfworlds$leaveRoutine(Brain<Villager> brain, ServerLevel level, LivingEntity villager) {
 		Villager self = (Villager) (Object) this;
 		return !Companions.isTravelling(self) && !Guards.isFighting(self) && !Duels.isDueling(self);
+	}
+
+	@Unique
+	private WalkTarget dfworlds$way;
+
+	@Inject(method = "customServerAiStep", at = @At("HEAD"))
+	private void dfworlds$rememberWay(ServerLevel level, CallbackInfo info) {
+		dfworlds$way = ((Villager) (Object) this).getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
+	}
+
+	/** People in a town do not stroll about for nothing. */
+	@Inject(method = "customServerAiStep", at = @At("TAIL"))
+	private void dfworlds$settle(ServerLevel level, CallbackInfo info) {
+		Routines.settle((Villager) (Object) this, dfworlds$way);
 	}
 
 	/** The anvils and looms in a town belong to those who live there. History knows who has which trade, so nobody else takes one up because of them. */

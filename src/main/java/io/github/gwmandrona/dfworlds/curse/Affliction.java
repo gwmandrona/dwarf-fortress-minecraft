@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.curse;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
+import io.github.gwmandrona.dfworlds.creature.Challenge;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Crime;
@@ -284,6 +285,7 @@ public final class Affliction {
 		// Guards know a monster when they see one.
 		for (Mob guard : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(GUARD_RANGE), m -> m.isAlive() && m.getTarget() == null
 				&& (MobRoles.of(m) == Role.GUARD || MobRoles.of(m) == Role.SOLDIER) && m.hasLineOfSight(player))) {
+			Challenge.call(player, MobRoles.civilizationOf(guard));
 			guard.setTarget(player);
 		}
 	}
@@ -298,6 +300,7 @@ public final class Affliction {
 		if (CHANGED.remove(player.getUUID()) == null) {
 			return;
 		}
+		Challenge.forgive(player);
 		remove(player, Attributes.SCALE, "werebeast");
 		remove(player, Attributes.STEP_HEIGHT, "werebeast");
 		remove(player, Attributes.ATTACK_DAMAGE, "werebeast");

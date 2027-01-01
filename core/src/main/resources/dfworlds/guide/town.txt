@@ -3,7 +3,6 @@
 == Towns
 id: towns
 picture: towns-streets | A town whose streets grew with it
-about: GUARD
 words: town, city, village, hamlet, hall, gate, castle, building, house, architecture
 opens: did in-town
 docs: towns-and-stories.md, buildings.md
@@ -19,7 +18,7 @@ Every people builds in its own way.
 
 - Right-click an engraving in the wall of a building, on the right as you come in, to learn what happened there.
 - Streets lead from the square in the middle to all sides, and lanes branch off. No two towns have the same ones.
-- An iron golem and some guards watch over each town.
+- An iron golem and up to four guards watch over each town. The guards walk from post to post, by night with a lantern. Use one to hear what they think of you.
 - Banners in the streets show who holds it. A conquered town flies those of its conqueror.
 
 == Towns that change

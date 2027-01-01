@@ -28,6 +28,7 @@ public final class CreatureModule {
 		Crime.init();
 		Surrender.init();
 		Soldiers.init();
+		Challenge.init();
 		March.init();
 		Companions.init();
 		Guards.init();

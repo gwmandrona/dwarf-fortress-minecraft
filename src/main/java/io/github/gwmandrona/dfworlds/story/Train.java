@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.caravan.Wares;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Market;
 import io.github.gwmandrona.dfworlds.coin.Prices;
+import io.github.gwmandrona.dfworlds.creature.Challenge;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Surrender;
@@ -337,6 +338,7 @@ final class Train {
 
 	/** Turns the guards on a player. */
 	void fightBack(LivingEntity attacker) {
+		if (attacker instanceof ServerPlayer player) Challenge.call(player, caravan.civ);
 		for (Mob guard : guards()) {
 			// Soldiers leave players alone who did nothing to them.
 			guard.setLastHurtByMob(attacker);

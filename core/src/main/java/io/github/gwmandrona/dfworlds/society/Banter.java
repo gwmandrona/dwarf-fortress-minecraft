@@ -12,7 +12,12 @@ public final class Banter {
 		"Remember that winter? We laughed for weeks.");
 	private static final List<String> NEIGHBOURS = List.of("Good day to you.", "They say the weather will turn.", "Busy day?", "I do not think we have ever really talked, you and I.");
 
+	private static final List<String> RULER = List.of("An honor, as always.", "We are in good hands with you.", "If you have a moment, there is a matter of taxes.", "I bow to the crown, as ever.");
+
 	private Banter() {}
+
+	/** To someone who leads the town, unless the two are close. */
+	public static String toRuler(int luck) { return pick(RULER, luck); }
 
 	/**
 	 * @param bond   what the two think of each other

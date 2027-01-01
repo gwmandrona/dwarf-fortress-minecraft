@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.travel;
 
+import io.github.gwmandrona.dfworlds.creature.Challenge;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.geo.SurfaceHeight;
 import io.github.gwmandrona.dfworlds.husbandry.Cavalry;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -62,6 +64,8 @@ public final class Foes {
 				if (peril.kind() == Peril.Kind.PATROL) {
 					Cavalry.equip(level, foe, peril.who(), story.history().entity(peril.who()).map(Entity::race).orElse("HUMAN"), true);
 				}
+				// These do not wait for an answer.
+				if (peril.kind() == Peril.Kind.PATROL && victim instanceof ServerPlayer player) Challenge.call(player, peril.who());
 				foe.setTarget(victim);
 				foes.add(foe);
 			}

@@ -4,6 +4,7 @@ import io.github.gwmandrona.dfworlds.caravan.Wares;
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Market;
 import io.github.gwmandrona.dfworlds.coin.Prices;
+import io.github.gwmandrona.dfworlds.creature.Challenge;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.story.Ports;
 import java.util.ArrayList;
@@ -227,6 +228,7 @@ final class Crew implements Ship.Captain {
 			LivingEntity foe = raider == null ? null : raider.crew().stream().filter(p -> p.getVehicle() == ship).findFirst().orElse(null);
 			if (foe == null) foe = foes.stream().map(level::getPlayerByUUID).filter(p -> p != null && p.distanceTo(sailor) < 24).findFirst().orElse(null);
 			if (foe != null) {
+				if (foe instanceof ServerPlayer player) Challenge.call(player, voyage.civ);
 				sailor.setLastHurtByMob(foe);
 				sailor.setTarget(foe);
 			}

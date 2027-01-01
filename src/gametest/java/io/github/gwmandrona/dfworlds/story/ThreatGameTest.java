@@ -217,4 +217,27 @@ public class ThreatGameTest {
 		if (!seat && threat.doom().standing().isEmpty()) threat.living().hasten(null, 2, WorldScale.of(threat.story().world()).tileAt(player.getBlockX() + 200, player.getBlockZ()));
 		return ThreatCommands.go(threat, player, seat ? DoomData.SEAT : threat.doom().standing().getFirst().id());
 	}
+
+	/** For the client test. The threat is over, so that another one can begin. */
+	public static void end(ServerLevel level) {
+		LivingWorld living = StoryModule.livingOf(level).orElseThrow();
+		if (living.threat().doom() != null) living.defy("Nobody", io.github.gwmandrona.dfworlds.doom.Defiance.of(io.github.gwmandrona.dfworlds.doom.Defiance.Kind.BIND));
+	}
+
+	/** For the client test: the threat itself, or null while it sleeps. */
+	public static Mob foe(ServerLevel level) { return StoryModule.livingOf(level).orElseThrow().threat().fight().foe(); }
+
+	/** For the client test. Gives what the threat comes from, and lets the player know everything about it. */
+	public static Origin learn(ServerPlayer player) {
+		Threat threat = Threat.at(player).orElseThrow();
+		if (threat.doom() == null) return null;
+		for (Truth truth : Truth.values()) threat.learn(player, truth);
+		return threat.doom().origin();
+	}
+
+	/** For the client test: the middle of the floor. */
+	public static BlockPos middle(ServerLevel level, boolean seat) {
+		Threat threat = StoryModule.livingOf(level).orElseThrow().threat();
+		return threat.data().place(seat ? DoomData.SEAT : threat.doom().standing().getFirst().id());
+	}
 }

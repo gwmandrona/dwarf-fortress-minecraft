@@ -350,8 +350,8 @@ final class Dooms {
 		while (doom() != null && !doom().isOver() && doom().stage() < Math.min(stage, Doom.LAST_STAGE)) stage(doom().stage() + 1);
 	}
 
-	/** For trying it out. A foothold rises on this tile, whatever is there. */
+	/** For trying it out. A foothold rises on free land near this tile. */
 	void raiseAt(Coord tile, Random dice) {
-		if (doom() != null && !doom().isOver()) raise(tile, dice);
+		if (doom() != null && !doom().isOver()) raise(free(tile, 2, dice, List.of(tileOf(doom().seat()))), dice);
 	}
 }

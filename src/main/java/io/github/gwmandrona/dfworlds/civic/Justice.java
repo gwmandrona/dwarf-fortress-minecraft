@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.civic;
 
 import io.github.gwmandrona.dfworlds.coin.Coins;
 import io.github.gwmandrona.dfworlds.coin.Money;
+import io.github.gwmandrona.dfworlds.creature.Challenge;
 import io.github.gwmandrona.dfworlds.creature.Crime;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.PlayerSkills;
@@ -62,6 +63,7 @@ final class Justice {
 
 	static void init() {
 		Crime.WITNESSED.register(Justice::charge);
+		Challenge.setWanted((player, civ) -> StoryModule.storyOf(player.level()).isEmpty() || !docket(player, civ).isClean());
 		ServerLivingEntityEvents.ALLOW_DEATH.register((victim, source, amount) -> {
 			if (!(victim instanceof ServerPlayer player) || !(source.getEntity() instanceof LivingEntity guard) || MobRoles.of(guard) != Role.GUARD) {
 				return true;
@@ -262,6 +264,7 @@ final class Justice {
 	}
 
 	private static void calmGuards(ServerPlayer player, int civ) {
+		Challenge.forgive(player);
 		for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(GUARDS_NEARBY),
 				m -> m.getTarget() == player && Standing.peopleOf(player.level(), MobRoles.civilizationOf(m)) == civ)) {
 			mob.setTarget(null);

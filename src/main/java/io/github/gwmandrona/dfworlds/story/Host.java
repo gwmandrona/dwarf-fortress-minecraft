@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.story;
 import io.github.gwmandrona.dfworlds.army.Ranks;
 import io.github.gwmandrona.dfworlds.blight.CursedLands;
 import io.github.gwmandrona.dfworlds.caravan.Road;
+import io.github.gwmandrona.dfworlds.creature.Challenge;
 import io.github.gwmandrona.dfworlds.creature.Listening;
 import io.github.gwmandrona.dfworlds.creature.March;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
@@ -224,6 +225,7 @@ final class Host {
 
 	/** Turns everyone on a player. */
 	void fightBack(LivingEntity attacker) {
+		if (attacker instanceof ServerPlayer player) Challenge.call(player, army.orders.civ());
 		for (Mob soldier : standing()) {
 			soldier.setLastHurtByMob(attacker);
 			soldier.setTarget(attacker);

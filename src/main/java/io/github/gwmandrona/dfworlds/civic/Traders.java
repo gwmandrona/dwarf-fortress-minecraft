@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.civic;
 
+import io.github.gwmandrona.dfworlds.society.Alarm;
 import io.github.gwmandrona.dfworlds.building.TradeFloor;
 import io.github.gwmandrona.dfworlds.faith.Faith;
 import io.github.gwmandrona.dfworlds.creature.Standing;
@@ -116,7 +117,7 @@ final class Traders {
 
 	/** Called every tick after a trader or banker has decided where to go. Others stroll through town, but these stay at their post. */
 	static void guide(Villager keeper) {
-		if (!keeper.hasHome() || keeper.isSleeping() || keeper.getBrain().isActive(Activity.PANIC)) {
+		if (!keeper.hasHome() || keeper.isSleeping() || keeper.getBrain().isActive(Activity.PANIC) || Alarm.isAlarmed(keeper)) {
 			return;
 		}
 		BlockPos post = keeper.getHomePosition();

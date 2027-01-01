@@ -40,6 +40,9 @@ public final class NamedCreatures {
 	/** Marks the nameless demons of the underworld. */
 	public static final String FIEND_TAG = "dfworlds.fiend";
 
+	/** On the guards of a town. */
+	public static final String WATCH_TAG = "dfworlds.watch";
+
 	private static final Set<String> CITIZENS = Set.of("DWARF", "HUMAN", "ELF", "GNOME", "KOBOLD");
 
 	private static final double VAMPIRE_HEALTH = 60;
@@ -181,7 +184,7 @@ public final class NamedCreatures {
 	}
 
 	private static Mob spawnFighter(ServerLevel level, BlockPos pos, HistoricalFigure figure, Role role, int civId, String race,
-			String title, Item axe) {
+			String title, Item axe, String... tags) {
 		// Leaders fight up close, and about a third of the others shoot.
 		boolean shoots = figure == null && level.getRandom().nextInt(3) == 0;
 		EntityType<? extends Mob> type = shoots ? EntityTypes.PILLAGER : EntityTypes.VINDICATOR;
@@ -202,6 +205,9 @@ public final class NamedCreatures {
 			mob.addTag(FIGURE_TAG + figure.id());
 			mob.setCustomName(Component.literal(capitalized(figure.name())));
 		}
+		for (String tag : tags) {
+			mob.addTag(tag);
+		}
 		mob.setPersistenceRequired();
 		return level.addFreshEntity(mob) ? mob : null;
 	}
@@ -219,6 +225,11 @@ public final class NamedCreatures {
 		boolean goblin = race.equalsIgnoreCase("GOBLIN");
 		return spawnFighter(level, pos, figure, goblin ? Role.GOBLIN : Role.SOLDIER, civId, race, goblin ? "Goblin" : "Soldier",
 			figure == null ? Items.IRON_AXE : Items.DIAMOND_AXE);
+	}
+
+	/** Spawns a guard for a town. They keep the peace there, and never leave it. */
+	public static Mob spawnWatchman(ServerLevel level, BlockPos pos, int civId, String race, String staffTag) {
+		return spawnFighter(level, pos, null, Role.GUARD, civId, race, race.equalsIgnoreCase("DWARF") ? "Hall Guard" : race.equalsIgnoreCase("ELF") ? "Grove Warden" : "Town Guard", Items.IRON_AXE, WATCH_TAG, staffTag);
 	}
 
 	/**

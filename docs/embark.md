@@ -18,7 +18,7 @@ Escape opens the game menu. The choice waits until you come back, even if you le
 | | Your standing at the start |
 |---|---|
 | Your own civilization | +25, Respected. Its people may join you as companions right away. |
-| Civilizations at war with it | -50, Enemy. Guards attack you, and villagers won't trade. One good deed for them is a first step out of it. |
+| Civilizations at war with it | -50, Enemy. Guards warn you to keep 7 blocks away, and attack if you do not. Villagers won't trade. One good deed for them is a first step out of it. |
 | Peoples who would fight each other on sight, such as goblins and elves | -15, Distrusted |
 | Everyone else, and everyone if you are an outsider | 0 |
 

@@ -55,6 +55,8 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 /** What a named person says to a player: thanks for a promise kept, a plea for help, or a story. */
 final class Conversation {
 	private static final int QUEST_STANDING = 10;
+	/** Letters that fit under a name on the conversation screen. */
+	private static final int WIDEST_ROLE = 46;
 	private static final String ACCEPT = "accept:";
 	private static final String STORY = "story";
 	private static final String TRADE = "trade";
@@ -721,8 +723,11 @@ final class Conversation {
 			String role = heals ? "healer" : teaches ? "fighting master" : forges ? "smith" : speaker.associatedType().isBlank() || job.equals("standard") ? Names.race(speaker) : job;
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			String known = home.isEmpty() ? role : role + " of " + home;
+			String nature = PersonalTalk.natureOf(speaker).describe();
+			if (known.length() + nature.length() < WIDEST_ROLE) known += ", " + nature;
+			String about = known;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, ThreatTalk.with(threat(), Jobs.with(player, story, speaker, site, withWant(site, withStyle(speaker, site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))), STORY, FAITH))));
+				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(about), words, ThreatTalk.with(threat(), Jobs.with(player, story, speaker, site, withWant(site, withStyle(speaker, site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))), STORY, FAITH))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

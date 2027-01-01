@@ -46,7 +46,7 @@ public final class Soldiers {
 	/** True if a soldier has no reason to attack this target. */
 	public static boolean spares(LivingEntity soldier, LivingEntity target) {
 		Role own = MobRoles.of(soldier);
-		if (own != Role.SOLDIER && own != Role.WAR_ANIMAL) {
+		if (own != Role.SOLDIER && own != Role.WAR_ANIMAL && own != Role.GUARD) {
 			return false;
 		}
 		int civ = MobRoles.civilizationOf(soldier);
@@ -54,7 +54,8 @@ public final class Soldiers {
 			if (isFoe(player, civ)) {
 				return false;
 			}
-			return !Standing.isEnemy(player, civ) && !holdsGrudge(player, civ);
+			// Nobody can answer for those who belong to no people.
+			return civ == Allegiance.NO_CIV ? own != Role.GUARD && !holdsGrudge(player, civ) : Challenge.holdsBack(soldier, player);
 		}
 		Role role = MobRoles.of(target);
 		return role != null && role.kind() == Role.Kind.CIVILIZED && !MobRoles.areEnemies(soldier, target);

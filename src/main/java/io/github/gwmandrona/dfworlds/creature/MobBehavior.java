@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
@@ -65,6 +66,10 @@ final class MobBehavior {
 			Wildlife.addGoals(animal);
 		}
 		MobAccessor access = (MobAccessor) mob;
+		if (mob.entityTags().contains(NamedCreatures.WATCH_TAG)) {
+			// Guards go from post to post, and stand still there.
+			access.dfworlds$goals().removeAllGoals(goal -> goal instanceof RandomStrollGoal);
+		}
 		if (role == Role.GOBLIN || role == Role.BANDIT || role == Role.SOLDIER) {
 			access.dfworlds$goals().addGoal(0, new WaitAfterSurrenderGoal(mob));
 			access.dfworlds$goals().addGoal(1, new FleeLostFightGoal(mob));

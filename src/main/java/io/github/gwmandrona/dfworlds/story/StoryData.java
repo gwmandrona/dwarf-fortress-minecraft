@@ -80,7 +80,8 @@ public final class StoryData extends SavedData {
 		Codec.INT.listOf().optionalFieldOf("populated", List.of()).forGetter(d -> List.copyOf(d.populated)),
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Journal.CODEC).optionalFieldOf("journals", Map.of()).forGetter(d -> d.journals),
 		Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Codec.LONG).optionalFieldOf("grown", Map.of())
-			.forGetter(d -> d.lastGrown)
+			.forGetter(d -> d.lastGrown),
+		Codec.unboundedMap(Codec.STRING.xmap(Integer::valueOf, String::valueOf), Codec.LONG).optionalFieldOf("watched", Map.of()).forGetter(d -> d.lastWatched)
 	).apply(i, StoryData::new));
 
 	static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -91,6 +92,8 @@ public final class StoryData extends SavedData {
 	private final Map<UUID, Journal> journals;
 	/** Site id to the last day settlers were counted there. */
 	private final Map<Integer, Long> lastGrown;
+	/** Site id to the last day its guard was brought up to strength. */
+	private final Map<Integer, Long> lastWatched;
 	/** People who are on the road, so nobody meets them at home. {@link Caravans} and {@link Armies} keep this up to date, and it is not saved. */
 	final Set<Integer> away = new HashSet<>();
 	/** Someone whom a player looks for, so they have to be there to be found, or -1. {@link Plots} keeps this up to date, and it is not saved. */
@@ -103,14 +106,15 @@ public final class StoryData extends SavedData {
 	int prowling = -1;
 
 	StoryData() {
-		this(List.of(), List.of(), Map.of(), Map.of());
+		this(List.of(), List.of(), Map.of(), Map.of(), Map.of());
 	}
 
-	private StoryData(List<Deed> deeds, List<Integer> populated, Map<UUID, Journal> journals, Map<Integer, Long> lastGrown) {
+	private StoryData(List<Deed> deeds, List<Integer> populated, Map<UUID, Journal> journals, Map<Integer, Long> lastGrown, Map<Integer, Long> lastWatched) {
 		this.deeds = new ArrayList<>(deeds);
 		this.populated = new LinkedHashSet<>(populated);
 		this.journals = new HashMap<>(journals);
 		this.lastGrown = new HashMap<>(lastGrown);
+		this.lastWatched = new HashMap<>(lastWatched);
 	}
 
 	public static StoryData of(ServerLevel level) {
@@ -147,6 +151,14 @@ public final class StoryData extends SavedData {
 	/** True once for each site and day. */
 	public boolean markGrown(int siteId, long day) {
 		Long before = lastGrown.put(siteId, day);
+		boolean first = before == null || before != day;
+		if (first) setDirty();
+		return first;
+	}
+
+	/** True once for each site and day. */
+	boolean markWatched(int siteId, long day) {
+		Long before = lastWatched.put(siteId, day);
 		boolean first = before == null || before != day;
 		if (first) setDirty();
 		return first;

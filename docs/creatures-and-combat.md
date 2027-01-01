@@ -17,9 +17,10 @@ Items marked **first** belong to the first build. All of this is active only in 
 |---|---|---|
 | Villager | Dwarf, human or elf citizen | Belongs to a civilization. Dwarves are short, elves slightly tall. Flees danger and remembers crimes. **first** |
 | Iron golem | Town guard stand-in | Defends its town from enemies and known criminals. |
+| Pillager, vindicator in a town | Town Guard, Hall Guard, Grove Warden | One to four in each town of humans, dwarves and elves. They walk from post to post, with a lantern at night. |
 | Pillager | Goblin bowman | Hostile to other peoples. Fights in squads, and runs when most of the squad is dead. **first** |
 | Vindicator | Goblin axe fighter | As above, in melee. Fights undead too. **first** |
-| Pillager, vindicator | Soldier of a human, dwarven or elven army | Fights whoever its civilization is at war with. Leaves a neutral player alone until hit. |
+| Pillager, vindicator | Soldier of a human, dwarven or elven army | Fights whoever its civilization is at war with. Leaves a neutral player alone until hit twice, and [warns](#warnings) an enemy first. |
 | Wolf, polar bear with a soldier | War dog, war bear | Fights beside its master. See [Taming and mounts](animals.md). |
 | Large wolf | Beak dog | Goblins ride it. Attacks anyone in sight. |
 | Ravager | Troll | Siege brute that stays with goblins. Does not lose its nerve. **first** |
@@ -78,7 +79,7 @@ Each civilization keeps a score for each player from -100 to 100. `/df standing`
 | Kill a goblin, troll or soldier | +2 with every civilization at war with it |
 | Let an enemy go who surrendered | +10 with its civilization |
 
-Crimes count only if one of the civilization's people sees them. The victim of an attack counts as a witness while alive. At -50 or below you are its enemy: guards attack you and villagers refuse to trade. What you can do about the charges is in [Nobles, justice and taverns](civic-life.md).
+Crimes count only if one of the civilization's people sees them. The victim of an attack counts as a witness while alive. At -50 or below you are its enemy: guards [warn you and then attack](#warnings), and villagers refuse to trade. What you can do about the charges is in [Nobles, justice and taverns](civic-life.md).
 
 A goblin who is alone runs when badly hurt. If you still bring it down to a fifth of its health, it drops its weapon and surrenders. Use it with an empty hand to let it go. It never fights again.
 
@@ -88,7 +89,22 @@ Bandits are illagers who attack players and everyone outside their gang, goblins
 
 ## Soldiers
 
-`NamedCreatures.spawnSoldier` makes a fighter for a civilization's army. A goblin army is made of goblins, who attack every player as usual. Other soldiers fight only their civilization's enemies. If a player hits one, all soldiers of that civilization fight back for two minutes. `March.sendTo` walks a fighter to a place, with stops for the enemies it meets. Who marches, when and where is up to the living-world code.
+`NamedCreatures.spawnSoldier` makes a fighter for a civilization's army. A goblin army is made of goblins, who attack every player as usual. Other soldiers fight only their civilization's enemies. If a player hits one twice, all soldiers of that civilization fight back. `March.sendTo` walks a fighter to a place, with stops for the enemies it meets. Who marches, when and where is up to the living-world code.
+
+## Warnings
+
+All guards and soldiers of one people share what they have against a player. `Quarrel` in core holds the rules, and `Challenge` applies them.
+
+| What happened | What they do |
+|---|---|
+| A blow at one of them | "Do that again, and you will regret it." A second one within 20 seconds starts a fight |
+| A blow while you fight an enemy within 7 blocks | Forgiven three times in 15 seconds |
+| You killed one of them | They fight at once |
+| You are at -50 or below without a crime, for example because your people are at war with theirs | A warning within 16 blocks. They fight if you are still within 7 blocks after 8 seconds |
+| You are wanted for a crime | The same with 14 blocks and 5 seconds |
+| A trader calls for help, an ambush, a werebeast | They fight at once |
+
+A fight ends when you crouch for two seconds without a weapon in your hand, when none of them has seen you within 28 blocks for 4 seconds, or when a ruler judges you. Whoever yields has 15 seconds to leave. Goblins, bandits and raiders never warn.
 
 ## Megabeasts
 

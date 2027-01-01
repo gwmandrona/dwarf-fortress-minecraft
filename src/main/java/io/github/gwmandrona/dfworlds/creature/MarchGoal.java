@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 final class MarchGoal extends Goal {
 	private static final double ARRIVED = 5;
 	private static final double DIRECT_RANGE = 16;
-	private static final double SPEED = 1.0;
+	private static final double SPEED = 1.0, STROLL = 0.55;
 
 	private final PathfinderMob mob;
 
@@ -42,7 +42,7 @@ final class MarchGoal extends Goal {
 			Vec3 next = mob.position().distanceTo(way) < DIRECT_RANGE ? way
 				: DefaultRandomPos.getPosTowards(mob, 14, 7, way, Math.PI / 3);
 			if (next != null) {
-				mob.getNavigation().moveTo(next.x, next.y, next.z, SPEED);
+				mob.getNavigation().moveTo(next.x, next.y, next.z, mob.entityTags().contains(NamedCreatures.WATCH_TAG) ? STROLL : SPEED);
 			}
 		}
 	}

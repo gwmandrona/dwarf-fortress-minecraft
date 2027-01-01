@@ -78,6 +78,7 @@ final class Upkeep {
 			living.festivities().update(story, place);
 			List<Mob> here = level.getEntitiesOfClass(Mob.class, areaOf(level, story, place));
 			Garrison.recall(level, place, here);
+			Watch.update(level, story, told, place, here);
 			living.growing().relieve(here);
 		}
 	}

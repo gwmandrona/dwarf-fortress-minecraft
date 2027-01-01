@@ -9,6 +9,7 @@ import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.Standing;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,11 +36,48 @@ public class SoldierGameTest {
 			helper.assertTrue(soldier.getTarget() == null, "The soldier attacks a stranger");
 			soldier.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1);
 			helper.assertValueEqual(0, Standing.of(player, 71), "standing after hitting a soldier");
+		});
+		helper.runAfterDelay(140, () -> {
+			helper.assertTrue(soldier.getTarget() == null, "The soldier fights back after one blow");
+			soldier.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1);
 			helper.succeedWhen(() -> helper.assertTrue(soldier.getTarget() == player, "The soldier does not fight back"));
 		});
 	}
 
-	@GameTest(maxTicks = 200)
+	/** Someone whose people are at war with theirs, but who has done nothing. */
+	@GameTest(maxTicks = 400)
+	public void soldiersWarnBeforeTheyFight(GameTestHelper helper) {
+		prepare(helper);
+		ServerPlayer player = survivor(helper, 5.5, 5.5);
+		Standing.change(player, 74, -50);
+		Mob soldier = soldier(helper, 3, 3, 74, "HUMAN");
+		helper.runAfterDelay(100, () -> helper.assertTrue(soldier.getTarget() == null && player.getHealth() == player.getMaxHealth(), "There was no warning"));
+		helper.runAfterDelay(110, () -> helper.succeedWhen(() -> helper.assertTrue(soldier.getTarget() == player, "The soldier never acts")));
+	}
+
+	@GameTest(maxTicks = 500)
+	public void whoeverYieldsIsLeftAlone(GameTestHelper helper) {
+		prepare(helper);
+		Mob soldier = soldier(helper, 1, 1, 75, "HUMAN");
+		soldier.setNoAi(false);
+		ServerPlayer player = survivor(helper, 5.5, 5.5);
+		player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		player.setHealth(1000);
+		helper.runAfterDelay(20, () -> soldier.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1));
+		helper.runAfterDelay(40, () -> soldier.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1));
+		helper.runAfterDelay(80, () -> {
+			helper.assertTrue(soldier.getTarget() == player, "The soldier does not fight back");
+			player.setShiftKeyDown(true);
+			player.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+		});
+		helper.runAfterDelay(160, () -> helper.assertTrue(soldier.getTarget() == null, "The soldier goes on"));
+		helper.runAfterDelay(260, () -> {
+			helper.assertTrue(soldier.getTarget() == null, "The soldier starts again");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 300)
 	public void soldiersAttackEnemiesOfTheirCivilization(GameTestHelper helper) {
 		prepare(helper);
 		ServerPlayer player = survivor(helper, 5.5, 5.5);

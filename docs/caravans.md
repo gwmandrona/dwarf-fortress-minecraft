@@ -32,6 +32,10 @@ Guarded caravans are attacked more often, so you will not have come for nothing.
 
 Keeping your promise raises your standing with their people, more so if you fought. You also get thanks if you help a caravan without being asked.
 
+## Their guards
+
+Guards speak before they fight, see [Warnings](creatures-and-combat.md#warnings). If you come from a people at war with theirs, they tell you to keep your distance. One stray blow is forgiven.
+
 ## Robbing
 
 **Hand over your goods.** If more than one guard is left, they fight you. Each companion beside you scares off one more. If they give in, the goods are yours, but the trader's people hold it against you, the trader will not forget you, and everyone hears of it.

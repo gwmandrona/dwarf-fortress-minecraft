@@ -57,7 +57,7 @@ words: reputation, standing, respect, enemy, honored, opinion, trust, hostile, f
 docs: creatures-and-combat.md
 Each people has an opinion of you, from -100 to 100. See the page You in your journal. It rises when you keep promises, bring back ruins or fight their enemies. It falls when you steal, strike or kill, if someone sees it.
 
-| -50 | You are an enemy. Guards attack you, and nobody trades with you.
+| -50 | You are an enemy. Guards [[warnings|warn you]] and then attack, and nobody trades with you.
 | 10 | People will travel with you.
 | 25 | Respected. Smiths ask half, and a ruler takes you into their service.
 | 40 and more | Rulers may give you land.
@@ -69,6 +69,26 @@ Each people has an opinion of you, from -100 to 100. See the page You in your jo
 | Kill somebody | -40
 
 Two peoples at war notice whose side you take.
+
+== When guards warn you
+id: warnings
+icon: minecraft:iron_axe
+about: GUARD, SOLDIER
+words: hostile, guard, warning, attack, caravan guard, yield, surrender, crouch, peace, accident, halt, war
+docs: creatures-and-combat.md
+added: 2027-01-01
+Guards, soldiers and those who walk with a caravan say something before they fight you. Read the yellow name in the chat: it tells you why they are angry, and the gray line below it tells you what to do.
+
+| "Halt! Your people are at war with..." | You did nothing wrong, but your people are their enemies. Stay 7 blocks away.
+| "I know your face." | You are wanted for a crime. Get 14 blocks away.
+| "Hey! Do that again..." | You struck one of them. A second blow starts a fight.
+| "Careful! I am on your side!" | You hit them while you fought somebody else. They let that pass, up to three times.
+
+To end a fight, put your weapon away and crouch for two seconds. They lower theirs, and give you time to leave. Running works too: they give up once you are 28 blocks away.
+
+- Whoever kills one of them gets no warning.
+- Raiders and goblins never warn anybody.
+- A good deed for their people, or an answer before their ruler, ends the matter for good. See [[standing|What people think]].
 
 == Friends
 id: friends
@@ -97,13 +117,46 @@ id: town-days
 icon: minecraft:clock
 words: mood, day, quarrel, peace, neighbors, overhear, rival, gossip, chat
 docs: town-life.md
-People pray in the morning, work, look for friends in the afternoon, and fill the tavern in the evening. When two of them meet, they talk, and within 10 blocks you overhear it.
+People pray in the morning, work, look for friends in the afternoon, and fill the tavern in the evening. In between they stand together on the square, sweep their doorstep, look after the gardens or see what the market has. Rain sends them indoors, and at night they sleep in their own beds. When two of them meet, they talk, and within 10 blocks you overhear it.
+
+Walk up to someone, and they greet you, once in a while. What they say depends on their people, their character, their mood and what they think of you. The gruff only look up. Whoever fears you walks away.
 
 - Green sparkles mean neighbors, hearts mean family or friends, and storm clouds mean a quarrel.
 - You can end a quarrel. Ask someone who is close to them. If they have a rival in town, ask them to make peace. Both have to be friendly with you, and both like you better for it.
 - Somebody who lost someone, or saw their town fall, brings it up by themselves.
 
 Overheard talk is a setting, if you would rather have a quiet chat.
+
+== Brave or timid
+id: nature
+icon: minecraft:player_head
+words: nature, personality, brave, timid, friendly, gruff, cheerful, solemn, restless, easygoing, curious, quiet
+docs: town-life.md
+added: 2027-01-01
+Everyone was born with a character. It stands below their name when you talk, such as "gruff and brave". Ask "Tell me about yourself", and they put it in their own words.
+
+| Brave or timid | Who stands their ground when goblins come, and who bolts the door
+| Friendly or gruff | Who spends the day in company, and who would rather not
+| Restless or easygoing | How fast they walk, and how long they stay in one place
+| Curious or quiet | Who looks at everything there is to see and buy
+| Cheerful or solemn | How they talk to you
+
+Dwarves tend to be bold, elves lively, humans curious and goblins rude. The old walk slowly, and so does whoever is sad.
+
+== When danger comes
+id: alarm
+icon: minecraft:bell
+words: panic, fear, scared, run, hide, raid, goblins, flee, help, guard, alarm
+docs: town-life.md
+added: 2027-01-01
+When townspeople see an enemy, they stop and look. Then it depends on their character.
+
+- The brave stand their ground, and strike whoever comes close. Two against one is as much as they take on.
+- Some run for the nearest guard and bring them.
+- Everyone else goes indoors, and stays there until nobody has seen danger for ten seconds.
+- Children run to their mother or father.
+
+They know friend from foe. Nobody is afraid of their own soldiers or of a caravan's guards. They do fear you if you strike someone in front of them.
 
 == Families
 id: families

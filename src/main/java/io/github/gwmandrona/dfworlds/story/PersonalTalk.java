@@ -4,6 +4,8 @@ import io.github.gwmandrona.dfworlds.kitchen.Palate;
 import io.github.gwmandrona.dfworlds.kitchen.Pour;
 import io.github.gwmandrona.dfworlds.kitchen.Serving;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
+import io.github.gwmandrona.dfworlds.society.Greeting;
+import io.github.gwmandrona.dfworlds.society.Nature;
 import io.github.gwmandrona.dfworlds.society.Lineage;
 import io.github.gwmandrona.dfworlds.society.Need;
 import io.github.gwmandrona.dfworlds.society.Regard;
@@ -68,14 +70,18 @@ final class PersonalTalk {
 			: "You must be " + Legends.nameOf(player) + ". " + regard.memories().getFirst() + " ";
 	}
 
-	/** An empty string unless they have reason to be warm or cold. */
+	/** The character they were born with. */
+	static Nature natureOf(HistoricalFigure person) { return Nature.of(person.id(), person.race(), Goods.tradeOf(person)); }
+
+	/** How somebody of their people and character speaks to whoever comes by. */
 	String greeting(HistoricalFigure speaker) {
 		String name = Legends.nameOf(player);
 		return switch (Society.regardOf(player, speaker.id()).rank()) {
 			case CLOSE_FRIEND -> name + ", my friend! ";
 			case FRIEND -> "Good to see you, " + name + ". ";
 			case DISLIKED -> "Oh. You. ";
-			default -> story.history().homeOf(speaker).filter(home -> Property.livesIn(player, home.id())).isPresent() ? "Good day, neighbor. " : "";
+			default -> story.history().homeOf(speaker).filter(home -> Property.livesIn(player, home.id())).isPresent() ? "Good day, neighbor. "
+				: Greeting.line(natureOf(speaker).isGruff() ? Greeting.Manner.COOL : Greeting.Manner.POLITE, speaker.race(), natureOf(speaker), name, (int) Math.floorMod(level.getDefaultClockTime(), 24_000L), (int) Society.day(level) + speaker.id()) + " ";
 		};
 	}
 
@@ -88,9 +94,10 @@ final class PersonalTalk {
 	String howAreYou(HistoricalFigure speaker) {
 		String words = Society.moodOf(level, speaker.id()).words();
 		List<Thought> thoughts = Society.thoughtsOf(level, speaker.id());
-		if (!thoughts.isEmpty()) return words + " " + thoughts.getFirst().words();
-		return words + Society.needsOf(level, speaker.id()).stream().filter(n -> Society.needOf(level, speaker.id(), n) >= Need.PRESSING)
+		if (!thoughts.isEmpty()) words += " " + thoughts.getFirst().words();
+		else words += Society.needsOf(level, speaker.id()).stream().filter(n -> Society.needOf(level, speaker.id(), n) >= Need.PRESSING)
 			.findFirst().map(n -> " " + n.complaint()).orElse("");
+		return words + " " + natureOf(speaker).words();
 	}
 
 	List<TalkView.Reply> replies(HistoricalFigure speaker, TalkView.Reply farewell) {

@@ -16,13 +16,32 @@ While you are in a town, its people go where their needs take them.
 
 - **Mornings** belong to prayer, if the town has a temple, and to work at home. In the afternoon people look for friends and family. In the evening they fill the tavern, until bedtime or later.
 - **People who meet talk.** Green sparkles mean neighbors, hearts mean family or friends, and storm clouds mean a quarrel. Chats slowly turn neighbors into friends, and quarrels make a grudge worse. The same two count once a day.
+- **In between** nobody stands around for nothing. They work at their bench, stand in circles on the square, sweep their doorstep, tend the gardens, look at the sights, shop, or stay at home. Shopkeepers stay with their shop. When it rains, they go indoors. At night they sleep, or stay in a house if they have no bed.
+- **They take notice of you** within 4 blocks, about every five minutes: a greeting in the way of their people, a nod, a cold look, or a few steps away from you. It depends on their character, their mood, and what they and their people think of you.
 - **You overhear** some of it within 10 blocks, in gray in the chat. Friends tell each other what is on their mind. `/gamerule dfworlds:overhear false` turns this off.
 - **You can end a quarrel.** Ask someone who is close to them, and if that includes a rival in the same town, you can ask them to make peace. Both have to be at least Friendly with you. Both like you better for it (+15).
 - **People marry** as history goes on, and their children grow up and take over from them. See [Family lines](family-lines.md).
 
 On a slope, every door has a few steps up or down to it, so that people and players get in. Towns from before this get them on your next visit after a season has passed.
 
-Nobody runs errands during a raid, in a conversation, or when they are in danger.
+Nobody runs errands in a conversation or when they are in danger.
+
+## Character
+
+Everyone is brave or timid, friendly or gruff, cheerful or solemn, restless or easygoing, curious or quiet, each from 0 to 100. `Nature` in core works it out from who they are, their people and their trade, so nothing is saved, and people in old saves have one too. The conversation screen shows the clearest one or two. They decide how someone talks, how fast they walk, what they like to do, and how they meet danger.
+
+## Danger
+
+People do not panic like Minecraft's villagers, who fear every mob with the body of a pillager. `Dread` tells who is a threat: whoever their people are at war with, monsters, and whoever is after them. `Alarm` then lets them stop and look, and `Fright` decides:
+
+| Who | What they do |
+|---|---|
+| The brave, against one or two enemies of their size | Stand their ground and strike within reach, until they have lost half their health |
+| Those of middling courage, if a guard is within 40 blocks | Run there, and bring the guard |
+| Children with a parent within 32 blocks | Run to them |
+| Everyone else | Goes into the nearest house, their own if it is not far |
+
+They calm down 10 seconds after the last of them has seen danger. A fall or a burn frightens nobody. Whoever sees you strike or kill someone is afraid of you.
 
 ## Towns after a war
 

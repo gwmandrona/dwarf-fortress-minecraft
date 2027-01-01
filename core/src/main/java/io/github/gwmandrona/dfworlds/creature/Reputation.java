@@ -28,7 +28,7 @@ public final class Reputation {
 			return title;
 		}
 
-		static Rank of(int score) {
+		public static Rank of(int score) {
 			Rank found = ENEMY;
 			for (Rank rank : values()) {
 				if (score >= rank.from) {

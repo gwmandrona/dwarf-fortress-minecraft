@@ -44,6 +44,8 @@
 			"io.github.gwmandrona.dfworlds.story.BookGameTest",
 			"io.github.gwmandrona.dfworlds.test.NecromancerGameTest",
 			"io.github.gwmandrona.dfworlds.society.RoutinesGameTest",
+			"io.github.gwmandrona.dfworlds.society.AlarmGameTest",
+			"io.github.gwmandrona.dfworlds.story.WatchGameTest",
 			"io.github.gwmandrona.dfworlds.story.StoryGameTest",
 			"io.github.gwmandrona.dfworlds.story.OldSaveGameTest",
 			"io.github.gwmandrona.dfworlds.faith.FaithGameTest",
@@ -136,7 +138,8 @@
 			"io.github.gwmandrona.dfworlds.client.RuneClientTest",
 			"io.github.gwmandrona.dfworlds.client.HuntClientTest",
 			"io.github.gwmandrona.dfworlds.client.AlchemyClientTest",
-			"io.github.gwmandrona.dfworlds.client.KitchenClientTest"
+			"io.github.gwmandrona.dfworlds.client.KitchenClientTest",
+			"io.github.gwmandrona.dfworlds.client.PeopleClientTest"
 		]
 	},
 	"depends": {

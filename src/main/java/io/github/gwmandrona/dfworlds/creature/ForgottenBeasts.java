@@ -1,6 +1,7 @@
 package io.github.gwmandrona.dfworlds.creature;
 
 import com.mojang.serialization.Codec;
+import io.github.gwmandrona.dfworlds.cavern.CavernModule;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
@@ -105,7 +106,8 @@ public final class ForgottenBeasts {
 
 	private static boolean isInCavern(ServerPlayer player) {
 		var biome = player.level().getBiome(player.blockPosition());
-		return (biome.is(Biomes.LUSH_CAVES) || biome.is(Biomes.DRIPSTONE_CAVES)) && !player.level().canSeeSky(player.blockPosition());
+		return (biome.is(Biomes.LUSH_CAVES) || biome.is(Biomes.DRIPSTONE_CAVES)) && !player.level().canSeeSky(player.blockPosition())
+			&& CavernModule.isCavern(player.level(), player.blockPosition());
 	}
 
 	static int layerAt(int y) {

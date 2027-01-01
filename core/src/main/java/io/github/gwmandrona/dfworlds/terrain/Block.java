@@ -35,7 +35,10 @@ public enum Block {
 	TUBE("purpur_pillar"), COLD_CAP("blue_ice"), BLACK_CAP("sculk"), THORN_WOOD("stripped_mangrove_log"),
 	/** The mod's own cavern plants. */
 	PLUMP_HELMET("dfworlds:plump_helmet"), CAVE_WHEAT("dfworlds:cave_wheat"), SWEET_POD("dfworlds:sweet_pod"), PIG_TAIL("dfworlds:pig_tail"),
-	DIMPLE_CUP("dfworlds:dimple_cup"), QUARRY_BUSH("dfworlds:quarry_bush");
+	DIMPLE_CUP("dfworlds:dimple_cup"), QUARRY_BUSH("dfworlds:quarry_bush"),
+	/** What came with cliffs, waterfalls and weather on the mountains. */
+	WATERFALL("water"), WATERFALL_TOP("water"), COBBLESTONE("cobblestone"), MOSSY_COBBLESTONE("mossy_cobblestone"), SNOW_COVER("snow"), POWDER_SNOW("powder_snow"),
+	COARSE_BASALT("basalt"), RED_SANDSTONE("red_sandstone"), ICE("ice"), BLUE_ICE("blue_ice");
 
 	public final String id;
 

@@ -29,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
@@ -459,9 +460,9 @@ public final class Ship extends Entity {
 			if (!level.isLoaded(pos)) return Integer.MAX_VALUE;
 			// Traders know the channels, so sand banks and reefs do not stop them.
 			BlockState state = pilot && pos.getY() < Shipwright.SEA ? Blocks.AIR.defaultBlockState() : level.getBlockState(pos);
-			if (!state.isAir() && !state.getCollisionShape(level, pos).isEmpty()) {
+			if (!state.isAir() && !(pilot && state.is(BlockTags.CORAL_BLOCKS)) && !state.getCollisionShape(level, pos).isEmpty()) {
 				if (state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)) level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
-				else if (state.is(Blocks.LILY_PAD)) level.destroyBlock(pos, true);
+				else if (state.is(Blocks.LILY_PAD) || state.is(Blocks.SEA_PICKLE)) level.destroyBlock(pos, true);
 				else count++;
 			}
 			for (Ship other : others) {

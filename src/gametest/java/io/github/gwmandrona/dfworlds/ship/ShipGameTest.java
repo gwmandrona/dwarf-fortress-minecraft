@@ -124,11 +124,11 @@ public class ShipGameTest {
 		for (int reach : new int[] {150, 110, 80}) {
 			for (int x = bounds[0] + 200; x < bounds[2] - 200; x += 64) {
 				for (int z = bounds[1] + 200; z < bounds[3] - 200; z += 64) {
-					boolean good = !ports.terrain().column(x, z).biome().contains("frozen");
+					boolean good = true;
 					for (int dx = -reach; dx <= reach && good; dx += 25) {
 						for (int dz = -reach; dz <= reach && good; dz += 25) {
 							Column column = ports.terrain().column(x + dx, z + dz);
-							good = column.feature() == Column.Feature.OCEAN && column.groundY() < 55;
+							good = column.feature() == Column.Feature.OCEAN && column.groundY() < 55 && !column.biome().contains("frozen");
 						}
 					}
 					if (good) return new Vec3(x, 100, z);
@@ -299,7 +299,10 @@ public class ShipGameTest {
 			scene.trade().hire(voyage[0], scene.player());
 			voyage[0].raid = -1;
 			check(Voyage.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, voyage[0]).flatMap(json -> Voyage.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)).getOrThrow().hired.size() == 1, "The contract is not saved");
-		}).thenWaitUntil(() -> helper.assertTrue(voyage[0].isResting(), "Still " + voyage[0].left() + " blocks to go")).thenExecute(() -> {
+		}).thenWaitUntil(() -> helper.assertTrue(voyage[0].isResting(), "Still " + voyage[0].left() + " blocks to go from " + scene.trade().crewOf(voyage[0]).map(c -> c.ship.position() + ", master alive: " + c.trader().isAlive() + ", sailors: " + c.sailors().size()
+			+ ", on duty: " + (c.ship.captain() == c) + ", awake: " + scene.level().isPositionEntityTicking(c.ship.blockPosition()) + ", resting: " + voyage[0].rest  + ", ships near: " + scene.level().getEntities(Ship.TYPE, c.ship.getBoundingBox().inflate(20), o -> o != c.ship).size()
+			+ ", in the way: " + BlockPos.betweenClosedStream(c.ship.getBoundingBox().inflate(14, 8, 14)).filter(at -> at.getY() >= Shipwright.SEA && !scene.level().getBlockState(at).getCollisionShape(scene.level(), at).isEmpty())
+				.limit(5).map(at -> at.toShortString() + " " + scene.level().getBlockState(at).getBlock()).toList()).orElse("afar"))).thenExecute(() -> {
 			check(Money.of(scene.player()) >= purse[0] + Coins.silver(10), "The guard was not paid: " + (Money.of(scene.player()) - purse[0]));
 			check(scene.player().getVehicle() == scene.trade().crewOf(voyage[0]).orElseThrow().ship, "The guard fell off");
 			voyage[0].rest = 5;

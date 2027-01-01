@@ -103,6 +103,17 @@ final class Aftermath {
 
 	/** @param placed the plot this is, or null for what everyone shares */
 	private static boolean isUntouched(ServerLevel level, StoryLevel.PlacedPlot placed, Map<BlockPos, BlockState> built, Map<BlockPos, BlockState> alsoFine) {
+		return obstacle(level, placed, built, alsoFine) == null;
+	}
+
+	/** What keeps a building from wearing down, for tests to name, or null. */
+	static String obstacle(ServerLevel level, StoryLevel story, StoryLevel.PlacedPlot placed, SiteFate.Kind look) {
+		Map<BlockPos, BlockState> built = sections(story, placed.place(), look, p -> look).get(sectionOf(placed));
+		BlockPos pos = obstacle(level, placed, built, built);
+		return pos == null ? null : level.getBlockState(pos) + " instead of " + built.get(pos) + " at " + pos.toShortString();
+	}
+
+	private static BlockPos obstacle(ServerLevel level, StoryLevel.PlacedPlot placed, Map<BlockPos, BlockState> built, Map<BlockPos, BlockState> alsoFine) {
 		for (Map.Entry<BlockPos, BlockState> block : built.entrySet()) {
 			BlockPos pos = block.getKey();
 			BlockState actual = level.getBlockState(pos);
@@ -110,9 +121,9 @@ final class Aftermath {
 			if (actual.is(block.getValue().getBlock()) || actual.is(alsoFine.getOrDefault(pos, block.getValue()).getBlock())) continue;
 			if (isGround(actual) && isGround(block.getValue())) continue;
 			boolean nature = block.getValue().isAir() && (actual.canBeReplaced() || growsWild(actual));
-			if (!nature && (placed == null || !isStore(placed, pos, actual))) return false;
+			if (!nature && (placed == null || !isStore(placed, pos, actual))) return pos;
 		}
-		return true;
+		return null;
 	}
 
 	/** Grass spreads and withers by itself, and feet turn a field to earth. */
@@ -120,9 +131,9 @@ final class Aftermath {
 		return state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.MYCELIUM) || state.is(Blocks.PODZOL);
 	}
 
-	/** What grows into buildings and stairwells while the land is made. Leaves that a player puts somewhere are marked to stay. */
+	/** What grows into buildings and stairwells while the land is made, and mushrooms, which spread into dark rooms by themselves. Leaves that a player puts somewhere are marked to stay. */
 	private static boolean growsWild(BlockState state) {
-		return state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT)
+		return state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT) || state.is(Blocks.BROWN_MUSHROOM) || state.is(Blocks.RED_MUSHROOM)
 			|| state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT);
 	}
 

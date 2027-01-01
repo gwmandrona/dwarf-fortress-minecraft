@@ -4,7 +4,8 @@
 			"type": "dfworlds:overworld",
 			"generator": {
 				"type": "dfworlds:export",
-				"export": "sample"
+				"export": "sample",
+				"land": 1
 			}
 		},
 		"minecraft:the_end": {

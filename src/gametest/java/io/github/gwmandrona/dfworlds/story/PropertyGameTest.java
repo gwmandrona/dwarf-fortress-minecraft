@@ -350,7 +350,8 @@ public class PropertyGameTest {
 				for (int cx = land.x() - 20 >> 4; cx <= land.x() + 20 >> 4; cx++) for (int cz = land.z() - 20 >> 4; cz <= land.z() + 20 >> 4; cz++) level.getChunk(cx, cz);
 				String no = living.growing().refusal(place, Parcels.house(story.built().place(town.id()).orElse(place).plan(), land.x() - place.centerX(), land.z() - place.centerZ()));
 				looked++;
-				if (!no.isEmpty()) refused.add(town.name() + ", " + offer.id() + ": " + no);
+				var at = java.util.regex.Pattern.compile("at (-?\\d+) (-?\\d+) (-?\\d+)").matcher(no);
+				if (!no.isEmpty()) refused.add(town.name() + ", " + offer.id() + ": " + no + (at.find() ? " " + level.getBlockState(new net.minecraft.core.BlockPos(Integer.parseInt(at.group(1)), Integer.parseInt(at.group(2)), Integer.parseInt(at.group(3)))) : ""));
 			}
 		}
 		check(refused.size() * 10 <= looked, "Of " + looked + " plots they refuse " + refused);

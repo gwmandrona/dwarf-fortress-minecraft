@@ -49,6 +49,19 @@ The chest in the last room cannot be opened or broken while the master of the pl
 
 Towns pay whoever is the first to come back out. Look at the notice board before you go.
 
+== Common caves
+id: common-caves
+icon: minecraft:pointed_dripstone
+words: cave, tunnel, ravine, hall, spring, lava, aquifer, lush, dripstone, deep dark, warden, sculk, geode, mine
+docs: terrain.md
+added: 2027-01-01
+Ordinary caves wind through the rock above and between the three caverns. Many open at the surface, in hillsides and at the bottom of ravines. Bring torches: monsters live here as in any cave.
+
+- Some caves are flooded, and lava lies in the deep ones.
+- Lush caves grow under wet land, dripstone under dry land, and there are caves of ice and of sulfur.
+- Where sculk grows, walk softly.
+- Some of them break through into one of the [[caverns|great caverns]]. You will notice by the size, and by who lives there.
+
 == Caverns
 id: caverns
 icon: minecraft:glow_lichen

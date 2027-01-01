@@ -56,12 +56,17 @@ public final class Harborside {
 	/** One harbor with its drawing, by chunk. */
 	private record Works(Harbor harbor, Look look, Map<Long, Map<BlockPos, BlockState>> blocks) {}
 
+	/** The harbors up to 6 blocks from a chunk, and whether the road to one may pass as near. */
+	private record Around(List<Harbor> harbors, boolean road) {}
+
 	/** All of one world. */
 	private static final class Coast {
 		final StoryLevel story;
 		final DfTerrain terrain;
 		final Harbors harbors;
 		final Map<Integer, Works> works = new ConcurrentHashMap<>();
+		/** What is around the chunks that were asked for lately. Every leaf that grows asks for it. */
+		private final Map<Long, Around> around = new ConcurrentHashMap<>();
 
 		Coast(StoryLevel story, DfTerrain terrain) {
 			this.story = story;
@@ -72,6 +77,17 @@ public final class Harborside {
 
 		List<Harbor> in(ChunkPos chunk, int margin) {
 			return harbors.near(chunk.getMinBlockX() - margin, chunk.getMinBlockZ() - margin, chunk.getMaxBlockX() + margin, chunk.getMaxBlockZ() + margin);
+		}
+
+		Around around(BlockPos pos) {
+			ChunkPos chunk = ChunkPos.containing(pos);
+			Around known = around.get(chunk.pack());
+			if (known == null) {
+				if (around.size() > 4096) around.clear();
+				known = new Around(in(chunk, 6), onRoad(this, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), 20, true) != null);
+				around.put(chunk.pack(), known);
+			}
+			return known;
 		}
 
 		Works works(Harbor harbor) { return works.computeIfAbsent(harbor.site(), id -> draw(harbor)); }
@@ -129,7 +145,7 @@ public final class Harborside {
 				if (!(ground instanceof DfTerrain terrain)) return false;
 				Coast coast = coastOf(world, terrain);
 				ChunkPos chunk = ChunkPos.containing(pos);
-				for (Harbor harbor : coast.in(chunk, 0)) {
+				for (Harbor harbor : coast.around(pos).harbors) {
 					Map<BlockPos, BlockState> blocks = coast.works(harbor).blocks.get(chunk.pack());
 					if (blocks != null && blocks.containsKey(pos)) return true;
 				}
@@ -140,11 +156,13 @@ public final class Harborside {
 			public boolean staysClear(BlockPos pos, DfWorld world, SurfaceHeight ground) {
 				if (!(ground instanceof DfTerrain terrain)) return false;
 				Coast coast = coastOf(world, terrain);
-				for (Harbor harbor : coast.harbors.near(pos.getX() - 6, pos.getZ() - 6, pos.getX() + 6, pos.getZ() + 6)) {
+				Around around = coast.around(pos);
+				for (Harbor harbor : around.harbors) {
+					if (!harbor.touches(pos.getX() - 6, pos.getZ() - 6, pos.getX() + 6, pos.getZ() + 6)) continue;
 					int[] at = harbor.local(pos.getX(), pos.getZ());
 					if (Math.abs(at[0]) <= harbor.basinHalf() + 3 && at[1] >= -harbor.back() - 4 && at[1] <= harbor.basinEnd() || harbor.isChannel(at[0], at[1])) return true;
 				}
-				return onRoad(coast, pos.getX(), pos.getZ(), 3) != null;
+				return around.road && onRoad(coast, pos.getX(), pos.getZ(), 3) != null;
 			}
 		});
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, isNew) -> {
@@ -277,9 +295,12 @@ public final class Harborside {
 	// --- The road to the town ----------------------------------------------------------------------------------------
 
 	/** The harbor whose road passes this close to a place, or null. */
-	private static Harbor onRoad(Coast coast, int x, int z, double margin) {
+	private static Harbor onRoad(Coast coast, int x, int z, double margin) { return onRoad(coast, x, z, margin, false); }
+
+	/** @param inTown whether the part that the town's own streets replace counts too */
+	private static Harbor onRoad(Coast coast, int x, int z, double margin, boolean inTown) {
 		for (StoryLevel.PlacedSite place : coast.story.places()) {
-			if (!Harbors.mayHave(place.site()) || place.distance(x, z) > place.plan().radius() + 330) continue;
+			if (!Harbors.mayHave(place.site()) || place.distance(x, z) > place.plan().radius() + 330 + (inTown ? margin : 0)) continue;
 			Harbor harbor = coast.harbors.of(place.site().id()).orElse(null);
 			if (harbor == null) continue;
 			double fromX = harbor.worldX(0, -harbor.back()), fromZ = harbor.worldZ(0, -harbor.back()), dx = place.centerX() - fromX, dz = place.centerZ() - fromZ;
@@ -287,7 +308,7 @@ public final class Harborside {
 			// It bends a little, as roads do.
 			double bend = Math.sin(part * Math.PI * 2) * Math.min(7, Math.hypot(dx, dz) / 16), length = Math.hypot(dx, dz);
 			double off = Math.hypot(x - fromX - part * dx + dz / length * bend, z - fromZ - part * dz - dx / length * bend);
-			if (off <= 1.6 + margin && (!place.plan().underground() ? place.distance(x, z) > place.plan().radius() - 8 : place.distance(x, z) > 9)) return harbor;
+			if (off <= 1.6 + margin && (inTown || !place.plan().underground() ? place.distance(x, z) > place.plan().radius() - 8 : place.distance(x, z) > 9)) return harbor;
 		}
 		return null;
 	}

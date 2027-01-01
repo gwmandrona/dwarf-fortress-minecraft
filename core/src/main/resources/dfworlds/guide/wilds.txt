@@ -17,6 +17,38 @@ The land between the towns changes. Great beasts take some of it to hunt on: loo
 
 Nothing changes close to what you built, or where your bed is. The world map shows hunting grounds and withered land that you have seen.
 
+== Lay of the land
+id: lay-of-the-land
+icon: minecraft:spyglass
+words: mountain, peak, valley, glacier, volcano, river, brook, pond, waterfall, biome, desert, hills, snow, canyon, climb
+docs: terrain.md
+code: terrain
+added: 2027-01-01
+Mountains stand in chains, with valleys between them that lead through. Follow a valley or a brook if you want to cross, and climb only where you see soil or scree.
+
+- Rock lies in folded layers, and hard layers stand out as walls. A wall shows you from afar which rock is inside, and so which [[metals|ores]] to look for.
+- Trees stop first, then grass, and above that lies snow. In the cold all of this starts further down.
+- Glaciers have cracks. Look where you step, and watch out for powder snow.
+- Brooks come down from the hills, fall over ledges and end in ponds, rivers or the sea.
+- The land changes from region to region: dunes, tablelands and canyons, bogs with pools, woods with clearings, steep coasts.
+- Green in the middle of a sand desert means water.
+- Icebergs stand in the coldest seas. Captains sail around them, and so should you.
+
+Worlds that you began before this was added keep the land they had.
+
+== Old places in the wild
+id: old-places
+icon: minecraft:mossy_cobblestone
+words: structure, ruin, portal, shipwreck, treasure, temple, pyramid, monument, igloo, hut, camp, trail ruins, archaeology, mineshaft, trial chamber, ancient city, stronghold, village, mansion, outpost
+added: 2027-01-01
+What you know from other worlds of Minecraft is out here too, away from towns and roads.
+
+| On land | Ruined portals, desert pyramids, jungle temples, igloos, swamp huts, trail ruins, abandoned camps
+| At sea | Shipwrecks, ocean ruins, monuments, buried treasure
+| Below | Mineshafts, trial chambers, strongholds, ancient cities
+
+Villages, outposts and mansions are missing on purpose. The towns, camps and towers of this world's own peoples stand in their place.
+
 == Hunting
 id: hunting
 icon: minecraft:bow

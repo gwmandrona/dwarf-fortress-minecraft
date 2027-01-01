@@ -31,10 +31,11 @@ final class Underground {
 	private final CavernGrowth growth;
 	private final ConcurrentHashMap<Long, Optional<Passage>> passages = new ConcurrentHashMap<>();
 
-	Underground(TerrainInput in, WorldScale scale, long seed) {
+	/** @param relief null for the rock of the first land */
+	Underground(TerrainInput in, WorldScale scale, long seed, Relief relief) {
 		this.in = in;
 		this.scale = scale;
-		geology = new Geology(in, scale, seed);
+		geology = new Geology(in, scale, seed, relief);
 		chambers = new Noise(seed + 201);
 		tunnels = new Noise(seed + 202);
 		shape = new Noise(seed + 203);
@@ -78,6 +79,13 @@ final class Underground {
 		int floor = (int) Math.floor(middle - half * 0.8 + teeth * 0.4);
 		int ceiling = (int) Math.ceil(middle + half * 1.2 - teeth);
 		return new Cavern(floor, Math.min(ceiling, groundY - 10));
+	}
+
+	/** All layers of one column. */
+	Cavern[] caverns(int x, int z, int groundY) {
+		Cavern[] caverns = new Cavern[LAYERS];
+		for (int layer = 0; layer < LAYERS; layer++) caverns[layer] = cavern(layer, x, z, groundY);
+		return caverns;
 	}
 
 	/** 1 inside the exported extent of the layer, fading to 0 across its edge. */
@@ -124,7 +132,7 @@ final class Underground {
 	}
 
 	/** @param grown false for the caverns as they were before {@link CavernGrowth} */
-	void fill(int x, int z, Column column, int tile, double craterDistance, boolean grown, Block[] out, ColumnSource surface) {
+	Geology.Rocks fill(int x, int z, Column column, int tile, double craterDistance, boolean grown, Block[] out, ColumnSource surface) {
 		int ground = column.groundY();
 		Geology.Rocks rocks = geology.rocks(x, z, tile, ground);
 		for (int y = DfTerrain.MIN_Y; y <= ground; y++) {
@@ -156,6 +164,7 @@ final class Underground {
 		if (column.feature() == Column.Feature.CRATER) {
 			volcano(x, z, ground, craterDistance, out);
 		}
+		return rocks;
 	}
 
 	/** What stands in older land where {@link #fill} now puts one of the mod's own ores. Null for every other block. */
@@ -166,6 +175,11 @@ final class Underground {
 	/** What stands in land from before the mod had zinc and the other newer ores. */
 	Block beforeLateOre(Geology.Rocks rocks, int x, int y, int z) {
 		return geology.veinOr(rocks, x, y, z, geology.rockAt(rocks, y), true);
+	}
+
+	/** The plain rock at any height of a column, also above its ground. */
+	Block rockAt(Geology.Rocks rocks, int y) {
+		return geology.rockAt(rocks, y);
 	}
 
 	Geology.Rocks rocks(int x, int z, int tile, int ground) {

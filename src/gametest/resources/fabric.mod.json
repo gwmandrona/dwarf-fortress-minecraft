@@ -81,6 +81,7 @@
 		"fabric-client-gametest": [
 			"io.github.gwmandrona.dfworlds.client.FirstStartClientTest",
 			"io.github.gwmandrona.dfworlds.client.NewWorldClientTest",
+			"io.github.gwmandrona.dfworlds.client.LandClientTest",
 			"io.github.gwmandrona.dfworlds.client.CoinClientTest",
 			"io.github.gwmandrona.dfworlds.client.TradeClientTest",
 			"io.github.gwmandrona.dfworlds.client.JobClientTest",

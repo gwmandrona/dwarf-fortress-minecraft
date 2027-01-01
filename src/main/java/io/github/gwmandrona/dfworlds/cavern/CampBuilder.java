@@ -54,7 +54,7 @@ final class CampBuilder {
 			if (state.isAir()) {
 				continue;
 			}
-			if (state.hasBlockEntity() || state.is(BlockTags.PLANKS) || state.is(BlockTags.WOOL) || state.is(BlockTags.DOORS) || state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH)
+			if (state.hasBlockEntity() && !isWild(state) || state.is(BlockTags.PLANKS) || state.is(BlockTags.WOOL) || state.is(BlockTags.DOORS) || state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH)
 					|| state.is(BlockTags.RAILS) || EverydaySkills.isWorked(level, pos)) {
 				return false;
 			}
@@ -62,6 +62,11 @@ final class CampBuilder {
 		// The stairs of a mountain hall may come down here.
 		return !(level.getChunkSource().getGenerator() instanceof DfChunkGenerator generator)
 			|| Camp.of(tribe, terrain).pieces().stream().noneMatch(piece -> generator.keepsOut(at(piece.at()), Blocks.STONE.defaultBlockState()));
+	}
+
+	/** Grows in caves by itself, although it holds data as chests do. */
+	private static boolean isWild(BlockState state) {
+		return state.is(Blocks.SCULK_SENSOR) || state.is(Blocks.SCULK_SHRIEKER) || state.is(Blocks.SCULK_CATALYST) || state.is(Blocks.POTENT_SULFUR);
 	}
 
 	static void build(ServerLevel level, Tribe tribe, DfTerrain terrain) {

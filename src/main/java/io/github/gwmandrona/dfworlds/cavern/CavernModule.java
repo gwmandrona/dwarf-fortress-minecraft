@@ -31,7 +31,13 @@ public final class CavernModule {
 			return false;
 		}
 		var biome = level.getBiome(pos);
-		return biome.is(Biomes.LUSH_CAVES) || biome.is(Biomes.DRIPSTONE_CAVES);
+		// Common caves have the same biomes, but no such creatures.
+		return (biome.is(Biomes.LUSH_CAVES) || biome.is(Biomes.DRIPSTONE_CAVES)) && isCavern(level, pos);
+	}
+
+	/** True in one of the three great caverns, for a place whose biome could be one's. */
+	public static boolean isCavern(ServerLevel level, BlockPos pos) {
+		return ExportTerrain.of(level).map(ExportTerrain::terrain).filter(terrain -> terrain.isFirstLand() || layerAt(terrain, pos) >= 0).isPresent();
 	}
 
 	/** The layer a block is in, or -1. */

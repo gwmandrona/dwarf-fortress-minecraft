@@ -14,7 +14,7 @@ public final class SeaChart {
 	/** Blocks to a square of the chart. */
 	public static final int SQUARE = 32;
 	private static final int MOST = 400_000;
-	private static final double SHORE = 1.6;
+	private static final double SHORE = 1.6, ICE = 4;
 
 	private record Reached(long square, double cost, double guess) {}
 
@@ -51,6 +51,10 @@ public final class SeaChart {
 		});
 	}
 
+	private boolean isIcy(int squareX, int squareZ) {
+		return land.at(squareX * SQUARE + SQUARE / 2, squareZ * SQUARE + SQUARE / 2).biome().contains("frozen");
+	}
+
 	/** The way from one place at sea to another, with its first and last points as given. Empty if land lies between them. */
 	public Optional<Road> find(int fromX, int fromZ, int toX, int toZ) {
 		long start = nearest(fromX, fromZ), goal = nearest(toX, toZ);
@@ -69,8 +73,8 @@ public final class SeaChart {
 				for (int dz = -1; dz <= 1; dz++) {
 					if (dx == 0 && dz == 0 || !isDeep(x + dx, z + dz) || !isDeep(x + dx, z) || !isDeep(x, z + dz)) continue;
 					long there = key(x + dx, z + dz);
-					// Captains keep away from the shore where they can.
-					double cost = here.cost + Math.hypot(dx, dz) * (isByShore(x + dx, z + dz) ? SHORE : 1);
+					// Captains keep away from the shore where they can, and from icebergs all the more.
+					double cost = here.cost + Math.hypot(dx, dz) * (isIcy(x + dx, z + dz) ? ICE : isByShore(x + dx, z + dz) ? SHORE : 1);
 					if (cost >= costs.getOrDefault(there, Double.MAX_VALUE)) continue;
 					costs.put(there, cost);
 					before.put(there, here.square);
@@ -120,10 +124,15 @@ public final class SeaChart {
 	private static Road.Point middle(long square) { return new Road.Point(x(square) * SQUARE + SQUARE / 2, z(square) * SQUARE + SQUARE / 2); }
 
 	private boolean isClear(long from, long to) {
+		// Whoever went around the ice does not cut through it after all.
+		boolean icy = isIcy(x(from), z(from)) && isIcy(x(to), z(to));
 		int steps = Math.max(Math.abs(x(to) - x(from)), Math.abs(z(to) - z(from))) * 3;
 		for (int i = 1; i < steps; i++) {
 			double part = i / (double) steps, x = x(from) + part * (x(to) - x(from)), z = z(from) + part * (z(to) - z(from));
-			for (double dx = -0.3; dx <= 0.3; dx += 0.6) for (double dz = -0.3; dz <= 0.3; dz += 0.6) if (!isDeep((int) Math.round(x + dx), (int) Math.round(z + dz))) return false;
+			for (double dx = -0.3; dx <= 0.3; dx += 0.6) for (double dz = -0.3; dz <= 0.3; dz += 0.6) {
+				int atX = (int) Math.round(x + dx), atZ = (int) Math.round(z + dz);
+				if (!isDeep(atX, atZ) || !icy && isIcy(atX, atZ)) return false;
+			}
 		}
 		return true;
 	}

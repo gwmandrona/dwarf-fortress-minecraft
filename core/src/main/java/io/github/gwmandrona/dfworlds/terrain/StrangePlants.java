@@ -94,7 +94,7 @@ final class StrangePlants {
 	private static boolean growsTrees(Column column) {
 		return switch (column.biome().substring("minecraft:".length())) {
 			case "desert", "badlands", "eroded_badlands", "stony_peaks", "snowy_slopes", "frozen_peaks", "jagged_peaks",
-				"ice_spikes", "mangrove_swamp" -> false;
+				"ice_spikes", "mangrove_swamp", "stony_shore", "mushroom_fields" -> false;
 			default -> true;
 		};
 	}

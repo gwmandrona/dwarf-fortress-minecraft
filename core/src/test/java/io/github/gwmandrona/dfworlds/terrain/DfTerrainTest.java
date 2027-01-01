@@ -90,13 +90,13 @@ class DfTerrainTest {
 		for (int z = -reach; z < reach; z += 7) {
 			for (int x = -reach; x < reach; x++) {
 				Column here = terrain.column(x, z);
-				if (here.feature() != Feature.RIVER && here.feature() != Feature.LAKE) {
+				if (here.feature() != Feature.RIVER && here.feature() != Feature.LAKE && here.feature() != Feature.POND) {
 					continue;
 				}
 				wet++;
 				for (int[] side : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
 					Column next = terrain.column(x + side[0], z + side[1]);
-					boolean leak = next.isWater() ? here.waterY() - next.waterY() > 4 : next.groundY() < here.waterY();
+					boolean leak = next.isWater() ? here.waterY() - next.waterY() > (here.feature() == Feature.RIVER ? 9 : 4) : next.groundY() < here.waterY();
 					if (leak) {
 						leaks.add(x + "," + z + " " + here + " beside " + next);
 					}
@@ -141,11 +141,11 @@ class DfTerrainTest {
 			DfTerrain terrain = terrains[k % 8];
 			int z = -500 + k * 6;
 			int west = -200;
-			while (!terrain.column(west, z).isWater()) {
+			while (!isRiver(terrain, west, z)) {
 				west++;
 			}
 			int east = west;
-			while (terrain.column(east, z).isWater()) {
+			while (isRiver(terrain, east, z)) {
 				east++;
 			}
 			// The river can cross the row at a slant, so measure to the nearest bank instead of along the row.
@@ -153,7 +153,7 @@ class DfTerrainTest {
 			double nearest = Double.MAX_VALUE;
 			for (int dz = -40; dz <= 40; dz++) {
 				for (int dx = -40; dx <= 40; dx++) {
-					if (Math.hypot(dx, dz) < nearest && !terrain.column(middle + dx, z + dz).isWater()) {
+					if (Math.hypot(dx, dz) < nearest && !isRiver(terrain, middle + dx, z + dz)) {
 						nearest = Math.hypot(dx, dz);
 					}
 				}
@@ -162,6 +162,10 @@ class DfTerrainTest {
 			rows++;
 		}
 		return sum / rows;
+	}
+
+	private static boolean isRiver(DfTerrain terrain, int x, int z) {
+		return terrain.column(x, z).feature() == Feature.RIVER;
 	}
 
 	@Test
@@ -195,11 +199,9 @@ class DfTerrainTest {
 
 	@Test
 	void cavernsKeepToTheirExportedExtent() {
-		Block[] out = new Block[HEIGHT];
 		int x = TERRAIN.scale().blockX(10);
 		for (int z = -1500; z < 1500; z += 11) {
-			TERRAIN.fill(x, z, TERRAIN.column(x, z), out);
-			assertFalse(out[12 - DfTerrain.MIN_Y] == Block.AIR, "open at " + z);
+			assertEquals(0, TERRAIN.cavernHeight(0, x, z), "open at " + z);
 		}
 	}
 
@@ -302,5 +304,77 @@ class DfTerrainTest {
 		// A branch can lean over a border, but no further.
 		assertTrue(deadWood[1] + deadWood[2] < deadWood[0] / 20);
 		assertEquals(0, featherWood[0]);
+	}
+
+	/** A save keeps its land for good. If this fails, the change belongs behind a new kind of land. */
+	@Test
+	void oldSavesKeepTheirLand() {
+		DfTerrain old = new DfTerrain(WORLD, 7, true, DfTerrain.FIRST_LAND);
+		Block[] out = new Block[HEIGHT];
+		long sum = 0;
+		for (int k = 0; k < 3000; k++) {
+			int x = (int) (Noise.mix(k) % 6000);
+			int z = (int) (Noise.mix(k + 99999) % 6000);
+			Column column = old.column(x, z);
+			old.fill(x, z, column, out);
+			sum = sum * 31 + column.groundY() * 7L + column.waterY() * 13L + column.biome().hashCode() + column.feature().name().hashCode();
+			for (Block block : out) sum = sum * 31 + block.name().hashCode();
+			sum = sum * 31 + old.biomeAt(x, 8, z, column).hashCode();
+		}
+		assertEquals(-1769886568185806081L, sum);
+	}
+
+	/** Water underground, whether in a cave or below a pond, has rock or more water on every side and below. */
+	@Test
+	void cavesHoldTheirWater() {
+		int size = 40;
+		int wet = 0;
+		int hollow = 0;
+		List<String> leaks = new ArrayList<>();
+		for (int place = 0; place < 40; place++) {
+			int startX = (int) (Noise.mix(place) % 5000);
+			int startZ = (int) (Noise.mix(place + 777) % 5000);
+			Block[][] blocks = new Block[size * size][HEIGHT];
+			for (int i = 0; i < blocks.length; i++) {
+				int x = startX + i % size;
+				int z = startZ + i / size;
+				TERRAIN.fill(x, z, TERRAIN.column(x, z), blocks[i]);
+			}
+			for (int i = 0; i < blocks.length; i++) {
+				if (i % size == 0 || i % size == size - 1 || i / size == 0 || i / size == size - 1) continue;
+				for (int y = -200; y < DfTerrain.MAX_Y; y++) {
+					Block block = blocks[i][y - DfTerrain.MIN_Y];
+					if (block == Block.AIR && y < TERRAIN.column(startX + i % size, startZ + i / size).groundY()) hollow++;
+					if (block != Block.WATER) continue;
+					wet++;
+					if (blocks[i - 1][y - DfTerrain.MIN_Y] == Block.AIR || blocks[i + 1][y - DfTerrain.MIN_Y] == Block.AIR || blocks[i - size][y - DfTerrain.MIN_Y] == Block.AIR
+						|| blocks[i + size][y - DfTerrain.MIN_Y] == Block.AIR || blocks[i][y - 1 - DfTerrain.MIN_Y] == Block.AIR) {
+						leaks.add((startX + i % size) + "," + y + "," + (startZ + i / size) + " " + TERRAIN.column(startX + i % size, startZ + i / size).feature());
+					}
+				}
+			}
+		}
+		assertTrue(wet > 10000 && hollow > 10000, wet + " wet, " + hollow + " hollow");
+		assertTrue(leaks.size() < wet / 2000, leaks.size() + " of " + wet + ", such as " + leaks.stream().limit(12).toList());
+	}
+
+	@Test
+	void mountainsHaveWallsAndValleys() {
+		int steep = 0;
+		int all = 0;
+		int[] range = {Integer.MAX_VALUE, Integer.MIN_VALUE};
+		for (WorldTile tile : WORLD.tiles()) {
+			if (tile.biome() != Biome.MOUNTAIN) continue;
+			int[] at = TERRAIN.centreOf(new Coord(tile.x(), tile.y()));
+			for (int d = 0; d < 200; d += 3) {
+				int here = TERRAIN.column(at[0] + d, at[1]).groundY();
+				steep += Math.abs(here - TERRAIN.column(at[0] + d + 3, at[1]).groundY()) >= 6 ? 1 : 0;
+				all++;
+				range[0] = Math.min(range[0], here);
+				range[1] = Math.max(range[1], here);
+			}
+		}
+		assertTrue(steep > all / 20, steep + " steep of " + all);
+		assertTrue(range[1] - range[0] > 110 && range[1] < 300, range[0] + " to " + range[1]);
 	}
 }

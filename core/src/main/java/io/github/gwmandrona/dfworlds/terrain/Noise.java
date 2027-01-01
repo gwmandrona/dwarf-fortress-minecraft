@@ -62,6 +62,19 @@ final class Noise {
 		return lerp(v, top, bottom) * 1.5;
 	}
 
+	/** The same in three dimensions, from values at whole numbers. Coarser, but quick. */
+	double at3(double x, double y, double z) {
+		int ix = (int) Math.floor(x);
+		int iy = (int) Math.floor(y);
+		int iz = (int) Math.floor(z);
+		double u = fade(x - ix);
+		double v = fade(y - iy);
+		double w = fade(z - iz);
+		double low = lerp(w, lerp(u, random(ix, iy, iz), random(ix + 1, iy, iz)), lerp(u, random(ix, iy, iz + 1), random(ix + 1, iy, iz + 1)));
+		double high = lerp(w, lerp(u, random(ix, iy + 1, iz), random(ix + 1, iy + 1, iz)), lerp(u, random(ix, iy + 1, iz + 1), random(ix + 1, iy + 1, iz + 1)));
+		return 2 * lerp(v, low, high) - 1;
+	}
+
 	double fbm(double x, double y, int octaves) {
 		double sum = 0;
 		double amplitude = 1;

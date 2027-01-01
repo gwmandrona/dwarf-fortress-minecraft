@@ -240,7 +240,7 @@ public final class Landscape {
 			Column column = land.column(x, z);
 			String usual = terrain.biomeAt(x, y, z, column);
 			// The caverns below keep theirs.
-			return generator.biome(usual.equals(column.biome()) ? terrain.biomeIf(column, evilness.applyAsInt(column.tileX(), column.tileY())) : usual);
+			return generator.biome(usual.equals(column.biome()) ? terrain.biomeIf(x, z, column, evilness.applyAsInt(column.tileX(), column.tileY())) : usual);
 		}, BiomeManager.obfuscateSeed(level.getSeed()));
 		@SuppressWarnings("unchecked")
 		Holder<Biome>[] biomes = new Holder[256 * level.getHeight()];

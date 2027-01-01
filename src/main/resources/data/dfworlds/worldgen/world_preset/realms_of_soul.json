@@ -4,7 +4,8 @@
 			"type": "dfworlds:overworld",
 			"generator": {
 				"type": "dfworlds:export",
-				"export": "built-in/realms_of_soul"
+				"export": "built-in/realms_of_soul",
+				"land": 1
 			}
 		},
 		"minecraft:the_end": {

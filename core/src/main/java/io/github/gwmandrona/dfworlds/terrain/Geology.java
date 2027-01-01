@@ -16,6 +16,12 @@ final class Geology {
 	private static final Block[] EXTRUSIVE = {Block.ANDESITE, Block.BASALT, Block.TUFF};
 	private static final Block[] METAMORPHIC = {Block.SLATE, Block.STONE, Block.SLATE, Block.CHALK};
 	private static final Block[] INTRUSIVE = {Block.GRANITE, Block.GABBRO, Block.DIORITE, Block.GABBRO};
+	/** The hard and the soft layers of each kind of range. */
+	private static final Block[] PALE = {Block.CHALK, Block.CHALK, Block.DIORITE}, GREY = {Block.STONE, Block.STONE, Block.ANDESITE};
+	private static final Block[] YELLOW = {Block.SANDSTONE, Block.SANDSTONE, Block.GRANITE}, BROWN = {Block.GRANITE, Block.PACKED_MUD, Block.GRANITE};
+	private static final Block[] DARK = {Block.SLATE, Block.SLATE, Block.ANDESITE}, DULL = {Block.STONE, Block.TUFF};
+	private static final Block[] SPECKLED = {Block.GRANITE, Block.DIORITE, Block.ANDESITE}, ROUGH = {Block.STONE, Block.STONE, Block.GRANITE};
+	private static final Block[] FLOWS = {Block.COARSE_BASALT, Block.GABBRO, Block.ANDESITE}, ASH = {Block.TUFF, Block.BASALT, Block.ANDESITE};
 	private static final int STRATUM = 18;
 	private static final int VEIN_CELL = 10;
 	/** Provinces of rock are about this many world tiles across. */
@@ -34,7 +40,12 @@ final class Geology {
 	private final Noise strata;
 	private final Noise veins;
 
-	Geology(TerrainInput in, WorldScale scale, long seed) {
+	/** Above this height the rock is that of the range. Below it are the ores that every country needs. */
+	private static final int FOOT = 96;
+	private final Relief relief;
+
+	Geology(TerrainInput in, WorldScale scale, long seed, Relief relief) {
+		this.relief = relief;
 		this.in = in;
 		this.scale = scale;
 		blocksPerTile = scale.blocksPerTile();
@@ -50,8 +61,16 @@ final class Geology {
 	 *
 	 * @param surface the height that the exported layers are counted down from
 	 */
-	record Rocks(int province, Kind top, int topBottomY, int middleBottomY, double fold, RealRock real, double surface) {
+	record Rocks(int province, Kind top, int topBottomY, int middleBottomY, double fold, RealRock real, double surface, Relief.Massif massif, boolean[] walls) {
 		Kind kind(int y) {
+			if (massif != null && y + fold / 2 > FOOT) {
+				return switch (massif) {
+					case LIMESTONE, SANDSTONE -> Kind.SEDIMENTARY;
+					case SLATE -> Kind.METAMORPHIC;
+					case GRANITE -> Kind.INTRUSIVE;
+					case LAVA -> Kind.EXTRUSIVE;
+				};
+			}
 			return y > topBottomY ? top : y > middleBottomY ? Kind.METAMORPHIC : Kind.INTRUSIVE;
 		}
 
@@ -66,7 +85,18 @@ final class Geology {
 			// Layers rise under mountains, but less than the ground does.
 			double surface = DfTerrain.SEA_LEVEL + 0.6 * (groundY - DfTerrain.SEA_LEVEL)
 				+ 10 * folds.fbm(blockX / 220.0, blockZ / 220.0 + 90, 2);
-			return new Rocks(0, Kind.INTRUSIVE, 0, 0, 0, exported, surface);
+			return new Rocks(0, Kind.INTRUSIVE, 0, 0, 0, exported, surface, null, null);
+		}
+		if (relief != null) {
+			int where = relief.province(blockX, blockZ);
+			double fold = relief.fold(blockX, blockZ);
+			boolean[] walls = new boolean[DfTerrain.MAX_Y / Relief.BED + 10];
+			for (int layer = Math.max(0, (int) ((FOOT - 40 + fold) / Relief.BED)); layer <= (groundY + fold) / Relief.BED && layer < walls.length; layer++) {
+				walls[layer] = relief.hardness(blockX, blockZ, layer) > 0.25;
+			}
+			Kind above = in.volcanism[tile] >= 85 || in.peak[tile] == 2 || Noise.unit(Noise.mix(where + 1L)) >= 0.8 ? Kind.EXTRUSIVE : Kind.SEDIMENTARY;
+			return new Rocks(where, above, (int) (8 + 26 * folds.fbm(blockX / 300.0, blockZ / 300.0, 2)), (int) (-95 + 26 * folds.fbm(blockX / 340.0 + 50, blockZ / 340.0, 2)),
+				fold, null, 0, relief.massif(where, tile), walls);
 		}
 		double u = blockX / blocksPerTile / PROVINCE + 0.15 * folds.at(blockX / 130.0, blockZ / 130.0);
 		double v = blockZ / blocksPerTile / PROVINCE + 0.15 * folds.at(blockX / 130.0 + 70, blockZ / 130.0);
@@ -90,7 +120,7 @@ final class Geology {
 		return new Rocks(province, top,
 			(int) (8 + 26 * folds.fbm(blockX / 300.0, blockZ / 300.0, 2)),
 			(int) (-95 + 26 * folds.fbm(blockX / 340.0 + 50, blockZ / 340.0, 2)),
-			14 * folds.fbm(blockX / 220.0, blockZ / 220.0 + 90, 2), null, 0);
+			14 * folds.fbm(blockX / 220.0, blockZ / 220.0 + 90, 2), null, 0, null, null);
 	}
 
 	private RealRock realRock(int blockX, int blockZ) {
@@ -108,6 +138,19 @@ final class Geology {
 	Block rockAt(Rocks rocks, int y) {
 		if (rocks.real != null) {
 			return rocks.real.rock(rocks.depth(y));
+		}
+		if (rocks.massif != null && y + rocks.fold / 2 > FOOT) {
+			double bed = (y + rocks.fold) / Relief.BED;
+			int layer = (int) Math.floor(bed);
+			boolean hard = bed - layer >= Relief.SOFT && layer >= 0 && layer < rocks.walls.length && rocks.walls[layer];
+			Block[] range = switch (rocks.massif) {
+				case LIMESTONE -> hard ? PALE : GREY;
+				case SANDSTONE -> hard ? YELLOW : BROWN;
+				case SLATE -> hard ? DARK : DULL;
+				case GRANITE -> hard ? SPECKLED : ROUGH;
+				case LAVA -> hard ? FLOWS : ASH;
+			};
+			return range[(int) Math.floorMod(hard ? strata.hash(rocks.province, layer, 5) : strata.hash(rocks.province, Math.floorDiv(layer, 3), 6), (long) range.length)];
 		}
 		Block[] choices = switch (rocks.kind(y)) {
 			case SEDIMENTARY -> SEDIMENTARY;

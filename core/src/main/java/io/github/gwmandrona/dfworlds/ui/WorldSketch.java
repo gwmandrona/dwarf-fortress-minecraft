@@ -170,23 +170,23 @@ public record WorldSketch(int width, int height, int blocksPerPixel, int originX
 
 	private static int color(Column column) {
 		return switch (column.feature()) {
-			case OCEAN, LAKE, RIVER -> 0x7d99a0;
+			case OCEAN, LAKE, RIVER, POND -> 0x7d99a0;
 			case ROAD, BRIDGE -> 0x7a5530;
 			case CRATER -> 0xb8482a;
 			case BEACH -> 0xddcb98;
 			case LAND -> switch (column.biome().substring("minecraft:".length())) {
 				case "snowy_plains", "ice_spikes", "snowy_slopes", "frozen_peaks", "jagged_peaks" -> 0xe9e4d2;
 				case "snowy_taiga", "grove" -> 0xbfc4ac;
-				case "stony_peaks" -> 0xa89c86;
+				case "stony_peaks", "windswept_hills", "windswept_gravelly_hills", "stony_shore" -> 0xa89c86;
 				case "taiga", "old_growth_spruce_taiga", "old_growth_pine_taiga" -> 0x8d9a6c;
 				case "forest", "flower_forest", "birch_forest", "old_growth_birch_forest" -> 0x95a468;
 				case "dark_forest" -> 0x7a8a55;
 				case "pale_garden" -> 0xaaa68f;
 				case "swamp", "mangrove_swamp" -> 0x8c8a5c;
 				case "jungle", "sparse_jungle", "bamboo_jungle" -> 0x85a052;
-				case "savanna", "windswept_savanna" -> 0xc4b170;
+				case "savanna", "savanna_plateau", "windswept_savanna" -> 0xc4b170;
 				case "desert" -> 0xe0cd92;
-				case "badlands", "eroded_badlands" -> 0xc08a58;
+				case "badlands", "wooded_badlands", "eroded_badlands" -> 0xc08a58;
 				case "cherry_grove", "meadow" -> 0xc2b48c;
 				default -> 0xb9bd80;
 			};

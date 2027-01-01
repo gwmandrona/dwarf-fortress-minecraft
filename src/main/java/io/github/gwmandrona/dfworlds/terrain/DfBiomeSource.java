@@ -23,17 +23,20 @@ final class DfBiomeSource extends BiomeSource {
 	static final MapCodec<DfBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		RegistryOps.retrieveGetter(Registries.BIOME),
 		Codec.STRING.fieldOf("export").forGetter(source -> source.export),
-		Codec.BOOL.optionalFieldOf("real_rock", false).forGetter(source -> source.realRock)
+		Codec.BOOL.optionalFieldOf("real_rock", false).forGetter(source -> source.realRock),
+		Codec.INT.optionalFieldOf("land", DfTerrain.FIRST_LAND).forGetter(source -> source.land)
 	).apply(i, DfBiomeSource::new));
 
 	private final String export;
 	private final boolean realRock;
+	private final int land;
 	private final Map<String, Holder<Biome>> biomes = new HashMap<>();
 
-	DfBiomeSource(HolderGetter<Biome> registry, String export, boolean realRock) {
+	DfBiomeSource(HolderGetter<Biome> registry, String export, boolean realRock, int land) {
 		this.export = export;
 		this.realRock = realRock;
-		for (String id : BiomeMapper.ALL) {
+		this.land = land;
+		for (String id : BiomeMapper.of(land)) {
 			biomes.put(id, registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse(id))));
 		}
 	}
@@ -54,7 +57,7 @@ final class DfBiomeSource extends BiomeSource {
 
 	@Override
 	public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
-		DfTerrain terrain = ExportTerrain.load(export, realRock).terrain();
+		DfTerrain terrain = ExportTerrain.load(export, realRock, land).terrain();
 		// Biomes are asked for one height at a time, so remember the last column.
 		ThreadLocal<Last> last = ThreadLocal.withInitial(Last::new);
 		return (quartX, quartY, quartZ) -> {

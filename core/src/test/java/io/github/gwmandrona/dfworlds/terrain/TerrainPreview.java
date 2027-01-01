@@ -100,7 +100,7 @@ public final class TerrainPreview {
 
 	private static int colour(Column c) {
 		return switch (c.feature()) {
-			case OCEAN, LAKE, RIVER -> 0x4a80e8;
+			case OCEAN, LAKE, RIVER, POND -> 0x4a80e8;
 			case ROAD, BRIDGE -> 0x5a4020;
 			case CRATER -> 0xff5a10;
 			case BEACH -> 0xe8dca0;
@@ -112,19 +112,19 @@ public final class TerrainPreview {
 		return switch (biome.substring("minecraft:".length())) {
 			case "snowy_plains", "ice_spikes", "snowy_slopes", "frozen_peaks", "jagged_peaks" -> 0xf0f4f8;
 			case "snowy_taiga", "grove" -> 0xa8c4b8;
-			case "stony_peaks" -> 0x9a9a98;
+			case "stony_peaks", "stony_shore" -> 0x9a9a98;
 			case "meadow" -> 0x7fb873;
 			case "cherry_grove" -> 0xe6a8c8;
-			case "windswept_hills", "windswept_forest" -> 0x86a57c;
+			case "windswept_hills", "windswept_forest", "windswept_gravelly_hills" -> 0x86a57c;
 			case "taiga", "old_growth_spruce_taiga", "old_growth_pine_taiga" -> 0x4d7a52;
-			case "forest", "flower_forest", "birch_forest", "old_growth_birch_forest" -> 0x4f9440;
+			case "forest", "flower_forest", "birch_forest", "dappled_forest", "old_growth_birch_forest" -> 0x4f9440;
 			case "dark_forest" -> 0x35602a;
 			case "pale_garden" -> 0x8d938d;
 			case "swamp", "mangrove_swamp" -> 0x5a6a3a;
 			case "jungle", "sparse_jungle", "bamboo_jungle" -> 0x3da81c;
-			case "savanna", "windswept_savanna" -> 0xb8ae58;
+			case "savanna", "savanna_plateau", "windswept_savanna" -> 0xb8ae58;
 			case "desert" -> 0xe4d694;
-			case "badlands", "eroded_badlands" -> 0xc8682c;
+			case "badlands", "wooded_badlands", "eroded_badlands" -> 0xc8682c;
 			default -> 0x8fbc58;
 		};
 	}
@@ -132,7 +132,7 @@ public final class TerrainPreview {
 	private static int colour(Block block) {
 		return switch (block) {
 			case AIR -> 0x181420;
-			case WATER -> 0x3f76e4;
+			case WATER, WATERFALL, WATERFALL_TOP -> 0x3f76e4;
 			case LAVA -> 0xff6a10;
 			case MAGMA -> 0x8a3010;
 			case BEDROCK -> 0x303030;
@@ -140,12 +140,12 @@ public final class TerrainPreview {
 			case DIRT, COARSE_DIRT, PODZOL, MUD, ROAD -> 0x86603f;
 			case SAND, SANDSTONE -> 0xdccf9a;
 			case RED_SAND, TERRACOTTA -> 0xb8602c;
-			case SNOW, PACKED_ICE -> 0xf4f8ff;
-			case STONE, GRAVEL, CLAY -> 0x808080;
+			case SNOW, SNOW_COVER, PACKED_ICE, BLUE_ICE -> 0xf4f8ff;
+			case STONE, COBBLESTONE, MOSSY_COBBLESTONE, GRAVEL, CLAY -> 0x808080;
 			case LIMESTONE -> 0x8c6c5c;
 			case CHALK, DIORITE -> 0xd0d0cc;
 			case ANDESITE, TUFF -> 0x70756e;
-			case BASALT, SLATE -> 0x4a4a50;
+			case BASALT, COARSE_BASALT, SLATE -> 0x4a4a50;
 			case GRANITE -> 0x9a6a58;
 			case GABBRO, OBSIDIAN -> 0x2a2630;
 			case MYCELIUM -> 0x9078a0;

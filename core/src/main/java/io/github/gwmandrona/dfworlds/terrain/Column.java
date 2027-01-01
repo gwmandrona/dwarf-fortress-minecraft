@@ -16,7 +16,7 @@ import io.github.gwmandrona.dfworlds.model.Biome;
 public record Column(int groundY, int waterY, int tileX, int tileY, Biome dfBiome, String biome, Feature feature) {
 	public static final int DRY = Integer.MIN_VALUE;
 
-	public enum Feature { LAND, BEACH, OCEAN, LAKE, RIVER, ROAD, BRIDGE, CRATER }
+	public enum Feature { LAND, BEACH, OCEAN, LAKE, RIVER, ROAD, BRIDGE, CRATER, POND }
 
 	public boolean isWater() {
 		return waterY != DRY;

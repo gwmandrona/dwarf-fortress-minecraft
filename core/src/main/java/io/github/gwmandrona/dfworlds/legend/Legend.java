@@ -86,6 +86,9 @@ public record Legend(String name, List<Feat> feats) {
 				case Events.SPARED -> good(history, e, Feat.Kind.HELP, 2, site);
 				case Events.CULT_FOUND -> good(history, e, Feat.Kind.VILLAIN, 6, site);
 				case Events.WALLED, Events.GREW -> good(history, e, Feat.Kind.HELP, 2, site);
+				case Events.DOOM_OVER -> good(history, e, Feat.Kind.DOOM, 12, site);
+				case Events.DOOM_RAZED, Events.DOOM_PACT -> good(history, e, Feat.Kind.DOOM, 4, site);
+				case Events.DOOM_READY, Events.DOOM_REPELLED -> good(history, e, Feat.Kind.HELP, 3, site);
 				default -> null;
 			});
 		}

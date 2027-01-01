@@ -74,6 +74,7 @@ public class DfWorldsClient implements ClientModInitializer {
 		FeastTableRenderer.register();
 		ClientSeason.init();
 		CursedSky.init();
+		ThreatSky.init();
 		AdventurerHud.init();
 		Sounds.init();
 		BehemothRenderer.register();

@@ -49,6 +49,8 @@ public class RoutinesGameTest {
 		helper.onEachTick(() -> {
 			if (level.getGameTime() % 20 != 0 || helper.getTick() < 25) return;
 			Routines.goOn(level, people);
+			// Who falls asleep on the way forgets where they were going.
+			if (!inside[0] && !Routines.isOut(villager)) Routines.go(level, story.plotsOf(town.site().id()), people, id, Need.DRINK);
 			inside[0] |= Math.abs(villager.getX() - tavern.x()) < tavern.plot().width() / 2.0 && Math.abs(villager.getZ() - tavern.z()) < tavern.plot().depth() / 2.0;
 		});
 		helper.succeedWhen(() -> {

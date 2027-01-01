@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.coin.CoinModule;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.curse.Affliction;
+import io.github.gwmandrona.dfworlds.doom.DoomModule;
 import io.github.gwmandrona.dfworlds.embark.EmbarkModule;
 import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.faith.FaithModule;
@@ -91,6 +92,7 @@ public class DfWorldsMod implements ModInitializer {
 		Hunt.initItems();
 		Runes.initItems();
 		GuildModule.initItems();
+		DoomModule.initItems();
 		Cookery.initItems();
 		TerrainModule.init();
 		CreatureModule.init();
@@ -121,6 +123,7 @@ public class DfWorldsMod implements ModInitializer {
 		Hunt.init();
 		Runes.init();
 		GuildModule.init();
+		DoomModule.init();
 		Cookery.init();
 		WorldSettings.init();
 

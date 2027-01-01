@@ -82,6 +82,8 @@ public final class Megabeasts {
 
 	/** Called when a beast loads. Nameless beasts are left as they are. */
 	static void load(PathfinderMob mob) {
+		// Whoever plays the great threat shows a bar of its own.
+		if (mob.entityTags().contains(Foes.FOE)) return;
 		int figureId = NamedCreatures.figureId(mob);
 		if (figureId < 0) {
 			// There are many of what comes out at night.

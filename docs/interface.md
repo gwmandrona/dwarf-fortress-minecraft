@@ -47,6 +47,7 @@ The journal has these tabs:
 - **Beasts:** every kind of beast you have looked at, what you know about its weaknesses, and how to find out the rest. See [Hunting and the bestiary](hunting.md).
 - **Faith:** opened from the page You. What you believe, the prophets and holy wars you have heard of, and the faiths you know. **Faiths on the map** colors the world map by faith instead of by realm. See [Living faiths](living-faiths.md).
 - **Guilds:** opened from the page Work. The guilds you belong to, what they asked you for, the secrets you know, what towns say of you, and the nearest guilds of each craft. See [Guilds](guilds.md).
+- **The great threat:** only there while one exists. Its stage, what you found out about it, its seat and footholds, who stands against it, and the ways to end it. See [The great threat](endgame.md).
 - **Promises:** what you agreed to do, who asked, and the way there. **Show on map** opens its place on the map.
 - **Places and history:** every place you have seen or heard of, and the stories you know about it. **Legends of this place** opens its page in the [legends](legends.md).
 - **Wounds:** where you are hurt, and buttons to treat it. Only with [lasting injuries](injuries.md) on, which also show your wounds on the screen during play.

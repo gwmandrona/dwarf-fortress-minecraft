@@ -270,6 +270,28 @@ public final class Events {
 	/** The council has decided, and all votes are counted. */
 	static final String GUILD_COUNCIL = HIDDEN + "guild council";
 
+	/** A {@link io.github.gwmandrona.dfworlds.doom.Doom} begins, and nobody knows yet. Holds who it is, and everything else about it. */
+	static final String DOOM = HIDDEN + "doom";
+	static final String DOOM_POWER = HIDDEN + "doom power";
+	/** It reached another "stage". Like all of these it holds the "title" that people gave it, its "origin" and who it is as "hfid". */
+	public static final String DOOM_STAGE = "doom grew";
+	/** A foothold rises at "x" and "z". It goes by the id of this event, which is the "hold" in the next one. */
+	public static final String DOOM_HOLD = "foothold raised", DOOM_RAZED = "foothold razed";
+	/** The people "civ_id" swear to fight it. */
+	public static final String DOOM_PACT = "doom pact sworn";
+	/** A town is prepared for it. */
+	public static final String DOOM_READY = "town made ready";
+	/** Its host fell upon a town. "held" is true if the town was ready. Or a {@link #PLAYER} drove it away. */
+	public static final String DOOM_RAID = "host attacked town", DOOM_REPELLED = "host driven off";
+	/** The allies set out against it, and were beaten. */
+	public static final String DOOM_MARCH = "allies marched", DOOM_BEATEN = "allies beaten";
+	/** A town lost people in that. */
+	static final String DOOM_LOST = HIDDEN + "doom lost";
+	/** It got what it wanted. */
+	public static final String DOOM_WON = "doom prevailed";
+	/** It is over. "how" is a {@link io.github.gwmandrona.dfworlds.doom.Doom.Fate}. */
+	public static final String DOOM_OVER = "doom ended";
+
 	private Events() {
 	}
 

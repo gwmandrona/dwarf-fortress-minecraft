@@ -49,6 +49,8 @@ public final class JournalScreen extends StoneScreen {
 		PROMISES("Promises", new ItemStack(Items.WRITABLE_BOOK)),
 		/** Only while the player follows the trail of a villain. */
 		INQUIRY("The trail", new ItemStack(Items.SPYGLASS)),
+		/** Only while something threatens the whole world. */
+		THREAT("The great threat", new ItemStack(Items.WITHER_SKELETON_SKULL)),
 		HISTORY("Places and history", new ItemStack(Items.BOOKSHELF)),
 		MAP("World map", new ItemStack(Items.FILLED_MAP)),
 		FORTRESS("Your fortress", new ItemStack(Items.BELL)),
@@ -98,6 +100,7 @@ public final class JournalScreen extends StoneScreen {
 	private final RealmPage realm = new RealmPage(this, "Your realm", RealmPayloads.Ask::new);
 	private final RealmPage faith = new RealmPage(this, "Your faith", RealmPayloads.AskFaith::new);
 	private final RealmPage work = new RealmPage(this, "Your work", RealmPayloads.AskWork::new);
+	private final RealmPage threat = new RealmPage(this, "The great threat", RealmPayloads.AskDoom::new);
 	private final RealmPage guilds = new RealmPage(this, "Your guilds", RealmPayloads.AskGuilds::new);
 	private final RealmPage homes = new RealmPage(this, "Your homes", RealmPayloads.AskHomes::new);
 	private WorldSketch sketch;
@@ -239,6 +242,10 @@ public final class JournalScreen extends StoneScreen {
 		return work;
 	}
 
+	RealmPage threat() {
+		return threat;
+	}
+
 	RealmPage guilds() {
 		return guilds;
 	}
@@ -271,6 +278,8 @@ public final class JournalScreen extends StoneScreen {
 			faith.refresh();
 		} else if (tab == Tab.WORK) {
 			work.refresh();
+		} else if (tab == Tab.THREAT) {
+			threat.refresh();
 		} else if (tab == Tab.GUILDS) {
 			guilds.refresh();
 		} else if (tab == Tab.HOMES) {
@@ -318,6 +327,7 @@ public final class JournalScreen extends StoneScreen {
 			case REALM -> realm.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case WORK -> withLink(graphics, work, "Your guilds", Tab.GUILDS);
 			case GUILDS -> withLink(graphics, guilds, "Your work", Tab.WORK);
+			case THREAT -> threat.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case HOMES -> homes.draw(graphics, listScroll, textScroll, left + MARGIN, left + Look.WIDTH - MARGIN - PAGE, top + MARGIN, top + Look.HEIGHT - MARGIN + 2, PAGE);
 			case FAITH -> {
 				int right = left + Look.WIDTH - MARGIN - PAGE, bottom = top + Look.HEIGHT - MARGIN - 16;
@@ -360,6 +370,8 @@ public final class JournalScreen extends StoneScreen {
 			faith.refresh();
 		} else if (next == Tab.WORK) {
 			work.refresh();
+		} else if (next == Tab.THREAT) {
+			threat.refresh();
 		} else if (next == Tab.GUILDS) {
 			guilds.refresh();
 		} else if (next == Tab.HOMES) {
@@ -392,12 +404,12 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (x < left + Look.WIDTH / 2) {
 			int rows = tab == Tab.PROMISES ? view.promises().size() : tab == Tab.HISTORY ? view.places().size()
-				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : tab == Tab.FAITH ? faith.rows() : tab == Tab.WORK ? work.rows() : tab == Tab.GUILDS ? guilds.rows() : tab == Tab.HOMES ? homes.rows() : tab == Tab.BEASTS ? beasts.rows() : 1;
+				: tab == Tab.RELATIONSHIPS ? view.people().size() : tab == Tab.LEGEND ? legend.rows() : tab == Tab.REALM ? realm.rows() : tab == Tab.FAITH ? faith.rows() : tab == Tab.WORK ? work.rows() : tab == Tab.THREAT ? threat.rows() : tab == Tab.GUILDS ? guilds.rows() : tab == Tab.HOMES ? homes.rows() : tab == Tab.BEASTS ? beasts.rows() : 1;
 			listScroll = Math.clamp(listScroll + step, 0, Math.max(0, rows - 1));
 		} else {
 			AdventurerView.Place chosen = view.place(place);
 			int rows = tab == Tab.HISTORY && chosen != null ? chosen.known().size() : tab == Tab.FORTRESS ? fortress.rows()
-				: tab == Tab.REALM ? realm.towns() : tab == Tab.FAITH ? faith.towns() : tab == Tab.WORK ? work.towns() : tab == Tab.GUILDS ? guilds.towns() : tab == Tab.HOMES ? homes.towns() : tab == Tab.BEASTS ? beasts.lines(PAGE) : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
+				: tab == Tab.REALM ? realm.towns() : tab == Tab.FAITH ? faith.towns() : tab == Tab.WORK ? work.towns() : tab == Tab.THREAT ? threat.towns() : tab == Tab.GUILDS ? guilds.towns() : tab == Tab.HOMES ? homes.towns() : tab == Tab.BEASTS ? beasts.lines(PAGE) : tab == Tab.INQUIRY && view.inquiry() != null ? view.inquiry().clues().size() : 1;
 			textScroll = Math.clamp(textScroll + step, 0, Math.max(0, rows - 1));
 		}
 		return true;
@@ -443,6 +455,9 @@ public final class JournalScreen extends StoneScreen {
 		}
 		if (view.inquiry() == null) {
 			shown.remove(Tab.INQUIRY);
+		}
+		if (ThreatSky.title().isEmpty()) {
+			shown.remove(Tab.THREAT);
 		}
 		return shown;
 	}

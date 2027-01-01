@@ -24,7 +24,7 @@ class SettingTest {
 			assertTrue(setting.usual() >= 0 && setting.usual() < setting.choices().size(), setting.name());
 			assertTrue(setting.about().endsWith(".") && setting.choices().stream().allMatch(c -> c.effect().endsWith(".") && !c.label().isBlank()), setting.name());
 		}
-		assertEquals(List.of(Setting.RAIDS, Setting.AMBUSHES, Setting.NIGHT_HUNTERS, Setting.NIGHT_CREATURES, Setting.VAMPIRES, Setting.WEREBEASTS, Setting.DEMONS, Setting.VILLAINS, Setting.CAVERNS, Setting.PROWLERS, Setting.FORGOTTEN_BEASTS, Setting.DUNGEONS, Setting.CULTS, Setting.CURSED_LANDS, Setting.PIRATES, Setting.SKILLED_FOES), Setting.withStrength());
+		assertEquals(List.of(Setting.RAIDS, Setting.AMBUSHES, Setting.NIGHT_HUNTERS, Setting.NIGHT_CREATURES, Setting.VAMPIRES, Setting.WEREBEASTS, Setting.DEMONS, Setting.VILLAINS, Setting.CAVERNS, Setting.PROWLERS, Setting.FORGOTTEN_BEASTS, Setting.DUNGEONS, Setting.CULTS, Setting.CURSED_LANDS, Setting.PIRATES, Setting.SKILLED_FOES, Setting.DOOM), Setting.withStrength());
 	}
 
 	@Test

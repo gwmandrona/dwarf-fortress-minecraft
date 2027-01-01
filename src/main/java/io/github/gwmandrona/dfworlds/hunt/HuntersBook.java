@@ -75,6 +75,11 @@ public final class HuntersBook {
 	/** Tells somebody a fact. @return false if they know it */
 	static boolean teach(ServerPlayer player, Species species, Fact fact) { return change(player, book -> book.learn(species, fact)); }
 
+	/** Somebody tells a player how to hurt a beast. */
+	public static void teachWeakness(ServerPlayer player, Species species) {
+		change(player, book -> news(player, species, java.util.stream.Stream.of(Fact.OPENING, Fact.BANE, Fact.FRAILTY).filter(fact -> book.learn(species, fact)).toList()));
+	}
+
 	/** Called once a second. */
 	static void watch(ServerPlayer player) {
 		if (player.isSpectator() || !player.isAlive() || !CreatureModule.isDfLevel(player.level())) return;

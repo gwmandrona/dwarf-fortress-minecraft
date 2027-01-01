@@ -240,3 +240,30 @@ Hold a town of your own. What you decide there, everyone else has to live with.
 done: did leads-guild
 page: guild-council
 Rise until you are a master. Then the council does what you say, and what you say changes the world.
+
+= Save the world | dfworlds:doom_shard
+
+== Find out what is coming
+done: did knows-threat
+page: great-threat
+Some hours into the game, people begin to talk about a threat. Ask them what they know, and what they remember.
+
+== Break a heart
+done: did razed-foothold
+page: threat-footholds
+It raises footholds in the wild. Kill those who guard one, break the heart on its altar, and keep the shard.
+
+== Make a town ready
+done: did readied-town
+page: threat-prepare
+Ask what a town needs to hold out. Bring it, and that town will stand when others fall.
+
+== Win an ally
+done: did sworn-ally
+page: threat-prepare
+Ask whoever leads a people to fight beside you. Show them first that you mean it.
+
+== End it
+done: did threat-over
+page: threat-end
+Kill it, bind it, lay it to rest, or have everyone march on it. Your world goes on afterwards.

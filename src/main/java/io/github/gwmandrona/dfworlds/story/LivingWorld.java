@@ -5,6 +5,10 @@ import io.github.gwmandrona.dfworlds.civic.CivicModule;
 import io.github.gwmandrona.dfworlds.creature.Companions;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.ForgottenBeasts;
+import io.github.gwmandrona.dfworlds.doom.Defiance;
+import io.github.gwmandrona.dfworlds.doom.Doom;
+import io.github.gwmandrona.dfworlds.doom.DoomData;
+import io.github.gwmandrona.dfworlds.doom.Origin;
 import io.github.gwmandrona.dfworlds.fighting.Masters;
 import io.github.gwmandrona.dfworlds.guild.Craft;
 import io.github.gwmandrona.dfworlds.guild.GuildModule;
@@ -82,7 +86,7 @@ final class LivingWorld {
 		Map<Integer, Madness> mad, List<Plot> plots, List<Campaign> campaigns, Optional<Raid> raid, boolean timePassed,
 		Map<Integer, Integer> population, Set<Integer> walled, Wilderness wilderness,
 		Map<Integer, Shortage> shortages, Map<Integer, Plenty> plenties, List<Estate> estates, Map<Integer, String> claims, Faiths faiths,
-		List<io.github.gwmandrona.dfworlds.guild.Chapter> guilds) {}
+		List<io.github.gwmandrona.dfworlds.guild.Chapter> guilds, Doom doom, Map<Integer, Integer> holders) {}
 
 	private final ServerLevel level;
 	private final LivingData data;
@@ -105,6 +109,7 @@ final class LivingWorld {
 	private final Creeds creeds;
 	private final Bygones bygones;
 	private final NightHunts nights;
+	private final Threat threat;
 	/** Null if history cannot go on. While {@link #next} is running, only that touches it. */
 	private Chronicler chronicler;
 	private CompletableFuture<Turn> next;
@@ -123,6 +128,8 @@ final class LivingWorld {
 	private List<Campaign> campaigns = List.of();
 	private Map<Integer, Shortage> shortages = Map.of();
 	private Map<Integer, Plenty> plenties = Map.of();
+	private Doom doom;
+	private Map<Integer, Integer> holders = Map.of();
 	private List<io.github.gwmandrona.dfworlds.guild.Chapter> guilds = List.of();
 
 	LivingWorld(ServerLevel level, StoryLevel exported) {
@@ -147,6 +154,7 @@ final class LivingWorld {
 		creeds = new Creeds(this, level);
 		bygones = new Bygones(this, level);
 		nights = new NightHunts(this, level);
+		threat = new Threat(this, level, DoomData.of(level));
 		story = exported;
 		guilds = exported.history().guilds().all().stream().map(g -> new io.github.gwmandrona.dfworlds.guild.Chapter(g, g.houses(), g.members().isEmpty() ? -1 : g.members().getFirst(), "", false, 0, false, List.of())).toList();
 		ambitions = new Ambitions(exported.history());
@@ -160,6 +168,7 @@ final class LivingWorld {
 		population = chronicler.present().population();
 		creeds.changed(chronicler.present().faiths());
 		guilds = chronicler.guilds();
+		holders = chronicler.holders();
 		if (!data.log().isEmpty()) show(turn(chronicler, exported, List.of(), data.quests(), false));
 	}
 
@@ -183,6 +192,11 @@ final class LivingWorld {
 	Creeds creeds() { return creeds; }
 	Bygones bygones() { return bygones; }
 	NightHunts nights() { return nights; }
+	Threat threat() { return threat; }
+	/** The civilization that holds each place where somebody lives. */
+	Map<Integer, Integer> holders() { return holders; }
+	/** The great threat of this world, also once it is over. Null before there is one. */
+	Doom doom() { return doom; }
 	/** How every guild stands now, also those that are gone. */
 	List<io.github.gwmandrona.dfworlds.guild.Chapter> guilds() { return guilds; }
 
@@ -269,6 +283,8 @@ final class LivingWorld {
 		if (next != null) return;
 		nights.tick(ticks);
 		if (next != null) return;
+		threat.tick(ticks);
+		if (next != null) return;
 		raids.tick(ticks);
 		if (next == null && chronicler != null && !level.players().isEmpty()) forts.tick(ticks);
 		if (chronicler == null || seasonTicks() == 0 || level.players().isEmpty()) return;
@@ -329,6 +345,7 @@ final class LivingWorld {
 		Set<Coord> beds = wilds.beds();
 		Strength beasts = level.getGameRules().get(WorldSettings.FORGOTTEN_BEASTS) ? level.getGameRules().get(WorldSettings.FORGOTTEN_BEAST_STRENGTH) : null;
 		Strength nightly = level.getGameRules().get(WorldSettings.NIGHT_CREATURES) ? level.getGameRules().get(WorldSettings.NIGHT_CREATURE_STRENGTH) : null;
+		Strength threats = level.getGameRules().get(WorldSettings.GREAT_THREAT) ? level.getGameRules().get(WorldSettings.GREAT_THREAT_STRENGTH) : null;
 		boolean still = !level.getGameRules().get(HistoryRules.WILD_LANDS);
 		boolean winters = level.getGameRules().get(HistoryRules.SEASONS);
 		start(true, (writer, shield, deeds) -> {
@@ -336,6 +353,7 @@ final class LivingWorld {
 			writer.drawTo(stage);
 			writer.stir(beasts);
 			writer.haunt(nightly);
+			writer.threaten(threats);
 			writer.settleOn(land);
 			writer.winters(winters);
 			writer.spare(beds, still);
@@ -547,6 +565,12 @@ final class LivingWorld {
 	/** For the command, and for tests. A night troll settles near this town. */
 	void lureTroll(int town) { writeNow((writer, shield, deeds) -> writer.lureTroll(town, shield, deeds)); }
 
+	/** A player does something against the great threat. Waits until that is written down, and gives what came of it. */
+	List<HistoricalEvent> defy(String hero, Defiance act) { return writeNow((writer, shield, deeds) -> writer.defy(hero, act, shield, deeds)); }
+
+	/** For the command, and for tests. See {@link Chronicler#hasten}. */
+	List<HistoricalEvent> hasten(Origin origin, int stage, Coord hold) { return writeNow((writer, shield, deeds) -> writer.hasten(origin, stage, hold, shield, deeds)); }
+
 	/** The bandits on a road have lost their leader. {@code player} is who did it, or an empty string. */
 	void clearRoad(int chief, String player) { start(false, (writer, shield, deeds) -> writer.clearRoad(chief, player, shield, deeds)); }
 
@@ -614,7 +638,7 @@ final class LivingWorld {
 			Map.copyOf(writer.present().population()), Set.copyOf(writer.present().walled()),
 			writer.present().wilderness(),
 			Map.copyOf(writer.present().shortages()), Map.copyOf(writer.present().plenties()), writer.estates(), Map.copyOf(writer.present().claims()), writer.present().faiths(),
-			writer.guilds());
+			writer.guilds(), writer.present().doom(), writer.holders());
 	}
 
 	private void finish() {
@@ -638,6 +662,7 @@ final class LivingWorld {
 		scarcity.concluded(turn.events());
 		reigns.concluded(turn.events());
 		creeds.concluded(turn.events());
+		threat.concluded(turn.events());
 		if (!turn.timePassed()) {
 			level.players().forEach(player -> report(player, turn.events()));
 			intrigues.concluded(turn.events());
@@ -677,6 +702,8 @@ final class LivingWorld {
 		reigns.changed(turn.estates(), turn.claims());
 		creeds.changed(turn.faiths());
 		guilds = turn.guilds();
+		doom = turn.doom();
+		holders = turn.holders();
 		CreatureModule.worldChanged(level, story.world());
 		armies.sync(campaigns);
 	}

@@ -4,6 +4,8 @@ import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.beast.Forms;
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.doom.Defiance;
+import io.github.gwmandrona.dfworlds.doom.Origin;
 import io.github.gwmandrona.dfworlds.fortress.Growth;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.guild.Chapter;
@@ -80,6 +82,7 @@ public final class Chronicler {
 	private final Preachers preachers;
 	private final Guildsmen guildsmen;
 	private final Trolls trolls;
+	private final Dooms dooms;
 	private Land land;
 
 	private History history;
@@ -116,6 +119,7 @@ public final class Chronicler {
 		preachers = new Preachers(this, present);
 		guildsmen = new Guildsmen(this, present);
 		trolls = new Trolls(this, present, (int) export.figures().stream().filter(f -> f.isAlive() && Nightfolk.isTroll(export, f)).count());
+		dooms = new Dooms(this, present);
 		land = Land.of(export);
 		remember();
 	}
@@ -134,6 +138,7 @@ public final class Chronicler {
 	Markets markets() { return markets; }
 	long seed() { return seed; }
 	Settlers settlers() { return settlers; }
+	Wilds wilds() { return wilds; }
 	Trolls trolls() { return trolls; }
 
 	/**
@@ -182,6 +187,7 @@ public final class Chronicler {
 		preachers.season(stage);
 		trolls.season(new Random((seed * 43 + present.seasons()) * 0x9E3779B97F4A7C15L), stage);
 		guildsmen.season(new Random((seed * 47 + present.seasons()) * 0x9E3779B97F4A7C15L), stage);
+		dooms.season(new Random((seed * 59 + present.seasons()) * 0x9E3779B97F4A7C15L), stage);
 		// Last, because the year turns with it.
 		happen(SEASON);
 		remember();
@@ -196,6 +202,38 @@ public final class Chronicler {
 
 	/** How often night trolls carry people off and necromancers experiment from now on, or null for never. Not saved. */
 	public void haunt(Strength strength) { trolls.set(strength); }
+
+	/** The civilization that holds each place where somebody lives. */
+	public Map<Integer, Integer> holders() {
+		Map<Integer, Integer> all = new HashMap<>();
+		for (Site site : present.sites()) if (present.holderOf(site) >= 0) all.put(site.id(), present.holderOf(site));
+		return Map.copyOf(all);
+	}
+
+	/** How fast the great threat of this world grows from now on, or null if it stands still. Not saved. */
+	public void threaten(Strength strength) { dooms.set(strength); }
+
+	/** A player does something against the great threat. No time passes, and nothing happens if it makes no sense any more. */
+	public List<HistoricalEvent> defy(String hero, Defiance act, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		dooms.act(hero, act);
+		return close();
+	}
+
+	/**
+	 * For trying it out. Has a threat begin if there is none, and grow.
+	 *
+	 * @param origin where it should come from, or null for anywhere
+	 * @param stage  where it should stand, at least
+	 * @param hold   a tile where a foothold should rise, or null
+	 */
+	public List<HistoricalEvent> hasten(Origin origin, int stage, Coord hold, Shield shield, List<Deed> deeds) {
+		open(shield, deeds);
+		if (present.doom() == null || present.doom().isOver()) dooms.begin(origin, random);
+		dooms.hurry(stage);
+		if (hold != null) dooms.raiseAt(hold, random);
+		return close();
+	}
 
 	/** Leaves the land on these tiles as it is, because players live there, or all of it if {@code all}. Not saved. */
 	public void spare(Set<Coord> tiles, boolean all) { wilds.spare(tiles, all); }
@@ -891,7 +929,7 @@ public final class Chronicler {
 	}
 
 	/** Refugees go to a player's fortress only if there is nothing else, because nobody there has a bed for them. */
-	private int refuge(List<Site> among, Site from) {
+	int refuge(List<Site> among, Site from) {
 		return among.stream().filter(s -> s.id() != from.id()).min(Comparator.comparing((Site s) -> present.isPlayersOwn(s.id()))
 			.thenComparingInt(s -> Ambitions.distance(s, from)).thenComparingInt(Site::id))
 			.map(Site::id).orElse(-1);
@@ -921,7 +959,7 @@ public final class Chronicler {
 	}
 
 	boolean kill(HistoricalFigure victim, HistoricalFigure slayer, int site, String cause) {
-		if (shield.figures().contains(victim.id()) || !present.figure(victim.id()).isAlive()) return false;
+		if (shield.figures().contains(victim.id()) || present.isDoom(victim.id()) || !present.figure(victim.id()).isAlive()) return false;
 		happen(DIED, "hfid", victim.id(), "slayer_hfid", slayer == null ? -1 : slayer.id(), "slayer_race", slayer == null ? "" : slayer.race(),
 			"cause", cause, "site_id", site);
 		return true;
@@ -976,7 +1014,7 @@ public final class Chronicler {
 	public List<HistoricalEvent> breach(int x, int z, String player, Shield shield, List<Deed> deeds) {
 		open(shield, deeds);
 		HistoricalFigure known = history.world().figures().stream().filter(f -> f.isAlive() && Demons.isDemon(f.race()) && present.homeOf(f.id()) < 0
-			&& !present.isLord(f.id()) && !holdsOffice(f)).min(Comparator.comparingInt(HistoricalFigure::id)).orElse(null);
+			&& !present.isLord(f.id()) && !present.isDoom(f.id()) && !holdsOffice(f)).min(Comparator.comparingInt(HistoricalFigure::id)).orElse(null);
 		int lord = known != null ? known.id() : present.nextFigure();
 		if (known == null) {
 			List<String> kinds = history.world().creatures().stream().map(Creature::id).filter(Demons::isDemon).sorted().toList();
@@ -1040,7 +1078,7 @@ public final class Chronicler {
 		Site lair = empty.get(dice.nextInt(empty.size()));
 		// Players may have met some of them below. Those stay where they are.
 		List<HistoricalFigure> below = history.world().figures().stream().filter(f -> f.race().toUpperCase(Locale.ROOT).startsWith("FORGOTTEN_BEAST") && f.isAlive()
-			&& present.figure(f.id()).isAlive() && present.homeOf(f.id()) < 0 && !shield.figures().contains(f.id())).toList();
+			&& present.figure(f.id()).isAlive() && present.homeOf(f.id()) < 0 && !present.isDoom(f.id()) && !shield.figures().contains(f.id())).toList();
 		int id;
 		if (!below.isEmpty() && dice.nextDouble() < 0.7) {
 			id = below.get(dice.nextInt(below.size())).id();

@@ -32,7 +32,8 @@ public record Feat(HistoricalEvent event, Kind kind, int worth, boolean dark, in
 		TYRANNY("the Tyrant"),
 		MURDER("the Cruel"),
 		ROBBERY("the Robber"),
-		BREACH("the Reckless");
+		BREACH("the Reckless"),
+		DOOM("the Doombreaker");
 
 		private final String byname;
 

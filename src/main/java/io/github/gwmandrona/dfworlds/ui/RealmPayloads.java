@@ -20,7 +20,9 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(AskWork.TYPE, AskWork.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowWork.TYPE, ShowWork.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AskGuilds.TYPE, AskGuilds.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AskDoom.TYPE, AskDoom.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowGuilds.TYPE, ShowGuilds.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShowDoom.TYPE, ShowDoom.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AskHomes.TYPE, AskHomes.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShowHomes.TYPE, ShowHomes.CODEC);
 	}
@@ -128,6 +130,26 @@ public final class RealmPayloads {
 
 		@Override
 		public Type<ShowGuilds> type() {
+			return TYPE;
+		}
+	}
+
+	public record AskDoom(String action) implements CustomPacketPayload {
+		public static final Type<AskDoom> TYPE = RealmPayloads.type("ask_threat");
+		public static final StreamCodec<FriendlyByteBuf, AskDoom> CODEC = StreamCodec.of((buffer, ask) -> buffer.writeUtf(ask.action, Ask.LONGEST), buffer -> new AskDoom(buffer.readUtf(Ask.LONGEST)));
+
+		@Override
+		public Type<AskDoom> type() {
+			return TYPE;
+		}
+	}
+
+	public record ShowDoom(RealmView view) implements CustomPacketPayload {
+		public static final Type<ShowDoom> TYPE = RealmPayloads.type("threat_page");
+		public static final StreamCodec<FriendlyByteBuf, ShowDoom> CODEC = StreamCodec.of((buffer, show) -> Show.write(buffer, show.view), buffer -> new ShowDoom(Show.readView(buffer)));
+
+		@Override
+		public Type<ShowDoom> type() {
 			return TYPE;
 		}
 	}

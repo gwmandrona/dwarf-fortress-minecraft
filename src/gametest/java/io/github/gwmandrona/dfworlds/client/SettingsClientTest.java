@@ -35,6 +35,8 @@ public class SettingsClientTest implements FabricClientGameTest {
 				WorldSettings.set(server.overworld().getGameRules(), Setting.CULTS, Setting.CULTS.usual(), server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.CURSED_LANDS, Setting.CURSED_LANDS.usual(), server);
 				WorldSettings.set(server.overworld().getGameRules(), Setting.PIRATES, Setting.PIRATES.usual(), server);
+				WorldSettings.set(server.overworld().getGameRules(), Setting.DOOM, Setting.DOOM.usual(), server);
+				WorldSettings.set(server.overworld().getGameRules(), Setting.NIGHT_HUNTERS, Setting.NIGHT_HUNTERS.usual(), server);
 			});
 			context.waitTicks(60);
 			context.getInput().pressKey(InputConstants.KEY_J);

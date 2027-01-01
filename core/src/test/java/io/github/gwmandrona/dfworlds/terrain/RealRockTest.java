@@ -60,7 +60,9 @@ class RealRockTest {
 	void layersFollowTheExport() {
 		// Limestone, marble and gabbro are equally thick, so each fills about 100 blocks.
 		Map<Block, Integer> high = count(8, 16, 15, 30);
-		assertTrue(high.get(Block.LIMESTONE) > 10000, high.toString());
+		// Much is open here: the first cavern and the common caves above it. What is left is limestone.
+		int solid = high.entrySet().stream().filter(e -> e.getKey() != Block.AIR && e.getKey() != Block.WATER).mapToInt(Map.Entry::getValue).sum();
+		assertTrue(high.get(Block.LIMESTONE) > 5000 && high.get(Block.LIMESTONE) > 0.95 * solid, high.toString());
 		assertTrue(high.containsKey(Block.IRON_ORE) && high.containsKey(Block.COAL_ORE) && high.containsKey(Block.LAPIS_ORE), high.toString());
 		assertFalse(high.containsKey(Block.STONE), high.toString());
 		Map<Block, Integer> middle = count(8, 16, -110, -90);

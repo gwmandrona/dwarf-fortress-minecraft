@@ -171,6 +171,11 @@ final class Cover {
 			if (speckle < 0.1) out[ground - DfTerrain.MIN_Y] = Block.COBBLESTONE;
 			return;
 		}
+		if (biome.startsWith("windswept_") && !isSoil(out[ground - DfTerrain.MIN_Y])) {
+			// Soil stays wherever it cannot slide off.
+			layer(out, ground, Block.DIRT, 3);
+			out[ground - DfTerrain.MIN_Y] = Block.GRASS;
+		}
 		Block top = switch (biome) {
 			case "taiga", "snowy_taiga" -> patch > 0.42 ? Block.PODZOL : patch < -0.62 ? Block.COARSE_DIRT : null;
 			case "forest", "birch_forest", "old_growth_birch_forest" -> patch > 0.68 ? Block.PODZOL : patch < -0.72 ? Block.COARSE_DIRT : null;

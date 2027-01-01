@@ -1,5 +1,6 @@
 package io.github.gwmandrona.dfworlds.story;
 
+import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.creature.Wildlife;
 import io.github.gwmandrona.dfworlds.model.Coord;
@@ -177,6 +178,15 @@ public class WildsGameTest {
 		int beast = WildsScenes.living(level).wilds().now().claimOf(tile).orElseThrow().beast();
 		check(Landscape.isHunted(level, tile), "The land does not show it");
 		check(Game.pressureAt(level, middle) >= 60, "Animals are not scarce where a beast hunts");
+		check(!Landscape.isSettled(level, middle, 24), "Wild land looks like a camp");
+		// Nature leaves loose stones, and people build with the same ones.
+		List<BlockPos> stones = new java.util.ArrayList<>();
+		for (int i = 0; i < 12; i++) stones.add(level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, middle.offset(i - 6, 0, 9)));
+		stones.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.MOSSY_COBBLESTONE.defaultBlockState()));
+		check(!Landscape.isSettled(level, middle, 24), "Loose stones look like a camp");
+		stones.forEach(pos -> EverydaySkills.placed(level, pos, level.getBlockState(pos)));
+		check(Landscape.isSettled(level, middle, 24), "Walls of stone do not look like a camp");
+		stones.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
 		Mob[] first = {null};
 		helper.startSequence()
 			.thenExecute(() -> check(WildsScenes.hunt(player), "The beast does not come"))
@@ -191,6 +201,7 @@ public class WildsGameTest {
 			.thenWaitUntil(() -> helper.assertTrue(first[0].isRemoved() && WildsScenes.hunter(level) == null, "It does not go home"))
 			.thenExecute(() -> {
 				player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+				check(!Landscape.isSettled(level, middle, 24), "The traces of a beast look like a camp");
 				check(WildsScenes.hunt(player), "It does not come again");
 			})
 			.thenWaitUntil(() -> helper.assertTrue(WildsScenes.hunter(level) != null, "The beast is not here again"))

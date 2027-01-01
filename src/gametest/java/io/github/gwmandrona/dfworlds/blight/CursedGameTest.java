@@ -251,7 +251,8 @@ public class CursedGameTest {
 				Mob one = dead(level, middle).getFirst();
 				check(one.canAttack(player), "The dead are friendly");
 				Growths.GUTTER_CRUOR.finishUsingItem(new ItemStack(Growths.GUTTER_CRUOR), level, player);
-				check(!one.canAttack(player) && one.getTarget() == null, "The dead are not fooled");
+				// They may have turned on some animal by now.
+				check(!one.canAttack(player) && one.getTarget() != player, "The dead are not fooled: " + one.canAttack(player) + ", " + one.getTarget());
 				check(CursedLands.conditions(player).size() == 1, "The screen does not tell");
 				one.setLastHurtByMob(player);
 				check(one.canAttack(player), "They do not even fight back");

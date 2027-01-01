@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.smithing.Metals;
 import io.github.gwmandrona.dfworlds.terrain.Column;
 import io.github.gwmandrona.dfworlds.terrain.DfChunkGenerator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -50,7 +51,7 @@ final class Makeover {
 		Blocks.DRIPSTONE_BLOCK, Blocks.BLACKSTONE, Blocks.SOUL_SOIL, Blocks.PACKED_MUD, Blocks.MAGMA_BLOCK, Metals.TIN_ORE, Metals.DEEPSLATE_TIN_ORE);
 	private static final Set<Block> PLANTS = Set.of(Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM, Blocks.SUGAR_CANE, Blocks.CACTUS, Blocks.MOSS_CARPET, Blocks.PALE_MOSS_CARPET,
 		Blocks.PALE_HANGING_MOSS, Blocks.HANGING_ROOTS, Blocks.BAMBOO, Blocks.BEE_NEST, Blocks.MUSHROOM_STEM, Blocks.BROWN_MUSHROOM_BLOCK, Blocks.RED_MUSHROOM_BLOCK, Blocks.MANGROVE_ROOTS,
-		Blocks.PUMPKIN, Blocks.MELON, Blocks.COCOA, Blocks.CREAKING_HEART, Blocks.LILY_PAD, Blocks.SWEET_BERRY_BUSH);
+		Blocks.PUMPKIN, Blocks.MELON, Blocks.COCOA, Blocks.CREAKING_HEART, Blocks.LILY_PAD, Blocks.SWEET_BERRY_BUSH, Blocks.FIREFLY_BUSH);
 	private static final Map<Block, Kind> KINDS = new ConcurrentHashMap<>();
 
 	private final ServerLevel level;
@@ -58,6 +59,8 @@ final class Makeover {
 	private final Ledger ledger;
 	private final Look look;
 	private final DfTerrain.Redrawn land;
+	/** What tells how the land was made, or null for the first land, where nothing natural looks like a building. */
+	private final DfTerrain terrain;
 	private final boolean[] kept;
 	private final Int2ObjectMap<BlockState> wanted = new Int2ObjectOpenHashMap<>();
 	private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -69,6 +72,7 @@ final class Makeover {
 		this.ledger = ledger;
 		this.look = look;
 		this.land = land;
+		terrain = ExportTerrain.of(level).map(ExportTerrain::terrain).filter(made -> !made.isFirstLand()).orElse(null);
 		kept = findBuilt();
 	}
 
@@ -100,12 +104,20 @@ final class Makeover {
 		boolean road = column.feature() == Column.Feature.ROAD || column.feature() == Column.Feature.BRIDGE;
 		boolean worked = EverydaySkills.isAnyWorked(here);
 		int top = Math.min(here.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15), column.groundY() + HIGHEST);
+		io.github.gwmandrona.dfworlds.terrain.Block[] first = null;
 		for (int y = column.groundY() - DEEPEST; y <= top; y++) {
 			BlockState state = here.getBlockState(at.set(x, y, z));
 			if (state.isAir()) continue;
 			Ledger.Entry entry = changed == null ? null : changed.entries.get(Ledger.key(x, y, z));
 			if (entry != null && entry.isAsLeft(state)) continue;
 			Kind kind = kindOf(state);
+			if (terrain != null && !(worked && EverydaySkills.isWorked(level, at)) && (kind == Kind.BUILT || (kind == Kind.SOIL || kind == Kind.GROUND) && y > column.groundY())) {
+				// Boulders, pillars of rock and loose stones were there from the start.
+				if (first == null) terrain.fill(x, z, column, first = new io.github.gwmandrona.dfworlds.terrain.Block[DfTerrain.MAX_Y - DfTerrain.MIN_Y]);
+				BlockState made = DfChunkGenerator.stateOf(first[y - DfTerrain.MIN_Y]);
+				// Minecraft mixes veins of other stone into them.
+				if (made.is(state.getBlock()) || kind == Kind.GROUND && kindOf(made) == Kind.GROUND) continue;
+			}
 			if (kind == Kind.BUILT && !(road && (state.is(Blocks.DIRT_PATH) || y <= column.surfaceY()))) return true;
 			// Nothing in nature heaps up soil or stone on top of the land.
 			if ((kind == Kind.SOIL || kind == Kind.GROUND && !state.is(BlockTags.SNOW) && !state.is(BlockTags.ICE)) && y > column.groundY()) return true;

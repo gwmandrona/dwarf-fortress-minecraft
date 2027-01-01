@@ -2,6 +2,7 @@ package io.github.gwmandrona.dfworlds.wilds;
 
 import io.github.gwmandrona.dfworlds.DfWorldsMod;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
+import io.github.gwmandrona.dfworlds.creature.EverydaySkills;
 import io.github.gwmandrona.dfworlds.creature.Wildlife;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.model.Coord;
@@ -9,6 +10,7 @@ import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.terrain.Column;
 import io.github.gwmandrona.dfworlds.terrain.DfChunkGenerator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
+import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -162,10 +165,22 @@ public final class Landscape {
 		for (int x = middle.getX() - reach; x <= middle.getX() + reach; x++) {
 			for (int z = middle.getZ() - reach; z <= middle.getZ() + reach; z++) {
 				LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
-				if (chunk != null && Makeover.isBuilt(chunk.getBlockState(new BlockPos(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15), z))) && ++built >= CAMP) return true;
+				if (chunk == null) continue;
+				BlockPos top = new BlockPos(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15), z);
+				BlockState state = chunk.getBlockState(top);
+				if (Makeover.isBuilt(state) && !isWild(level, chunk, top, state) && ++built >= CAMP) return true;
 			}
 		}
 		return false;
+	}
+
+	/** True for what looks made by people, but is a trace of a beast, or loose stone that lies around on mountains and moors. */
+	private static boolean isWild(ServerLevel level, LevelChunk chunk, BlockPos pos, BlockState state) {
+		Ledger ledger = chunk.getAttached(LEDGER);
+		Ledger.Entry entry = ledger == null ? null : ledger.entries.get(Ledger.key(pos.getX(), pos.getY(), pos.getZ()));
+		if (entry != null && entry.isAsLeft(state)) return !Makeover.isBuilt(entry.before());
+		return (state.is(Blocks.COBBLESTONE) || state.is(Blocks.MOSSY_COBBLESTONE)) && !EverydaySkills.isWorked(level, pos)
+			&& ExportTerrain.of(level).filter(made -> !made.terrain().isFirstLand()).isPresent();
 	}
 
 	/** True for blocks that nature does not make, such as planks, farmland and torches. */

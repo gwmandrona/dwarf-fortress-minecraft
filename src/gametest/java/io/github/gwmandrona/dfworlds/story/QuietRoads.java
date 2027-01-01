@@ -30,6 +30,7 @@ public class QuietRoads implements ModInitializer {
 			level.getGameRules().set(WorldSettings.ALCHEMY, false, server);
 			level.getGameRules().set(WorldSettings.PROWLERS, false, server);
 			level.getGameRules().set(WorldSettings.NIGHT_CREATURES, false, server);
+			level.getGameRules().set(WorldSettings.NIGHT_HUNTERS, false, server);
 			level.getGameRules().set(HistoryRules.SHORTAGES, false, server);
 			level.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
 			// Snow on a building site is a change that nobody made.

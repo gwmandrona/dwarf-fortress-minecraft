@@ -124,10 +124,15 @@ public final class SeaChart {
 	private static Road.Point middle(long square) { return new Road.Point(x(square) * SQUARE + SQUARE / 2, z(square) * SQUARE + SQUARE / 2); }
 
 	private boolean isClear(long from, long to) {
+		// Whoever went around the ice does not cut through it after all.
+		boolean icy = isIcy(x(from), z(from)) && isIcy(x(to), z(to));
 		int steps = Math.max(Math.abs(x(to) - x(from)), Math.abs(z(to) - z(from))) * 3;
 		for (int i = 1; i < steps; i++) {
 			double part = i / (double) steps, x = x(from) + part * (x(to) - x(from)), z = z(from) + part * (z(to) - z(from));
-			for (double dx = -0.3; dx <= 0.3; dx += 0.6) for (double dz = -0.3; dz <= 0.3; dz += 0.6) if (!isDeep((int) Math.round(x + dx), (int) Math.round(z + dz))) return false;
+			for (double dx = -0.3; dx <= 0.3; dx += 0.6) for (double dz = -0.3; dz <= 0.3; dz += 0.6) {
+				int atX = (int) Math.round(x + dx), atZ = (int) Math.round(z + dz);
+				if (!isDeep(atX, atZ) || !icy && isIcy(atX, atZ)) return false;
+			}
 		}
 		return true;
 	}

@@ -290,7 +290,8 @@ final class BuildingSite {
 	private boolean mayReplace(ServerLevel level, BlockPos pos, BlockState next) {
 		BlockState now = level.getBlockState(pos);
 		if (now.isAir()) return true;
-		if (ordered && (WILD.contains(now.getBlock()) || now.is(BlockTags.LEAVES)) && !EverydaySkills.isWorked(level, pos)) return true;
+		// Fallen trees have no leaves that would tell them from a cabin, but nobody put them there.
+		if (ordered && (WILD.contains(now.getBlock()) || now.is(BlockTags.LEAVES) || now.is(BlockTags.OVERWORLD_NATURAL_LOGS)) && !EverydaySkills.isWorked(level, pos)) return true;
 		if (now.hasBlockEntity() || next.isAir() && !now.getFluidState().isEmpty()) return false;
 		return now.canBeReplaced() || Groundwork.isNatural(level, pos, now) && !EverydaySkills.isWorked(level, pos);
 	}

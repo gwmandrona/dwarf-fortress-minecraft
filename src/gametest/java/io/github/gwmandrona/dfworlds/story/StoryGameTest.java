@@ -47,6 +47,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -181,6 +182,7 @@ public class StoryGameTest {
 
 	/** Nothing the land does while it is generated may keep a building from changing. All in one tick, so other tests do not notice. */
 	private static void checkFallAndRepair(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		List<BlockPos> mushrooms = place.plan().underground() ? List.of() : plantMushrooms(level, story, place);
 		Aftermath.show(level, story, place, SiteFate.Kind.STANDING, SiteFate.Kind.SACKED);
 		checkDoors(level, story, place, false);
 		if (place.plan().underground()) checkWayDown(level, new StoryLevel.PlacedSite(place.site(), place.plan().shownAs(SiteFate.Kind.SACKED), place.centerX(), place.centerZ(),
@@ -188,12 +190,28 @@ public class StoryGameTest {
 		Aftermath.show(level, story, place, SiteFate.Kind.SACKED, SiteFate.Kind.STANDING);
 		checkDoors(level, story, place, true);
 		if (place.plan().underground()) checkWayDown(level, place);
+		for (BlockPos pos : mushrooms) if (level.getBlockState(pos).is(Blocks.BROWN_MUSHROOM)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+	}
+
+	/** Mushrooms spread into dark rooms by themselves. One in each house. */
+	private static List<BlockPos> plantMushrooms(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place) {
+		List<BlockPos> planted = new ArrayList<>();
+		for (StoryLevel.PlacedPlot plot : story.plotsOf(place.site().id())) {
+			BlockPos.betweenClosedStream(plot.at(-1, 1, -1), plot.at(1, 1, 1)).filter(pos -> level.getBlockState(pos).isAir()).findFirst().map(BlockPos::immutable).ifPresent(pos -> {
+				level.setBlock(pos, Blocks.BROWN_MUSHROOM.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				planted.add(pos);
+			});
+		}
+		check(!planted.isEmpty(), "No room for a mushroom in " + place.site().name());
+		return planted;
 	}
 
 	private static void checkDoors(ServerLevel level, StoryLevel story, StoryLevel.PlacedSite place, boolean whole) {
 		for (StoryLevel.PlacedPlot plot : story.plotsOf(place.site().id())) {
 			boolean door = level.getBlockState(plot.at(0, 1, plot.plot().depth() / 2)).getBlock() instanceof DoorBlock;
-			check(door == whole, (whole ? "Not repaired: " : "Not damaged: ") + plot);
+			if (door == whole) continue;
+			throw new IllegalStateException((whole ? "Not repaired: " : "Not damaged: ")
+				+ Aftermath.obstacle(level, story, plot, whole ? SiteFate.Kind.SACKED : SiteFate.Kind.STANDING) + " in " + plot);
 		}
 	}
 

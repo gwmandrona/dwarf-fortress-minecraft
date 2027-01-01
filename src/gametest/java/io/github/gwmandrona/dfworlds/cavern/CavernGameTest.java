@@ -168,6 +168,29 @@ public class CavernGameTest {
 		});
 	}
 
+	/** Sculk and sulfur grow in caves by themselves, and hold data as chests do. */
+	@GameTest(maxTicks = 20_000, environment = "dfworlds-test:caverns")
+	public void onlyPlayersKeepACampAway(GameTestHelper helper) {
+		ServerLevel level = export(helper);
+		DfTerrain terrain = ExportTerrain.of(level).orElseThrow().terrain();
+		// Far from the tribes that the other tests visit.
+		Tribe tribe = Tribe.cellsNear(0, 3000, 1500).stream().flatMap(cell -> Tribes.in(level, terrain, 1, cell[0], cell[1]).stream()).findFirst().orElseThrow();
+		land(level, tribe, true);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(CampBuilder.isLoaded(level, tribe), "Loading");
+			BlockPos spot = Tribes.fireOf(tribe).above(3);
+			check(CampBuilder.isFree(level, tribe, terrain), "No room for " + tribe);
+			for (Block wild : List.of(Blocks.SCULK_SENSOR, Blocks.SCULK_CATALYST, Blocks.SCULK_SHRIEKER, Blocks.POTENT_SULFUR)) {
+				level.setBlockAndUpdate(spot, wild.defaultBlockState());
+				check(CampBuilder.isFree(level, tribe, terrain), wild + " keeps them away");
+			}
+			level.setBlockAndUpdate(spot, Blocks.BARREL.defaultBlockState());
+			check(!CampBuilder.isFree(level, tribe, terrain), "They build over a barrel");
+			level.setBlockAndUpdate(spot, Blocks.AIR.defaultBlockState());
+			land(level, tribe, false);
+		});
+	}
+
 	@GameTest(maxTicks = 20_000, environment = "dfworlds-test:caverns")
 	public void nobodyForgetsABlowOrATheft(GameTestHelper helper) {
 		Visit visit = visit(helper, tribe -> tribe.layer() == 2 && tribe.temper() != Tribe.Temper.FIERCE);

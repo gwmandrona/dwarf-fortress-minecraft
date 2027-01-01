@@ -203,7 +203,7 @@ public final class TerrainInput {
 	}
 
 	/** Blocks from the centre of the widest town to the far side of its outermost street, and a tree's width more. */
-	private static final int WIDEST_TOWN = 122;
+	static final int WIDEST_TOWN = 122;
 
 	/** Whether a built site covers the block, so that nothing else should be put there. */
 	boolean reserved(WorldScale scale, int blockX, int blockZ) {

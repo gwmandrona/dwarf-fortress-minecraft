@@ -161,7 +161,7 @@ final class Cover {
 			}
 			return;
 		}
-		if (mount > 0.15 && lie.slope > 0.8 && speckle < (lie.slope - 0.6) * 0.9 || biome.equals("windswept_hills") && patch > 0.45) {
+		if (mount > 0.15 && lie.slope > 0.8 && speckle < (lie.slope - 0.6) * 0.9 || biome.equals("windswept_hills") && lie.slope > 0.55 && patch > 0.75 - 0.35 * lie.slope) {
 			strip(out, ground, rock);
 			if (speckle < 0.1) out[ground - DfTerrain.MIN_Y] = Block.COBBLESTONE;
 			return;
@@ -173,6 +173,7 @@ final class Cover {
 			case "jungle", "sparse_jungle" -> patch > 0.62 ? Block.MOSS : patch < -0.6 ? Block.PODZOL : null;
 			case "bamboo_jungle" -> patch > 0.05 ? Block.PODZOL : null;
 			case "snowy_plains" -> mix[Relief.ICE] < 0.6 ? patch > 0.4 ? Block.GRAVEL : patch < -0.45 ? Block.COARSE_DIRT : null : patch > -0.2 ? Block.SNOW : null;
+			case "windswept_hills", "windswept_forest" -> patch < -0.55 ? Block.COARSE_DIRT : patch > 0.6 ? Block.PODZOL : null;
 			case "savanna", "savanna_plateau" -> patch > 0.42 ? Block.COARSE_DIRT : null;
 			case "windswept_gravelly_hills" -> patch > -0.1 ? Block.GRAVEL : patch < -0.5 ? Block.STONE : null;
 			case "meadow" -> patch < -0.78 ? Block.COARSE_DIRT : null;

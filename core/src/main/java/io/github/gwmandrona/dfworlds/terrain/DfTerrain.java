@@ -472,11 +472,14 @@ public final class DfTerrain implements SurfaceHeight {
 			double snowLine = Relief.snowLine(mix[Relief.HEAT]);
 			boolean high = mix[Relief.MOUNT] > 0.5 || ground > 122 && mix[Relief.MOUNT] > 0.15 || BiomeTraits.kind(dfBiome) == Kind.MOUNTAIN;
 			double variety = relief.variety(blockX, blockZ);
+			// Trees keep each other company in open land, above all along the rivers.
+			boolean grove = wild > 0.5 && !high && relief.groves(blockX, blockZ) + (river.found() && river.distance - river.halfWidth < 10 ? 0.4 : 0) > 0.42;
 			String biome = switch (feature) {
 				case BEACH -> mix[Relief.HEAT] < 0.2 ? "minecraft:snowy_beach" : wild > 0.5 && (high || variety < -0.45) ? "minecraft:stony_shore" : "minecraft:beach";
 				case RIVER, LAKE, BRIDGE -> mix[Relief.HEAT] < 0.2 || ground > snowLine - 25 ? "minecraft:frozen_river" : "minecraft:river";
 				default -> fire < blocksPerTile * 0.3 ? "minecraft:stony_peaks" : isLonely(tile) ? "minecraft:mushroom_fields"
-					: high ? BiomeMapper.slope(ground, snowLine, mix, variety, in.evilness[tile]) : BiomeMapper.varied(dfBiome, in.evilness[tile], in.savagery[tile], variety, ground - base);
+					: high ? BiomeMapper.slope(ground, snowLine, mix, variety, in.evilness[tile]) 
+					: grove ? BiomeMapper.grove(dfBiome, in.evilness[tile], in.savagery[tile], variety, ground - base) : BiomeMapper.varied(dfBiome, in.evilness[tile], in.savagery[tile], variety, ground - base);
 			};
 			return new Spot(blockX, blockZ, new Column(ground, waterY, tileX, tileY, dfBiome, biome, feature), mix, snowLine, wild, fire, roof, false);
 		}

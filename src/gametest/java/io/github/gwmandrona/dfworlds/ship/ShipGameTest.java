@@ -124,11 +124,11 @@ public class ShipGameTest {
 		for (int reach : new int[] {150, 110, 80}) {
 			for (int x = bounds[0] + 200; x < bounds[2] - 200; x += 64) {
 				for (int z = bounds[1] + 200; z < bounds[3] - 200; z += 64) {
-					boolean good = !ports.terrain().column(x, z).biome().contains("frozen");
+					boolean good = true;
 					for (int dx = -reach; dx <= reach && good; dx += 25) {
 						for (int dz = -reach; dz <= reach && good; dz += 25) {
 							Column column = ports.terrain().column(x + dx, z + dz);
-							good = column.feature() == Column.Feature.OCEAN && column.groundY() < 55;
+							good = column.feature() == Column.Feature.OCEAN && column.groundY() < 55 && !column.biome().contains("frozen");
 						}
 					}
 					if (good) return new Vec3(x, 100, z);

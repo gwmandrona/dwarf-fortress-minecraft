@@ -5,20 +5,30 @@ import io.github.gwmandrona.dfworlds.export.ExportLibrary;
 import io.github.gwmandrona.dfworlds.model.Biome;
 import io.github.gwmandrona.dfworlds.model.Coord;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
+import io.github.gwmandrona.dfworlds.terrain.Block;
 import io.github.gwmandrona.dfworlds.terrain.Column;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * Takes pictures of mountains and of every kind of land in a new world, to judge them by eye. The variable
@@ -51,7 +61,11 @@ public class LandClientTest implements FabricClientGameTest {
 			}
 			context.runOnClient(client -> client.options.renderDistance().set(12));
 			context.getInput().pressKey(options -> options.keyToggleGui);
-			List<View> views = game.getServer().computeOnServer(server -> views(ExportTerrain.of(server.overworld()).orElseThrow()));
+			List<View> views = game.getServer().computeOnServer(server -> {
+				List<View> all = views(ExportTerrain.of(server.overworld()).orElseThrow());
+				caves(ExportTerrain.of(server.overworld()).orElseThrow().terrain(), all);
+				return all;
+			});
 			String wanted = Optional.ofNullable(System.getenv("DFWORLDS_LAND")).orElse("");
 			for (View view : views) {
 				if (!wanted.isEmpty() && List.of(wanted.split(",")).stream().noneMatch(view.name::startsWith)) continue;
@@ -65,8 +79,12 @@ public class LandClientTest implements FabricClientGameTest {
 					return count;
 				});
 				DfWorldsMod.LOGGER.info("{}: {} chunks in {} ms", view.name, made, (System.nanoTime() - began) / 1_000_000);
+				game.getServer().runCommand(view.name.startsWith("cave") ? "effect give @a minecraft:night_vision infinite 0 true" : "effect clear @a");
 				context.waitTicks(160);
 				context.takeScreenshot(TestScreenshotOptions.of("land-" + view.name).disableCounterPrefix());
+			}
+			if (wanted.isEmpty() || wanted.contains("old")) {
+				oldPlaces(context, game);
 			}
 		} finally {
 			DfWorldsMod.startIn(before);
@@ -92,6 +110,65 @@ public class LandClientTest implements FabricClientGameTest {
 				.max(Comparator.comparingInt(tile -> alike(export, tile))).ifPresent(tile -> look(terrain, views, biome.name().toLowerCase(Locale.ROOT), tile, false));
 		}
 		return views;
+	}
+
+	/** One roomy cave of every kind, seen along its longest way. */
+	private static void caves(DfTerrain terrain, List<View> views) {
+		Set<String> seen = new HashSet<>();
+		Block[] out = new Block[DfTerrain.MAX_Y - DfTerrain.MIN_Y];
+		Block[] along = new Block[out.length];
+		for (int k = 0; k < 40_000 && seen.size() < 6; k++) {
+			int x = (k * 7919) % 12_000 - 6_000;
+			int z = (k * 104_729) % 12_000 - 6_000;
+			Column column = terrain.column(x, z);
+			terrain.fill(x, z, column, out);
+			for (int y = -60; y < column.groundY() - 12; y += 6) {
+				String kind = terrain.biomeAt(x, y, z, column);
+				if (!kind.contains("cave") && !kind.contains("dark")) kind = "minecraft:common";
+				if (seen.contains(kind) || !isOpen(out, y - 2, y + 4)) continue;
+				for (int[] way : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+					int far = 0;
+					while (far < 24) {
+						terrain.fill(x + way[0] * (far + 2), z + way[1] * (far + 2), terrain.column(x + way[0] * (far + 2), z + way[1] * (far + 2)), along);
+						if (!isOpen(along, y, y + 1)) break;
+						far += 2;
+					}
+					if (far >= 16 && seen.add(kind)) {
+						views.add(new View("cave-" + kind.substring(10), x, y, z, x + way[0] * far, y - 2, z + way[1] * far));
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	private static boolean isOpen(Block[] column, int from, int to) {
+		for (int y = from; y <= to; y++) if (column[y - DfTerrain.MIN_Y] != Block.AIR) return false;
+		return true;
+	}
+
+	/** Minecraft's own structures, from above, or from inside if they are below ground. */
+	private static void oldPlaces(ClientGameTestContext context, TestSingleplayerContext game) {
+		for (String name : new String[] {"ruined_portal", "desert_pyramid", "jungle_pyramid", "igloo", "swamp_hut", "shipwreck", "ocean_ruin_warm", "monument",
+			"trail_ruins", "mineshaft", "trial_chambers", "ancient_city"}) {
+			int[] at = game.getServer().computeOnServer(server -> {
+				ServerLevel level = server.overworld();
+				var kind = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, Identifier.withDefaultNamespace(name)));
+				var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(kind), BlockPos.ZERO, 60, false);
+				if (found == null) return null;
+				var start = level.getChunk(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(kind.value());
+				var box = start.getPieces().get(start.getPieces().size() / 2).getBoundingBox();
+				boolean deep = box.maxY() < level.getSeaLevel() - 25;
+				return new int[] {box.getCenter().getX(), box.getCenter().getY(), box.getCenter().getZ(), deep ? 1 : 0};
+			});
+			DfWorldsMod.LOGGER.info("old place {}: {}", name, Arrays.toString(at));
+			if (at == null) continue;
+			game.getServer().runCommand("effect give @a minecraft:night_vision infinite 0 true");
+			game.getServer().runCommand(at[3] == 1 ? "tp @a %d %d %d facing %d %d %d".formatted(at[0], at[1], at[2], at[0] + 10, at[1] - 1, at[2] + 4)
+				: "tp @a %d %d %d facing %d %d %d".formatted(at[0] + 18, at[1] + 20, at[2] + 24, at[0], at[1], at[2]));
+			context.waitTicks(300);
+			context.takeScreenshot(TestScreenshotOptions.of("land-old-" + name).disableCounterPrefix());
+		}
 	}
 
 	private static int alike(ExportTerrain export, WorldTile tile) {

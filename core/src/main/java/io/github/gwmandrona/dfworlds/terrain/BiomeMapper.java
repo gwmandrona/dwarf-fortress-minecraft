@@ -92,6 +92,18 @@ final class BiomeMapper {
 		return id == null ? land(biome, evilness, savagery) : "minecraft:" + id;
 	}
 
+	/** A few trees in the open. Land that has enough of them, or none at all, stays as it is. */
+	static String grove(Biome biome, int evilness, int savagery, double variety, double raised) {
+		String id = evilness >= 66 ? null : switch (biome) {
+			case GRASSLAND_TEMPERATE, SAVANNA_TEMPERATE -> evilness <= 32 ? variety > 0 ? "cherry_grove" : "flower_forest" : variety > 0.25 ? "birch_forest" : variety < -0.25 ? "dappled_forest" : "forest";
+			case SHRUBLAND_TEMPERATE -> "windswept_forest";
+			case GRASSLAND_TROPICAL, SAVANNA_TROPICAL, SHRUBLAND_TROPICAL -> variety > 0 ? "sparse_jungle" : "forest";
+			case TUNDRA -> "snowy_taiga";
+			default -> null;
+		};
+		return id == null ? varied(biome, evilness, savagery, variety, raised) : "minecraft:" + id;
+	}
+
 	/** The slopes of a range from its foot up: woods, meadows, bare rock and snow, each at a height that follows the climate. */
 	static String slope(int groundY, double snowLine, double[] mix, double variety, int evilness) {
 		double below = snowLine - groundY;

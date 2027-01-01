@@ -8,6 +8,8 @@ import io.github.gwmandrona.dfworlds.terrain.Column;
 import io.github.gwmandrona.dfworlds.terrain.DfChunkGenerator;
 import io.github.gwmandrona.dfworlds.terrain.DfTerrain;
 import io.github.gwmandrona.dfworlds.terrain.ExportTerrain;
+import java.util.Set;
+import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -16,11 +18,16 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructure;
 
 /** Generates real chunks of the sample world, in a dimension that only the tests have. */
 public class TerrainGameTest {
@@ -114,6 +121,52 @@ public class TerrainGameTest {
 			var saved = ChunkGenerator.CODEC.encodeStart(ops, generator).getOrThrow();
 			check(saved.equals(settings), saved + " instead of " + settings);
 		}
+		helper.succeed();
+	}
+
+	/** Saves from before the land had versions must keep the land that they have. */
+	@GameTest
+	public void savesRememberWhichLandTheyHave(GameTestHelper helper) {
+		var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
+		for (int land = DfTerrain.FIRST_LAND; land <= DfTerrain.NEWEST_LAND; land++) {
+			JsonObject settings = new JsonObject();
+			settings.addProperty("type", "dfworlds:export");
+			settings.addProperty("export", "sample");
+			if (land != DfTerrain.FIRST_LAND) {
+				settings.addProperty("land", land);
+			}
+			ChunkGenerator generator = ChunkGenerator.CODEC.parse(ops, settings).getOrThrow();
+			check(((DfChunkGenerator) generator).export().terrain().isFirstLand() == (land == DfTerrain.FIRST_LAND), "land " + land + " is not used");
+			var saved = ChunkGenerator.CODEC.encodeStart(ops, generator).getOrThrow();
+			check(saved.equals(settings), saved + " instead of " + settings);
+		}
+		helper.succeed();
+	}
+
+	/** Mineshafts, ruined portals and the like, but never in a town. */
+	@GameTest(maxTicks = 1200)
+	public void oldPlacesStandAwayFromTowns(GameTestHelper helper) {
+		ServerLevel level = level(helper);
+		DfTerrain terrain = ExportTerrain.of(level).orElseThrow().terrain();
+		Set<String> kinds = new TreeSet<>();
+		// The test server makes no structures by itself, so this asks the generator for them.
+		var generator = level.getChunkSource().getGenerator();
+		var registries = level.registryAccess();
+		var state = level.getChunkSource().getGeneratorState();
+		var containers = PalettedContainerFactory.create(registries);
+		for (int z = -36; z < 36; z++) {
+			for (int x = -36; x < 36; x++) {
+				var chunk = new ProtoChunk(new ChunkPos(x, z), UpgradeData.EMPTY, level, containers, null);
+				var made = generator.createStructures(registries, state, level.structureManager(), chunk, level.getServer().getStructureTemplateManager(), level.dimension()).join();
+				for (var start : made.getAllStarts().entrySet()) {
+					var box = start.getValue().getBoundingBox();
+					kinds.add(start.getKey().getClass().getSimpleName());
+					check(start.getKey() instanceof StrongholdStructure || !terrain.isSettled(box.getCenter().getX(), box.getCenter().getZ()),
+						start.getKey() + " stands in a town at " + box);
+				}
+			}
+		}
+		check(kinds.size() > 2, "only these old places: " + kinds);
 		helper.succeed();
 	}
 

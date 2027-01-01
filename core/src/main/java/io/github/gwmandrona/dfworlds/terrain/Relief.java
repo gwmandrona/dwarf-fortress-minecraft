@@ -75,14 +75,18 @@ final class Relief {
 		places = new List[in.biome.length];
 		for (Site site : sites) {
 			WorldScale.Area area = scale.areaOf(site);
-			if (!in.builtSites.contains(site)) {
+			int x = (area.minX() + area.maxX()) / 2, z = (area.minZ() + area.maxZ()) / 2;
+			if (in.builtSites.contains(site)) {
+				// The streets of a town, and the land for sale around it, can reach beyond its bounds.
+				int reach = TerrainInput.WIDEST_TOWN;
+				area = new WorldScale.Area(Math.min(area.minX(), x - reach), Math.min(area.minZ(), z - reach), Math.max(area.maxX(), x + reach), Math.max(area.maxZ(), z + reach));
+			} else {
 				// Dens and gates are small, however much land belongs to them.
-				int x = (area.minX() + area.maxX()) / 2, z = (area.minZ() + area.maxZ()) / 2;
 				area = new WorldScale.Area(Math.max(area.minX(), x - 60), Math.max(area.minZ(), z - 60), Math.min(area.maxX(), x + 60), Math.min(area.maxZ(), z + 60));
 			}
-			for (int y = tile(scale.tileY(area.minZ() - FAR), in.height); y <= tile(scale.tileY(area.maxZ() + FAR), in.height); y++) {
-				for (int x = tile(scale.tileX(area.minX() - FAR), in.width); x <= tile(scale.tileX(area.maxX() + FAR), in.width); x++) {
-					int i = in.index(x, y);
+			for (int tileY = tile(scale.tileY(area.minZ() - FAR), in.height); tileY <= tile(scale.tileY(area.maxZ() + FAR), in.height); tileY++) {
+				for (int tileX = tile(scale.tileX(area.minX() - FAR), in.width); tileX <= tile(scale.tileX(area.maxX() + FAR), in.width); tileX++) {
+					int i = in.index(tileX, tileY);
 					if (places[i] == null) places[i] = new ArrayList<>();
 					places[i].add(area);
 				}
@@ -511,6 +515,11 @@ final class Relief {
 	/** Slow noise that decides which of several kinds of growth a place has, about from -1 to 1. */
 	double variety(int x, int z) {
 		return 1.5 * bend.fbm(x / 170.0, z / 170.0 + 120, 3);
+	}
+
+	/** High where a few trees stand together in open land. */
+	double groves(int x, int z) {
+		return 1.5 * detail.fbm(x / 62.0 + 20, z / 62.0 + 90, 2);
 	}
 
 	/** The same but finer, for patches of ground. */

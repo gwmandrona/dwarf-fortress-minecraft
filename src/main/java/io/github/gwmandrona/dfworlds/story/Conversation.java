@@ -265,6 +265,11 @@ final class Conversation {
 			if (power != null) say(speaker, power.words(), power.replies() == null ? usualReplies() : withFarewell(power.replies()));
 			return;
 		}
+		if (id.startsWith(ThreatTalk.REPLY)) {
+			Answer said = threat() == null ? null : ThreatTalk.answer(threat(), player, speaker, home, id);
+			if (said != null) say(speaker, said.words(), said.replies() == null ? usualReplies() : withFarewell(said.replies()));
+			return;
+		}
 		if (id.startsWith(Creeds.REPLY) || id.equals(FAITH)) {
 			Answer creed = StoryModule.livingOf(level).map(l -> id.equals(FAITH) ? l.creeds().faith(player, speaker, home) : l.creeds().answer(player, speaker, home, id)).orElse(null);
 			if (creed != null) say(speaker, creed.words(), creed.replies() == null ? usualReplies() : withFarewell(creed.replies()));
@@ -475,6 +480,8 @@ final class Conversation {
 		all.add(all.size() - 1, StoryModule.livingOf(level).filter(LivingWorld::canGoOn).map(l -> l.creeds().question(player, speaker, usual)).orElse(usual));
 		return all;
 	}
+
+	private Threat threat() { return StoryModule.livingOf(level).map(LivingWorld::threat).orElse(null); }
 
 	private Optional<Scarcity> scarcity() { return StoryModule.livingOf(level).map(LivingWorld::scarcity); }
 
@@ -715,7 +722,7 @@ final class Conversation {
 			if (StoryModule.livingOf(level).filter(l -> l.isLegendary(speaker.id())).isPresent()) role = "legendary " + role;
 			String known = home.isEmpty() ? role : role + " of " + home;
 			ServerPlayNetworking.send(player, new Payloads.Talk(new TalkView(body.getId(), Names.title(speaker.name()),
-				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, Jobs.with(player, story, speaker, site, withWant(site, withStyle(speaker, site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))))));
+				StoryModule.livingOf(level).flatMap(l -> l.creeds().calling(speaker)).orElse(known), words, ThreatTalk.with(threat(), Jobs.with(player, story, speaker, site, withWant(site, withStyle(speaker, site, withOrders(speaker, withCivics(speaker, withFaith(speaker, withWounds(speaker, withDeaths(speaker, replies)))))))), STORY, FAITH))));
 			return;
 		}
 		player.sendSystemMessage(Component.literal(Names.title(speaker.name()) + ": ").withStyle(ChatFormatting.YELLOW)

@@ -54,6 +54,11 @@ final class RealmPage {
 				open.guilds().view = show.view();
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(RealmPayloads.ShowDoom.TYPE, (show, context) -> {
+			if (context.client().gui.screen() instanceof JournalScreen open) {
+				open.threat().view = show.view();
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(RealmPayloads.ShowHomes.TYPE, (show, context) -> {
 			if (context.client().gui.screen() instanceof JournalScreen open) {
 				open.homes().view = show.view();

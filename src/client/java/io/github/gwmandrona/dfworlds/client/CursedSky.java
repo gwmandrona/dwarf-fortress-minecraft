@@ -103,11 +103,12 @@ public final class CursedSky {
 
 	/** Called by the mixin once Minecraft has decided how far one can see. */
 	public static void haze(FogData fog) {
+		ThreatSky.haze(fog);
 		if (rain > 0) mix(fog, color, rain * 0.35F, 0.45F, DREARY, rain);
 		if (depth > 0.01F) mix(fog, murkColor, depth * 0.9F, 0.9F, BLIND, depth);
 	}
 
-	private static void mix(FogData fog, int tint, float share, float light, float reach, float thick) {
+	static void mix(FogData fog, int tint, float share, float light, float reach, float thick) {
 		// Not brighter than the sky is right now, or it would glow at night.
 		float bright = Math.max(fog.color.x, Math.max(fog.color.y, fog.color.z)) * light + 0.05F;
 		fog.color.x = Mth.lerp(share, fog.color.x, ARGB.red(tint) / 255F * bright * 1.3F);

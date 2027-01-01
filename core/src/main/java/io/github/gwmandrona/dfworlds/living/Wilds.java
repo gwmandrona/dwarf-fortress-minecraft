@@ -8,6 +8,7 @@ import io.github.gwmandrona.dfworlds.model.Site;
 import io.github.gwmandrona.dfworlds.model.WorldTile;
 import io.github.gwmandrona.dfworlds.story.Beasts;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -93,6 +94,15 @@ final class Wilds {
 		return settled;
 	}
 
+	/** True if nobody wants this land to stay as it is, and it is no water. */
+	boolean isFree(Coord at) { return free().test(at); }
+	/** The same for many tiles. */
+	Predicate<Coord> free() {
+		Set<Coord> settled = settled();
+		return at -> isLand(at) && !settled.contains(at);
+	}
+	boolean isFrozen() { return frozen; }
+
 	private boolean isLand(Coord at) {
 		if (at.x() < 0 || at.y() < 0 || at.x() >= present.scale().widthTiles() || at.y() >= present.scale().heightTiles()) return false;
 		WorldTile tile = present.tile(at);
@@ -171,7 +181,7 @@ final class Wilds {
 	/** Where whoever fed the evil is gone, it dies away from the outside in. */
 	private void heal(List<Source> sources, Random dice) {
 		for (int figure : present.blighters()) {
-			if (sources.stream().anyMatch(s -> s.figure() == figure)) continue;
+			if (sources.stream().anyMatch(s -> s.figure() == figure) || present.isDoom(figure)) continue;
 			List<Coord> land = new ArrayList<>(present.blightOf(figure));
 			int site = present.blightedFrom(figure);
 			Coord start = present.site(site).coord();

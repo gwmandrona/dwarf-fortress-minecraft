@@ -62,6 +62,10 @@ public final class WorldSettings {
 	public static final GameRule<Boolean> SKILLED_FOES = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("skilled_foes"));
 	public static final GameRule<Strength> SKILLED_FOE_STRENGTH = strength("skilled_foe_strength");
 
+	/** Whether a great threat rises in this world and grows. */
+	public static final GameRule<Boolean> GREAT_THREAT = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("great_threat"));
+	public static final GameRule<Strength> GREAT_THREAT_STRENGTH = strength("great_threat_strength");
+
 	/** Whether evil lands have foul weather, clouds that turn the living, and dead who get up. */
 	public static final GameRule<Boolean> CURSED_LANDS = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("cursed_lands"));
 	public static final GameRule<Strength> CURSED_LAND_STRENGTH = strength("cursed_land_strength");
@@ -170,6 +174,7 @@ public final class WorldSettings {
 			case CURSED_LANDS -> CURSED_LANDS;
 			case PIRATES -> PIRATES;
 			case SKILLED_FOES -> SKILLED_FOES;
+			case DOOM -> GREAT_THREAT;
 			case INJURIES -> Injuries.INJURIES;
 			case FINAL_DEATH -> FINAL_DEATH;
 			case ALCHEMY -> ALCHEMY;
@@ -211,6 +216,7 @@ public final class WorldSettings {
 			case CURSED_LANDS -> CURSED_LAND_STRENGTH;
 			case PIRATES -> PIRATE_STRENGTH;
 			case SKILLED_FOES -> SKILLED_FOE_STRENGTH;
+			case DOOM -> GREAT_THREAT_STRENGTH;
 			default -> throw new IllegalArgumentException(setting + " has no strength");
 		};
 	}

@@ -38,6 +38,8 @@ public enum Milestone {
 	/** They passed the first test, did a task, got a higher rank, a secret, a say, and the whole guild. */
 	IN_GUILD, GUILD_WORK, ROSE_IN_GUILD, KNOWS_SECRET, VOTED_IN_GUILD, LEADS_GUILD,
 	STOLE_UNSEEN, FOUND_DEN, PICKED_LOCK, SOLD_TO_FENCE,
+	/** Found out something about the great threat, destroyed a foothold, made a town ready, won an ally, and saw the end of it. */
+	KNOWS_THREAT, RAZED_FOOTHOLD, READIED_TOWN, SWORN_ALLY, THREAT_OVER,
 	/** People have a byname for them. */
 	HAS_BYNAME;
 

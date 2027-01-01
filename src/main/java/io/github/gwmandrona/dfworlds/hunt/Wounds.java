@@ -6,6 +6,7 @@ import io.github.gwmandrona.dfworlds.alchemy.Virtue;
 import io.github.gwmandrona.dfworlds.creature.CreatureModule;
 import io.github.gwmandrona.dfworlds.kitchen.Boons;
 import io.github.gwmandrona.dfworlds.smithing.Blows;
+import io.github.gwmandrona.dfworlds.story.Threat;
 import io.github.gwmandrona.dfworlds.smithing.Cast;
 import java.util.EnumSet;
 import java.util.Map;
@@ -86,6 +87,12 @@ public final class Wounds {
 		return state != null && beast.level().getGameTime() < state.reelsUntil;
 	}
 
+	/** Makes a beast reel, even one that has just recovered. */
+	public static void stagger(LivingEntity beast) {
+		state(beast).reelsUntil = Long.MIN_VALUE / 2;
+		reel(beast);
+	}
+
 	private static void reel(LivingEntity beast) {
 		State state = state(beast);
 		long now = beast.level().getGameTime();
@@ -103,6 +110,7 @@ public final class Wounds {
 	/** Called with every blow before it lands. @return how much it really hurts */
 	public static float damageTo(LivingEntity victim, ServerLevel level, DamageSource source, float damage) {
 		last = null;
+		damage = Threat.damageTo(victim, source, damage);
 		if (damage <= 0 || !CreatureModule.isDfLevel(level)) return damage;
 		if (source.getEntity() instanceof LivingEntity attacker && isReeling(attacker)) damage *= REELING;
 		if (victim instanceof ServerPlayer player) return damage * (float) (Fittings.shelter(player, source) * Boons.shelter(player));

@@ -149,7 +149,7 @@ final class Hosts {
 	static Mob rise(ServerLevel underworld, ServerLevel land, UnderworldData data, UnderworldData.Gate gate) {
 		StoryLevel story = StoryModule.storyOf(land).orElse(null);
 		HistoricalFigure figure = story == null ? null : story.world().figure(gate.lord);
-		if (story == null || figure != null && !figure.isAlive()) {
+		if (story == null || figure != null && (!figure.isAlive() || StoryModule.isThreat(land, figure.id()))) {
 			return null;
 		}
 		BlockPos pos = Keep.stand(gate.keep, gate.shaft);

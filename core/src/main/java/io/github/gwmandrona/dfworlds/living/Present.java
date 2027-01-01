@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.living;
 import static io.github.gwmandrona.dfworlds.living.Events.*;
 
 import io.github.gwmandrona.dfworlds.curse.Curses;
+import io.github.gwmandrona.dfworlds.doom.Doom;
 import io.github.gwmandrona.dfworlds.faith.Creed;
 import io.github.gwmandrona.dfworlds.geo.WorldScale;
 import io.github.gwmandrona.dfworlds.legend.Legend;
@@ -111,6 +112,7 @@ public final class Present {
 	private final Crowns crowns = new Crowns(this);
 	/** Where the guilds are now, and who leads them. */
 	private final Chapters guilds;
+	private final Menace menace = new Menace();
 	private int seasons;
 	private int nextEvent;
 	private int nextFigure;
@@ -212,6 +214,12 @@ public final class Present {
 				own(site, f.getInt("attacker_civ_id"));
 				trouble(site, event.type(), f.getInt("attacker_civ_id"));
 			}
+			case DOOM -> settle(f.getInt("hfid"), -1);
+			case DOOM_RAID -> {
+				lose(site, f.getInt("lost"));
+				trouble(site, event.type(), f.getInt("hfid"));
+			}
+			case DOOM_LOST -> lose(site, f.getInt("lost"));
 			case GREW -> {
 				extraRoom.merge(site, f.getInt("room"), Integer::sum);
 				gain(site, f.getInt("came"));
@@ -314,6 +322,7 @@ public final class Present {
 		crowns.apply(event);
 		beliefs.apply(event);
 		guilds.apply(event);
+		menace.apply(event, seasons);
 		if (Crime.of(event).isPresent()) plots.computeIfPresent(f.getInt(Crime.VILLAIN), (id, plot) -> plot.afterCrime());
 	}
 
@@ -701,6 +710,14 @@ public final class Present {
 	}
 
 	/** Seasons since the export. */
+	/** The great threat of this world, or the last one it had. Null if there never was any. */
+	public Doom doom() { return menace.doom(); }
+	/** The season in which the last one ended. */
+	int doomOver() { return menace.over(); }
+	/** True for whoever is a threat to the world now. */
+	boolean isDoom(int figure) { return menace.is(figure); }
+	boolean wasDoom(int figure) { return menace.wasEver(figure); }
+
 	public int seasons() { return seasons; }
 	public int year() { return export.currentYear() + seasons / 4; }
 	/** 0 is spring. */

@@ -7,6 +7,7 @@ import io.github.gwmandrona.dfworlds.model.DfWorld;
 import io.github.gwmandrona.dfworlds.model.HistoricalFigure;
 import io.github.gwmandrona.dfworlds.settings.WorldSettings;
 import io.github.gwmandrona.dfworlds.story.Caverns;
+import io.github.gwmandrona.dfworlds.story.StoryModule;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -67,7 +68,8 @@ public final class ForgottenBeasts {
 				GameRules rules = level.getGameRules();
 				if (rules.get(WorldSettings.FORGOTTEN_BEASTS) && player.isAlive() && !player.isCreative() && !player.isSpectator() && isInCavern(player)
 						&& level.getRandom().nextDouble() < rules.get(WorldSettings.FORGOTTEN_BEAST_STRENGTH).odds(ODDS)) {
-					next(level, ExportedWorld.of(level).world().figures(), layerAt(player.getBlockY()), ExportedWorld.of(level).lookup().scale().tileAt(player.getBlockX(), player.getBlockZ())).ifPresent(beast -> send(player, beast));
+					next(level, ExportedWorld.of(level).world().figures(), layerAt(player.getBlockY()), ExportedWorld.of(level).lookup().scale().tileAt(player.getBlockX(), player.getBlockZ()))
+						.filter(beast -> !StoryModule.isThreat(level, beast.id())).ifPresent(beast -> send(player, beast));
 				}
 			}
 		});

@@ -341,6 +341,7 @@ public final class Legends {
 		Runebook.forget(player);
 		GuildModule.forget(player);
 		Cookery.forget(player);
+		Threat.forget(player);
 		player.setExperienceLevels(0);
 		player.setExperiencePoints(0);
 		player.setRespawnPosition(null, false);

@@ -3,6 +3,7 @@ package io.github.gwmandrona.dfworlds.hunt;
 import io.github.gwmandrona.dfworlds.creature.Behemoth;
 import io.github.gwmandrona.dfworlds.creature.CavernBodies;
 import io.github.gwmandrona.dfworlds.creature.LegendaryBeast;
+import io.github.gwmandrona.dfworlds.creature.Foes;
 import io.github.gwmandrona.dfworlds.creature.MobRoles;
 import io.github.gwmandrona.dfworlds.creature.NamedCreatures;
 import io.github.gwmandrona.dfworlds.creature.NightSpawner;
@@ -35,9 +36,13 @@ public final class Quarries {
 
 	private Quarries() {}
 
+	/** Says what this body is to a hunter, for one that does not tell by itself. */
+	public static void mark(Mob mob, Species species) { MADE.put(mob, species); }
+
 	/** Null for people, for tame animals, and for whatever no hunter would call a beast. */
 	public static Species of(LivingEntity entity) {
 		if (!(entity instanceof Mob mob) || !(mob.level() instanceof ServerLevel level) || mob instanceof AbstractVillager || mob instanceof TamableAnimal pet && pet.isTame() || Animals.isTrained(mob)) return null;
+		if (mob.entityTags().contains(Foes.FOE)) return MADE.get(mob);
 		if (mob.entityTags().contains(Curses.WERE_TAG)) return MADE.computeIfAbsent(mob, m -> Species.were(Affliction.kindOf(m).title()));
 		if (mob instanceof LegendaryBeast beast) return beast.breed() == null ? null : Species.ofBody("breed " + beast.breed().name());
 		if (mob instanceof Behemoth beast) return beast.form() == null ? null : MADE.computeIfAbsent(mob, m -> made(level, beast));

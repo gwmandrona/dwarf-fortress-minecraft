@@ -134,6 +134,7 @@ public final class StoryModule {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> livingOf(level).ifPresent(living -> {
 			living.festivities().tick();
 			living.creeds().rites().tick();
+			living.threat().everyTick();
 		}));
 		Discovery discovery = new Discovery();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
@@ -295,6 +296,9 @@ public final class StoryModule {
 		Teller teller = new Teller(living.story().history());
 		return written.stream().map(teller::tell).flatMap(Optional::stream).toList();
 	}
+
+	/** True for whoever threatens the whole world now. They are in no other place then. */
+	public static boolean isThreat(ServerLevel level, int figure) { return livingOf(Underworld.landOf(level)).map(LivingWorld::doom).filter(d -> !d.isOver() && d.figure() == figure).isPresent(); }
 
 	/** Seasons since this world began. */
 	public static int seasonsOf(ServerLevel level) { return livingOf(Underworld.landOf(level)).map(LivingWorld::seasons).orElse(0); }
@@ -496,6 +500,7 @@ public final class StoryModule {
 				living.intrigues().died(entity, slayer);
 				living.wilds().died(entity, slayer);
 				living.nights().died(entity, slayer);
+				living.threat().died(entity, slayer);
 				Delving.died(entity, living, level, slayer);
 			});
 		}

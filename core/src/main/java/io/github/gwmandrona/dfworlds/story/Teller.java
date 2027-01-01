@@ -112,8 +112,8 @@ public final class Teller {
 			case "caravan lost" -> caravanLost(e, site);
 			case "land claimed" -> alone(e, "hfid", "").isEmpty() ? "" : history.figure(History.id(e, "hfid")).map(this::named).orElse("")
 				+ (History.text(e, "first").equals("true") ? " took the land around " + site + " for its hunting ground" : " widened its hunting ground around " + site);
-			case "land blighted" -> "the land around " + site + (History.text(e, "first").equals("true") ? " withered and turned evil" : " withered further") + ", because of " + history.figure(History.id(e, "hfid"))
-				.map(f -> Demons.isDemon(f.race()) ? "the way to the underworld that stands open" : "what " + history.figureName(f.id()) + " does there").orElse("something nobody can name");
+			case "land blighted" -> "the land around " + site + (History.text(e, "first").equals("true") ? " withered and turned evil" : " withered further") + (e.fields().has("doom") ? ", and people say it is the work of " + History.text(e, "doom") : ", because of " + history.figure(History.id(e, "hfid"))
+				.map(f -> Demons.isDemon(f.race()) ? "the way to the underworld that stands open" : "what " + history.figureName(f.id()) + " does there").orElse("something nobody can name"));
 			case "land healed" -> History.text(e, "cause").equals("elves") ? "the elves of " + site + " brought evil land near their home back to life"
 				: "the land around " + site + " began to heal" + history.figure(History.id(e, "hfid")).map(f -> !f.isAlive() ? ", for " + history.figureName(f.id()) + " is dead"
 					: Demons.isDemon(f.race()) ? ", for the way to the underworld is closed" : ", for " + history.figureName(f.id()) + " is gone").orElse("");
@@ -162,11 +162,41 @@ public final class Teller {
 			case Events.PERSECUTED -> alone(e, "hfid", " drove those who follow " + creed(e, Events.CREED) + " out of " + site);
 			case Events.CULT_FOUND -> History.text(e, "won").equals("true") ? creed(e, Events.CREED) + " came out into the open" + place(e) + ". They feed " + patron(e) + ", and nobody there dares to say a word"
 				: "it came out that some people" + place(e) + " fed " + patron(e) + " in secret. They called themselves " + creed(e, Events.CREED) + ", and " + figure(e, "hfid") + " led them";
+			case Events.DOOM_STAGE -> omen(e, site);
+			case Events.DOOM_HOLD -> "something rose from the ground near " + site + ", and people called it a foothold of " + History.text(e, "title");
+			case Events.DOOM_RAID -> "the host of " + History.text(e, "title") + " fell upon " + site + (History.text(e, "held").equals("true") ? ", but the town was ready, and held" : ", and " + History.text(e, "lost") + " people died");
+			case Events.DOOM_BEATEN -> "the allies fought " + History.text(e, "title") + " not far from " + site + ", and were beaten";
+			case Events.DOOM_WON -> foe(e) + " got what they wanted. From then on, people spoke of the age of " + History.text(e, "title");
+			case Events.DOOM_OVER -> end(e);
 			case "statue raised" -> "the people of " + site + " put up a statue of " + History.text(e, "hero") + deed(e.fields().getInt("feat"), History.text(e, "hero"));
 			default -> "";
 		};
 		if (sentence.isEmpty()) return Optional.empty();
 		return Optional.of("In the year " + e.year() + ", " + sentence + ".");
+	}
+
+	private String foe(HistoricalEvent e) { return figure(e, "hfid") + ", whom people called " + History.text(e, "title") + ","; }
+
+	/** Before the third stage, nobody knows who it is. */
+	private String omen(HistoricalEvent e, String site) {
+		String title = History.text(e, "title");
+		return switch (e.fields().getInt("stage")) {
+			case 1 -> "people in many towns saw the same bad signs, and began to speak of " + title;
+			case 2 -> title + " stirred, somewhere not far from " + site + ", and nobody could say who or what it was";
+			case 3 -> foe(e) + " gathered a host not far from " + site;
+			case 4 -> foe(e) + " went to war against all who live";
+			default -> foe(e) + " came out into the open. Whoever wanted to stop it had to do it now";
+		};
+	}
+
+	private String end(HistoricalEvent e) {
+		String player = History.text(e, "player"), foe = figure(e, "hfid") + ", whom people called " + History.text(e, "title");
+		return switch (History.text(e, "how")) {
+			case "SLAIN" -> (player.isEmpty() ? "someone" : player) + " struck down " + foe;
+			case "BOUND" -> player + " bound " + foe + ", below stones that nobody can move";
+			case "APPEASED" -> player + " laid " + foe + ", to rest, without a blow";
+			default -> "the allies" + (player.isEmpty() ? "" : " whom " + player + " had brought together") + " broke the host of " + foe;
+		};
 	}
 
 	private String byPlayer(HistoricalEvent e, String player, String site) {
@@ -176,6 +206,12 @@ public final class Teller {
 			case "villain exposed" -> player + " ended the plot of " + figure(e, "hfid") + " in " + site + ", who had wanted " + goal(e);
 			case "hf convicted" -> alone(e, "convicted_hfid", " was handed to the guards of " + site + " by " + player + " for "
 				+ orElse(History.text(e, "crime"), "a crime"));
+			case Events.DOOM_RAZED -> player + " razed a foothold of " + History.text(e, "title") + " near " + site;
+			case Events.DOOM_PACT -> player + " had " + entity(e, "civ_id") + " swear to fight " + History.text(e, "title");
+			case Events.DOOM_READY -> player + " made " + site + " ready for " + History.text(e, "title");
+			case Events.DOOM_REPELLED -> player + " drove the host of " + History.text(e, "title") + " away from " + site;
+			case Events.DOOM_MARCH -> player + " called the allies to war, and they marched against " + History.text(e, "title");
+			case Events.DOOM_OVER -> end(e);
 			case "created site" -> player + " founded " + site;
 			case "reclaim site" -> player + " reclaimed the ruins of " + site;
 			case "hf freed" -> alone(e, "hfid", " came home to " + site + " out of the lair of " + figure(e, "captor_hfid") + ", thanks to " + player);
@@ -323,7 +359,7 @@ public final class Teller {
 	private String fear(HistoricalEvent e) {
 		int culprit = e.fields().getInt("culprit");
 		return switch (History.text(e, "cause")) {
-			case "hf attacked site" -> ", for fear of " + history.figureName(culprit);
+			case Events.DOOM_RAID, "hf attacked site" -> ", for fear of " + history.figureName(culprit);
 			case "plundered site" -> ", after " + history.entityName(culprit) + " had plundered it";
 			case "site taken over" -> ", because they would not live under " + history.entityName(culprit);
 			case "attacked site" -> ", for fear of " + history.entityName(culprit);
@@ -600,7 +636,10 @@ public final class Teller {
 	public static int weight(HistoricalEvent e) {
 		return switch (e.type()) {
 			case "hf destroyed site", "destroyed site", "underworld opened", "underworld closed" -> 10;
-			case "throne taken", "throne lost" -> 10;
+			case "throne taken", "throne lost", Events.DOOM_OVER, Events.DOOM_WON -> 10;
+			case Events.DOOM_STAGE -> 9;
+			case Events.DOOM_RAID, Events.DOOM_MARCH, Events.DOOM_BEATEN, Events.DOOM_PACT -> 8;
+			case Events.DOOM_HOLD, Events.DOOM_RAZED, Events.DOOM_READY, Events.DOOM_REPELLED -> 7;
 			case "land granted", "land lost" -> 7;
 			case "heir named", "unrest grew", "peace offered" -> 6;
 			case "field battle" -> 7;

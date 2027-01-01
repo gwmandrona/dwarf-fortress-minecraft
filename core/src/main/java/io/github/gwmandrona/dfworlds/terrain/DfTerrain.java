@@ -399,7 +399,7 @@ public final class DfTerrain implements SurfaceHeight {
 		}
 
 		PathNetwork.Hit river = rivers.nearest(
-			u + 0.05 * coast.at(rawU * 3 + 70, rawV * 3), v + 0.05 * coast.at(rawU * 3, rawV * 3 + 70));
+			u + 0.05 * coast.at(rawU * 3 + 70, rawV * 3), v + 0.05 * coast.at(rawU * 3, rawV * 3 + 70), mix == null ? 2 : 5);
 		if (feature != Feature.LAKE && river.found()) {
 			// Near the coast a river comes down to the sea before it gets there.
 			double tide = SEA_LEVEL + 200 * Noise.smooth(0.5 - ocean, 0.04, 0.4);
@@ -425,7 +425,14 @@ public final class DfTerrain implements SurfaceHeight {
 				double valley = Noise.clamp(12 + Math.abs(height - level) * 1.8, 12, blocksPerTile * 0.35);
 				double t = Noise.smooth(beyond, 2, valley);
 				double bank = Math.floor(Math.min(river.bankLevel, tide));
-				height = Math.max(Noise.lerp(t, level + 1.01, height), (mix != null && bank > 0 ? fallTo((int) bank) : bank) + 1);
+				if (mix != null && bank > 0) {
+					// The water one block further can stand a whole fall higher.
+					bank = Math.max(fallTo((int) bank), beyond < 3 && tide > SEA_LEVEL + 12 ? fallTo((int) Math.min(river.bankLevel, tide + 5)) : 0);
+				}
+				height = Math.max(Noise.lerp(t, level + 1.01, height), bank + 1);
+				if (mix != null && lake > 0.35) {
+					height = Math.max(height, lakeLevel + 1.01);
+				}
 			}
 		}
 

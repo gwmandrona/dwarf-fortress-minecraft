@@ -17,7 +17,7 @@ The export, or the [generator of new worlds](world-generator.md), gives one valu
 
 | Y | What is there |
 | --- | --- |
-| up to 300 | Mountain peaks |
+| up to 300 | Mountain peaks. Above 205, heights are pressed together softly, so that no summit is cut off flat |
 | 65 to 110 | Ordinary land (Dwarf Fortress elevation 100 to 149) |
 | 62 | Sea level |
 | around 8 | First cavern layer |
@@ -25,6 +25,26 @@ The export, or the [generator of new worlds](world-generator.md), gives one valu
 | around -140 | Third cavern layer |
 | -206 to -244 | Magma sea, with obsidian spires that hold [adamantine](metals-and-smithing.md). Their roots lead to [the underworld](underworld.md) |
 | -256 | Bedrock |
+
+## Shapes of the land
+
+A save remembers which version of the land it began with (`land` in the generator's settings). Saves from before this field have 0 and keep their land exactly, block for block; `DfTerrainTest.oldSavesKeepTheirLand` watches over that. New worlds get `DfTerrain.NEWEST_LAND`. Whoever changes shapes, rock or biomes again should add a version.
+
+| Class | What it does |
+| --- | --- |
+| `Relief` | Mountain chains, spurs, gullies, valleys, walls of hard rock, dunes, tablelands, canyons, glaciers, stone pillars. Each biome mixes these shapes in its own amounts, and the amounts blend between tiles |
+| `Brooks`, `Ponds` | Small streams with waterfalls, and ponds, bog pools and mountain lakes |
+| `Boulders` | Single rocks, of the rock that lies below |
+| `Cover` | What lies on top: soil, scree, snow, ice, moss, mud, bare rock, by slope, height, wetness and climate |
+| `Caves` | Tunnels, halls and cave mouths, underground water and lava, and the biomes of caves. They keep away from the lakes of the caverns |
+| `BiomeMapper` | The biome of each place. It varies within a tile by height, slope, coast and wetness |
+| `Finish` (game side) | The steps of Minecraft's own generator: ravines and caves carved by it, its surface rules for the biomes that depend on them, hoodoos, icebergs, and room around structures |
+
+Near towns, sites and roads the land calms down (`DfTerrain.isSettled`), so that what stands there keeps its ground.
+
+After that Minecraft's own features run for each biome: plants, trees, springs, lava lakes, geodes, monster rooms, patches of clay, gravel and sand. Only its ore veins are left out, because ours are richer and follow the rock.
+
+Minecraft's structures stand in the wild too. One that would touch a site or a road is left out, strongholds excepted. Villages, pillager outposts and woodland mansions are never made: the towns and camps of the world's history take their place.
 
 ## Real rock
 

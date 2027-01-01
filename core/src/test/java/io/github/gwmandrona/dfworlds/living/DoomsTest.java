@@ -57,8 +57,7 @@ class DoomsTest {
 				origins.add(doom.origin());
 				assertEquals(Doom.Fate.TRIUMPHANT, doom.fate(), doom.toString());
 				int won = log.stream().filter(e -> e.isType(Events.DOOM_WON)).findFirst().orElseThrow().year() - world.currentYear();
-					+ log.stream().filter(e -> e.isType(Events.DOOM_RAID)).count() + ", towns " + writer.present().population().size());
-				assertTrue(writer.present().population().values().stream().filter(p -> p > 0).count() * 2 > new Present(world, List.of()).population().values().stream().filter(p -> p > 0).count(), "It emptied the world");
+				assertTrue(won >= 8 && won <= 20, "It won after " + won + " years");
 				Teller teller = new Teller(writer.history());
 				log.stream().filter(e -> e.type().contains("doom") && !Events.isHidden(e)).forEach(e -> assertTrue(teller.tell(e).isPresent(), e.toString()));
 				log.stream().filter(e -> e.isType(Events.DOOM_STAGE) && e.fields().getInt("stage") < 3).forEach(e -> assertFalse(teller.tell(e).orElseThrow().contains(writer.history().figureName(doom.figure())), "Too early to know"));

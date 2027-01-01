@@ -125,6 +125,9 @@ PICTURES = {
     "guild-keeper": ("guilds/guild-talk.png", (0.13, 0.13, 0.74)),
     "guild-den": ("guilds/guild-thieves-below.png", (0, 0.1, 0.78)),
     "guild-lock": ("guilds/guild-lock.png", (0.24, 0.24, 0.52)),
+    "threat-seat": ("doom/threat-beast-seat.png", (0.08, 0.1, 0.8)),
+    "threat-foothold": ("doom/threat-god-foothold.png", (0.2, 0.2, 0.6)),
+    "threat-fight": ("doom/threat-beast-fight.png", (0.04, 0.06, 0.74)),
 }
 
 

@@ -352,6 +352,6 @@ final class Dooms {
 
 	/** For trying it out. A foothold rises on free land near this tile. */
 	void raiseAt(Coord tile, Random dice) {
-		if (doom() != null && !doom().isOver()) raise(free(tile, 2, dice, List.of(tileOf(doom().seat()))), dice);
+		if (doom() != null && !doom().isOver()) raise(free(tile, 4, dice, List.of(tileOf(doom().seat()))), dice);
 	}
 }

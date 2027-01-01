@@ -1,0 +1,105 @@
+= The great threat | dfworlds:doom_shard
+
+== Something grows out there
+id: great-threat
+picture: threat-seat | The seat of a beast that no lair can hold
+about: dfworlds:doom_shard
+words: endgame, final boss, end, doom, stage, whispers, stirring, gathering, war, reckoning
+opens: did knows-threat
+docs: endgame.md
+code: doom
+added: 2027-01-01
+
+Every world has a past, and sooner or later someone from it comes for all the rest. It may be a great beast, a demon, a master of the dead, a fallen ruler or a god whom nobody prays to any more. Ask people in towns what they know of it, and open {journal}: once it has a name, there is a page about it.
+
+{open journal THREAT | The great threat}
+
+It begins some hours into a game and grows with every season. You hear about it when it reaches the next stage:
+| Whispers | Only signs. Ask around while it is quiet.
+| Stirring | It raises footholds in the wild. The land around them turns evil.
+| Gathering | Everybody knows who it is. Its host attacks towns, and heralds come to where you are.
+| War | Towns that are not ready can fall.
+| Reckoning | It comes into the open. After about two years it takes what it wants.
+
+If nobody does anything, that takes about 50 hours of play. What you do slows it down, and a stage that it has reached never goes away. You do not have to hurry: build your house first.
+
+If it wins, a great town falls, and its host goes where it likes. Your game goes on, and you can still bring it down. Once it is over, the world has peace for twelve years before anyone else tries.
+
+How fast it grows is the setting Great threat under [[dangers|World settings]]. Set to Off, none begins, and one that is there stands still.
+
+== Finding out about it
+id: threat-truths
+icon: dfworlds:doom_page
+about: dfworlds:doom_page
+words: herald, page, truth, name, cause, seat, weakness, lore
+opens: item dfworlds:doom_page
+added: 2027-01-01
+
+There are four things to know, and each opens a way to face it. Ask anyone in a town what they know of it, and then what people there remember. If they cannot help you, they tell you which town can.
+
+| Who it is | Everybody knows from the third stage on.
+| Why it came | Together with who it is, this is the way to lay it to rest.
+| Where it waits | It goes on your map. Everybody knows at the last stage.
+| What hurts it | Its weak moment, its metal and its brew, on the page about [[bestiary|beasts]].
+
+Heralds carry pages. Use one, and you learn something that you did not know yet.
+
+From the third stage on, a herald comes now and then to a town that you are in, with a pack around it. Kill the herald for its page, for silver and for the thanks of the town. They leave again after a few minutes.
+
+== Footholds
+id: threat-footholds
+icon: dfworlds:doom_heart
+picture: threat-foothold | A foothold, with the heart on its altar
+about: dfworlds:doom_heart
+words: heart, shard, spire, altar, hold, guards
+opens: block dfworlds:doom_heart, did razed-foothold
+added: 2027-01-01
+
+Spires around an altar, far from any town, with a red heart on top. Each one makes the threat stronger, feeds the evil land around it and shields its master from your blows. Ask in a town where they are, or look at the right side of its page in {journal}.
+
+- Its guards wake when you come close. There are more of them at every stage.
+- The heart only breaks once all guards near it are dead.
+- You get a shard, some silver, and the land around begins to heal.
+
+With five footholds, only about a third of each blow gets through to the master. With none, all of it does. It raises new ones, so clear them shortly before you go to its seat.
+
+What to do with a shard:
+- Use it near the threat itself. It reels, and nothing shields it for 15 seconds.
+- Put one into each of the four anchors at its seat, to [[threat-end|bind it]].
+
+== Getting everyone ready
+id: threat-prepare
+icon: minecraft:shield
+words: ally, allies, pact, ruler, leader, march, prepare, ready, goods, defend
+opens: did readied-town, did sworn-ally
+added: 2027-01-01
+
+Nobody has to face it alone. Everything you need is in the talk about the threat with people in towns.
+
+**Towns.** Ask what a town needs to hold out. They want something to eat, something to fight with and something to build with, and each town wants other things. A town that is ready loses fewer people, does not fall, and heralds bring fewer fighters.
+
+**Peoples.** Ask whoever leads a people to fight it with you. They want to see that you mean it: destroy a foothold, beat a herald or make a town ready, or be respected by them. Goblins only listen once there is war. Each people that has sworn slows the threat down, stops its wars with the others, and sends two soldiers when you fight at the seat. Goblins keep their word, but fight beside nobody.
+
+**The march.** Once three peoples have sworn, or all of them in a small world, you can ask one of their leaders to march on its seat. It is decided within a season, without you if you like. More allies, more towns that are ready and fewer footholds make it go well. If it fails, they lose many people, and you can not ask again at once.
+
+**Yourself.** Learn what hurts it, and bring a weapon of that [[alloys|metal]] and that [[first-brew|brew]]. A good meal, [[rune-carving|runes]] and [[companions|company]] count here as anywhere.
+
+== How it can end
+id: threat-end
+icon: dfworlds:doom_token
+picture: threat-fight | A great beast at its seat
+about: dfworlds:doom_token
+words: boss, fight, bind, anchor, token, altar, peace, slay, seat, chains, win
+opens: item dfworlds:doom_token, did threat-over
+added: 2027-01-01
+
+Its seat stands from the second stage on, and it wakes when you come close to the middle. There are four ways to end it, and the world remembers which one you took.
+
+| Kill it | Where the ground glows, a blow lands a moment later. At two thirds and at one third of its health it calls its host, which shields it until they are dead or you use a shard.
+| Bind it | A shard in each of the four anchors. Then hold out near the middle until the chains have closed, half a minute and ten seconds more for each foothold that stands.
+| Lay it to rest | Find out who it is and why it came. Then the town named there tells you what it needs to make a token of peace. Lay that on the altar and stay within nine blocks. The foe stands still then, but its host does not.
+| March | Have the peoples do it, see [[threat-prepare|Getting everyone ready]].
+
+If everyone dies or leaves, it goes back to sleep and is whole again next time. Shards in the anchors stay there, and what you laid on the altar is given back.
+
+It gets stronger with each stage, and by half for each further player. Everyone who was there is paid, and finds something rare. Towns tell about it, and it counts for your [[your-legend|legend]].

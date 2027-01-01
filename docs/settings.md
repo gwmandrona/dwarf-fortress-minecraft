@@ -25,6 +25,7 @@ The settings belong to the world, not to a player. In your own world you can alw
 | **Cursed lands** | Evil land is only grim | Half as often, two thirds as many dead | See [Cursed lands](cursed-lands.md) | More often, half again as many dead |
 | **Pirates** | Nobody attacks ships | Half as often, smaller crews | See [Seas and ships](seas-and-ships.md#pirates) | Twice as often, larger crews |
 | **Skilled enemies** | Only you and the masters use moves | Leaders and one in ten others, weaker blows | [Leaders and one in five others](fighting-styles.md#enemies-who-know-moves) | Leaders and two in five others, harder blows |
+| **Great threat** | None begins, and one that is there stands still | Grows more slowly, smaller host | See [The great threat](endgame.md) | Grows faster, larger host |
 
 - **Death is final** is off unless you turn it on. Then your character stays dead, and you go on as someone new. See [Your own legend](legend.md#when-death-is-final).
 - **Risky alchemy** is on or off. Off, stills and tasting hurt nobody, and bandits throw no flasks. See [Alchemy](alchemy.md).

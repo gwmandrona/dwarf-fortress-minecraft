@@ -155,6 +155,8 @@ Every kind of beast has weaknesses, and they differ in every world. Watch it, ke
 
 Alchemists, smiths, hunters and thieves have guilds. Join one, rise in it, learn its secrets, and decide what it does. Thieves have locks to open and guards to avoid. See [Guilds](guilds.md).
 
+After some hours, people begin to talk about a great threat: someone from your world's own past, who grows stronger until somebody stops them. Find out who it is, destroy its footholds, win allies, and decide how it ends. See [The great threat](endgame.md).
+
 The world remembers what you do. People sing of it and put up statues, and when you have had enough, you retire and play on as someone new in the same world. See [Your own legend](legend.md).
 
 You can also [rise to power](ruling.md): swear to serve a ruler, earn towns of your own, and one day take the throne.

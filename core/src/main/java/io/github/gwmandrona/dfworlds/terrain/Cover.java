@@ -116,8 +116,13 @@ final class Cover {
 				// Minecraft's own rule turns this into bands, and leaves sand where it is flat.
 				layer(out, ground, Block.TERRACOTTA, 34);
 				if (lie.drop < 3) layer(out, ground, Block.RED_SAND, 2);
-			} else if (biome.equals("desert") && lie.slope > 1.4) {
-				layer(out, ground, Block.SANDSTONE, 6);
+			} else if (biome.equals("desert")) {
+				boolean stony = relief.erg(x, z) < 0.35;
+				if (lie.slope > 1.4 || stony && (lie.drop > 2 || lie.rise < 3 && patch > 0.35)) {
+					layer(out, ground, Block.SANDSTONE, 8 + lie.drop);
+				} else if (stony && patch < -0.4) {
+					layer(out, ground, speckle < 0.4 ? Block.GRAVEL : Block.COARSE_DIRT, 1);
+				}
 			}
 			return;
 		}

@@ -435,15 +435,27 @@ final class Relief {
 		return add;
 	}
 
-	/** Long crests across the wind, gentle on one side and steep on the other. */
+	/** How much of a desert here is a sea of dunes, from 0 to 1. The rest is stony, with what the wind left of old rock. */
+	double erg(int x, int z) {
+		return Noise.smooth(shape.fbm(x / 270.0, z / 270.0, 2), -0.3, 0.1);
+	}
+
+	/** Long crests across the wind, gentle on one side and steep on the other, and worn ridges of rock along it between them. */
 	private double dunes(int x, int z) {
-		double field = Noise.smooth(shape.fbm(x / 270.0, z / 270.0, 2), -0.45, 0.25);
-		double along = (x * windX + z * windZ) / 58 + 1.25 * bend.at(x / 120.0, z / 120.0) + 0.3 * bend.at(x / 40.0, z / 40.0);
+		double erg = erg(x, z);
+		double down = x * windX + z * windZ, across = x * windZ - z * windX;
+		double along = down / 66 + 1.25 * bend.at(x / 130.0, z / 130.0) + 0.3 * bend.at(x / 44.0, z / 44.0);
 		double part = along - Math.floor(along);
-		double crest = part < 0.7 ? Noise.smooth(part, -0.25, 0.75) : 1 - (part - 0.7) / 0.3;
+		double crest = part < 0.72 ? Noise.smooth(part, -0.2, 0.78) : 1 - (part - 0.72) / 0.28;
 		crest = Math.max(0, crest);
-		double tall = 0.75 + 0.6 * detail.at((x * windZ - z * windX) / 85 + Math.floor(along) * 7.3, along * 0.2);
-		return field * (15 * crest * Noise.clamp(tall, 0.2, 1.4) - 3) + 4 * shape.at(x / 190.0, z / 190.0 + 50);
+		double tall = 0.8 + 0.9 * detail.at(across / 95 + Math.floor(along) * 7.3, along * 0.2);
+		double dune = 23 * crest * Noise.clamp(tall, 0.15, 1.5) - 3;
+		double worn = erg > 0.6 ? 0 : 1 - erg / 0.6;
+		if (worn > 0) {
+			double fin = detail.fbm(down / 120 + 30, across / 30 + 0.5 * bend.at(x / 50.0, z / 50.0), 2);
+			worn *= 6 * Noise.smooth(fin, 0.12, 0.2) + 5 * Noise.smooth(fin, 0.26, 0.32) + 5 * Noise.smooth(fin, 0.38, 0.43);
+		}
+		return erg * dune + worn + 4 * shape.at(x / 190.0, z / 190.0 + 50);
 	}
 
 	/** Tablelands with sheer edges, lone buttes before them, and canyons through them. */

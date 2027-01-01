@@ -444,9 +444,11 @@ public final class DfTerrain implements SurfaceHeight {
 		if (ocean > 0.3) roof = Math.min(roof, 34);
 		if (lake > 0.05) roof = Math.min(roof, lakeLevel - 20);
 		if (feature != Feature.LAKE && river.found() && river.distance - river.halfWidth < 12) roof = Math.min(roof, waterY != Column.DRY ? waterY - 11 : (int) height - 16);
+		boolean oasis = false;
 		if (mix != null && ponded && wild == 1 && feature == Feature.LAND && river.distance - river.halfWidth > 9) {
 			Ponds.Pond pond = ponds.at(blockX, blockZ);
-			double shore = pond == null ? 2 : ponds.shore(pond, blockX, blockZ);
+			double shore = pond == null ? 9 : ponds.shore(pond, blockX, blockZ);
+			oasis = shore < 3 && mix[Relief.DUNE] > 0.6;
 			if (pond != null) roof = Math.min(roof, pond.level() - 12);
 			if (shore < 0) {
 				height = pond.level() - 1 - pond.depth() * Math.sqrt(-shore);
@@ -477,7 +479,7 @@ public final class DfTerrain implements SurfaceHeight {
 			String biome = switch (feature) {
 				case BEACH -> mix[Relief.HEAT] < 0.2 ? "minecraft:snowy_beach" : wild > 0.5 && (high || variety < -0.45) ? "minecraft:stony_shore" : "minecraft:beach";
 				case RIVER, LAKE, BRIDGE -> mix[Relief.HEAT] < 0.2 || ground > snowLine - 25 ? "minecraft:frozen_river" : "minecraft:river";
-				default -> fire < blocksPerTile * 0.3 ? "minecraft:stony_peaks" : isLonely(tile) ? "minecraft:mushroom_fields"
+				default -> fire < blocksPerTile * 0.3 ? "minecraft:stony_peaks" : isLonely(tile) ? "minecraft:mushroom_fields" : oasis ? "minecraft:sparse_jungle"
 					: high ? BiomeMapper.slope(ground, snowLine, mix, variety, in.evilness[tile]) 
 					: grove ? BiomeMapper.grove(dfBiome, in.evilness[tile], in.savagery[tile], variety, ground - base) : BiomeMapper.varied(dfBiome, in.evilness[tile], in.savagery[tile], variety, ground - base);
 			};
@@ -526,8 +528,8 @@ public final class DfTerrain implements SurfaceHeight {
 
 	private double[] pondChance(int blockX, int blockZ) {
 		double[] mix = relief.mixAt(scale.tileX(blockX), scale.tileY(blockZ));
-		double chance = 0.95 * mix[Relief.BOG] + 0.4 * mix[Relief.MOUNT] + 0.16 * mix[Relief.WOODS] + 0.16 * mix[Relief.SWELL] + 0.5 * mix[Relief.ICE] + 0.2 * mix[Relief.HILLS] + 0.02 * mix[Relief.DUNE];
-		return new double[] {chance * (0.4 + mix[Relief.WET]), 3 + 9 * mix[Relief.MOUNT] + 2 * mix[Relief.HILLS], 13 + 5 * mix[Relief.BOG]};
+		double chance = 0.95 * mix[Relief.BOG] + 0.4 * mix[Relief.MOUNT] + 0.16 * mix[Relief.WOODS] + 0.16 * mix[Relief.SWELL] + 0.5 * mix[Relief.ICE] + 0.2 * mix[Relief.HILLS] + 0.08 * mix[Relief.DUNE];
+		return new double[] {chance * (0.4 + mix[Relief.WET]), 3 + 9 * mix[Relief.MOUNT] + 2 * mix[Relief.HILLS] + 3 * mix[Relief.DUNE], 13 + 5 * mix[Relief.BOG]};
 	}
 
 	/** How far the land here is from anybody's home or road, from 0 to 1. Always 0 in {@link #FIRST_LAND}. */

@@ -48,7 +48,7 @@ From the third stage on, a herald comes now and then to a town that you are in, 
 
 == Footholds
 id: threat-footholds
-icon: dfworlds:doom_heart
+icon: dfworlds:doom_shard
 picture: threat-foothold | A foothold, with the heart on its altar
 about: dfworlds:doom_heart
 words: heart, shard, spire, altar, hold, guards

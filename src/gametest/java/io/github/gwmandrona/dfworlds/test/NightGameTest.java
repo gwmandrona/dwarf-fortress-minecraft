@@ -108,7 +108,8 @@ public class NightGameTest {
 		helper.setBlock(3, 5, 3, Blocks.STONE);
 		helper.startSequence().thenIdle(40).thenExecute(() -> {
 			NightDangers.check(player, true);
-			helper.assertTrue(helper.getLevel().getEntitiesOfClass(Behemoth.class, player.getBoundingBox().inflate(40)).isEmpty(), "They come at once, or under a roof");
+			// The pack of another test may be close by.
+			helper.assertTrue(helper.getLevel().getEntitiesOfClass(Behemoth.class, player.getBoundingBox().inflate(40), mob -> mob.getTarget() == player).isEmpty(), "They come at once, or under a roof");
 		}).thenSucceed();
 	}
 }
